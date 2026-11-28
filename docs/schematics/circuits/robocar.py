@@ -5,6 +5,7 @@ XIAO ESP32-S3 Sense driving everything via an I2C multiplexer:
   - TCA9548A ch1 → SSD1306 OLED
   - TCA9548A ch2 → MCP23017 GPIO expander (optional; no roles assigned yet)
   - TCA9548A ch3 / ch4 → RCWL-1601 rangefinders, front / rear, in I2C mode
+  - TCA9548A ch5 / ch6 → VL53L4CD ToF cliff sensors, front left / right
 Direct GPIO: STBY (motor enable), piezo, the mux's active-low RST,
 and I2S (D8-D10) → MAX98357A → speaker for the robot's voice (ADR-019).
 On-module, drawn dashed: the Sense board's PDM microphone (GPIO42/41).
@@ -43,6 +44,7 @@ from components import (
     ssd1306_oled,
     tb6612fng,
     tca9548a,
+    vl53l4cd,
     xiao_esp32s3_sense,
 )
 from hardware_nets import JoinedNets
@@ -328,12 +330,25 @@ def draw(model: HardwareModel | None = None) -> schemdraw.Drawing:
             .color("gray")
         )
 
-    # The two rangefinders right of the mux, header edge down, so mux ch3 and
-    # ch4 (on its right edge) climb into their SCL/SDA pins from below. Rear
-    # nearer the mux: ch4 sits above ch3 on that edge, so the nearer board
-    # takes it and the two buses nest instead of crossing.
+    # The rangefinders and the ToF sensors right of the mux, header edge down,
+    # so mux ch3-ch6 (on its right edge) climb into their SCL/SDA pins from
+    # below. Each higher channel sits above the one before on that edge, so
+    # the boards go out from the mux in channel order from the top, ch6 the
+    # nearest, and the four buses nest instead of crossing.
+    tofs = {}
+    for key, dx, where in (
+        ("tof_right", 15, "front right"),
+        ("tof_left", 23.5, "front left"),
+    ):
+        tofs[key] = parts[key] = d.add(
+            vl53l4cd()
+            .right()
+            .at((mux.center.x + dx, mux.center.y + 6.5))
+            .anchor("center")
+            .label(f"VL53L4CD ({where})\n0x29, cliff sensor", loc="top", ofst=0.4)
+        )
     rangers = {}
-    for key, dx, where in (("ranger_rear", 9, "rear"), ("ranger_front", 16, "front")):
+    for key, dx, where in (("ranger_rear", 29, "rear"), ("ranger_front", 36, "front")):
         rangers[key] = parts[key] = d.add(
             rcwl1601()
             .right()
@@ -420,6 +435,9 @@ def draw(model: HardwareModel | None = None) -> schemdraw.Drawing:
     for key, us in rangers.items():
         _tag(d, us.VCC, "down", 0.5, "power", nets.rail(key, "VCC"), loc="left")
         _tag(d, us.GND, "down", 0.5, "ground")
+    for key, tof in tofs.items():
+        _tag(d, tof.VIN, "down", 0.5, "power", nets.rail(key, "VIN"), loc="left")
+        _tag(d, tof.GND, "down", 0.5, "ground")
     _tag(d, mcp.VCC, "left", 1.0, "power", nets.rail("expander", "VCC"))
     _tag(d, mcp.GND, "left", 1.0, "ground")
 
@@ -444,7 +462,7 @@ def draw(model: HardwareModel | None = None) -> schemdraw.Drawing:
         "C2": (tb_box.xmin - 1.5, tb_box.ymax + 3.5),
         "C3": (amp_box.xmax + 1.5, amp_box.ymin - 1.0),
         "C4": (pca_box.xmax + 2.5, pca_box.ymin - 5.5),
-        "C5": (mux_box.xmax + 2.5, mux_box.ymax - 2.5),
+        "C5": (mux_box.xmin - 3.5, mux_box.ymax - 5.5),
         "C6": (mcp_box.xmax + 2.0, mcp_box.ymin - 1.0),
     }
     for cap in SUGGESTED_CAPS:
@@ -502,7 +520,14 @@ def draw(model: HardwareModel | None = None) -> schemdraw.Drawing:
         for ends in nets.bus_ends(role):
             router.wire(*ends, net="i2c")
 
-    for role in ("I2C_BUS_CHANNEL_RANGER_FRONT", "I2C_BUS_CHANNEL_RANGER_REAR"):
+    # ch3-ch6 from the top of the mux's right edge down, the nearest board
+    # first, so each bus is laid before the ones that pass outside it.
+    for role in (
+        "I2C_BUS_CHANNEL_TOF_RIGHT",
+        "I2C_BUS_CHANNEL_TOF_LEFT",
+        "I2C_BUS_CHANNEL_RANGER_REAR",
+        "I2C_BUS_CHANNEL_RANGER_FRONT",
+    ):
         for ends in nets.bus_ends(role):
             router.wire(*ends, net="i2c")
 

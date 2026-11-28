@@ -1395,11 +1395,15 @@ def test_robocar_tight_parallel_pairs_drop_below_baseline(real_circuit):
     # mux ch3/ch4 and the mux's RST) and drops two (the GPIO-mode TRIG/ECHO):
     # authored order 355.64 units, 13 crossings, 0 tight pairs; the chosen
     # ordering crosses 9 times at the same length.
+    # Re-measured for ADR-040, which adds four wires (two VL53L4CD bus pairs
+    # on mux ch5/ch6), lifts the ToF boards clear of the mux's top pins and
+    # pushes the rangefinders right to make room: the chosen ordering draws
+    # 515.39 units with 9 crossings and 0 tight pairs.
     m = real_circuit("robocar").metrics
     assert m.tight_parallel == 0, f"{m.tight_parallel} tight pairs (baseline 0)"
     assert m.collinear_overlaps == 0
     assert m.crossings <= 15
-    assert m.total_length <= 355.6437 + 1e-6
+    assert m.total_length <= 515.3884 + 1e-6
 
 
 # Label boxes (#681). schemdraw's SegmentText.get_bbox ignores rotation and
@@ -1797,8 +1801,11 @@ def test_robocar_near_parallel_length_drops_below_baseline(real_circuit):
     # runs down the same corridor as the XIAO -> mux I2C pair, and the pair
     # can no longer separate without going tight against it, so 5.5 units of
     # that pair are back two rows apart (6.205667 in all).
+    # Re-measured for ADR-040, which adds the two VL53L4CD bus pairs on mux
+    # ch5/ch6 above the ch3/ch4 pairs on the mux's right edge and lifts the
+    # ToF boards clear of them: 18.230333 in all, measured after that change.
     m = real_circuit("robocar").metrics
-    assert m.near_parallel <= 6.205667 + 1e-6, f"{m.near_parallel} (baseline 21.26)"
+    assert m.near_parallel <= 18.230334 + 1e-6, f"{m.near_parallel} (baseline 21.26)"
 
 
 def test_finish_leaves_occupancy_matching_the_drawn_wires(real_circuits):
