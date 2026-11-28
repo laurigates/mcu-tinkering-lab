@@ -432,6 +432,8 @@ tolerances, not distances, until the plant is calibrated.
   finding first.
 - Camera frames stay scripted. The plant does not render, and a frame's scene
   is still named by the scenario.
+  [ADR-041](ADR-041-robocar-twin-rendered-frames.md) (proposed) makes the
+  plant render a luma frame at each planner capture in a physics scenario.
 - A coupled run exchanges one message per 33 ms tick, about 1,800 per
   simulated minute. Hours-long scenarios (dormancy, budget) stay scripted.
 
@@ -466,6 +468,9 @@ tolerances, not distances, until the plant is calibrated.
    Closed by #1187: the boot value is reported as not valid.
 3. Whether the plant should select a frame's scene from the robot's pose, so
    a coupled scenario does not script frames by hand.
+   [ADR-041](ADR-041-robocar-twin-rendered-frames.md) (proposed) answers it
+   with a render instead of a scene name: a `render_request` at each capture,
+   and no `frame` events in a physics scenario.
 4. Whether the legacy `DifferentialDriveRobot` and Genesis visualiser are
    worth porting to the plant or are deleted (#1189). The visualiser half is
    answered: the Genesis viewer and `main.py` were replaced on 2026-11-28 by
