@@ -42,7 +42,7 @@ scenario's top-level `plant:` key:
 | `plant:` | Port | Behaviour |
 |---|---|---|
 | `scripted` (the default; the key may be omitted) | `ScriptedPlant` | the scenario's `range`, `range_fail` and `floor` events are the world. The twin is not told to ask a plant, and a `plant_request` from it is an error |
-| `{physics: {arena, start}}` | `PhysicsPlant` | `robocar_sim.plant` runs as a child process. `"plant":"external"` goes into the twin's `config`, each `plant_request` is relayed as one `step`, and the `reading` comes back as the `plant_response` ([twin README](../README.md#the-plant)) |
+| `{physics: {arena, start}}` | `PhysicsPlant` | `robocar_sim.plant` runs as a child process. `"plant":"external"` goes into the twin's `config`, each `plant_request` is relayed as one `step`, and the `reading` comes back as the `plant_response`; each `render_request` is relayed as one `render`, and the plant's `frame` comes back as the `render_response` and goes into the trace as a `render` record ([twin README](../README.md#the-plant)). `range`, `range_fail`, `floor` and `frame` events are refused |
 
 ```yaml
 plant:
@@ -110,7 +110,7 @@ World events, each with `at:` and optionally `every:` + `until:`:
 
 | Event | Value |
 |---|---|
-| `frame` | `{scene, pose}`; `pose` is `C`, `L`, `R` or `F`, default `C`. With `config.head` a `pose` is refused: the pose comes from the head position at the planner tick, and the frame is sent without one |
+| `frame` | `{scene, pose}`; `pose` is `C`, `L`, `R` or `F`, default `C`. With `config.head` a `pose` is refused: the pose comes from the head position at the planner tick, and the frame is sent without one. Refused with `plant: physics`, whose frames are the plant's renders (ADR-041) |
 | `range` | whole centimetres in 2..400 for the front sensor, or `{cm, sensor: front \| rear}` |
 | `range_fail` | `{}`, or `{sensor: front \| rear}`: that sensor's reads fail from then on |
 | `floor` | `{front, rear}` booleans, floor present under each sensor; needs `config.cliff` |

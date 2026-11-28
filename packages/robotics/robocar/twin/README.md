@@ -93,7 +93,7 @@ time order, then `{"t":"run"}`.
 |---|---|
 | harness → twin, before `run` | `config` (`seed`, `duration_ms`, `planner_period_ms`, optional `plan_budget_max_requests`, `plan_budget_max_tokens`, `head`, `cliff`, `plant`); world events `frame`, `range`, `range_fail`, `floor`, `sound`, `voice_turn`, `console`, `link`, each with `at_ms` |
 | twin → harness | `model_request` (`id`, `at_ms`, `kind`, `descriptor`, `key`), after which the twin blocks for one `model_response` (`id`, `status`, `latency_ms`, `body`) |
-| twin → harness, with `"plant":"external"` | `plant_request` (`id`, `at_ms`, `dt_ms`, `left`, `right`) after every executor tick, after which the twin blocks for one `plant_response` (`id`, `range_cm`, `floor`); see [The plant](#the-plant) |
+| twin → harness, with `"plant":"external"` | `plant_request` (`id`, `at_ms`, `dt_ms`, `left`, `right`) after every executor tick, after which the twin blocks for one `plant_response` (`id`, `range_cm`, `floor`); and `render_request` (`id`, `at_ms`, `pan_deg`, `tilt_deg`) at every planner tick, answered by one `render_response` (`id`, `luma`); see [The plant](#the-plant) |
 | twin → harness, trace | `cycle`, `goal`, `force_stop`, `utterance`, `suppressed`, `announce`, `backoff`, `speak_not_offered`, `note_offered`, `note`, `note_not_offered`, `wheels`, `head`, and a final `done` |
 
 World events whose `at_ms` falls inside a reply's latency window are applied
@@ -180,15 +180,31 @@ firmware's read cycle, so the first range is readable at 297 ms. Requests are
 strictly sequential with model requests: the ticks inside a reply's latency
 window each exchange with the plant before the reply is handled.
 
-With an external plant the twin refuses `range`, `range_fail` and `floor`
-world events. A `plant_response` with another id, a line of another type, or
+Each planner tick's frame comes from the plant too (ADR-041). After sampling
+the head, the twin writes one `render_request` with the head angles of that
+sample (firmware signs: pan + = right, tilt + = up; 0/0 without `head`) and
+blocks for the `render_response`:
+
+```json
+{"t":"render_request","id":2,"at_ms":30000,"pan_deg":0,"tilt_deg":0}
+{"t":"render_response","id":2,"luma":"<base64 of 1200 bytes>"}
+```
+
+`luma` is the 40×30 thumbnail `scene_fingerprint_from_luma()` reads, rendered
+from the plant's state after the last `plant_response`. It must decode to
+exactly 1,200 bytes. The frame's scene in the model request's descriptor is
+`r:` and the first 8 hex digits of its SHA-256.
+
+With an external plant the twin refuses `range`, `range_fail`, `floor` and
+`frame` world events. A `plant_response` with another id, a line of another type, or
 stdin closing while the twin waits ends the run with an error message and a
 non-zero exit status, as for a model response.
 
 The harness sets the key for a scenario whose `plant:` is `physics` and
 relays each request to `python -m robocar_sim.plant`, started as a child
 process: the plant has its own `uv.lock`, and the harness's does not depend on
-it. The exchange is not copied into the trace. What the harness adds is a
+it. The step exchange is not copied into the trace; each render is, as
+`{"t":"render","at_ms","pan_deg","tilt_deg","luma"}`. The harness also adds a
 `pose` record whenever the plant's pose, `collided` or `off_floor` changes:
 
 ```json
@@ -284,8 +300,16 @@ builder still lives in `gemini_backend.c`, and its extraction to
   whatever the wheels do: a back-off from an edge does not bring the floor
   back, and a drive toward a wall does not shorten the range. With the plant
   they follow the pose, and are as good as the plant's estimates: nothing in
-  `plant.yaml` is measured (ADR-036, open question 1). Camera frames, sounds
-  and voice turns are scripted either way.
+  `plant.yaml` is measured (ADR-036, open question 1). With the plant the
+  planner's frames are renders of the arena from those estimates (camera
+  field of view and mount, surface lumas; ADR-041), a picture good enough to
+  move the gates, not the room's. Sounds and voice turns are scripted either
+  way.
+- **A timed turn overshoots in the plant.** The firmware times `rotate` at
+  `MOTION_ROTATE_DEG_PER_S` (180°/s); the plant's motor estimates spin faster
+  and coast further, so `rotate` −90 turns about 250° there
+  (`us-b1-wall-turns-into-view`). A scenario asserts a heading after a
+  `rotate` only within a wide margin.
 - **Under 2 cm the plant reports no reading**, and a failed read leaves the
   last good reading standing (#1185), so a robot that reaches a wall keeps
   whatever that reading said. The datasheet page gives a 2 cm blind zone and not what the sensor

@@ -4,18 +4,24 @@
 ``floor`` events are the world, and the twin is never told to block on a plant.
 ``PhysicsPlant`` runs ``robocar_sim.plant`` (packages/robotics/robocar/simulation)
 as a child process and relays the twin's per-tick ``plant_request`` to it
-(ADR-036 section 3). The plant is a separate process so that this project's
+(ADR-036 section 3), and each planner capture's ``render_request`` (ADR-041
+section 2). The plant is a separate process so that this project's
 ``uv.lock`` and the simulation's stay independent.
 
 The stepper protocol is the simulation's (its README): one ``init`` answered by
 ``ready``, then one ``step`` answered by one ``reading`` each, with exactly the
-keys below. A bad message is answered by one ``error`` line and a non-zero exit.
+keys below. Between steps, a ``render`` is answered by one ``frame``: the head
+camera's 40x30 luma thumbnail in base64. A bad message is answered by one
+``error`` line and a non-zero exit.
 """
 
 from __future__ import annotations
 
+import base64
+import binascii
 import contextlib
 import json
+import math
 import os
 import queue
 import shlex
@@ -32,6 +38,8 @@ from .scenario import Scenario
 PLANT_CMD_ENV = "ROBOCAR_PLANT_CMD"
 WHEEL_DRIVES = ("forward", "reverse", "coast", "brake")
 _STDERR_TAIL = 2000
+# The head camera's thumbnail (robocar_sim.plant FRAME_W x FRAME_H).
+FRAME_BYTES = 40 * 30
 _EOF = object()
 
 
@@ -81,6 +89,53 @@ class PlantRequest:
             "left": self.left,
             "right": self.right,
         }
+
+
+@dataclass(frozen=True)
+class RenderRequest:
+    """One ``render_request`` from the twin: the head's angles at a capture."""
+
+    id: int
+    at_ms: int
+    pan_deg: float
+    tilt_deg: float
+
+    @classmethod
+    def from_record(cls, rec: dict[str, Any]) -> RenderRequest:
+        """Raises KeyError, TypeError or ValueError on a malformed record."""
+        for k in ("id", "at_ms"):
+            v = rec[k]
+            if isinstance(v, bool) or not isinstance(v, int):
+                raise ValueError(f"{k} is {v!r}")
+        for k in ("pan_deg", "tilt_deg"):
+            v = rec[k]
+            if (
+                isinstance(v, bool)
+                or not isinstance(v, int | float)
+                or not math.isfinite(v)
+            ):
+                raise ValueError(f"{k} is {v!r}")
+        return cls(rec["id"], rec["at_ms"], rec["pan_deg"], rec["tilt_deg"])
+
+    def to_render(self) -> dict[str, Any]:
+        """The stepper's ``render`` message, with exactly its keys."""
+        return {"t": "render", "pan_deg": self.pan_deg, "tilt_deg": self.tilt_deg}
+
+
+def check_luma(luma: object) -> str:
+    """A frame's ``luma``: standard base64 of exactly FRAME_BYTES bytes.
+
+    Raises ValueError otherwise; a bad frame would reach the gates as a scene.
+    """
+    if not isinstance(luma, str):
+        raise ValueError(f"luma is {type(luma).__name__}, not a base64 string")
+    try:
+        raw = base64.b64decode(luma, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError(f"luma is not base64 ({exc})") from exc
+    if len(raw) != FRAME_BYTES:
+        raise ValueError(f"luma decodes to {len(raw)} bytes, not {FRAME_BYTES}")
+    return luma
 
 
 @dataclass(frozen=True)
@@ -144,6 +199,10 @@ class PlantPort(Protocol):
         """Advance the world by ``request.dt_ms`` under the request's wheels."""
         ...
 
+    def render(self, request: RenderRequest, timeout_s: float) -> str:
+        """The head camera's frame at the plant's current state, as base64."""
+        ...
+
     def close(self) -> None:
         """Release the plant. Safe to call twice and after a failure."""
         ...
@@ -161,6 +220,12 @@ class ScriptedPlant:
         raise PlantError(
             f"the twin sent plant_request {request.id} at {request.at_ms} ms, but the "
             "scenario's plant is scripted and its config never asked for one"
+        )
+
+    def render(self, request: RenderRequest, timeout_s: float) -> str:
+        raise PlantError(
+            f"the twin sent render_request {request.id} at {request.at_ms} ms, but the "
+            "scenario's plant is scripted: its frames are the scenario's frame events"
         )
 
     def close(self) -> None:
@@ -213,6 +278,7 @@ class PhysicsPlant:
         self._stderr: list[str] = []
         self._threads: list[threading.Thread] = []
         self.steps = 0
+        self.renders = 0
 
     @property
     def returncode(self) -> int | None:
@@ -327,6 +393,20 @@ class PhysicsPlant:
             )
         self.steps += 1
         return reading
+
+    def render(self, request: RenderRequest, timeout_s: float) -> str:
+        if self._proc is None:
+            raise PlantError("plant: render before start")
+        self._send(request.to_render())
+        msg = self._receive("frame", timeout_s)
+        if set(msg) != {"t", "luma"}:
+            raise self._fail(f"malformed frame (keys {sorted(msg)}): {str(msg)[:200]}")
+        try:
+            luma = check_luma(msg["luma"])
+        except ValueError as exc:
+            raise self._fail(f"malformed frame: {exc}") from exc
+        self.renders += 1
+        return luma
 
     def close(self) -> None:
         """End the child and reap it: end of input first, then a kill of its

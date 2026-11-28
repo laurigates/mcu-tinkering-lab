@@ -18,10 +18,12 @@
  * Protocol (one JSON object per line):
  *   stdin:  config, world events, {"t":"run"}, then one model_response per
  *           model_request and, with "plant":"external" in config, one
- *           plant_response per plant_request (ADR-036 §3).
+ *           plant_response per plant_request (ADR-036 §3) and one
+ *           render_response per render_request (ADR-041 §2).
  *   stdout: trace records (cycle, goal, force_stop, utterance, suppressed,
  *           announce, backoff, note_offered, note, note_not_offered, wheels,
- *           head), model_request, plant_request, and a final done.
+ *           head), model_request, plant_request, render_request, and a final
+ *           done.
  *
  * Firmware modules log with printf on the host (goal_state.c's host branch), so
  * stdout is moved to stderr at start and the trace goes to a private dup of the
@@ -435,6 +437,12 @@ static void read_setup(void)
                             "supplies range and floor readings",
                             name, (unsigned long long)s_events[i].at_ms);
                     }
+                    if (k == EV_FRAME) {
+                        die(2,
+                            "'frame' event at %llu ms with config.plant \"external\": the "
+                            "plant renders each planner frame (ADR-041 §5)",
+                            (unsigned long long)s_events[i].at_ms);
+                    }
                 }
             }
             qsort(s_events, s_event_count, sizeof(*s_events), cmp_event);
@@ -793,6 +801,106 @@ static void plant_exchange(uint64_t id, const twin_exec_report_t *r)
     cJSON_Delete(obj);
 }
 
+/** One base64 character's 6 bits, or -1 for anything else (RFC 4648 §4). */
+static int b64_value(char c)
+{
+    if (c >= 'A' && c <= 'Z') {
+        return c - 'A';
+    }
+    if (c >= 'a' && c <= 'z') {
+        return c - 'a' + 26;
+    }
+    if (c >= '0' && c <= '9') {
+        return c - '0' + 52;
+    }
+    if (c == '+') {
+        return 62;
+    }
+    if (c == '/') {
+        return 63;
+    }
+    return -1;
+}
+
+/**
+ * Decode standard base64 (with padding) into exactly @p want bytes. Returns
+ * false for any other length, a character outside the alphabet or padding
+ * anywhere but the end.
+ */
+static bool b64_decode_exact(const char *in, uint8_t *out, size_t want)
+{
+    const size_t n = strlen(in);
+    if (n % 4 != 0 || n / 4 * 3 < want || n / 4 * 3 > want + 2) {
+        return false;
+    }
+    size_t o = 0;
+    for (size_t i = 0; i < n; i += 4) {
+        int v[4];
+        int pad = 0;
+        for (int k = 0; k < 4; k++) {
+            const char c = in[i + (size_t)k];
+            if (c == '=' && i + 4 == n && k >= 2) {
+                v[k] = 0;
+                pad++;
+            } else if (pad > 0 || (v[k] = b64_value(c)) < 0) {
+                return false;
+            }
+        }
+        const uint32_t w = ((uint32_t)v[0] << 18) | ((uint32_t)v[1] << 12) | ((uint32_t)v[2] << 6) |
+                           (uint32_t)v[3];
+        const uint8_t bytes[3] = {(uint8_t)(w >> 16), (uint8_t)(w >> 8), (uint8_t)w};
+        for (int k = 0; k < 3 - pad; k++) {
+            if (o == want) {
+                return false;
+            }
+            out[o++] = bytes[k];
+        }
+    }
+    return o == want;
+}
+
+static uint32_t s_render_id;
+
+/**
+ * Ask the plant for the head camera's frame at the current virtual time and
+ * block on stdin for it (ADR-041 §2). The plant renders the state of its last
+ * plant_response, the world at the first executor boundary at or after now.
+ * @p pan_deg and @p tilt_deg are the servo position planner_tick() sampled for
+ * the fingerprint's pose, so the picture and the pose agree.
+ */
+static void render_exchange(int pan_deg, int tilt_deg, uint8_t luma[TWIN_THUMB_W * TWIN_THUMB_H])
+{
+    const uint32_t id = s_render_id++;
+    emit("{\"t\":\"render_request\",\"id\":%u,\"at_ms\":%llu,\"pan_deg\":%d,\"tilt_deg\":%d}",
+         (unsigned)id, (unsigned long long)s_now_ms, pan_deg, tilt_deg);
+
+    char *line = read_line();
+    if (!line) {
+        die(3, "stdin closed while waiting for render_response %u", (unsigned)id);
+    }
+    cJSON *obj = cJSON_Parse(line);
+    if (!obj || !cJSON_IsObject(obj)) {
+        die(2, "render_response line is not a JSON object: %.200s", line);
+    }
+    char t[32];
+    str_field(obj, "t", t, sizeof(t), "?");
+    if (strcmp(t, "render_response") != 0) {
+        die(2, "expected render_response for request %u, got '%s'", (unsigned)id, t);
+    }
+    const long got_id = int_field(obj, "id", true, 0, t);
+    if (got_id < 0 || (uint32_t)got_id != id) {
+        die(2, "render_response id %ld does not answer request %u", got_id, (unsigned)id);
+    }
+    const cJSON *f = field(obj, "luma", true, t);
+    /* A frame that does not decode would read to the gates as a scene. */
+    if (!cJSON_IsString(f) ||
+        !b64_decode_exact(f->valuestring, luma, TWIN_THUMB_W * TWIN_THUMB_H)) {
+        die(2, "render_response.luma must be base64 of exactly %d bytes",
+            TWIN_THUMB_W * TWIN_THUMB_H);
+    }
+    cJSON_Delete(obj);
+}
+
 /** When the next executor tick falls due. The first is at t = 0. */
 static uint64_t s_next_exec_ms;
 
@@ -1134,12 +1242,6 @@ static uint64_t planner_tick(uint64_t tick_ms)
 {
     const uint64_t period = s_cfg.period_ms;
 
-    /* ---- 1. Capture frame ---- (no frame yet == camera_capture() failed) */
-    if (!s_have_frame) {
-        force_stop("camera");
-        return tick_ms + period;
-    }
-
     /* Where the head was pointing when the frame was taken, sampled as
      * planner_task.c:269-279 samples it right after camera_capture() returns.
      * Without servos (`head` unset) both angles are zero and the head reads as
@@ -1152,13 +1254,36 @@ static uint64_t planner_tick(uint64_t tick_ms)
         head_settled = (reactive_controller_get_telemetry(&tele) == ESP_OK) && tele.head_settled;
     }
 
+    /* ---- 1. Capture frame ---- With a physics plant the frame is its render
+     * of the arena from the head at this instant (ADR-041), named in the
+     * request descriptor by its digest so a changed view is a changed
+     * request. Otherwise it is the latest scripted frame event, and none yet
+     * == camera_capture() failed. */
+    if (s_cfg.plant_external) {
+        uint8_t luma[TWIN_THUMB_W * TWIN_THUMB_H];
+        render_exchange(head_at_capture.pan_angle, head_at_capture.tilt_angle, luma);
+        scene_fingerprint_from_luma(luma, TWIN_THUMB_W, TWIN_THUMB_H, &s_frame_fp);
+        s_frame_fp.pose =
+            (uint8_t)scene_pose_from_head(head_at_capture.pan_angle, head_at_capture.tilt_angle);
+        char digest[65];
+        twin_sha256_hex(luma, sizeof(luma), digest);
+        snprintf(s_frame_scene, sizeof(s_frame_scene), "r:%.8s", digest);
+        s_have_frame = true;
+    }
+    if (!s_have_frame) {
+        force_stop("camera");
+        return tick_ms + period;
+    }
+
     /* ---- 1b. Fingerprint with the pose at capture, note it ----
      * planner_task.c:298-300. With `head` set the pose is the dwell pose the
      * servos are at, or none while the head is unsettled or between poses.
      * Without it the frame keeps its scripted frame.pose, which is how a
-     * scenario exercises the per-pose references with no servos fitted. */
+     * scenario exercises the per-pose references with no servos fitted. A
+     * rendered frame has no scripted pose: with no servos the head is
+     * straight ahead and settled, so it is C. */
     scene_fingerprint_t fp = s_frame_fp;
-    if (s_cfg.head) {
+    if (s_cfg.head || s_cfg.plant_external) {
         fp.pose = head_settled ? (uint8_t)scene_pose_from_head(head_at_capture.pan_angle,
                                                                head_at_capture.tilt_angle)
                                : (uint8_t)SCENE_POSE_NONE;

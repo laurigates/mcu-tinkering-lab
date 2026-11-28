@@ -2,14 +2,16 @@
 
 stdin (harness -> twin): ``config``, every world event, ``{"t":"run"}``, then one
 ``model_response`` per ``model_request`` the twin emits and, when the scenario
-names a physics plant, one ``plant_response`` per ``plant_request``. stdout
-(twin -> harness): trace records, ``model_request`` and ``plant_request`` lines
+names a physics plant, one ``plant_response`` per ``plant_request`` and one
+``render_response`` per ``render_request``. stdout (twin -> harness): trace
+records, ``model_request``, ``plant_request`` and ``render_request`` lines
 (after each of which the twin blocks on stdin), and ``done``. stderr is drained
 and kept for error messages.
 
 The per-tick plant exchange is not copied into the trace. The runner appends a
 ``pose`` record from each plant reading whose pose, ``collided`` or
-``off_floor`` differs from the one before, the first reading included.
+``off_floor`` differs from the one before, the first reading included, and a
+``render`` record, with the frame's luma, for each render.
 """
 
 from __future__ import annotations
@@ -25,7 +27,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .plant import PlantError, PlantPort, PlantRequest, PlantTimeout, plant_for
+from .plant import (
+    PlantError,
+    PlantPort,
+    PlantRequest,
+    PlantTimeout,
+    RenderRequest,
+    plant_for,
+)
 from .ports import ModelPort, ModelPortError, ModelRequest, descriptor_key, port_for
 from .scenario import Scenario
 
@@ -250,6 +259,30 @@ def _run(
             if pose != last_pose:
                 last_pose = pose
                 trace.append({"t": "pose", "at_ms": reading.at_ms, **pose})
+            continue
+        if rec["t"] == "render_request":
+            try:
+                render = RenderRequest.from_record(rec)
+            except (KeyError, TypeError, ValueError) as exc:
+                raise fail(f"malformed render_request ({exc}): {text[:200]!r}") from exc
+            try:
+                luma = plant.render(render, deadline - time.monotonic())
+            except PlantTimeout as exc:
+                raise fail(str(exc), TwinTimeout) from exc
+            except PlantError as exc:
+                raise fail(str(exc)) from exc
+            send({"t": "render_response", "id": render.id, "luma": luma})
+            # The picture the gates were given, for the trace viewer and for
+            # reading a run: one per planner capture.
+            trace.append(
+                {
+                    "t": "render",
+                    "at_ms": render.at_ms,
+                    "pan_deg": render.pan_deg,
+                    "tilt_deg": render.tilt_deg,
+                    "luma": luma,
+                }
+            )
             continue
         trace.append(rec)
 
