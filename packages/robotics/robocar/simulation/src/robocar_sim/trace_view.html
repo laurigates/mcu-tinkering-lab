@@ -47,6 +47,10 @@
   #scene .note { position: absolute; left: 10px; bottom: 8px; color: var(--muted); font-size: 11px;
                  pointer-events: none; }
   #views { position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; }
+  #headcam { position: absolute; top: 10px; right: 10px; border: 1px solid var(--line);
+             border-radius: 4px; pointer-events: none; display: none; }
+  #headcam span { position: absolute; left: 6px; bottom: 4px; font: 10.5px var(--mono); color: #fff;
+                  text-shadow: 0 0 3px #000; }
   #side { grid-row: 2 / 4; grid-column: 2; border-left: 1px solid var(--line); background: var(--panel);
           display: flex; flex-direction: column; min-height: 0; }
   #readout { padding: 10px 12px; border-bottom: 1px solid var(--line);
@@ -96,7 +100,9 @@
       <button data-view="orbit" class="on" title="1">Orbit</button>
       <button data-view="chase" title="2">Chase</button>
       <button data-view="top" title="3">Top</button>
+      <button id="cam" class="on" title="C">Camera</button>
     </div>
+    <div id="headcam"><span>head camera · QVGA 4:3 · FOV estimated</span></div>
     <div class="note" id="scene-note">Geometry from plant.yaml (estimates). Rays and floor reads are the plant's, without noise.</div>
   </div>
   <aside id="side">
@@ -113,7 +119,7 @@
     </select>
     <span id="time"></span>
     <input id="scrub" type="range" min="0" max="1000" value="0" step="1">
-    <span class="hint">Space play · ←/→ 33 ms (Shift 1 s) · 1/2/3 view · wheel on timeline zooms, double-click resets</span>
+    <span class="hint">Space play · ←/→ 33 ms (Shift 1 s) · 1/2/3 view · C camera · wheel on timeline zooms, double-click resets</span>
   </div>
 </div>
 <script id="view" type="application/json">__VIEW_JSON__</script>
@@ -192,10 +198,12 @@ function seek(ms) { t = Math.min(DUR, Math.max(0, ms)); render(); }
 $("play").onclick = () => { if (t >= DUR) t = 0; playing = !playing; $("play").textContent = playing ? "Pause" : "Play"; };
 $("speed").onchange = (e) => { speed = +e.target.value; };
 $("scrub").oninput = (e) => seek(+e.target.value / 1000 * DUR);
-for (const b of document.querySelectorAll("#views button")) b.onclick = () => setView(b.dataset.view);
+let camOn = true;
+for (const b of document.querySelectorAll("#views button[data-view]")) b.onclick = () => setView(b.dataset.view);
+$("cam").onclick = () => { camOn = !camOn; $("cam").classList.toggle("on", camOn); render(); };
 function setView(v) {
   view = v;
-  for (const b of document.querySelectorAll("#views button")) b.classList.toggle("on", b.dataset.view === v);
+  for (const b of document.querySelectorAll("#views button[data-view]")) b.classList.toggle("on", b.dataset.view === v);
   scene3d?.setView(v); render();
 }
 addEventListener("keydown", (e) => {
@@ -205,6 +213,7 @@ addEventListener("keydown", (e) => {
   else if (e.key === "ArrowLeft") seek(t - (e.shiftKey ? 1000 : 33));
   else if (e.key === "Home") seek(0);
   else if (e.key === "End") seek(DUR);
+  else if (e.key === "c" || e.key === "C") $("cam").click();
   else if (e.key === "1") setView("orbit"); else if (e.key === "2") setView("chase"); else if (e.key === "3") setView("top");
 });
 
@@ -620,6 +629,17 @@ async function build3d(host) {
   tilt.add(box(0.2, 2.1, 1.75, mat(0x4b5563), 0.95, 0, 0.5));             // XIAO
   const lens = cylZ(0.35, 0.4, mat(0x0b0f14, { metalness: 0.6, roughness: 0.2 }));
   lens.rotation.set(0, Math.PI / 2, 0); lens.position.set(1.2, 0, 1.2); tilt.add(lens);
+  // The head camera: an eye at the lens, looking along the tilt group's +x.
+  // QVGA (camera.c FRAMESIZE_QVGA) is 4:3. The repo has no figure for the
+  // lens's field of view; 66 degrees diagonal (the XIAO Sense's stock lens as
+  // sold) is an estimate, about 43 degrees vertical at 4:3.
+  const HEAD_FOV_DIAG_DEG = 66, HEAD_ASPECT = 4 / 3;
+  const vfov = 2 * Math.atan(Math.tan(HEAD_FOV_DIAG_DEG * Math.PI / 360) * 3 / 5) * 180 / Math.PI;
+  const headCam = new THREE.PerspectiveCamera(vfov, HEAD_ASPECT, 0.3, 3000);
+  const eye = new THREE.Object3D(); eye.position.set(1.45, 0, 1.2); tilt.add(eye);
+  const ahead = new THREE.Object3D(); ahead.position.set(11.45, 0, 1.2); tilt.add(ahead);
+  const camUp = new THREE.Object3D(); camUp.position.set(1.45, 0, 2.2); tilt.add(camUp);
+  const camBox = document.getElementById("headcam");
   const chassisBox = box(plateL, ch.width_cm, 0.1, new THREE.MeshBasicMaterial({ color: 0xdc2626, transparent: true, opacity: 0 }),
     (ch.front_overhang_cm - ch.rear_overhang_cm) / 2, 0, 0.12);
   robot.add(chassisBox);
@@ -687,7 +707,31 @@ async function build3d(host) {
         camera.position.add(d); controls.target.add(d); controls.update();
       }
       sun.position.set(p.x_cm - 120, p.y_cm - 160, 260); sun.target.position.set(p.x_cm, p.y_cm, 0);
+      renderer.setScissorTest(false);
+      const W = host.clientWidth, H = host.clientHeight;
+      renderer.setViewport(0, 0, W, H);
       renderer.render(scene, camera);
+      camBox.style.display = camOn ? "block" : "none";
+      if (camOn) {
+        robot.updateMatrixWorld(true);
+        const e = eye.getWorldPosition(new THREE.Vector3());
+        const a = ahead.getWorldPosition(new THREE.Vector3());
+        headCam.position.copy(e);
+        headCam.up.copy(camUp.getWorldPosition(new THREE.Vector3()).sub(e).normalize());
+        headCam.lookAt(a);
+        const iw = Math.round(Math.min(320, W * 0.36)), ih = Math.round(iw / HEAD_ASPECT);
+        const ix = W - iw - 10, iy = H - ih - 10;   // GL viewport origin is bottom-left
+        Object.assign(camBox.style, { width: iw + "px", height: ih + "px" });
+        renderer.setScissorTest(true);
+        renderer.setScissor(ix, iy, iw, ih); renderer.setViewport(ix, iy, iw, ih);
+        const beamsShown = Object.values(beams).map((b) => [b.cone.visible, b.line.visible, b.hit.visible]);
+        // The beams are an annotation, not something the camera would see.
+        for (const b of Object.values(beams)) { b.cone.visible = b.line.visible = b.hit.visible = false; }
+        renderer.render(scene, headCam);
+        Object.values(beams).forEach((b, i) => { [b.cone.visible, b.line.visible, b.hit.visible] = beamsShown[i]; });
+        renderer.setScissorTest(false);
+        renderer.setViewport(0, 0, W, H);
+      }
     },
     tick() { if (mode !== "chase") { controls.update(); } },
   };

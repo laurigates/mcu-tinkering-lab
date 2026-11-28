@@ -154,7 +154,7 @@ uv run python -m robocar_sim.trace_view --traces ../twin/build/traces \
     --out ../twin/build/view ../twin/scenarios/*.yaml
 ```
 
-![us-d5-stops-short-of-wall at 19.5 s: braked 7 cm from the wall, the front ray red inside the reflex distance](docs/trace-view/us-d5-stops-short-of-wall.png)
+![us-d5-stops-short-of-wall at 18 s: 23 cm from the wall and closing, the head camera inset top right](docs/trace-view/us-d5-stops-short-of-wall.png)
 
 Each page embeds the trace, the scenario's arena and the robot description, so
 it can be copied or attached on its own. It shows:
@@ -164,6 +164,10 @@ it can be copied or attached on its own. It shows:
   `plant.yaml`, so the drawing follows any change there; the carrier PCB, the
   motors, the caster and the pan/tilt head are drawn at nominal sizes. The
   head turns with the `head` records. Orbit, chase and top views.
+- **The head camera's view**, an inset rendered from the lens as the pan/tilt
+  and the pose place it, at QVGA's 4:3 (`C` toggles it). The lens's field of
+  view is not in the repo; 66° diagonal is an estimate. Nothing feeds these
+  frames back to the twin, whose planner frames are still scripted scenes.
 - **What the sensors saw.** The trace does not carry the plant's readings, so
   the page redraws them at every pose with `Plant.sense()`: the same rays and
   floor test the plant steps with, without the noise. A front ray inside the
