@@ -283,3 +283,12 @@ def test_main_skips_a_scenario_with_no_trace_and_says_so(tmp_path, capsys):
     assert main(["--traces", str(traces), "--out", str(tmp_path / "view"), str(scenario)]) == 1
 
     assert "us-x1-drive-at-wall: no trace" in capsys.readouterr().err
+
+
+def test_the_page_has_a_head_camera_inset_marked_as_an_estimate():
+    html = render_html({"meta": {"id": "x"}})
+
+    assert 'id="headcam"' in html
+    assert "FOV estimated" in html
+    # QVGA, as camera.c configures the sensor.
+    assert "HEAD_ASPECT = 4 / 3" in html
