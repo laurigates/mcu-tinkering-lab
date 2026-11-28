@@ -635,3 +635,61 @@ class TestConfig:
 
         with pytest.raises(PlantError, match="integration step overshoots"):
             Plant(OPEN, 0, config=config)
+
+
+# --- sense: the sensors at a pose, for a viewer ------------------------------
+
+
+def test_sense_reads_the_sensors_at_a_pose_without_noise():
+    plant = Plant(ROOM, seed=1, config=None)
+
+    reading = plant.sense(Pose(30.0, 0.0, 0.0))
+
+    # The default config's 0.3 cm noise would move a reading here by a
+    # centimetre now and then; sense() adds none.
+    assert reading.range_cm == Ranges(
+        front=round(150 - 30 - FRONT_SENSOR_CM), rear=round(30 + 50 - REAR_SENSOR_CM)
+    )
+    assert reading.floor == Floor(front=True, rear=True)
+    assert reading.pose == Pose(30.0, 0.0, 0.0)
+    assert reading.collided is False
+    assert reading.off_floor is False
+
+
+def test_sense_turns_the_sensors_with_the_heading():
+    plant = Plant(ROOM, seed=1, config=None)
+
+    # Facing the -x wall at 50 cm: front and rear swap walls.
+    reading = plant.sense(Pose(0.0, 0.0, 180.0))
+
+    assert reading.range_cm.front == round(50 - FRONT_SENSOR_CM)
+    assert reading.range_cm.rear == round(150 - REAR_SENSOR_CM)
+
+
+def test_sense_reports_an_edge_under_the_sensors():
+    plant = Plant(TABLE, seed=1, config=None)
+
+    reading = plant.sense(Pose(49.0, 0.0, 0.0))
+
+    assert reading.floor.front is False
+    assert reading.range_cm == Ranges(front=None, rear=None)
+
+
+def test_sense_draws_no_noise_and_leaves_time_alone():
+    stepped = Plant(ROOM, seed=3, config=None)
+    sensed = Plant(ROOM, seed=3, config=None)
+
+    expected = hold(stepped, FULL, 330)
+    sensed.sense(Pose(0.0, 0.0, 0.0))
+    got = hold(sensed, FULL, 330)
+
+    assert sensed.at_ms == stepped.at_ms
+    assert [r.range_cm for r in got] == [r.range_cm for r in expected]
+    assert [r.pose for r in got] == [r.pose for r in expected]
+
+
+def test_sense_refuses_a_pose_that_is_not_a_number():
+    plant = Plant(ROOM, seed=1, config=None)
+
+    with pytest.raises(PlantError, match="pose.x_cm"):
+        plant.sense(Pose("far", 0.0, 0.0))  # type: ignore[arg-type]
