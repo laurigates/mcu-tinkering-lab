@@ -1603,9 +1603,10 @@ class RobocarJoinTest(unittest.TestCase):
         self.assertEqual(claimed, joined)
 
     def test_every_mux_channel_the_firmware_selects_is_on_a_bus_net(self):
-        # pin_config.h: the TCA9548A's five channels, each to the part the
-        # firmware selects it for (#768, #782): ten wires in all. The two
-        # rangefinders share an address, so each has a channel to itself.
+        # pin_config.h: the TCA9548A's seven channels, each to the part the
+        # firmware selects it for (#768, #782, ADR-040): fourteen wires in all.
+        # The two rangefinders share an address, as do the two ToF sensors, so
+        # each has a channel to itself.
         self.assertEqual(
             {b.role: (b.source, b.channel, b.part) for b in self.model.bus_nets},
             {
@@ -1614,11 +1615,13 @@ class RobocarJoinTest(unittest.TestCase):
                 "I2C_BUS_CHANNEL_MCP23017": ("mux", 2, "expander"),
                 "I2C_BUS_CHANNEL_RANGER_FRONT": ("mux", 3, "ranger_front"),
                 "I2C_BUS_CHANNEL_RANGER_REAR": ("mux", 4, "ranger_rear"),
+                "I2C_BUS_CHANNEL_TOF_LEFT": ("mux", 5, "tof_left"),
+                "I2C_BUS_CHANNEL_TOF_RIGHT": ("mux", 6, "tof_right"),
             },
         )
         roles = {b.role for b in self.model.bus_nets}
         self.assertEqual(set(self.model.bus_channels), roles)
-        self.assertEqual(len([w for b in self.model.bus_nets for w in b.wires]), 10)
+        self.assertEqual(len([w for b in self.model.bus_nets for w in b.wires]), 14)
 
     def test_each_motor_takes_its_own_driver_channel(self):
         # sparkfun-tb6612fng.md: channel A (A01/A02) is the right motor, B the

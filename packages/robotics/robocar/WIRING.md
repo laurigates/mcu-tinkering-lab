@@ -57,7 +57,9 @@ device — nothing talks to the primary bus directly.
 | ch2 | MCP23017 GPIO expander — **optional**, firmware boots without it | 0x20 |
 | ch3 | RCWL-1601 rangefinder, front (fixed) | 0x57 |
 | ch4 | RCWL-1601 rangefinder, rear | 0x57 |
-| ch5-7 | *reserved* (IMU / ToF / future sensors) | — |
+| ch5 | VL53L4CD ToF cliff sensor, front left (ADR-040; carrier J22 from r2, no driver yet) | 0x29 |
+| ch6 | VL53L4CD ToF cliff sensor, front right (ADR-040; carrier J23 from r2, no driver yet) | 0x29 |
+| ch7 | *reserved* (IMU / rear ToF / future sensors) | — |
 
 The multiplexer's own pins from the XIAO. `RST` is active low: the firmware
 pulses it after several channel selects fail in a row, which deselects every
@@ -96,8 +98,8 @@ rangefinder section).
 | 11 | `MOTOR_LEFT_IN1_CHANNEL` | TB6612FNG **BIN1** | Left motor direction, full-on / full-off |
 | 12 | `MOTOR_LEFT_IN2_CHANNEL` | TB6612FNG **BIN2** | Left motor direction, full-on / full-off |
 | 13 | `MOTOR_LEFT_PWM_CHANNEL` | TB6612FNG **PWMB** | Left motor speed, PWM 0-4095 |
-| 14 | — | *reserved* |  |
-| 15 | — | *reserved* |  |
+| 14 | `HEADLIGHT_LEFT_CHANNEL` | 1 kΩ left headlight base resistor **A** | Left headlight, full-on/full-off or PWM at the PCA9685 frequency |
+| 15 | `HEADLIGHT_RIGHT_CHANNEL` | 1 kΩ right headlight base resistor **A** | Right headlight, full-on/full-off or PWM at the PCA9685 frequency |
 
 <!-- END GENERATED -->
 
@@ -133,11 +135,23 @@ graph TD
     motor_driver["TB6612FNG"]
     pwm["PCA9685"]
     amp["MAX98357A"]
+    headlight_left["Left headlight (2835 white LED)"]
+    headlight_right["Right headlight (2835 white LED)"]
     mux["TCA9548A"]
     ranger_front["RCWL-1601 (front)"]
     ranger_rear["RCWL-1601 (rear)"]
+    tof_left["VL53L4CD (front left)"]
+    tof_right["VL53L4CD (front right)"]
     oled["SSD1306 OLED"]
     expander["MCP23017<br/>optional"]
+    hl_left_rb["1 kΩ left headlight base resistor"]
+    hl_left_q["BC337, left headlight switch"]
+    hl_left_pd["10 kΩ left headlight base pull-down"]
+    hl_right_rb["1 kΩ right headlight base resistor"]
+    hl_right_q["BC337, right headlight switch"]
+    hl_right_pd["10 kΩ right headlight base pull-down"]
+    hl_left_r["47 Ω left headlight current resistor"]
+    hl_right_r["47 Ω right headlight current resistor"]
     buzzer["Piezo buzzer"]
     servos["SG90 servos<br/>pan, tilt"]
     led_left["Left RGB LED<br/>common-anode"]
@@ -150,13 +164,25 @@ graph TD
     buck -->|"5V → VM"| motor_driver
     buck -->|"5V → V+"| pwm
     buck -->|"5V → Vin"| amp
+    buck -->|"5V → ANODE"| headlight_left
+    buck -->|"5V → ANODE"| headlight_right
     mcu -->|"3V3 → VCC"| motor_driver
     mcu -->|"3V3 → VCC"| pwm
     mcu -->|"3V3 → VIN"| mux
     mcu -->|"3V3 → VCC"| ranger_front
     mcu -->|"3V3 → VCC"| ranger_rear
+    mcu -->|"3V3 → VIN"| tof_left
+    mcu -->|"3V3 → VIN"| tof_right
     mcu -->|"3V3 → VCC"| oled
     mcu -->|"3V3 → VCC"| expander
+    hl_left_rb -->|"HL_L_BASE → B"| hl_left_q
+    hl_left_rb -->|"HL_L_BASE → A"| hl_left_pd
+    hl_right_rb -->|"HL_R_BASE → B"| hl_right_q
+    hl_right_rb -->|"HL_R_BASE → A"| hl_right_pd
+    headlight_left -->|"HL_L_K → A"| hl_left_r
+    headlight_right -->|"HL_R_K → A"| hl_right_r
+    hl_left_r -->|"HL_L_SW → C"| hl_left_q
+    hl_right_r -->|"HL_R_SW → C"| hl_right_q
     mcu -.->|"GPIO5 (D4) → SDA<br/>GPIO6 (D5) → SCL<br/>GPIO3 (D2) → RST"| mux
     mcu -.->|"GPIO1 (D0) → STBY"| motor_driver
     mcu -.->|"GPIO2 (D1) → +"| buzzer

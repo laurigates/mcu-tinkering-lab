@@ -2138,7 +2138,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Connector_Generic:Conn_01x12"
+		(symbol "Connector_Generic:Conn_01x14"
 			(pin_names
 				(offset 1.016)
 				(hide yes)
@@ -2149,7 +2149,7 @@
 			(in_pos_files yes)
 			(duplicate_pin_numbers_are_jumpers no)
 			(property "Reference" "J"
-				(at 0 15.24 0)
+				(at 0 17.78 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -2158,8 +2158,8 @@
 					)
 				)
 			)
-			(property "Value" "Conn_01x12"
-				(at 0 -17.78 0)
+			(property "Value" "Conn_01x14"
+				(at 0 -20.32 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -2190,7 +2190,7 @@
 					)
 				)
 			)
-			(property "Description" "Generic connector, single row, 01x12, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(property "Description" "Generic connector, single row, 01x14, script generated (kicad-library-utils/schlib/autogen/connector/)"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -2223,16 +2223,27 @@
 					)
 				)
 			)
-			(symbol "Conn_01x12_1_1"
+			(symbol "Conn_01x14_1_1"
 				(rectangle
-					(start -1.27 13.97)
-					(end 1.27 -16.51)
+					(start -1.27 16.51)
+					(end 1.27 -19.05)
 					(stroke
 						(width 0.254)
 						(type default)
 					)
 					(fill
 						(type background)
+					)
+				)
+				(rectangle
+					(start -1.27 15.367)
+					(end 0 15.113)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
 					)
 				)
 				(rectangle
@@ -2367,8 +2378,19 @@
 						(type none)
 					)
 				)
+				(rectangle
+					(start -1.27 -17.653)
+					(end 0 -17.907)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
 				(pin passive line
-					(at -5.08 12.7 0)
+					(at -5.08 15.24 0)
 					(length 3.81)
 					(name "Pin_1"
 						(effects
@@ -2386,7 +2408,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 10.16 0)
+					(at -5.08 12.7 0)
 					(length 3.81)
 					(name "Pin_2"
 						(effects
@@ -2404,7 +2426,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 7.62 0)
+					(at -5.08 10.16 0)
 					(length 3.81)
 					(name "Pin_3"
 						(effects
@@ -2422,7 +2444,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 5.08 0)
+					(at -5.08 7.62 0)
 					(length 3.81)
 					(name "Pin_4"
 						(effects
@@ -2440,7 +2462,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 2.54 0)
+					(at -5.08 5.08 0)
 					(length 3.81)
 					(name "Pin_5"
 						(effects
@@ -2458,7 +2480,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 0 0)
+					(at -5.08 2.54 0)
 					(length 3.81)
 					(name "Pin_6"
 						(effects
@@ -2476,7 +2498,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -2.54 0)
+					(at -5.08 0 0)
 					(length 3.81)
 					(name "Pin_7"
 						(effects
@@ -2494,7 +2516,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -5.08 0)
+					(at -5.08 -2.54 0)
 					(length 3.81)
 					(name "Pin_8"
 						(effects
@@ -2512,7 +2534,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -7.62 0)
+					(at -5.08 -5.08 0)
 					(length 3.81)
 					(name "Pin_9"
 						(effects
@@ -2530,7 +2552,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -10.16 0)
+					(at -5.08 -7.62 0)
 					(length 3.81)
 					(name "Pin_10"
 						(effects
@@ -2548,7 +2570,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -12.7 0)
+					(at -5.08 -10.16 0)
 					(length 3.81)
 					(name "Pin_11"
 						(effects
@@ -2566,7 +2588,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -15.24 0)
+					(at -5.08 -12.7 0)
 					(length 3.81)
 					(name "Pin_12"
 						(effects
@@ -2576,6 +2598,42 @@
 						)
 					)
 					(number "12"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -15.24 0)
+					(length 3.81)
+					(name "Pin_13"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "13"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -17.78 0)
+					(length 3.81)
+					(name "Pin_14"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "14"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -7771,6 +7829,235 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Transistor_BJT:Q_NPN_CBE"
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "Q"
+				(at 5.08 1.27 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "Q_NPN_CBE"
+				(at 5.08 -1.27 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" ""
+				(at 5.08 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "NPN transistor, collector/base/emitter"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Sim.Device" "NPN"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Sim.Pins" "1=C 2=B 3=E"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "BJT"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Q_NPN_CBE_0_1"
+				(polyline
+					(pts
+						(xy -2.54 0) (xy 0.635 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.635 1.905) (xy 0.635 -1.905)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 1.27 0)
+					(radius 2.8194)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "Q_NPN_CBE_1_1"
+				(polyline
+					(pts
+						(xy 0.635 0.635) (xy 2.54 2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.635 -0.635) (xy 2.54 -2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 -1.778) (xy 1.778 -1.27) (xy 2.286 -2.286) (xy 1.27 -1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(pin passive line
+					(at 2.54 5.08 270)
+					(length 2.54)
+					(name "C"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -5.08 0 0)
+					(length 2.54)
+					(name "B"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 -5.08 90)
+					(length 2.54)
+					(name "E"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Transistor_FET:DMP3013SFV"
 			(pin_names
 				(hide yes)
@@ -9176,8 +9463,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector_Generic:Conn_01x12")
-		(at 96.52 45.72 0)
+		(lib_id "Connector_Generic:Conn_01x14")
+		(at 96.52 48.26 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -9198,7 +9485,7 @@
 			)
 		)
 		(property "Value" "PCA9685"
-			(at 91.44 64.77 0)
+			(at 91.44 69.85 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -9209,7 +9496,7 @@
 			)
 		)
 		(property "Footprint" "Breakout_Sockets:Adafruit_PCA9685_Socket"
-			(at 96.52 45.72 0)
+			(at 96.52 48.26 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9220,7 +9507,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 96.52 45.72 0)
+			(at 96.52 48.26 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9231,7 +9518,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 96.52 45.72 0)
+			(at 96.52 48.26 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9276,6 +9563,12 @@
 		)
 		(pin "12"
 			(uuid "784aba7f-df40-5d86-8430-d76ec410709d")
+		)
+		(pin "13"
+			(uuid "e3c73009-2f1e-5612-8233-56ad3836f78c")
+		)
+		(pin "14"
+			(uuid "6271e5b7-f274-54f9-a41d-545392e0cac5")
 		)
 		(instances
 			(project "robocar-carrier"
@@ -9632,6 +9925,70 @@
 		(uuid "3462f67e-3822-5d32-9902-b5593800aea3")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 88.9 60.96 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 91.44 63.5) (xy 88.9 63.5)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "d5cac5fe-d8bc-59b8-8015-70f461fca623")
+	)
+	(global_label "HL_L_PWM"
+		(shape bidirectional)
+		(at 88.9 63.5 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "59f7d159-9dd0-5d5f-8829-6ef5576cf455")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 88.9 63.5 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 91.44 66.04) (xy 88.9 66.04)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "dbb4c492-d0a4-59f1-a7a6-938f748ad9ee")
+	)
+	(global_label "HL_R_PWM"
+		(shape bidirectional)
+		(at 88.9 66.04 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "b84eaaf7-ff4d-5f52-a3fa-4599ba718146")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 88.9 66.04 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10281,21 +10638,133 @@
 			)
 		)
 	)
-	(no_connect
-		(at 139.7 78.74)
-		(uuid "d38769d3-2900-57bf-badc-d0dc238c99f6")
+	(wire
+		(pts
+			(xy 139.7 78.74) (xy 137.16 78.74)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "266da7b6-5f74-5663-8536-1cb911e04103")
 	)
-	(no_connect
-		(at 139.7 81.28)
-		(uuid "cc50bd18-6137-5e7a-9301-f233342b0c64")
+	(global_label "CH5_SDA"
+		(shape bidirectional)
+		(at 137.16 78.74 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "fc2968d4-6e7d-5269-8f4b-7e8d36498fd1")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 137.16 78.74 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 	)
-	(no_connect
-		(at 139.7 83.82)
-		(uuid "c5d0774b-e875-526e-9c1b-7f6c3b9349de")
+	(wire
+		(pts
+			(xy 139.7 81.28) (xy 137.16 81.28)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "58834ab7-7456-5bbc-9e2a-c4a0bcfdabec")
 	)
-	(no_connect
-		(at 139.7 86.36)
-		(uuid "ddc5909c-7846-5043-a211-d8615ba5af60")
+	(global_label "CH5_SCL"
+		(shape bidirectional)
+		(at 137.16 81.28 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "3599f109-18c6-57c1-9ab1-e5635a8676f3")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 137.16 81.28 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 139.7 83.82) (xy 137.16 83.82)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "599e7576-677a-5028-8264-ba989ab094a5")
+	)
+	(global_label "CH6_SDA"
+		(shape bidirectional)
+		(at 137.16 83.82 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "a14b4f34-38da-5ca4-a10d-8938f2759133")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 137.16 83.82 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 139.7 86.36) (xy 137.16 86.36)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "dcca1187-dedc-54d0-8e72-9f631ec6305b")
+	)
+	(global_label "CH6_SCL"
+		(shape bidirectional)
+		(at 137.16 86.36 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "f804ac5d-2a80-5e10-a663-2436b5215cf5")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 137.16 86.36 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 	)
 	(no_connect
 		(at 139.7 88.9)
@@ -20328,8 +20797,8 @@
 		(uuid "f24d2900-0e90-5b43-bc2e-64f73fd7f51b")
 	)
 	(symbol
-		(lib_id "Device:L")
-		(at 205.74 198.12 0)
+		(lib_id "Connector_Generic:Conn_01x04")
+		(at 210.82 198.12 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -20337,8 +20806,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "fee050ec-a0be-5f30-9dd4-666321579fa1")
-		(property "Reference" "L1"
+		(uuid "a4c76e67-ba94-5801-a758-390bd9b1b154")
+		(property "Reference" "J22"
 			(at 205.74 193.04 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20349,8 +20818,8 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1uH"
-			(at 205.74 204.47 0)
+		(property "Value" "VL53L4CD left"
+			(at 205.74 207.01 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -20360,8 +20829,8 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Inductor_SMD:L_1008_2520Metric"
-			(at 205.74 198.12 0)
+		(property "Footprint" "Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical"
+			(at 210.82 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20372,7 +20841,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 205.74 198.12 0)
+			(at 210.82 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20383,7 +20852,727 @@
 			)
 		)
 		(property "Description" ""
-			(at 205.74 198.12 0)
+			(at 210.82 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "51512262-4e2e-57a8-a556-2e3abadbcab5")
+		)
+		(pin "2"
+			(uuid "5eb02008-94cd-5e07-9852-833249be797c")
+		)
+		(pin "3"
+			(uuid "75c557af-434d-59f9-9040-4a0893bc4e9e")
+		)
+		(pin "4"
+			(uuid "d7e92e36-5117-53b8-bef2-7d131767bd26")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "J22")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 205.74 195.58) (xy 203.2 195.58)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "154e606d-7103-5ec9-80a4-0706375fde74")
+	)
+	(global_label "+3V3"
+		(shape bidirectional)
+		(at 203.2 195.58 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "b4975ed2-dd62-53c9-babb-f5fa0dd25eae")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 203.2 195.58 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 205.74 198.12) (xy 203.2 198.12)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "7dd06bb0-ac9d-5501-8614-ff4028908522")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 203.2 198.12 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "23721840-f9bc-5aa8-b79d-09acace3d606")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 203.2 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 205.74 200.66) (xy 203.2 200.66)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "932d7f07-a752-544e-a54d-61f1e60ebe08")
+	)
+	(global_label "CH5_SCL"
+		(shape bidirectional)
+		(at 203.2 200.66 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "23badbb5-1cc3-550d-b508-157dae820cf2")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 203.2 200.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 205.74 203.2) (xy 203.2 203.2)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "bc0005bf-233f-5d1c-a014-4c826d06ac86")
+	)
+	(global_label "CH5_SDA"
+		(shape bidirectional)
+		(at 203.2 203.2 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "56a8e582-aad9-5b42-80b8-2f51c2b4c005")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 203.2 203.2 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x04")
+		(at 259.08 198.12 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "f5504fba-afd3-56c5-b5f8-73bb36e9b1d0")
+		(property "Reference" "J23"
+			(at 254 193.04 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "VL53L4CD right"
+			(at 254 207.01 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical"
+			(at 259.08 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 259.08 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 259.08 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "94041f07-f0f7-5eb1-b7f8-0f743d707954")
+		)
+		(pin "2"
+			(uuid "a91e409a-42df-5703-a09e-4c9dafc5867f")
+		)
+		(pin "3"
+			(uuid "6254c313-3378-539a-8f3c-d11086d7435a")
+		)
+		(pin "4"
+			(uuid "a338eb39-66a6-5795-8679-30f475c7f9b1")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "J23")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 254 195.58) (xy 251.46 195.58)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "22935770-4fb1-5ab0-ac33-0980b713ce4b")
+	)
+	(global_label "+3V3"
+		(shape bidirectional)
+		(at 251.46 195.58 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "60d86a3e-529a-540a-aaac-8c94ff418aed")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 251.46 195.58 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 254 198.12) (xy 251.46 198.12)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "a8d4af67-f725-56a8-926b-e74ceacf9adf")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 251.46 198.12 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "d5adb7d5-1543-5525-8223-b0707339fca5")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 251.46 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 254 200.66) (xy 251.46 200.66)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "66027815-bc49-502a-a2ca-3a17f2eecdbb")
+	)
+	(global_label "CH6_SCL"
+		(shape bidirectional)
+		(at 251.46 200.66 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "c3071268-a014-55f0-a4b8-2ac0e6f9438f")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 251.46 200.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 254 203.2) (xy 251.46 203.2)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "b528c36a-2a71-5284-9192-cd3b336a6846")
+	)
+	(global_label "CH6_SDA"
+		(shape bidirectional)
+		(at 251.46 203.2 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "7127944b-594d-51bb-bdba-f282b69e6366")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 251.46 203.2 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x02")
+		(at 304.8 198.12 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "670dce8d-a994-5f65-870b-59c9a7b753de")
+		(property "Reference" "J24"
+			(at 299.72 195.58 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "Headlight L"
+			(at 299.72 204.47 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical"
+			(at 304.8 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 304.8 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 304.8 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "9b7577dd-a625-5a43-a5fa-33b436b4890a")
+		)
+		(pin "2"
+			(uuid "9864f957-2dd6-52ef-8dfd-8b56e9f67e73")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "J24")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 299.72 198.12) (xy 297.18 198.12)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "14ce703c-4f2a-54d6-b90b-284a5a2ebcfc")
+	)
+	(global_label "+5V"
+		(shape bidirectional)
+		(at 297.18 198.12 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "2bc1e0ce-8afa-5e26-8f52-d84abfb582e9")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 297.18 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 299.72 200.66) (xy 297.18 200.66)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "b5b297f4-8eab-5d3b-ab31-dfcf514a3e2b")
+	)
+	(global_label "HL_L_K"
+		(shape bidirectional)
+		(at 297.18 200.66 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "915d744a-9729-5889-a1ba-d94b994a7a68")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 297.18 200.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x02")
+		(at 350.52 198.12 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "093e8f14-1d92-5e57-92a4-3fc0b6450863")
+		(property "Reference" "J25"
+			(at 345.44 195.58 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "Headlight R"
+			(at 345.44 204.47 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical"
+			(at 350.52 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 350.52 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 350.52 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "24cf1dc9-3520-5890-b746-3c7c42614111")
+		)
+		(pin "2"
+			(uuid "7f3be836-7bd0-51e2-8a79-2e2609d34e23")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "J25")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 345.44 198.12) (xy 342.9 198.12)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "85b3dc3c-4b8d-52db-876c-d837f1d66303")
+	)
+	(global_label "+5V"
+		(shape bidirectional)
+		(at 342.9 198.12 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "b66e45d1-cb06-573c-b6d7-bc71b16ebd59")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 342.9 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 345.44 200.66) (xy 342.9 200.66)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "b0fcb650-8f27-50fb-b5c6-ab399e3b1865")
+	)
+	(global_label "HL_R_K"
+		(shape bidirectional)
+		(at 342.9 200.66 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "4b5b54e1-e4d8-5797-a65d-0b49991d8dc6")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 342.9 200.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:L")
+		(at 393.7 198.12 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "fee050ec-a0be-5f30-9dd4-666321579fa1")
+		(property "Reference" "L1"
+			(at 393.7 193.04 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "1uH"
+			(at 393.7 204.47 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Inductor_SMD:L_1008_2520Metric"
+			(at 393.7 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 393.7 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 393.7 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20394,7 +21583,7 @@
 			)
 		)
 		(property "LCSC" "C435392"
-			(at 205.74 198.12 0)
+			(at 393.7 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20421,7 +21610,7 @@
 	)
 	(wire
 		(pts
-			(xy 205.74 194.31) (xy 205.74 191.77)
+			(xy 393.7 194.31) (xy 393.7 191.77)
 		)
 		(stroke
 			(width 0)
@@ -20431,7 +21620,7 @@
 	)
 	(global_label "CHG_SW"
 		(shape bidirectional)
-		(at 205.74 191.77 90)
+		(at 393.7 191.77 90)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -20440,7 +21629,7 @@
 		)
 		(uuid "ac309054-80c5-5685-9e9d-bc3e2731fe62")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 205.74 191.77 0)
+			(at 393.7 191.77 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20453,7 +21642,7 @@
 	)
 	(wire
 		(pts
-			(xy 205.74 201.93) (xy 205.74 204.47)
+			(xy 393.7 201.93) (xy 393.7 204.47)
 		)
 		(stroke
 			(width 0)
@@ -20463,7 +21652,7 @@
 	)
 	(global_label "CHG_PMID"
 		(shape bidirectional)
-		(at 205.74 204.47 270)
+		(at 393.7 204.47 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -20472,7 +21661,7 @@
 		)
 		(uuid "48fbe175-f7b4-5a13-a48d-16380b5d834b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 205.74 204.47 0)
+			(at 393.7 204.47 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20485,7 +21674,7 @@
 	)
 	(symbol
 		(lib_id "Transistor_FET:DMP3013SFV")
-		(at 251.46 200.66 0)
+		(at 439.42 200.66 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -20495,7 +21684,7 @@
 		(dnp no)
 		(uuid "329984d5-0d75-52c2-9934-076d75fb74a8")
 		(property "Reference" "Q1"
-			(at 246.38 194.31 0)
+			(at 434.34 194.31 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -20506,7 +21695,7 @@
 			)
 		)
 		(property "Value" "DMP3013SFV"
-			(at 246.38 208.28 0)
+			(at 434.34 208.28 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -20517,7 +21706,7 @@
 			)
 		)
 		(property "Footprint" "Package_SON:Diodes_PowerDI3333-8"
-			(at 251.46 200.66 0)
+			(at 439.42 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20528,7 +21717,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 251.46 200.66 0)
+			(at 439.42 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20539,7 +21728,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 251.46 200.66 0)
+			(at 439.42 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20550,7 +21739,7 @@
 			)
 		)
 		(property "LCSC" "C264098"
-			(at 251.46 200.66 0)
+			(at 439.42 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20586,7 +21775,7 @@
 	)
 	(wire
 		(pts
-			(xy 254 205.74) (xy 254 208.28)
+			(xy 441.96 205.74) (xy 441.96 208.28)
 		)
 		(stroke
 			(width 0)
@@ -20596,7 +21785,7 @@
 	)
 	(global_label "PACK_COMMON"
 		(shape bidirectional)
-		(at 254 208.28 270)
+		(at 441.96 208.28 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -20605,7 +21794,7 @@
 		)
 		(uuid "54510b7b-582d-56f7-a163-f0eef5003a7a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 254 208.28 0)
+			(at 441.96 208.28 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20618,7 +21807,7 @@
 	)
 	(wire
 		(pts
-			(xy 246.38 200.66) (xy 243.84 200.66)
+			(xy 434.34 200.66) (xy 431.8 200.66)
 		)
 		(stroke
 			(width 0)
@@ -20628,7 +21817,7 @@
 	)
 	(global_label "PACK_GATE"
 		(shape bidirectional)
-		(at 243.84 200.66 180)
+		(at 431.8 200.66 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -20637,7 +21826,7 @@
 		)
 		(uuid "67416422-f4ac-5c66-b42f-741c68303f09")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 243.84 200.66 0)
+			(at 431.8 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20650,7 +21839,7 @@
 	)
 	(wire
 		(pts
-			(xy 254 195.58) (xy 254 193.04)
+			(xy 441.96 195.58) (xy 441.96 193.04)
 		)
 		(stroke
 			(width 0)
@@ -20660,7 +21849,7 @@
 	)
 	(global_label "PACK_IN"
 		(shape bidirectional)
-		(at 254 193.04 90)
+		(at 441.96 193.04 90)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -20669,7 +21858,7 @@
 		)
 		(uuid "d637b28f-d261-5371-aa49-2d0fc5b556f5")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 254 193.04 0)
+			(at 441.96 193.04 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20682,7 +21871,7 @@
 	)
 	(symbol
 		(lib_id "Transistor_FET:DMP3013SFV")
-		(at 302.26 200.66 0)
+		(at 490.22 200.66 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -20692,7 +21881,7 @@
 		(dnp no)
 		(uuid "355467f4-6005-5902-b711-9ca2a05be597")
 		(property "Reference" "Q2"
-			(at 297.18 194.31 0)
+			(at 485.14 194.31 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -20703,7 +21892,7 @@
 			)
 		)
 		(property "Value" "DMP3013SFV"
-			(at 297.18 208.28 0)
+			(at 485.14 208.28 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -20714,7 +21903,7 @@
 			)
 		)
 		(property "Footprint" "Package_SON:Diodes_PowerDI3333-8"
-			(at 302.26 200.66 0)
+			(at 490.22 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20725,7 +21914,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 302.26 200.66 0)
+			(at 490.22 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20736,7 +21925,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 302.26 200.66 0)
+			(at 490.22 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20747,7 +21936,7 @@
 			)
 		)
 		(property "LCSC" "C264098"
-			(at 302.26 200.66 0)
+			(at 490.22 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20783,7 +21972,7 @@
 	)
 	(wire
 		(pts
-			(xy 304.8 205.74) (xy 304.8 208.28)
+			(xy 492.76 205.74) (xy 492.76 208.28)
 		)
 		(stroke
 			(width 0)
@@ -20793,7 +21982,7 @@
 	)
 	(global_label "PACK_COMMON"
 		(shape bidirectional)
-		(at 304.8 208.28 270)
+		(at 492.76 208.28 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -20802,7 +21991,7 @@
 		)
 		(uuid "0ac356a1-994a-54e9-939d-36beb3f3040d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 304.8 208.28 0)
+			(at 492.76 208.28 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20815,7 +22004,7 @@
 	)
 	(wire
 		(pts
-			(xy 297.18 200.66) (xy 294.64 200.66)
+			(xy 485.14 200.66) (xy 482.6 200.66)
 		)
 		(stroke
 			(width 0)
@@ -20825,7 +22014,7 @@
 	)
 	(global_label "PACK_GATE"
 		(shape bidirectional)
-		(at 294.64 200.66 180)
+		(at 482.6 200.66 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -20834,7 +22023,7 @@
 		)
 		(uuid "f554b0d2-a6bc-596e-9f4f-2c09e78843e0")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 294.64 200.66 0)
+			(at 482.6 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20847,7 +22036,7 @@
 	)
 	(wire
 		(pts
-			(xy 304.8 195.58) (xy 304.8 193.04)
+			(xy 492.76 195.58) (xy 492.76 193.04)
 		)
 		(stroke
 			(width 0)
@@ -20857,7 +22046,7 @@
 	)
 	(global_label "PACK_SWD"
 		(shape bidirectional)
-		(at 304.8 193.04 90)
+		(at 492.76 193.04 90)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -20866,7 +22055,7 @@
 		)
 		(uuid "7924fd73-31e3-51fc-ae8c-313ea5c79ab3")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 304.8 193.04 0)
+			(at 492.76 193.04 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20879,7 +22068,7 @@
 	)
 	(symbol
 		(lib_id "Transistor_FET:Q_NMOS_GSD")
-		(at 353.06 200.66 0)
+		(at 541.02 200.66 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -20889,7 +22078,7 @@
 		(dnp no)
 		(uuid "1d43beef-fcbd-5b05-93dc-02c0263f93ac")
 		(property "Reference" "Q3"
-			(at 347.98 194.31 0)
+			(at 535.94 194.31 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -20900,7 +22089,7 @@
 			)
 		)
 		(property "Value" "2N7002"
-			(at 347.98 208.28 0)
+			(at 535.94 208.28 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -20911,7 +22100,7 @@
 			)
 		)
 		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
-			(at 353.06 200.66 0)
+			(at 541.02 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20922,7 +22111,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 353.06 200.66 0)
+			(at 541.02 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20933,7 +22122,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 353.06 200.66 0)
+			(at 541.02 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20944,7 +22133,7 @@
 			)
 		)
 		(property "LCSC" "C8545"
-			(at 353.06 200.66 0)
+			(at 541.02 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20974,7 +22163,7 @@
 	)
 	(wire
 		(pts
-			(xy 347.98 200.66) (xy 345.44 200.66)
+			(xy 535.94 200.66) (xy 533.4 200.66)
 		)
 		(stroke
 			(width 0)
@@ -20984,7 +22173,7 @@
 	)
 	(global_label "PWR_HOLD"
 		(shape bidirectional)
-		(at 345.44 200.66 180)
+		(at 533.4 200.66 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -20993,7 +22182,7 @@
 		)
 		(uuid "e9a3721c-d4b5-5bc2-a6ca-9bbbf675ecf0")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 345.44 200.66 0)
+			(at 533.4 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21006,7 +22195,7 @@
 	)
 	(wire
 		(pts
-			(xy 355.6 205.74) (xy 355.6 208.28)
+			(xy 543.56 205.74) (xy 543.56 208.28)
 		)
 		(stroke
 			(width 0)
@@ -21016,7 +22205,7 @@
 	)
 	(global_label "GND"
 		(shape bidirectional)
-		(at 355.6 208.28 270)
+		(at 543.56 208.28 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -21025,7 +22214,7 @@
 		)
 		(uuid "6cef42db-5f54-5800-b72d-caee4ebdcb3f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 355.6 208.28 0)
+			(at 543.56 208.28 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21038,7 +22227,7 @@
 	)
 	(wire
 		(pts
-			(xy 355.6 195.58) (xy 355.6 193.04)
+			(xy 543.56 195.58) (xy 543.56 193.04)
 		)
 		(stroke
 			(width 0)
@@ -21048,7 +22237,7 @@
 	)
 	(global_label "PWR_SW"
 		(shape bidirectional)
-		(at 355.6 193.04 90)
+		(at 543.56 193.04 90)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -21057,7 +22246,367 @@
 		)
 		(uuid "74dfd156-1af1-5ecd-8656-a5382db4b8e1")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 355.6 193.04 0)
+			(at 543.56 193.04 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Transistor_BJT:Q_NPN_CBE")
+		(at 589.28 200.66 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "5f51d6f2-de48-5800-b989-6b6bd298ef60")
+		(property "Reference" "Q4"
+			(at 584.2 194.31 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "BC337"
+			(at 584.2 208.28 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline"
+			(at 589.28 200.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 589.28 200.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 589.28 200.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "1f5bec5a-183f-50cb-a787-b9fc60b32200")
+		)
+		(pin "2"
+			(uuid "826f0425-7f0e-58f2-8a77-0b07be4fd5d3")
+		)
+		(pin "3"
+			(uuid "36fdacaa-253e-5c66-9e4a-7044d11429a1")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "Q4")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 591.82 195.58) (xy 591.82 193.04)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "1916f75f-66fd-5298-8195-48309bd968e7")
+	)
+	(global_label "HL_L_SW"
+		(shape bidirectional)
+		(at 591.82 193.04 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "5e2fbfdb-1350-5ba0-98cd-72da03387e49")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 591.82 193.04 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 584.2 200.66) (xy 581.66 200.66)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "32f36594-78b7-5b51-91e7-74042c5768d2")
+	)
+	(global_label "HL_L_BASE"
+		(shape bidirectional)
+		(at 581.66 200.66 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "537f0ef6-aab1-5763-b29b-157c41c0eace")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 581.66 200.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 591.82 205.74) (xy 591.82 208.28)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "f6885775-d76f-5861-952e-af2182d9b2c3")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 591.82 208.28 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "cecac187-6dd6-5e7a-a1a6-64605fcde6bd")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 591.82 208.28 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Transistor_BJT:Q_NPN_CBE")
+		(at 640.08 200.66 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "a106a27f-d720-5eef-895e-4332de9be391")
+		(property "Reference" "Q5"
+			(at 635 194.31 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "BC337"
+			(at 635 208.28 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline"
+			(at 640.08 200.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 640.08 200.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 640.08 200.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "6a899ae8-048c-5686-9480-d7393781e53a")
+		)
+		(pin "2"
+			(uuid "882e75a9-a519-558b-9200-bd827986a459")
+		)
+		(pin "3"
+			(uuid "62fe8cfd-c193-5214-ae98-918921623436")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "Q5")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 642.62 195.58) (xy 642.62 193.04)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "f50e379a-9ca5-5398-b859-a88cc926a131")
+	)
+	(global_label "HL_R_SW"
+		(shape bidirectional)
+		(at 642.62 193.04 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "3a735d77-37bc-56c3-a91e-ba2caef2724c")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 642.62 193.04 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 635 200.66) (xy 632.46 200.66)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "1dfad311-5dac-5feb-bd42-2de09f92849a")
+	)
+	(global_label "HL_R_BASE"
+		(shape bidirectional)
+		(at 632.46 200.66 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "280199b6-0ec6-5c60-9099-51cf20466031")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 632.46 200.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 642.62 205.74) (xy 642.62 208.28)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "e35c9899-f1d9-568a-b836-bd2415e881b4")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 642.62 208.28 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "5c5fcd26-ed0e-5e6b-a418-6440fa142652")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 642.62 208.28 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21070,7 +22619,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 398.78 198.12 0)
+		(at 685.8 198.12 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -21080,7 +22629,7 @@
 		(dnp no)
 		(uuid "effe4872-cf36-50b0-a674-57e21d79362e")
 		(property "Reference" "R1"
-			(at 397.764 193.04 0)
+			(at 684.784 193.04 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -21091,7 +22640,7 @@
 			)
 		)
 		(property "Value" "100"
-			(at 397.764 204.47 0)
+			(at 684.784 204.47 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -21102,7 +22651,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
-			(at 398.78 198.12 0)
+			(at 685.8 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21113,7 +22662,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 398.78 198.12 0)
+			(at 685.8 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21124,7 +22673,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 398.78 198.12 0)
+			(at 685.8 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21135,7 +22684,7 @@
 			)
 		)
 		(property "LCSC" "C17408"
-			(at 398.78 198.12 0)
+			(at 685.8 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21162,7 +22711,7 @@
 	)
 	(wire
 		(pts
-			(xy 398.78 194.31) (xy 398.78 191.77)
+			(xy 685.8 194.31) (xy 685.8 191.77)
 		)
 		(stroke
 			(width 0)
@@ -21172,7 +22721,7 @@
 	)
 	(global_label "PIEZO"
 		(shape bidirectional)
-		(at 398.78 191.77 90)
+		(at 685.8 191.77 90)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -21181,7 +22730,7 @@
 		)
 		(uuid "e7d4db4f-9857-5a0c-9cbb-88509b95075a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 398.78 191.77 0)
+			(at 685.8 191.77 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21194,7 +22743,7 @@
 	)
 	(wire
 		(pts
-			(xy 398.78 201.93) (xy 398.78 204.47)
+			(xy 685.8 201.93) (xy 685.8 204.47)
 		)
 		(stroke
 			(width 0)
@@ -21204,7 +22753,7 @@
 	)
 	(global_label "PIEZO_DRV"
 		(shape bidirectional)
-		(at 398.78 204.47 270)
+		(at 685.8 204.47 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -21213,7 +22762,7 @@
 		)
 		(uuid "229f2924-c942-579d-8adc-13c289ffca1c")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 398.78 204.47 0)
+			(at 685.8 204.47 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21226,7 +22775,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 441.96 198.12 0)
+		(at 728.98 198.12 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -21236,7 +22785,7 @@
 		(dnp no)
 		(uuid "95636dd8-1d65-52b2-a575-1dc95ea30111")
 		(property "Reference" "R2"
-			(at 440.944 193.04 0)
+			(at 727.964 193.04 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -21247,7 +22796,7 @@
 			)
 		)
 		(property "Value" "2.2k"
-			(at 440.944 204.47 0)
+			(at 727.964 204.47 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -21258,7 +22807,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
-			(at 441.96 198.12 0)
+			(at 728.98 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21269,7 +22818,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 441.96 198.12 0)
+			(at 728.98 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21280,7 +22829,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 441.96 198.12 0)
+			(at 728.98 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21291,7 +22840,7 @@
 			)
 		)
 		(property "LCSC" "C17520"
-			(at 441.96 198.12 0)
+			(at 728.98 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21318,7 +22867,7 @@
 	)
 	(wire
 		(pts
-			(xy 441.96 194.31) (xy 441.96 191.77)
+			(xy 728.98 194.31) (xy 728.98 191.77)
 		)
 		(stroke
 			(width 0)
@@ -21328,7 +22877,7 @@
 	)
 	(global_label "+3V3"
 		(shape bidirectional)
-		(at 441.96 191.77 90)
+		(at 728.98 191.77 90)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -21337,7 +22886,7 @@
 		)
 		(uuid "9079c398-f8ff-5b75-aed1-ad497407b4fe")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 441.96 191.77 0)
+			(at 728.98 191.77 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21350,7 +22899,7 @@
 	)
 	(wire
 		(pts
-			(xy 441.96 201.93) (xy 441.96 204.47)
+			(xy 728.98 201.93) (xy 728.98 204.47)
 		)
 		(stroke
 			(width 0)
@@ -21360,7 +22909,7 @@
 	)
 	(global_label "CH0_SDA"
 		(shape bidirectional)
-		(at 441.96 204.47 270)
+		(at 728.98 204.47 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -21369,7 +22918,7 @@
 		)
 		(uuid "d43298ea-7aaf-591b-b774-1746631a5c07")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 441.96 204.47 0)
+			(at 728.98 204.47 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21382,7 +22931,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 482.6 198.12 0)
+		(at 772.16 198.12 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -21392,7 +22941,7 @@
 		(dnp no)
 		(uuid "c1fdeb85-2017-5344-bb70-475d1e5c26bb")
 		(property "Reference" "R3"
-			(at 481.584 193.04 0)
+			(at 771.144 193.04 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -21403,7 +22952,7 @@
 			)
 		)
 		(property "Value" "2.2k"
-			(at 481.584 204.47 0)
+			(at 771.144 204.47 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -21414,7 +22963,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
-			(at 482.6 198.12 0)
+			(at 772.16 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21425,7 +22974,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 482.6 198.12 0)
+			(at 772.16 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21436,7 +22985,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 482.6 198.12 0)
+			(at 772.16 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21447,7 +22996,7 @@
 			)
 		)
 		(property "LCSC" "C17520"
-			(at 482.6 198.12 0)
+			(at 772.16 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21474,7 +23023,7 @@
 	)
 	(wire
 		(pts
-			(xy 482.6 194.31) (xy 482.6 191.77)
+			(xy 772.16 194.31) (xy 772.16 191.77)
 		)
 		(stroke
 			(width 0)
@@ -21484,7 +23033,7 @@
 	)
 	(global_label "+3V3"
 		(shape bidirectional)
-		(at 482.6 191.77 90)
+		(at 772.16 191.77 90)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -21493,7 +23042,7 @@
 		)
 		(uuid "1c5f8ef4-2b50-5656-b2d5-21e116be5621")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 482.6 191.77 0)
+			(at 772.16 191.77 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21506,7 +23055,7 @@
 	)
 	(wire
 		(pts
-			(xy 482.6 201.93) (xy 482.6 204.47)
+			(xy 772.16 201.93) (xy 772.16 204.47)
 		)
 		(stroke
 			(width 0)
@@ -21516,7 +23065,7 @@
 	)
 	(global_label "CH0_SCL"
 		(shape bidirectional)
-		(at 482.6 204.47 270)
+		(at 772.16 204.47 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -21525,1099 +23074,7 @@
 		)
 		(uuid "859d6405-c02b-557c-ac14-1afa7c5e4c70")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 482.6 204.47 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:R")
-		(at 525.78 198.12 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "0c3bd81d-8f5d-5379-b9ed-6d76bcfbd410")
-		(property "Reference" "R4"
-			(at 524.764 193.04 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "2.2k"
-			(at 524.764 204.47 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
-			(at 525.78 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 525.78 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 525.78 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C17520"
-			(at 525.78 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "b9dc8420-c631-583a-8c4c-5b73a3731c9e")
-		)
-		(pin "2"
-			(uuid "9d5a4448-1ce8-5123-bc06-6c92c16ad67d")
-		)
-		(instances
-			(project "robocar-carrier"
-				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R4")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 525.78 194.31) (xy 525.78 191.77)
-		)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(uuid "4151b90d-a79a-569d-bcdc-7afdcc3fb376")
-	)
-	(global_label "+3V3"
-		(shape bidirectional)
-		(at 525.78 191.77 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "9a1f8a22-a3ec-53cd-b8d4-c6738c859bb6")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 525.78 191.77 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 525.78 201.93) (xy 525.78 204.47)
-		)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(uuid "dd1b9d81-754a-5952-80cd-7f041089e280")
-	)
-	(global_label "CH1_SDA"
-		(shape bidirectional)
-		(at 525.78 204.47 270)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "0cae327a-63f0-5eff-9e1d-fb12bfd25518")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 525.78 204.47 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:R")
-		(at 568.96 198.12 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "6dd5ef43-8a95-5a9b-b2a5-2ec8f12fcf11")
-		(property "Reference" "R5"
-			(at 567.944 193.04 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "2.2k"
-			(at 567.944 204.47 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
-			(at 568.96 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 568.96 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 568.96 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C17520"
-			(at 568.96 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "489bd1dc-d565-5d16-9266-ca6b9cc16109")
-		)
-		(pin "2"
-			(uuid "003f3314-0f2a-56cf-8783-6be4fdab0d7a")
-		)
-		(instances
-			(project "robocar-carrier"
-				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R5")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 568.96 194.31) (xy 568.96 191.77)
-		)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(uuid "99df2151-59ce-5828-9d68-493fac55845d")
-	)
-	(global_label "+3V3"
-		(shape bidirectional)
-		(at 568.96 191.77 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "5fac01d4-2540-5351-854d-533f901e8412")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 568.96 191.77 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 568.96 201.93) (xy 568.96 204.47)
-		)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(uuid "cf721d4b-53f0-5ed0-bae6-7e9651f6e51c")
-	)
-	(global_label "CH1_SCL"
-		(shape bidirectional)
-		(at 568.96 204.47 270)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "5ee3b13b-8bb6-52cb-9394-1677d5340fef")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 568.96 204.47 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:R")
-		(at 612.14 198.12 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "38c540f1-fab8-55c9-bb81-f9d42b65d7bf")
-		(property "Reference" "R6"
-			(at 611.124 193.04 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "2.2k"
-			(at 611.124 204.47 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
-			(at 612.14 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 612.14 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 612.14 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C17520"
-			(at 612.14 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "3375c6a4-4b53-54d8-872b-bdc78f40a1ba")
-		)
-		(pin "2"
-			(uuid "c046acdc-0180-5735-8023-03c55ac6a586")
-		)
-		(instances
-			(project "robocar-carrier"
-				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R6")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 612.14 194.31) (xy 612.14 191.77)
-		)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(uuid "39083e92-12f9-5d7b-90b6-6b71199fe298")
-	)
-	(global_label "+3V3"
-		(shape bidirectional)
-		(at 612.14 191.77 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "202f451f-04ed-5c4d-91c5-0c6ae61b312f")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 612.14 191.77 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 612.14 201.93) (xy 612.14 204.47)
-		)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(uuid "1e5b81d0-4073-5f52-8e26-6ecf7e48377d")
-	)
-	(global_label "CH3_SDA"
-		(shape bidirectional)
-		(at 612.14 204.47 270)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "8c4da0d5-0b59-5d86-8c75-19528cfb2ff6")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 612.14 204.47 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:R")
-		(at 655.32 198.12 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "a5d5935a-8e85-5ae1-9430-4821aefa07bf")
-		(property "Reference" "R7"
-			(at 654.304 193.04 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "2.2k"
-			(at 654.304 204.47 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
-			(at 655.32 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 655.32 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 655.32 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C17520"
-			(at 655.32 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "0ae590ad-49c8-5e37-9819-8049f9c55f43")
-		)
-		(pin "2"
-			(uuid "e7645d95-84f7-5e87-8280-7e15921c6de5")
-		)
-		(instances
-			(project "robocar-carrier"
-				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R7")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 655.32 194.31) (xy 655.32 191.77)
-		)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(uuid "1559aa78-5857-598a-860f-916362fc1d1b")
-	)
-	(global_label "+3V3"
-		(shape bidirectional)
-		(at 655.32 191.77 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "9b059d2f-21b6-5056-a2e6-aab4a0f19097")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 655.32 191.77 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 655.32 201.93) (xy 655.32 204.47)
-		)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(uuid "100c3111-baa3-548e-bc11-038cd1da2941")
-	)
-	(global_label "CH3_SCL"
-		(shape bidirectional)
-		(at 655.32 204.47 270)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "b5800f3d-61ed-57a8-afbe-66403fe5a0e0")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 655.32 204.47 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:R")
-		(at 695.96 198.12 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "ff2442e8-590a-577f-ad95-e9a76a0d8dde")
-		(property "Reference" "R8"
-			(at 694.944 193.04 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "2.2k"
-			(at 694.944 204.47 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
-			(at 695.96 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 695.96 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 695.96 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C17520"
-			(at 695.96 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "5b318631-374b-5228-a8dc-add3b7c3ca10")
-		)
-		(pin "2"
-			(uuid "e7972264-61c6-5676-9b01-4c78882c9e59")
-		)
-		(instances
-			(project "robocar-carrier"
-				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R8")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 695.96 194.31) (xy 695.96 191.77)
-		)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(uuid "4afd316b-8859-5d15-aacd-3bed94aacf30")
-	)
-	(global_label "+3V3"
-		(shape bidirectional)
-		(at 695.96 191.77 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "41a79cd5-db5c-5772-918a-3123364fbecc")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 695.96 191.77 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 695.96 201.93) (xy 695.96 204.47)
-		)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(uuid "3b41be8f-d000-503d-a9d1-363834d084a9")
-	)
-	(global_label "CH4_SDA"
-		(shape bidirectional)
-		(at 695.96 204.47 270)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "aed2d0a6-c38d-57f9-aeee-992d4e35db8b")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 695.96 204.47 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:R")
-		(at 739.14 198.12 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "8542b7a5-ba4a-590d-9d64-7635389c4fc3")
-		(property "Reference" "R9"
-			(at 738.124 193.04 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "2.2k"
-			(at 738.124 204.47 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
-			(at 739.14 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 739.14 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 739.14 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C17520"
-			(at 739.14 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "ee2be34c-df3b-5433-a9b7-e5cbaf46f4cf")
-		)
-		(pin "2"
-			(uuid "47002cc9-ce94-5f8b-aa60-b0aa8332ceac")
-		)
-		(instances
-			(project "robocar-carrier"
-				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R9")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 739.14 194.31) (xy 739.14 191.77)
-		)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(uuid "db63f05f-15b4-59a0-b137-99e269b318bd")
-	)
-	(global_label "+3V3"
-		(shape bidirectional)
-		(at 739.14 191.77 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "99b9d291-706b-5706-8d50-85772a1b3ccc")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 739.14 191.77 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 739.14 201.93) (xy 739.14 204.47)
-		)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(uuid "26e24f5c-4654-513f-a3aa-e99d45326a16")
-	)
-	(global_label "CH4_SCL"
-		(shape bidirectional)
-		(at 739.14 204.47 270)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "323a31e8-32d6-5a9f-861c-e29d1454d5db")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 739.14 204.47 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:R")
-		(at 782.32 198.12 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "2c2f5bdb-fc2d-5401-9524-4ce8dea41a5c")
-		(property "Reference" "R10"
-			(at 781.304 193.04 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "2.2k"
-			(at 781.304 204.47 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
-			(at 782.32 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 782.32 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 782.32 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C17520"
-			(at 782.32 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "26611127-add5-5bf5-be01-9d40a8374376")
-		)
-		(pin "2"
-			(uuid "2d4432ad-1516-5b79-801f-8b718d3a51c5")
-		)
-		(instances
-			(project "robocar-carrier"
-				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R10")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 782.32 194.31) (xy 782.32 191.77)
-		)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(uuid "ca41fbb7-c1bc-5071-aa4e-f6ec264fecd2")
-	)
-	(global_label "+3V3"
-		(shape bidirectional)
-		(at 782.32 191.77 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "b0e43d99-35f1-5bb7-9662-09b5f053bc12")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 782.32 191.77 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 782.32 201.93) (xy 782.32 204.47)
-		)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(uuid "dade823f-c2fe-53df-b6bb-bd769b63a447")
-	)
-	(global_label "CH2_SDA"
-		(shape bidirectional)
-		(at 782.32 204.47 270)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "9cf706fc-c95e-5655-b715-be98a072ed2a")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 782.32 204.47 0)
+			(at 772.16 204.47 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22638,8 +23095,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "e0e6b455-7ba6-563c-a7cf-3b8614b63c5b")
-		(property "Reference" "R11"
+		(uuid "0c3bd81d-8f5d-5379-b9ed-6d76bcfbd410")
+		(property "Reference" "R4"
 			(at 44.704 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22706,15 +23163,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "1e6d5162-a8d6-5b9d-84e0-a18b848203a4")
+			(uuid "b9dc8420-c631-583a-8c4c-5b73a3731c9e")
 		)
 		(pin "2"
-			(uuid "fa64c4ea-4b24-53e8-9f96-8b10306c9737")
+			(uuid "9d5a4448-1ce8-5123-bc06-6c92c16ad67d")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R11")
+					(reference "R4")
 					(unit 1)
 				)
 			)
@@ -22728,7 +23185,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "cef83b84-e088-5b52-ad2f-cb7521222d25")
+		(uuid "4151b90d-a79a-569d-bcdc-7afdcc3fb376")
 	)
 	(global_label "+3V3"
 		(shape bidirectional)
@@ -22739,7 +23196,7 @@
 			)
 			(justify left)
 		)
-		(uuid "cd7f9239-9543-5d53-9642-e3d20cffcd0b")
+		(uuid "9a1f8a22-a3ec-53cd-b8d4-c6738c859bb6")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 45.72 252.73 0)
 			(hide yes)
@@ -22760,9 +23217,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "afa80e68-9b8d-54b9-8643-f5fe4343088a")
+		(uuid "dd1b9d81-754a-5952-80cd-7f041089e280")
 	)
-	(global_label "CH2_SCL"
+	(global_label "CH1_SDA"
 		(shape bidirectional)
 		(at 45.72 265.43 270)
 		(effects
@@ -22771,7 +23228,7 @@
 			)
 			(justify right)
 		)
-		(uuid "d70de819-afcd-51ee-ac4c-1409801ab6b6")
+		(uuid "0cae327a-63f0-5eff-9e1d-fb12bfd25518")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 45.72 265.43 0)
 			(hide yes)
@@ -22794,8 +23251,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "f08f638e-9ef1-533b-a867-8efc01a613f2")
-		(property "Reference" "R12"
+		(uuid "6dd5ef43-8a95-5a9b-b2a5-2ec8f12fcf11")
+		(property "Reference" "R5"
 			(at 87.884 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22862,15 +23319,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "6ba93201-6fcb-5c4f-96d5-e7b74c59224d")
+			(uuid "489bd1dc-d565-5d16-9266-ca6b9cc16109")
 		)
 		(pin "2"
-			(uuid "15120b81-cb23-53eb-a211-a51ca2fe3769")
+			(uuid "003f3314-0f2a-56cf-8783-6be4fdab0d7a")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R12")
+					(reference "R5")
 					(unit 1)
 				)
 			)
@@ -22884,7 +23341,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "38df7c76-db2c-5b39-bc22-8a6d362b6c94")
+		(uuid "99df2151-59ce-5828-9d68-493fac55845d")
 	)
 	(global_label "+3V3"
 		(shape bidirectional)
@@ -22895,7 +23352,7 @@
 			)
 			(justify left)
 		)
-		(uuid "2d43b0be-9981-575b-9ceb-fa92569eddd6")
+		(uuid "5fac01d4-2540-5351-854d-533f901e8412")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 88.9 252.73 0)
 			(hide yes)
@@ -22916,9 +23373,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "f4c6b21f-b7d7-568b-ae44-0457c37d9c7d")
+		(uuid "cf721d4b-53f0-5ed0-bae6-7e9651f6e51c")
 	)
-	(global_label "I2C_SDA"
+	(global_label "CH1_SCL"
 		(shape bidirectional)
 		(at 88.9 265.43 270)
 		(effects
@@ -22927,7 +23384,7 @@
 			)
 			(justify right)
 		)
-		(uuid "9e63bbdf-c7e3-5a6f-94af-b9670d2dae67")
+		(uuid "5ee3b13b-8bb6-52cb-9394-1677d5340fef")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 88.9 265.43 0)
 			(hide yes)
@@ -22950,8 +23407,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "bf05d247-b811-57d4-b5ad-a6d120447f95")
-		(property "Reference" "R13"
+		(uuid "38c540f1-fab8-55c9-bb81-f9d42b65d7bf")
+		(property "Reference" "R6"
 			(at 131.064 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23018,15 +23475,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "2af112a9-acde-547f-9dac-5400c649da60")
+			(uuid "3375c6a4-4b53-54d8-872b-bdc78f40a1ba")
 		)
 		(pin "2"
-			(uuid "2c704cc4-4ccc-58e1-ae61-24d248368c27")
+			(uuid "c046acdc-0180-5735-8023-03c55ac6a586")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R13")
+					(reference "R6")
 					(unit 1)
 				)
 			)
@@ -23040,7 +23497,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "e249b390-7f18-5ffb-89f4-b26c4041ca2a")
+		(uuid "39083e92-12f9-5d7b-90b6-6b71199fe298")
 	)
 	(global_label "+3V3"
 		(shape bidirectional)
@@ -23051,7 +23508,7 @@
 			)
 			(justify left)
 		)
-		(uuid "6a1468d3-54cd-5387-8d87-49a4f8375cc4")
+		(uuid "202f451f-04ed-5c4d-91c5-0c6ae61b312f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 132.08 252.73 0)
 			(hide yes)
@@ -23072,9 +23529,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "b5a4d019-939e-59aa-8971-55c1d3b7177b")
+		(uuid "1e5b81d0-4073-5f52-8e26-6ecf7e48377d")
 	)
-	(global_label "I2C_SCL"
+	(global_label "CH3_SDA"
 		(shape bidirectional)
 		(at 132.08 265.43 270)
 		(effects
@@ -23083,7 +23540,7 @@
 			)
 			(justify right)
 		)
-		(uuid "c0fe7994-511b-57e9-a502-fbcec1b5486f")
+		(uuid "8c4da0d5-0b59-5d86-8c75-19528cfb2ff6")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 132.08 265.43 0)
 			(hide yes)
@@ -23106,8 +23563,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "a4056629-e2c4-591b-bd6a-03b6d6c32933")
-		(property "Reference" "R14"
+		(uuid "a5d5935a-8e85-5ae1-9430-4821aefa07bf")
+		(property "Reference" "R7"
 			(at 174.244 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23118,7 +23575,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100k"
+		(property "Value" "2.2k"
 			(at 174.244 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23162,7 +23619,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C149504"
+		(property "LCSC" "C17520"
 			(at 175.26 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -23174,15 +23631,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "934c1085-80d3-5ada-8660-7d261d4a4d2d")
+			(uuid "0ae590ad-49c8-5e37-9819-8049f9c55f43")
 		)
 		(pin "2"
-			(uuid "a42350dc-dd95-5101-b592-81078bd431bf")
+			(uuid "e7645d95-84f7-5e87-8280-7e15921c6de5")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R14")
+					(reference "R7")
 					(unit 1)
 				)
 			)
@@ -23196,9 +23653,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "6d414707-a12e-5646-b96a-9665d61e60ee")
+		(uuid "1559aa78-5857-598a-860f-916362fc1d1b")
 	)
-	(global_label "PACK_COMMON"
+	(global_label "+3V3"
 		(shape bidirectional)
 		(at 175.26 252.73 90)
 		(effects
@@ -23207,7 +23664,7 @@
 			)
 			(justify left)
 		)
-		(uuid "e9b2a226-3291-5d52-83f4-22f0af071ac3")
+		(uuid "9b059d2f-21b6-5056-a2e6-aab4a0f19097")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 175.26 252.73 0)
 			(hide yes)
@@ -23228,9 +23685,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "9184c600-c6bf-5d73-9b09-1ceaed504348")
+		(uuid "100c3111-baa3-548e-bc11-038cd1da2941")
 	)
-	(global_label "PACK_GATE"
+	(global_label "CH3_SCL"
 		(shape bidirectional)
 		(at 175.26 265.43 270)
 		(effects
@@ -23239,7 +23696,7 @@
 			)
 			(justify right)
 		)
-		(uuid "b27865fe-031f-55f6-b3de-01579cdd4d97")
+		(uuid "b5800f3d-61ed-57a8-afbe-66403fe5a0e0")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 175.26 265.43 0)
 			(hide yes)
@@ -23262,8 +23719,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "4fcca56b-6071-514a-adcc-5a43c5e3496f")
-		(property "Reference" "R15"
+		(uuid "ff2442e8-590a-577f-ad95-e9a76a0d8dde")
+		(property "Reference" "R8"
 			(at 217.424 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23274,7 +23731,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "2.2k"
 			(at 217.424 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23318,7 +23775,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17414"
+		(property "LCSC" "C17520"
 			(at 218.44 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -23330,15 +23787,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "20f55576-dd3b-59b9-b94b-4a6cc51b114a")
+			(uuid "5b318631-374b-5228-a8dc-add3b7c3ca10")
 		)
 		(pin "2"
-			(uuid "24c5fb75-1c72-5d72-9cad-f46788599b74")
+			(uuid "e7972264-61c6-5676-9b01-4c78882c9e59")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R15")
+					(reference "R8")
 					(unit 1)
 				)
 			)
@@ -23352,9 +23809,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "28bda741-465f-538e-8fb1-631f7a0257e9")
+		(uuid "4afd316b-8859-5d15-aacd-3bed94aacf30")
 	)
-	(global_label "PACK_GATE"
+	(global_label "+3V3"
 		(shape bidirectional)
 		(at 218.44 252.73 90)
 		(effects
@@ -23363,7 +23820,7 @@
 			)
 			(justify left)
 		)
-		(uuid "b0ec20d9-dba7-519c-b395-26c9ece7d9ed")
+		(uuid "41a79cd5-db5c-5772-918a-3123364fbecc")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 218.44 252.73 0)
 			(hide yes)
@@ -23384,9 +23841,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "3618a9b2-2719-5359-8790-501fc6482b31")
+		(uuid "3b41be8f-d000-503d-a9d1-363834d084a9")
 	)
-	(global_label "PWR_SW"
+	(global_label "CH4_SDA"
 		(shape bidirectional)
 		(at 218.44 265.43 270)
 		(effects
@@ -23395,7 +23852,7 @@
 			)
 			(justify right)
 		)
-		(uuid "e115cf27-4a16-5163-a20f-94ba217462f8")
+		(uuid "aed2d0a6-c38d-57f9-aeee-992d4e35db8b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 218.44 265.43 0)
 			(hide yes)
@@ -23418,8 +23875,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "66335f90-d906-5de9-97e5-b3cd05150006")
-		(property "Reference" "R16"
+		(uuid "8542b7a5-ba4a-590d-9d64-7635389c4fc3")
+		(property "Reference" "R9"
 			(at 258.064 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23430,7 +23887,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "2.2k"
 			(at 258.064 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23474,7 +23931,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17414"
+		(property "LCSC" "C17520"
 			(at 259.08 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -23486,15 +23943,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "b9fa96f2-8f10-506f-92c9-bf5bdd7da417")
+			(uuid "ee2be34c-df3b-5433-a9b7-e5cbaf46f4cf")
 		)
 		(pin "2"
-			(uuid "b4f6f4ef-dcd6-5503-848b-37b8d08e3cfd")
+			(uuid "47002cc9-ce94-5f8b-aa60-b0aa8332ceac")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R16")
+					(reference "R9")
 					(unit 1)
 				)
 			)
@@ -23508,9 +23965,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "41c0956c-cbdb-514e-94fc-fb886aeb5aa8")
+		(uuid "db63f05f-15b4-59a0-b137-99e269b318bd")
 	)
-	(global_label "PWR_HOLD"
+	(global_label "+3V3"
 		(shape bidirectional)
 		(at 259.08 252.73 90)
 		(effects
@@ -23519,7 +23976,7 @@
 			)
 			(justify left)
 		)
-		(uuid "1f7684b0-7593-57d9-a9b8-705e0700fb5d")
+		(uuid "99b9d291-706b-5706-8d50-85772a1b3ccc")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 259.08 252.73 0)
 			(hide yes)
@@ -23540,9 +23997,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "e70f83e8-1fd6-5dd1-b894-0b7d2df825b7")
+		(uuid "26e24f5c-4654-513f-a3aa-e99d45326a16")
 	)
-	(global_label "GND"
+	(global_label "CH4_SCL"
 		(shape bidirectional)
 		(at 259.08 265.43 270)
 		(effects
@@ -23551,7 +24008,7 @@
 			)
 			(justify right)
 		)
-		(uuid "dea4efe1-a1d1-57ad-9c41-fcecf7ee5c00")
+		(uuid "323a31e8-32d6-5a9f-861c-e29d1454d5db")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 259.08 265.43 0)
 			(hide yes)
@@ -23574,8 +24031,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "ddd07803-0ae1-5047-916b-a416d67f4a5b")
-		(property "Reference" "R17"
+		(uuid "2c2f5bdb-fc2d-5401-9524-4ce8dea41a5c")
+		(property "Reference" "R10"
 			(at 301.244 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23586,7 +24043,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100k"
+		(property "Value" "2.2k"
 			(at 301.244 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23630,7 +24087,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C149504"
+		(property "LCSC" "C17520"
 			(at 302.26 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -23642,15 +24099,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "0e6459e5-961a-5921-88c4-b653abc3a649")
+			(uuid "26611127-add5-5bf5-be01-9d40a8374376")
 		)
 		(pin "2"
-			(uuid "c8576f42-24de-5afb-a9c2-9e986831fb41")
+			(uuid "2d4432ad-1516-5b79-801f-8b718d3a51c5")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R17")
+					(reference "R10")
 					(unit 1)
 				)
 			)
@@ -23664,9 +24121,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "3793c441-7b59-5200-a958-c4df89f8f236")
+		(uuid "ca41fbb7-c1bc-5071-aa4e-f6ec264fecd2")
 	)
-	(global_label "VBAT"
+	(global_label "+3V3"
 		(shape bidirectional)
 		(at 302.26 252.73 90)
 		(effects
@@ -23675,7 +24132,7 @@
 			)
 			(justify left)
 		)
-		(uuid "5be25926-d8ee-5900-a712-3646c22288a1")
+		(uuid "b0e43d99-35f1-5bb7-9662-09b5f053bc12")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 302.26 252.73 0)
 			(hide yes)
@@ -23696,9 +24153,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "54b9ce1d-4390-5348-b08b-1b7525368963")
+		(uuid "dade823f-c2fe-53df-b6bb-bd769b63a447")
 	)
-	(global_label "PACK_SENSE"
+	(global_label "CH2_SDA"
 		(shape bidirectional)
 		(at 302.26 265.43 270)
 		(effects
@@ -23707,7 +24164,7 @@
 			)
 			(justify right)
 		)
-		(uuid "4e115b3f-9803-5e73-a0cb-2c766dcbf88f")
+		(uuid "9cf706fc-c95e-5655-b715-be98a072ed2a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 302.26 265.43 0)
 			(hide yes)
@@ -23730,8 +24187,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "ed1a9760-7e17-5a53-86ed-2ca49c02d711")
-		(property "Reference" "R18"
+		(uuid "e0e6b455-7ba6-563c-a7cf-3b8614b63c5b")
+		(property "Reference" "R11"
 			(at 344.424 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23742,7 +24199,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "22k"
+		(property "Value" "2.2k"
 			(at 344.424 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23786,7 +24243,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17560"
+		(property "LCSC" "C17520"
 			(at 345.44 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -23798,15 +24255,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "3c441f32-3039-53f6-bf94-864455f79315")
+			(uuid "1e6d5162-a8d6-5b9d-84e0-a18b848203a4")
 		)
 		(pin "2"
-			(uuid "d5c25bb8-4ac5-513c-9795-cb7d51f59a71")
+			(uuid "fa64c4ea-4b24-53e8-9f96-8b10306c9737")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R18")
+					(reference "R11")
 					(unit 1)
 				)
 			)
@@ -23820,9 +24277,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "edbab1b3-2589-5d06-8862-267116d5265c")
+		(uuid "cef83b84-e088-5b52-ad2f-cb7521222d25")
 	)
-	(global_label "PACK_SENSE"
+	(global_label "+3V3"
 		(shape bidirectional)
 		(at 345.44 252.73 90)
 		(effects
@@ -23831,7 +24288,7 @@
 			)
 			(justify left)
 		)
-		(uuid "6065d591-6a08-5d77-a0bd-a0a6f134b5cd")
+		(uuid "cd7f9239-9543-5d53-9642-e3d20cffcd0b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 345.44 252.73 0)
 			(hide yes)
@@ -23852,9 +24309,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "61d97a78-7819-53cc-b6da-40231fba9989")
+		(uuid "afa80e68-9b8d-54b9-8643-f5fe4343088a")
 	)
-	(global_label "GND"
+	(global_label "CH2_SCL"
 		(shape bidirectional)
 		(at 345.44 265.43 270)
 		(effects
@@ -23863,7 +24320,7 @@
 			)
 			(justify right)
 		)
-		(uuid "403f4605-0efb-585a-9223-9bbfcb2cda5e")
+		(uuid "d70de819-afcd-51ee-ac4c-1409801ab6b6")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 345.44 265.43 0)
 			(hide yes)
@@ -23886,8 +24343,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "577b0163-49d7-5fc9-8242-cdffa10300cd")
-		(property "Reference" "R19"
+		(uuid "f08f638e-9ef1-533b-a867-8efc01a613f2")
+		(property "Reference" "R12"
 			(at 387.604 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23898,7 +24355,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "820"
+		(property "Value" "2.2k"
 			(at 387.604 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23942,7 +24399,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17837"
+		(property "LCSC" "C17520"
 			(at 388.62 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -23954,15 +24411,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "eacea914-5699-5102-bd16-4836d0b92f80")
+			(uuid "6ba93201-6fcb-5c4f-96d5-e7b74c59224d")
 		)
 		(pin "2"
-			(uuid "175d8423-1d77-5ba8-a280-689091019fd5")
+			(uuid "15120b81-cb23-53eb-a211-a51ca2fe3769")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R19")
+					(reference "R12")
 					(unit 1)
 				)
 			)
@@ -23976,9 +24433,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "ada62068-14d5-5ca6-b3ad-f180f359ed8c")
+		(uuid "38df7c76-db2c-5b39-bc22-8a6d362b6c94")
 	)
-	(global_label "CHG_ILIM"
+	(global_label "+3V3"
 		(shape bidirectional)
 		(at 388.62 252.73 90)
 		(effects
@@ -23987,7 +24444,7 @@
 			)
 			(justify left)
 		)
-		(uuid "b921b26d-b40d-5a72-b060-7686a163b6f6")
+		(uuid "2d43b0be-9981-575b-9ceb-fa92569eddd6")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 388.62 252.73 0)
 			(hide yes)
@@ -24008,9 +24465,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "df4c33b4-bf8b-54bf-a58c-b2b86e354683")
+		(uuid "f4c6b21f-b7d7-568b-ae44-0457c37d9c7d")
 	)
-	(global_label "GND"
+	(global_label "I2C_SDA"
 		(shape bidirectional)
 		(at 388.62 265.43 270)
 		(effects
@@ -24019,7 +24476,7 @@
 			)
 			(justify right)
 		)
-		(uuid "163d9894-b2e0-5c25-82d9-c805e9463ed4")
+		(uuid "9e63bbdf-c7e3-5a6f-94af-b9670d2dae67")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 388.62 265.43 0)
 			(hide yes)
@@ -24042,8 +24499,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "69ccf454-ac2a-5a1a-a90e-f09df006d3f6")
-		(property "Reference" "R20"
+		(uuid "bf05d247-b811-57d4-b5ad-a6d120447f95")
+		(property "Reference" "R13"
 			(at 430.784 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24054,7 +24511,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "300"
+		(property "Value" "2.2k"
 			(at 430.784 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24098,7 +24555,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17617"
+		(property "LCSC" "C17520"
 			(at 431.8 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -24110,15 +24567,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "9239ea84-e0ce-5b93-8963-2f5deb24f0d2")
+			(uuid "2af112a9-acde-547f-9dac-5400c649da60")
 		)
 		(pin "2"
-			(uuid "2688d528-f363-5e9f-9832-7f0fdd160184")
+			(uuid "2c704cc4-4ccc-58e1-ae61-24d248368c27")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R20")
+					(reference "R13")
 					(unit 1)
 				)
 			)
@@ -24132,9 +24589,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "c2fa8e5e-73cc-5080-9171-14e2727df502")
+		(uuid "e249b390-7f18-5ffb-89f4-b26c4041ca2a")
 	)
-	(global_label "CHG_MIDSENSE"
+	(global_label "+3V3"
 		(shape bidirectional)
 		(at 431.8 252.73 90)
 		(effects
@@ -24143,7 +24600,7 @@
 			)
 			(justify left)
 		)
-		(uuid "453f088f-a084-5834-8384-743462349c0f")
+		(uuid "6a1468d3-54cd-5387-8d87-49a4f8375cc4")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 431.8 252.73 0)
 			(hide yes)
@@ -24164,9 +24621,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "987b9d77-49f7-5f19-995d-5b0ecbe749b3")
+		(uuid "b5a4d019-939e-59aa-8971-55c1d3b7177b")
 	)
-	(global_label "CHG_MID"
+	(global_label "I2C_SCL"
 		(shape bidirectional)
 		(at 431.8 265.43 270)
 		(effects
@@ -24175,7 +24632,7 @@
 			)
 			(justify right)
 		)
-		(uuid "04ceed48-f475-5824-bb4a-f566d780e516")
+		(uuid "c0fe7994-511b-57e9-a502-fbcec1b5486f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 431.8 265.43 0)
 			(hide yes)
@@ -24198,8 +24655,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "ef22a780-900d-5769-9273-a4aa3711505c")
-		(property "Reference" "R21"
+		(uuid "a4056629-e2c4-591b-bd6a-03b6d6c32933")
+		(property "Reference" "R14"
 			(at 471.424 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24210,7 +24667,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "200"
+		(property "Value" "100k"
 			(at 471.424 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24254,7 +24711,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17540"
+		(property "LCSC" "C149504"
 			(at 472.44 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -24266,15 +24723,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "92717fb9-00c4-5c9d-9427-ddaf6910e036")
+			(uuid "934c1085-80d3-5ada-8660-7d261d4a4d2d")
 		)
 		(pin "2"
-			(uuid "a9b1f96c-3148-55c9-9c68-c41f0ee177a0")
+			(uuid "a42350dc-dd95-5101-b592-81078bd431bf")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R21")
+					(reference "R14")
 					(unit 1)
 				)
 			)
@@ -24288,9 +24745,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "c52875ed-ce20-5fc2-a44d-0659866cc974")
+		(uuid "6d414707-a12e-5646-b96a-9665d61e60ee")
 	)
-	(global_label "CHG_CBSET"
+	(global_label "PACK_COMMON"
 		(shape bidirectional)
 		(at 472.44 252.73 90)
 		(effects
@@ -24299,7 +24756,7 @@
 			)
 			(justify left)
 		)
-		(uuid "bf830d3b-c021-57c5-89b4-c061798b16c1")
+		(uuid "e9b2a226-3291-5d52-83f4-22f0af071ac3")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 472.44 252.73 0)
 			(hide yes)
@@ -24320,9 +24777,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "bb814478-887f-510e-8d5b-338748468b8f")
+		(uuid "9184c600-c6bf-5d73-9b09-1ceaed504348")
 	)
-	(global_label "CHG_MID"
+	(global_label "PACK_GATE"
 		(shape bidirectional)
 		(at 472.44 265.43 270)
 		(effects
@@ -24331,7 +24788,7 @@
 			)
 			(justify right)
 		)
-		(uuid "5f72b353-6be6-53b3-8eaf-ade5dcc7d3d2")
+		(uuid "b27865fe-031f-55f6-b3de-01579cdd4d97")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 472.44 265.43 0)
 			(hide yes)
@@ -24354,8 +24811,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "97968145-43d1-5251-a2a7-48abdaca7b4f")
-		(property "Reference" "R22"
+		(uuid "4fcca56b-6071-514a-adcc-5a43c5e3496f")
+		(property "Reference" "R15"
 			(at 514.604 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24366,7 +24823,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "200"
+		(property "Value" "10k"
 			(at 514.604 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24410,7 +24867,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17540"
+		(property "LCSC" "C17414"
 			(at 515.62 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -24422,15 +24879,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "6a138183-52de-5e3f-aa39-46be7cb182c7")
+			(uuid "20f55576-dd3b-59b9-b94b-4a6cc51b114a")
 		)
 		(pin "2"
-			(uuid "cb7e7212-27ec-5092-9247-1f8a342cf70f")
+			(uuid "24c5fb75-1c72-5d72-9cad-f46788599b74")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R22")
+					(reference "R15")
 					(unit 1)
 				)
 			)
@@ -24444,9 +24901,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "54ca8f6d-c87c-5168-9e03-07a428517c7d")
+		(uuid "28bda741-465f-538e-8fb1-631f7a0257e9")
 	)
-	(global_label "CHG_CBSET"
+	(global_label "PACK_GATE"
 		(shape bidirectional)
 		(at 515.62 252.73 90)
 		(effects
@@ -24455,7 +24912,7 @@
 			)
 			(justify left)
 		)
-		(uuid "2f708799-caa7-50c8-bf64-5e71e11e8e0e")
+		(uuid "b0ec20d9-dba7-519c-b395-26c9ece7d9ed")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 515.62 252.73 0)
 			(hide yes)
@@ -24476,9 +24933,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "e5ceb770-14f0-52b1-b6ed-860b1636b413")
+		(uuid "3618a9b2-2719-5359-8790-501fc6482b31")
 	)
-	(global_label "CHG_MID"
+	(global_label "PWR_SW"
 		(shape bidirectional)
 		(at 515.62 265.43 270)
 		(effects
@@ -24487,7 +24944,7 @@
 			)
 			(justify right)
 		)
-		(uuid "d6ab453b-9e92-50e8-b39e-0ac51e423b59")
+		(uuid "e115cf27-4a16-5163-a20f-94ba217462f8")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 515.62 265.43 0)
 			(hide yes)
@@ -24510,8 +24967,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "2c90510d-3814-5d7d-9843-94c47ff92fdb")
-		(property "Reference" "R23"
+		(uuid "66335f90-d906-5de9-97e5-b3cd05150006")
+		(property "Reference" "R16"
 			(at 557.784 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24522,7 +24979,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "200"
+		(property "Value" "10k"
 			(at 557.784 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24566,7 +25023,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17540"
+		(property "LCSC" "C17414"
 			(at 558.8 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -24578,15 +25035,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "d5dd0298-2b69-53b7-a38f-71025a768e62")
+			(uuid "b9fa96f2-8f10-506f-92c9-bf5bdd7da417")
 		)
 		(pin "2"
-			(uuid "732024e8-aaae-58b0-8c0c-a06c3162d945")
+			(uuid "b4f6f4ef-dcd6-5503-848b-37b8d08e3cfd")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R23")
+					(reference "R16")
 					(unit 1)
 				)
 			)
@@ -24600,9 +25057,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "4c3344de-1e16-5886-958e-2f4f547101ac")
+		(uuid "41c0956c-cbdb-514e-94fc-fb886aeb5aa8")
 	)
-	(global_label "CHG_CBSET"
+	(global_label "PWR_HOLD"
 		(shape bidirectional)
 		(at 558.8 252.73 90)
 		(effects
@@ -24611,7 +25068,7 @@
 			)
 			(justify left)
 		)
-		(uuid "b261c0d2-798a-5c92-98ee-c980f20e78ae")
+		(uuid "1f7684b0-7593-57d9-a9b8-705e0700fb5d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 558.8 252.73 0)
 			(hide yes)
@@ -24632,9 +25089,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "183d00e4-9e08-54c8-b9e0-cd263cf77d56")
+		(uuid "e70f83e8-1fd6-5dd1-b894-0b7d2df825b7")
 	)
-	(global_label "CHG_MID"
+	(global_label "GND"
 		(shape bidirectional)
 		(at 558.8 265.43 270)
 		(effects
@@ -24643,7 +25100,7 @@
 			)
 			(justify right)
 		)
-		(uuid "6ec12c84-6a4d-5723-8847-874aee2c09c9")
+		(uuid "dea4efe1-a1d1-57ad-9c41-fcecf7ee5c00")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 558.8 265.43 0)
 			(hide yes)
@@ -24666,8 +25123,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "909e9d8b-b7be-5107-98e3-636d20a22b92")
-		(property "Reference" "R24"
+		(uuid "ddd07803-0ae1-5047-916b-a416d67f4a5b")
+		(property "Reference" "R17"
 			(at 600.964 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24678,7 +25135,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "200"
+		(property "Value" "100k"
 			(at 600.964 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24722,7 +25179,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17540"
+		(property "LCSC" "C149504"
 			(at 601.98 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -24734,15 +25191,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "1f42e4f9-f007-51c2-bd41-56e82e9a65c3")
+			(uuid "0e6459e5-961a-5921-88c4-b653abc3a649")
 		)
 		(pin "2"
-			(uuid "b98b973f-e88f-55b6-a335-a039d718cb28")
+			(uuid "c8576f42-24de-5afb-a9c2-9e986831fb41")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R24")
+					(reference "R17")
 					(unit 1)
 				)
 			)
@@ -24756,9 +25213,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "9e0c81ee-009f-508f-b628-6a251c4664a1")
+		(uuid "3793c441-7b59-5200-a958-c4df89f8f236")
 	)
-	(global_label "CHG_CBSET"
+	(global_label "VBAT"
 		(shape bidirectional)
 		(at 601.98 252.73 90)
 		(effects
@@ -24767,7 +25224,7 @@
 			)
 			(justify left)
 		)
-		(uuid "f5ed4710-c4dc-5a23-98fc-54c5e3db10fc")
+		(uuid "5be25926-d8ee-5900-a712-3646c22288a1")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 601.98 252.73 0)
 			(hide yes)
@@ -24788,9 +25245,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "c4462a2a-cf5f-554a-b195-fd2dc939eff7")
+		(uuid "54b9ce1d-4390-5348-b08b-1b7525368963")
 	)
-	(global_label "CHG_MID"
+	(global_label "PACK_SENSE"
 		(shape bidirectional)
 		(at 601.98 265.43 270)
 		(effects
@@ -24799,7 +25256,7 @@
 			)
 			(justify right)
 		)
-		(uuid "56b937a1-ac7e-57ad-bb83-b6655e726521")
+		(uuid "4e115b3f-9803-5e73-a0cb-2c766dcbf88f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 601.98 265.43 0)
 			(hide yes)
@@ -24822,8 +25279,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "0a9daf22-483a-563a-b523-a47f6afcf445")
-		(property "Reference" "R25"
+		(uuid "ed1a9760-7e17-5a53-86ed-2ca49c02d711")
+		(property "Reference" "R18"
 			(at 644.144 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24834,7 +25291,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "5.23k"
+		(property "Value" "22k"
 			(at 644.144 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24878,7 +25335,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17739"
+		(property "LCSC" "C17560"
 			(at 645.16 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -24890,15 +25347,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "f287a1b0-c590-5c63-a484-18548e2f8106")
+			(uuid "3c441f32-3039-53f6-bf94-864455f79315")
 		)
 		(pin "2"
-			(uuid "06a9ea85-8e3d-5500-907b-a377323cce42")
+			(uuid "d5c25bb8-4ac5-513c-9795-cb7d51f59a71")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R25")
+					(reference "R18")
 					(unit 1)
 				)
 			)
@@ -24912,9 +25369,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "6af233c7-c53c-5393-9b70-7916b836cb3e")
+		(uuid "edbab1b3-2589-5d06-8862-267116d5265c")
 	)
-	(global_label "CHG_REGN"
+	(global_label "PACK_SENSE"
 		(shape bidirectional)
 		(at 645.16 252.73 90)
 		(effects
@@ -24923,7 +25380,7 @@
 			)
 			(justify left)
 		)
-		(uuid "be61acf6-8480-5027-91f5-129d6c2695df")
+		(uuid "6065d591-6a08-5d77-a0bd-a0a6f134b5cd")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 645.16 252.73 0)
 			(hide yes)
@@ -24944,9 +25401,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "51b52bd2-01c4-548f-9134-48b2215cc713")
+		(uuid "61d97a78-7819-53cc-b6da-40231fba9989")
 	)
-	(global_label "CHG_TS"
+	(global_label "GND"
 		(shape bidirectional)
 		(at 645.16 265.43 270)
 		(effects
@@ -24955,7 +25412,7 @@
 			)
 			(justify right)
 		)
-		(uuid "3ebfff31-3c3a-5624-b729-0112c56459f8")
+		(uuid "403f4605-0efb-585a-9223-9bbfcb2cda5e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 645.16 265.43 0)
 			(hide yes)
@@ -24978,8 +25435,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "965e9bb3-adc9-5947-a7bb-f108ccde3d32")
-		(property "Reference" "R26"
+		(uuid "577b0163-49d7-5fc9-8242-cdffa10300cd")
+		(property "Reference" "R19"
 			(at 684.784 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24990,7 +25447,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "30.1k"
+		(property "Value" "820"
 			(at 684.784 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25034,7 +25491,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C21841"
+		(property "LCSC" "C17837"
 			(at 685.8 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -25046,15 +25503,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "1ff5882a-c201-53b6-9a55-8543d2dcdf04")
+			(uuid "eacea914-5699-5102-bd16-4836d0b92f80")
 		)
 		(pin "2"
-			(uuid "60de9034-0dd8-5004-8a63-7ddd09fcb5a7")
+			(uuid "175d8423-1d77-5ba8-a280-689091019fd5")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R26")
+					(reference "R19")
 					(unit 1)
 				)
 			)
@@ -25068,9 +25525,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "5c5939fe-15b5-55e1-a240-5f5a48850f90")
+		(uuid "ada62068-14d5-5ca6-b3ad-f180f359ed8c")
 	)
-	(global_label "CHG_TS"
+	(global_label "CHG_ILIM"
 		(shape bidirectional)
 		(at 685.8 252.73 90)
 		(effects
@@ -25079,7 +25536,7 @@
 			)
 			(justify left)
 		)
-		(uuid "15f95f35-dd5d-51f7-b536-f2072cadddbd")
+		(uuid "b921b26d-b40d-5a72-b060-7686a163b6f6")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 685.8 252.73 0)
 			(hide yes)
@@ -25100,7 +25557,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "61dff805-860b-5906-83df-cd7d3a3b3eb0")
+		(uuid "df4c33b4-bf8b-54bf-a58c-b2b86e354683")
 	)
 	(global_label "GND"
 		(shape bidirectional)
@@ -25111,7 +25568,7 @@
 			)
 			(justify right)
 		)
-		(uuid "8b7a1fc0-164f-5136-b189-fff58d93dd66")
+		(uuid "163d9894-b2e0-5c25-82d9-c805e9463ed4")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 685.8 265.43 0)
 			(hide yes)
@@ -25134,8 +25591,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "d5a6a09b-76c7-5d58-9481-d4abfaa05c8e")
-		(property "Reference" "R27"
+		(uuid "69ccf454-ac2a-5a1a-a90e-f09df006d3f6")
+		(property "Reference" "R20"
 			(at 727.964 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25146,7 +25603,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "300"
 			(at 727.964 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25190,7 +25647,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17414"
+		(property "LCSC" "C17617"
 			(at 728.98 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -25202,15 +25659,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "6031495f-ffe5-5472-a2ac-01f35092c53b")
+			(uuid "9239ea84-e0ce-5b93-8963-2f5deb24f0d2")
 		)
 		(pin "2"
-			(uuid "4859e67a-f439-5964-bfe8-89d48b80a1d5")
+			(uuid "2688d528-f363-5e9f-9832-7f0fdd160184")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R27")
+					(reference "R20")
 					(unit 1)
 				)
 			)
@@ -25224,9 +25681,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "a436f141-681e-59eb-96ed-f78bb200aa6f")
+		(uuid "c2fa8e5e-73cc-5080-9171-14e2727df502")
 	)
-	(global_label "CHG_TS"
+	(global_label "CHG_MIDSENSE"
 		(shape bidirectional)
 		(at 728.98 252.73 90)
 		(effects
@@ -25235,7 +25692,7 @@
 			)
 			(justify left)
 		)
-		(uuid "3cbfb9c2-dde6-5d08-9ed8-0a5c6f623431")
+		(uuid "453f088f-a084-5834-8384-743462349c0f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 728.98 252.73 0)
 			(hide yes)
@@ -25256,9 +25713,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "2f6120e0-4ed9-520c-bffa-3a342486073e")
+		(uuid "987b9d77-49f7-5f19-995d-5b0ecbe749b3")
 	)
-	(global_label "GND"
+	(global_label "CHG_MID"
 		(shape bidirectional)
 		(at 728.98 265.43 270)
 		(effects
@@ -25267,7 +25724,7 @@
 			)
 			(justify right)
 		)
-		(uuid "fb55b39f-bd45-506f-8f05-41e27350dbf8")
+		(uuid "04ceed48-f475-5824-bb4a-f566d780e516")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 728.98 265.43 0)
 			(hide yes)
@@ -25290,8 +25747,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "da761f86-345c-5f01-bfbb-003bf3b3cd76")
-		(property "Reference" "R28"
+		(uuid "ef22a780-900d-5769-9273-a4aa3711505c")
+		(property "Reference" "R21"
 			(at 771.144 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25302,7 +25759,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "200"
 			(at 771.144 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25346,7 +25803,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17414"
+		(property "LCSC" "C17540"
 			(at 772.16 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -25358,15 +25815,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "b00ae129-939b-5a94-bb5b-1b843753bd95")
+			(uuid "92717fb9-00c4-5c9d-9427-ddaf6910e036")
 		)
 		(pin "2"
-			(uuid "2d3e3fb4-a29f-5e02-aa15-3f8350cb61fd")
+			(uuid "a9b1f96c-3148-55c9-9c68-c41f0ee177a0")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R28")
+					(reference "R21")
 					(unit 1)
 				)
 			)
@@ -25380,9 +25837,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "8b2e5855-35bc-58e9-9084-8d943fef0482")
+		(uuid "c52875ed-ce20-5fc2-a44d-0659866cc974")
 	)
-	(global_label "CHG_REGN"
+	(global_label "CHG_CBSET"
 		(shape bidirectional)
 		(at 772.16 252.73 90)
 		(effects
@@ -25391,7 +25848,7 @@
 			)
 			(justify left)
 		)
-		(uuid "c8642a3a-ed0a-554f-992d-70227b960fff")
+		(uuid "bf830d3b-c021-57c5-89b4-c061798b16c1")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 772.16 252.73 0)
 			(hide yes)
@@ -25412,9 +25869,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "197e755d-4313-569d-987e-8fbdfae81a9b")
+		(uuid "bb814478-887f-510e-8d5b-338748468b8f")
 	)
-	(global_label "CHG_SDA"
+	(global_label "CHG_MID"
 		(shape bidirectional)
 		(at 772.16 265.43 270)
 		(effects
@@ -25423,7 +25880,7 @@
 			)
 			(justify right)
 		)
-		(uuid "905debee-3626-517e-a59a-660e07274875")
+		(uuid "5f72b353-6be6-53b3-8eaf-ade5dcc7d3d2")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 772.16 265.43 0)
 			(hide yes)
@@ -25446,8 +25903,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "37e05ebd-6df8-50c2-921a-658aefa7e02d")
-		(property "Reference" "R29"
+		(uuid "97968145-43d1-5251-a2a7-48abdaca7b4f")
+		(property "Reference" "R22"
 			(at 44.704 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25458,7 +25915,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "200"
 			(at 44.704 288.29 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25502,7 +25959,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17414"
+		(property "LCSC" "C17540"
 			(at 45.72 281.94 0)
 			(hide yes)
 			(show_name no)
@@ -25514,15 +25971,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "881f2a56-e7be-5512-9338-bf1cb77aeb1c")
+			(uuid "6a138183-52de-5e3f-aa39-46be7cb182c7")
 		)
 		(pin "2"
-			(uuid "971ad4c0-4238-54b9-b02a-5b61678be6c4")
+			(uuid "cb7e7212-27ec-5092-9247-1f8a342cf70f")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R29")
+					(reference "R22")
 					(unit 1)
 				)
 			)
@@ -25536,9 +25993,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "7159ceb6-952a-5375-a299-9ee0579c9eb7")
+		(uuid "54ca8f6d-c87c-5168-9e03-07a428517c7d")
 	)
-	(global_label "CHG_REGN"
+	(global_label "CHG_CBSET"
 		(shape bidirectional)
 		(at 45.72 275.59 90)
 		(effects
@@ -25547,7 +26004,7 @@
 			)
 			(justify left)
 		)
-		(uuid "fab344e2-8190-51ed-a3b9-ff5d56b8949a")
+		(uuid "2f708799-caa7-50c8-bf64-5e71e11e8e0e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 45.72 275.59 0)
 			(hide yes)
@@ -25568,9 +26025,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "e63ca8c4-5ba3-5549-b697-e87f0379a0fd")
+		(uuid "e5ceb770-14f0-52b1-b6ed-860b1636b413")
 	)
-	(global_label "CHG_SCL"
+	(global_label "CHG_MID"
 		(shape bidirectional)
 		(at 45.72 288.29 270)
 		(effects
@@ -25579,7 +26036,7 @@
 			)
 			(justify right)
 		)
-		(uuid "37f78445-45cc-5ed5-8c46-0d8421c5cbac")
+		(uuid "d6ab453b-9e92-50e8-b39e-0ac51e423b59")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 45.72 288.29 0)
 			(hide yes)
@@ -25602,8 +26059,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "8a71127b-2d53-59e2-b093-ee4d835d5420")
-		(property "Reference" "R30"
+		(uuid "2c90510d-3814-5d7d-9843-94c47ff92fdb")
+		(property "Reference" "R23"
 			(at 87.884 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25614,7 +26071,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "5.1k"
+		(property "Value" "200"
 			(at 87.884 288.29 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25658,7 +26115,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C27834"
+		(property "LCSC" "C17540"
 			(at 88.9 281.94 0)
 			(hide yes)
 			(show_name no)
@@ -25670,15 +26127,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "9063ca9f-1b86-5683-b0e3-ef0d989143db")
+			(uuid "d5dd0298-2b69-53b7-a38f-71025a768e62")
 		)
 		(pin "2"
-			(uuid "9af2fc51-0653-5e88-b68f-ab0464f3c5c5")
+			(uuid "732024e8-aaae-58b0-8c0c-a06c3162d945")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R30")
+					(reference "R23")
 					(unit 1)
 				)
 			)
@@ -25692,9 +26149,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "6cfcadd5-5a90-5227-ac24-a3331b2ad93d")
+		(uuid "4c3344de-1e16-5886-958e-2f4f547101ac")
 	)
-	(global_label "CHG_CC1"
+	(global_label "CHG_CBSET"
 		(shape bidirectional)
 		(at 88.9 275.59 90)
 		(effects
@@ -25703,7 +26160,7 @@
 			)
 			(justify left)
 		)
-		(uuid "3a7509af-9845-5277-af7d-5528facbe845")
+		(uuid "b261c0d2-798a-5c92-98ee-c980f20e78ae")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 88.9 275.59 0)
 			(hide yes)
@@ -25724,9 +26181,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "362c565b-e0a8-5066-a89f-1fc0cd5e52d2")
+		(uuid "183d00e4-9e08-54c8-b9e0-cd263cf77d56")
 	)
-	(global_label "GND"
+	(global_label "CHG_MID"
 		(shape bidirectional)
 		(at 88.9 288.29 270)
 		(effects
@@ -25735,7 +26192,7 @@
 			)
 			(justify right)
 		)
-		(uuid "e0bc9df9-d627-52b3-a328-04806b25d88a")
+		(uuid "6ec12c84-6a4d-5723-8847-874aee2c09c9")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 88.9 288.29 0)
 			(hide yes)
@@ -25758,8 +26215,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "6c21bf6d-e67e-5eda-9199-296c99824a4f")
-		(property "Reference" "R31"
+		(uuid "909e9d8b-b7be-5107-98e3-636d20a22b92")
+		(property "Reference" "R24"
 			(at 131.064 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25770,7 +26227,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "5.1k"
+		(property "Value" "200"
 			(at 131.064 288.29 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25814,7 +26271,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C27834"
+		(property "LCSC" "C17540"
 			(at 132.08 281.94 0)
 			(hide yes)
 			(show_name no)
@@ -25826,15 +26283,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "75a8abaf-4179-532c-a9a9-cf3600f0ef6f")
+			(uuid "1f42e4f9-f007-51c2-bd41-56e82e9a65c3")
 		)
 		(pin "2"
-			(uuid "2e4e20fa-308e-5bff-b59e-1df55305b55b")
+			(uuid "b98b973f-e88f-55b6-a335-a039d718cb28")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R31")
+					(reference "R24")
 					(unit 1)
 				)
 			)
@@ -25848,9 +26305,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "a2c32910-196f-5e6f-889c-8a6def9461c0")
+		(uuid "9e0c81ee-009f-508f-b628-6a251c4664a1")
 	)
-	(global_label "CHG_CC2"
+	(global_label "CHG_CBSET"
 		(shape bidirectional)
 		(at 132.08 275.59 90)
 		(effects
@@ -25859,7 +26316,7 @@
 			)
 			(justify left)
 		)
-		(uuid "255291d8-e38d-55ee-b828-76f8e230eaa7")
+		(uuid "f5ed4710-c4dc-5a23-98fc-54c5e3db10fc")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 132.08 275.59 0)
 			(hide yes)
@@ -25880,9 +26337,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "d4e4da5c-ff19-5920-a338-748a27ce3e49")
+		(uuid "c4462a2a-cf5f-554a-b195-fd2dc939eff7")
 	)
-	(global_label "GND"
+	(global_label "CHG_MID"
 		(shape bidirectional)
 		(at 132.08 288.29 270)
 		(effects
@@ -25891,7 +26348,7 @@
 			)
 			(justify right)
 		)
-		(uuid "04ea03a7-8a27-5d44-bfde-f5ab7be2f5f2")
+		(uuid "56b937a1-ac7e-57ad-bb83-b6655e726521")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 132.08 288.29 0)
 			(hide yes)
@@ -25914,8 +26371,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "4ac59a4c-7d2d-5113-9a0e-131d1a7f2c8b")
-		(property "Reference" "R32"
+		(uuid "0a9daf22-483a-563a-b523-a47f6afcf445")
+		(property "Reference" "R25"
 			(at 174.244 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25926,7 +26383,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "5.23k"
 			(at 174.244 288.29 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25970,7 +26427,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17414"
+		(property "LCSC" "C17739"
 			(at 175.26 281.94 0)
 			(hide yes)
 			(show_name no)
@@ -25982,15 +26439,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "d7d99d38-a4ae-58d8-829d-0827f8526fec")
+			(uuid "f287a1b0-c590-5c63-a484-18548e2f8106")
 		)
 		(pin "2"
-			(uuid "b96b3d7c-7470-5331-956d-937477e52088")
+			(uuid "06a9ea85-8e3d-5500-907b-a377323cce42")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R32")
+					(reference "R25")
 					(unit 1)
 				)
 			)
@@ -26004,9 +26461,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "00664cef-7104-5779-b551-901c7dac4709")
+		(uuid "6af233c7-c53c-5393-9b70-7916b836cb3e")
 	)
-	(global_label "+3V3"
+	(global_label "CHG_REGN"
 		(shape bidirectional)
 		(at 175.26 275.59 90)
 		(effects
@@ -26015,7 +26472,7 @@
 			)
 			(justify left)
 		)
-		(uuid "3d9e3d7b-bb97-5a11-b78e-13f3ed7fdcde")
+		(uuid "be61acf6-8480-5027-91f5-129d6c2695df")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 175.26 275.59 0)
 			(hide yes)
@@ -26036,9 +26493,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "49428421-8746-5cdd-8d26-0b213dbccbc0")
+		(uuid "51b52bd2-01c4-548f-9134-48b2215cc713")
 	)
-	(global_label "PWR_SENSE"
+	(global_label "CHG_TS"
 		(shape bidirectional)
 		(at 175.26 288.29 270)
 		(effects
@@ -26047,7 +26504,7 @@
 			)
 			(justify right)
 		)
-		(uuid "15e6a496-ce03-5a9f-8217-4746461fa0bd")
+		(uuid "3ebfff31-3c3a-5624-b729-0112c56459f8")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 175.26 288.29 0)
 			(hide yes)
@@ -26070,8 +26527,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "de12b569-c2f1-5d62-9521-05f2e4b0552b")
-		(property "Reference" "R33"
+		(uuid "965e9bb3-adc9-5947-a7bb-f108ccde3d32")
+		(property "Reference" "R26"
 			(at 217.424 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26082,7 +26539,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1.5k"
+		(property "Value" "30.1k"
 			(at 217.424 288.29 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26126,8 +26583,1100 @@
 				)
 			)
 		)
-		(property "LCSC" "C4310"
+		(property "LCSC" "C21841"
 			(at 218.44 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "1ff5882a-c201-53b6-9a55-8543d2dcdf04")
+		)
+		(pin "2"
+			(uuid "60de9034-0dd8-5004-8a63-7ddd09fcb5a7")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "R26")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 218.44 278.13) (xy 218.44 275.59)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "5c5939fe-15b5-55e1-a240-5f5a48850f90")
+	)
+	(global_label "CHG_TS"
+		(shape bidirectional)
+		(at 218.44 275.59 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "15f95f35-dd5d-51f7-b536-f2072cadddbd")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 218.44 275.59 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 218.44 285.75) (xy 218.44 288.29)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "61dff805-860b-5906-83df-cd7d3a3b3eb0")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 218.44 288.29 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "8b7a1fc0-164f-5136-b189-fff58d93dd66")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 218.44 288.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 259.08 281.94 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "d5a6a09b-76c7-5d58-9481-d4abfaa05c8e")
+		(property "Reference" "R27"
+			(at 258.064 276.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "10k"
+			(at 258.064 288.29 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 259.08 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 259.08 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 259.08 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17414"
+			(at 259.08 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "6031495f-ffe5-5472-a2ac-01f35092c53b")
+		)
+		(pin "2"
+			(uuid "4859e67a-f439-5964-bfe8-89d48b80a1d5")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "R27")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 259.08 278.13) (xy 259.08 275.59)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "a436f141-681e-59eb-96ed-f78bb200aa6f")
+	)
+	(global_label "CHG_TS"
+		(shape bidirectional)
+		(at 259.08 275.59 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "3cbfb9c2-dde6-5d08-9ed8-0a5c6f623431")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 259.08 275.59 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 259.08 285.75) (xy 259.08 288.29)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "2f6120e0-4ed9-520c-bffa-3a342486073e")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 259.08 288.29 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "fb55b39f-bd45-506f-8f05-41e27350dbf8")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 259.08 288.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 302.26 281.94 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "da761f86-345c-5f01-bfbb-003bf3b3cd76")
+		(property "Reference" "R28"
+			(at 301.244 276.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "10k"
+			(at 301.244 288.29 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 302.26 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 302.26 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 302.26 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17414"
+			(at 302.26 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "b00ae129-939b-5a94-bb5b-1b843753bd95")
+		)
+		(pin "2"
+			(uuid "2d3e3fb4-a29f-5e02-aa15-3f8350cb61fd")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "R28")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 302.26 278.13) (xy 302.26 275.59)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "8b2e5855-35bc-58e9-9084-8d943fef0482")
+	)
+	(global_label "CHG_REGN"
+		(shape bidirectional)
+		(at 302.26 275.59 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "c8642a3a-ed0a-554f-992d-70227b960fff")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 302.26 275.59 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 302.26 285.75) (xy 302.26 288.29)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "197e755d-4313-569d-987e-8fbdfae81a9b")
+	)
+	(global_label "CHG_SDA"
+		(shape bidirectional)
+		(at 302.26 288.29 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "905debee-3626-517e-a59a-660e07274875")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 302.26 288.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 345.44 281.94 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "37e05ebd-6df8-50c2-921a-658aefa7e02d")
+		(property "Reference" "R29"
+			(at 344.424 276.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "10k"
+			(at 344.424 288.29 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 345.44 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 345.44 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 345.44 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17414"
+			(at 345.44 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "881f2a56-e7be-5512-9338-bf1cb77aeb1c")
+		)
+		(pin "2"
+			(uuid "971ad4c0-4238-54b9-b02a-5b61678be6c4")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "R29")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 345.44 278.13) (xy 345.44 275.59)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "7159ceb6-952a-5375-a299-9ee0579c9eb7")
+	)
+	(global_label "CHG_REGN"
+		(shape bidirectional)
+		(at 345.44 275.59 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "fab344e2-8190-51ed-a3b9-ff5d56b8949a")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 345.44 275.59 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 345.44 285.75) (xy 345.44 288.29)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "e63ca8c4-5ba3-5549-b697-e87f0379a0fd")
+	)
+	(global_label "CHG_SCL"
+		(shape bidirectional)
+		(at 345.44 288.29 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "37f78445-45cc-5ed5-8c46-0d8421c5cbac")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 345.44 288.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 388.62 281.94 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "8a71127b-2d53-59e2-b093-ee4d835d5420")
+		(property "Reference" "R30"
+			(at 387.604 276.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "5.1k"
+			(at 387.604 288.29 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 388.62 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 388.62 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 388.62 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C27834"
+			(at 388.62 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "9063ca9f-1b86-5683-b0e3-ef0d989143db")
+		)
+		(pin "2"
+			(uuid "9af2fc51-0653-5e88-b68f-ab0464f3c5c5")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "R30")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 388.62 278.13) (xy 388.62 275.59)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "6cfcadd5-5a90-5227-ac24-a3331b2ad93d")
+	)
+	(global_label "CHG_CC1"
+		(shape bidirectional)
+		(at 388.62 275.59 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "3a7509af-9845-5277-af7d-5528facbe845")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 388.62 275.59 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 388.62 285.75) (xy 388.62 288.29)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "362c565b-e0a8-5066-a89f-1fc0cd5e52d2")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 388.62 288.29 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "e0bc9df9-d627-52b3-a328-04806b25d88a")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 388.62 288.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 431.8 281.94 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "6c21bf6d-e67e-5eda-9199-296c99824a4f")
+		(property "Reference" "R31"
+			(at 430.784 276.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "5.1k"
+			(at 430.784 288.29 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 431.8 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 431.8 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 431.8 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C27834"
+			(at 431.8 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "75a8abaf-4179-532c-a9a9-cf3600f0ef6f")
+		)
+		(pin "2"
+			(uuid "2e4e20fa-308e-5bff-b59e-1df55305b55b")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "R31")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 431.8 278.13) (xy 431.8 275.59)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "a2c32910-196f-5e6f-889c-8a6def9461c0")
+	)
+	(global_label "CHG_CC2"
+		(shape bidirectional)
+		(at 431.8 275.59 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "255291d8-e38d-55ee-b828-76f8e230eaa7")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 431.8 275.59 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 431.8 285.75) (xy 431.8 288.29)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "d4e4da5c-ff19-5920-a338-748a27ce3e49")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 431.8 288.29 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "04ea03a7-8a27-5d44-bfde-f5ab7be2f5f2")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 431.8 288.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 472.44 281.94 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "4ac59a4c-7d2d-5113-9a0e-131d1a7f2c8b")
+		(property "Reference" "R32"
+			(at 471.424 276.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "10k"
+			(at 471.424 288.29 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 472.44 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 472.44 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 472.44 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17414"
+			(at 472.44 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "d7d99d38-a4ae-58d8-829d-0827f8526fec")
+		)
+		(pin "2"
+			(uuid "b96b3d7c-7470-5331-956d-937477e52088")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "R32")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 472.44 278.13) (xy 472.44 275.59)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "00664cef-7104-5779-b551-901c7dac4709")
+	)
+	(global_label "+3V3"
+		(shape bidirectional)
+		(at 472.44 275.59 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "3d9e3d7b-bb97-5a11-b78e-13f3ed7fdcde")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 472.44 275.59 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 472.44 285.75) (xy 472.44 288.29)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "49428421-8746-5cdd-8d26-0b213dbccbc0")
+	)
+	(global_label "PWR_SENSE"
+		(shape bidirectional)
+		(at 472.44 288.29 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "15e6a496-ce03-5a9f-8217-4746461fa0bd")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 472.44 288.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 515.62 281.94 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "de12b569-c2f1-5d62-9521-05f2e4b0552b")
+		(property "Reference" "R33"
+			(at 514.604 276.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "1.5k"
+			(at 514.604 288.29 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 515.62 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 515.62 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 515.62 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C4310"
+			(at 515.62 281.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26154,7 +27703,7 @@
 	)
 	(wire
 		(pts
-			(xy 218.44 278.13) (xy 218.44 275.59)
+			(xy 515.62 278.13) (xy 515.62 275.59)
 		)
 		(stroke
 			(width 0)
@@ -26164,7 +27713,7 @@
 	)
 	(global_label "CHG_REGN"
 		(shape bidirectional)
-		(at 218.44 275.59 90)
+		(at 515.62 275.59 90)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -26173,7 +27722,7 @@
 		)
 		(uuid "ffb82941-4113-5074-bd7d-56ef620d5ee4")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 218.44 275.59 0)
+			(at 515.62 275.59 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26186,7 +27735,7 @@
 	)
 	(wire
 		(pts
-			(xy 218.44 285.75) (xy 218.44 288.29)
+			(xy 515.62 285.75) (xy 515.62 288.29)
 		)
 		(stroke
 			(width 0)
@@ -26196,7 +27745,7 @@
 	)
 	(global_label "CHG_STAT_LED"
 		(shape bidirectional)
-		(at 218.44 288.29 270)
+		(at 515.62 288.29 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -26205,7 +27754,1567 @@
 		)
 		(uuid "c1468b11-d1ca-50a7-8c09-834241986713")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 218.44 288.29 0)
+			(at 515.62 288.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 558.8 281.94 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "a3ccc364-8180-5e7a-8b49-9f8a9599a77b")
+		(property "Reference" "R34"
+			(at 557.784 276.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "2.2k"
+			(at 557.784 288.29 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 558.8 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 558.8 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 558.8 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17520"
+			(at 558.8 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "90536a4c-dbc0-5250-9b93-95032b983a30")
+		)
+		(pin "2"
+			(uuid "f3a5e842-0a50-5e8e-ad4e-0d87d5e07acb")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "R34")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 558.8 278.13) (xy 558.8 275.59)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "e9e5ac50-b3ee-55df-8598-1c1b462ae558")
+	)
+	(global_label "+3V3"
+		(shape bidirectional)
+		(at 558.8 275.59 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "83a864a8-45de-58ca-9c1b-e0dc89749cd2")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 558.8 275.59 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 558.8 285.75) (xy 558.8 288.29)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "8397dffb-f80f-5703-b91f-3ac4abd5c98a")
+	)
+	(global_label "CH5_SDA"
+		(shape bidirectional)
+		(at 558.8 288.29 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "28aa056a-a62a-5e4f-8eb4-bbacc099787a")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 558.8 288.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 601.98 281.94 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "2414c5af-cc2b-5fc7-b100-be7d6ed514f2")
+		(property "Reference" "R35"
+			(at 600.964 276.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "2.2k"
+			(at 600.964 288.29 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 601.98 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 601.98 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 601.98 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17520"
+			(at 601.98 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "f57152de-5040-53c5-92f6-d050f611e70b")
+		)
+		(pin "2"
+			(uuid "9765075f-0a30-52fd-9895-511cc0bb4233")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "R35")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 601.98 278.13) (xy 601.98 275.59)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "13ed8115-8a34-583c-845f-3d788229b0ea")
+	)
+	(global_label "+3V3"
+		(shape bidirectional)
+		(at 601.98 275.59 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "7c72d245-7794-5a0c-b59d-a92772ea8d0e")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 601.98 275.59 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 601.98 285.75) (xy 601.98 288.29)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "b41bd37d-66d1-5541-bb77-77e696784b8d")
+	)
+	(global_label "CH5_SCL"
+		(shape bidirectional)
+		(at 601.98 288.29 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "58376e2d-52e1-5649-8305-5f106417a610")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 601.98 288.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 645.16 281.94 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "7a96892f-bdc0-5dae-b3fd-71f4a7e6953a")
+		(property "Reference" "R36"
+			(at 644.144 276.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "2.2k"
+			(at 644.144 288.29 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 645.16 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 645.16 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 645.16 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17520"
+			(at 645.16 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "a8c4132e-2d7e-5d0f-b1e2-4f87f7a09527")
+		)
+		(pin "2"
+			(uuid "c13b53bb-95cf-55aa-bf95-78c06604f335")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "R36")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 645.16 278.13) (xy 645.16 275.59)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "06659d94-c959-5634-b2d8-ff4f33fd819f")
+	)
+	(global_label "+3V3"
+		(shape bidirectional)
+		(at 645.16 275.59 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "94178688-3672-5035-a9c1-946d31d33a25")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 645.16 275.59 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 645.16 285.75) (xy 645.16 288.29)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "9be40cf5-dcd8-5fca-8988-8e7c787ac6ad")
+	)
+	(global_label "CH6_SDA"
+		(shape bidirectional)
+		(at 645.16 288.29 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "1427cdc8-9bdd-594e-86ee-f54b18910242")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 645.16 288.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 685.8 281.94 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "bed2a465-a86e-5a30-813b-7c33cb11fc2f")
+		(property "Reference" "R37"
+			(at 684.784 276.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "2.2k"
+			(at 684.784 288.29 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 685.8 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 685.8 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 685.8 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17520"
+			(at 685.8 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "01f29b38-5e4c-5ee4-b220-acc3879fcbc8")
+		)
+		(pin "2"
+			(uuid "355fef98-f9a6-50bc-b03c-873bc4adfbc8")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "R37")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 685.8 278.13) (xy 685.8 275.59)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "225fdada-7f65-55b3-a62a-baadbeeb5ae1")
+	)
+	(global_label "+3V3"
+		(shape bidirectional)
+		(at 685.8 275.59 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "3841fec6-c799-5b03-9368-68fe963541a8")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 685.8 275.59 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 685.8 285.75) (xy 685.8 288.29)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "f98361e0-cbf8-519a-9177-efeb61bd6f42")
+	)
+	(global_label "CH6_SCL"
+		(shape bidirectional)
+		(at 685.8 288.29 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "65e2856f-93af-51ee-96ba-0a74efb20e1c")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 685.8 288.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 728.98 281.94 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "3d1e4a56-6a63-5c89-af51-9cce5ca5b2b3")
+		(property "Reference" "R38"
+			(at 727.964 276.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "47"
+			(at 727.964 288.29 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 728.98 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 728.98 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 728.98 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17714"
+			(at 728.98 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "aa4ccfb7-5e53-535f-bf25-d4b681c9dc3b")
+		)
+		(pin "2"
+			(uuid "77448a32-076a-53e8-804d-6d45a4f1feed")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "R38")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 728.98 278.13) (xy 728.98 275.59)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "e37b9528-cbcc-5e1b-82e8-854ef8756385")
+	)
+	(global_label "HL_L_K"
+		(shape bidirectional)
+		(at 728.98 275.59 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "a03e9fd8-291c-57b3-ac80-72e1e03488fb")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 728.98 275.59 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 728.98 285.75) (xy 728.98 288.29)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "cdaad972-6396-591c-9027-935da7c39f93")
+	)
+	(global_label "HL_L_SW"
+		(shape bidirectional)
+		(at 728.98 288.29 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "c027f90c-d1b5-5bb8-8d37-e8d0b1f5a59f")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 728.98 288.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 772.16 281.94 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "42e72a5b-f298-5666-90eb-f46925f67a3d")
+		(property "Reference" "R39"
+			(at 771.144 276.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "47"
+			(at 771.144 288.29 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 772.16 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 772.16 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 772.16 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17714"
+			(at 772.16 281.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "223a5527-273a-55aa-a97c-3ae442879c39")
+		)
+		(pin "2"
+			(uuid "f7705d19-94e4-5765-bf4d-76bc42a85b5e")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "R39")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 772.16 278.13) (xy 772.16 275.59)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "ce9552da-ad02-5f7b-90a1-cd89b623698a")
+	)
+	(global_label "HL_R_K"
+		(shape bidirectional)
+		(at 772.16 275.59 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "7a613f09-3da6-5398-ace5-c0d4eebd824f")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 772.16 275.59 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 772.16 285.75) (xy 772.16 288.29)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "8b409013-388f-52d5-b7d8-7da6aa9b6811")
+	)
+	(global_label "HL_R_SW"
+		(shape bidirectional)
+		(at 772.16 288.29 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "7c920444-c9a6-5567-9d0f-09596503c845")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 772.16 288.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 45.72 307.34 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "da618885-2ba8-5058-bb5c-415143bf7868")
+		(property "Reference" "R40"
+			(at 44.704 302.26 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "1k"
+			(at 44.704 313.69 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 45.72 307.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 45.72 307.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 45.72 307.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17513"
+			(at 45.72 307.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "70723159-8064-5a40-8492-7b9009810145")
+		)
+		(pin "2"
+			(uuid "86fcf74d-a575-52fe-9bc4-678202292018")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "R40")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 45.72 303.53) (xy 45.72 300.99)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "f3a528f0-6a82-5ff5-99c9-a4f51837b53f")
+	)
+	(global_label "HL_L_PWM"
+		(shape bidirectional)
+		(at 45.72 300.99 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "d00ecefb-1bba-5c32-93d8-60eea03f701c")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 45.72 300.99 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 45.72 311.15) (xy 45.72 313.69)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "16b16ca3-b206-5a57-bc3c-e3c20c0f45b9")
+	)
+	(global_label "HL_L_BASE"
+		(shape bidirectional)
+		(at 45.72 313.69 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "329ecf65-76b3-5e57-83e0-363fd976d0fc")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 45.72 313.69 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 88.9 307.34 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "e3f2eca6-f4d0-5af5-acc9-c811e96d11b1")
+		(property "Reference" "R41"
+			(at 87.884 302.26 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "1k"
+			(at 87.884 313.69 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 88.9 307.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 88.9 307.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 88.9 307.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17513"
+			(at 88.9 307.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "e560e65f-18a4-541e-84f1-62e80b9688e6")
+		)
+		(pin "2"
+			(uuid "974333f5-746e-51a3-8ee8-cc278d6b7207")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "R41")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 88.9 303.53) (xy 88.9 300.99)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "b8c17248-8a11-524c-bd47-e3427a49f8a0")
+	)
+	(global_label "HL_R_PWM"
+		(shape bidirectional)
+		(at 88.9 300.99 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "b06fb3c5-9420-57f7-b642-41a157b13ba9")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 88.9 300.99 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 88.9 311.15) (xy 88.9 313.69)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "7049d616-23a9-5db5-a522-d881d13a2855")
+	)
+	(global_label "HL_R_BASE"
+		(shape bidirectional)
+		(at 88.9 313.69 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "eadd71d5-867e-5f72-9a55-899d45b05bec")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 88.9 313.69 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 132.08 307.34 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "cab0ad75-b880-5a82-84ec-5776f8aece06")
+		(property "Reference" "R42"
+			(at 131.064 302.26 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "10k"
+			(at 131.064 313.69 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 132.08 307.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 132.08 307.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 132.08 307.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17414"
+			(at 132.08 307.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "6f010775-f317-5e04-8df0-5ab1031b69fc")
+		)
+		(pin "2"
+			(uuid "b270a0b6-03c7-5758-9529-c371c44dfcf9")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "R42")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 132.08 303.53) (xy 132.08 300.99)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "eb5c3522-f292-50c6-a0f1-3d78ae034524")
+	)
+	(global_label "HL_L_BASE"
+		(shape bidirectional)
+		(at 132.08 300.99 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "38f0c432-101d-5f67-ab21-8392ae71ca90")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 132.08 300.99 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 132.08 311.15) (xy 132.08 313.69)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "f1823704-2a96-50b7-8f9a-aba782300afb")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 132.08 313.69 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "ed0d412d-4b9e-5a57-bc2d-2f3d9a7af4b5")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 132.08 313.69 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 175.26 307.34 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "09aa9b63-6228-5eb5-aa67-22f422376030")
+		(property "Reference" "R43"
+			(at 174.244 302.26 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "10k"
+			(at 174.244 313.69 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 175.26 307.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 175.26 307.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 175.26 307.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17414"
+			(at 175.26 307.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "d7d1ac87-8182-527d-98ba-bb16f4d8ae78")
+		)
+		(pin "2"
+			(uuid "f3fd7f20-210a-56ae-9d17-8d052fc88ae5")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "R43")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 175.26 303.53) (xy 175.26 300.99)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "e8438915-68e8-58cc-a33b-e26a60c73079")
+	)
+	(global_label "HL_R_BASE"
+		(shape bidirectional)
+		(at 175.26 300.99 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "51049798-6dc6-5ec2-aebe-76b75a8e7352")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 175.26 300.99 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 175.26 311.15) (xy 175.26 313.69)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "5a389736-14dc-5bf4-88ec-6055ddd2e15c")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 175.26 313.69 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "2ce209eb-d77f-566d-bf93-c90ab83f6e7c")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 175.26 313.69 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26218,7 +29327,7 @@
 	)
 	(symbol
 		(lib_id "Regulator_Linear:AP1117-15")
-		(at 266.7 281.94 0)
+		(at 223.52 307.34 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -26228,7 +29337,7 @@
 		(dnp no)
 		(uuid "97197c00-2f7b-5c77-9df6-6b0fac087e27")
 		(property "Reference" "U2"
-			(at 259.08 278.765 0)
+			(at 215.9 304.165 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -26239,7 +29348,7 @@
 			)
 		)
 		(property "Value" "AMS1117-3.3"
-			(at 259.08 292.1 0)
+			(at 215.9 317.5 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -26250,7 +29359,7 @@
 			)
 		)
 		(property "Footprint" "Package_TO_SOT_SMD:SOT-223-3_TabPin2"
-			(at 266.7 281.94 0)
+			(at 223.52 307.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26261,7 +29370,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 266.7 281.94 0)
+			(at 223.52 307.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26272,7 +29381,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 266.7 281.94 0)
+			(at 223.52 307.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26283,7 +29392,7 @@
 			)
 		)
 		(property "LCSC" "C6186"
-			(at 266.7 281.94 0)
+			(at 223.52 307.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26313,7 +29422,7 @@
 	)
 	(wire
 		(pts
-			(xy 266.7 289.56) (xy 266.7 292.1)
+			(xy 223.52 314.96) (xy 223.52 317.5)
 		)
 		(stroke
 			(width 0)
@@ -26323,7 +29432,7 @@
 	)
 	(global_label "GND"
 		(shape bidirectional)
-		(at 266.7 292.1 270)
+		(at 223.52 317.5 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -26332,7 +29441,7 @@
 		)
 		(uuid "8534c95b-ab20-5c97-8cdb-9951573dd61d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 266.7 292.1 0)
+			(at 223.52 317.5 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26345,7 +29454,7 @@
 	)
 	(wire
 		(pts
-			(xy 274.32 281.94) (xy 276.86 281.94)
+			(xy 231.14 307.34) (xy 233.68 307.34)
 		)
 		(stroke
 			(width 0)
@@ -26355,7 +29464,7 @@
 	)
 	(global_label "+3V3"
 		(shape bidirectional)
-		(at 276.86 281.94 0)
+		(at 233.68 307.34 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -26364,7 +29473,7 @@
 		)
 		(uuid "ab6caa52-f81e-58b2-a144-e2769d6793f3")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 276.86 281.94 0)
+			(at 233.68 307.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26377,7 +29486,7 @@
 	)
 	(wire
 		(pts
-			(xy 259.08 281.94) (xy 256.54 281.94)
+			(xy 215.9 307.34) (xy 213.36 307.34)
 		)
 		(stroke
 			(width 0)
@@ -26387,7 +29496,7 @@
 	)
 	(global_label "+5V"
 		(shape bidirectional)
-		(at 256.54 281.94 180)
+		(at 213.36 307.34 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -26396,7 +29505,7 @@
 		)
 		(uuid "688186d2-dae4-5da5-8816-8c91dede0596")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 256.54 281.94 0)
+			(at 213.36 307.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26409,7 +29518,7 @@
 	)
 	(symbol
 		(lib_id "Battery_Management:BQ25887RGE")
-		(at 325.12 299.72 0)
+		(at 281.94 325.12 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -26419,7 +29528,7 @@
 		(dnp no)
 		(uuid "3da433c6-b24d-5d26-ba99-ad157002dbd9")
 		(property "Reference" "U5"
-			(at 314.96 278.13 0)
+			(at 271.78 303.53 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -26430,7 +29539,7 @@
 			)
 		)
 		(property "Value" "BQ25887"
-			(at 314.96 325.12 0)
+			(at 271.78 350.52 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -26441,7 +29550,7 @@
 			)
 		)
 		(property "Footprint" "Package_DFN_QFN:Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm"
-			(at 325.12 299.72 0)
+			(at 281.94 325.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26452,7 +29561,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 325.12 299.72 0)
+			(at 281.94 325.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26463,7 +29572,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 325.12 299.72 0)
+			(at 281.94 325.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26474,7 +29583,7 @@
 			)
 		)
 		(property "LCSC" "C2761614"
-			(at 325.12 299.72 0)
+			(at 281.94 325.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26569,12 +29678,12 @@
 		)
 	)
 	(no_connect
-		(at 314.96 289.56)
+		(at 271.78 314.96)
 		(uuid "1d98065e-0c75-5bcf-9392-38a5dc694fb3")
 	)
 	(wire
 		(pts
-			(xy 314.96 287.02) (xy 312.42 287.02)
+			(xy 271.78 312.42) (xy 269.24 312.42)
 		)
 		(stroke
 			(width 0)
@@ -26584,7 +29693,7 @@
 	)
 	(global_label "CHG_STAT"
 		(shape bidirectional)
-		(at 312.42 287.02 180)
+		(at 269.24 312.42 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -26593,7 +29702,7 @@
 		)
 		(uuid "e51870f7-1dd6-5e33-aa87-fdaaf24abd3f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 312.42 287.02 0)
+			(at 269.24 312.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26605,12 +29714,12 @@
 		)
 	)
 	(no_connect
-		(at 314.96 307.34)
+		(at 271.78 332.74)
 		(uuid "7a98dc35-3928-5767-a6c0-2f43217906a4")
 	)
 	(wire
 		(pts
-			(xy 314.96 297.18) (xy 312.42 297.18)
+			(xy 271.78 322.58) (xy 269.24 322.58)
 		)
 		(stroke
 			(width 0)
@@ -26620,7 +29729,7 @@
 	)
 	(global_label "CHG_SDA"
 		(shape bidirectional)
-		(at 312.42 297.18 180)
+		(at 269.24 322.58 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -26629,7 +29738,7 @@
 		)
 		(uuid "19fe38c4-35e2-5a4f-9702-6b202d4695e6")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 312.42 297.18 0)
+			(at 269.24 322.58 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26642,7 +29751,7 @@
 	)
 	(wire
 		(pts
-			(xy 314.96 294.64) (xy 312.42 294.64)
+			(xy 271.78 320.04) (xy 269.24 320.04)
 		)
 		(stroke
 			(width 0)
@@ -26652,7 +29761,7 @@
 	)
 	(global_label "CHG_SCL"
 		(shape bidirectional)
-		(at 312.42 294.64 180)
+		(at 269.24 320.04 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -26661,7 +29770,7 @@
 		)
 		(uuid "656a85d5-79cf-5534-b3d2-40f0afe9ce2c")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 312.42 294.64 0)
+			(at 269.24 320.04 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26673,12 +29782,12 @@
 		)
 	)
 	(no_connect
-		(at 314.96 302.26)
+		(at 271.78 327.66)
 		(uuid "af1e07ae-aa95-526d-a273-8a48fbf00993")
 	)
 	(wire
 		(pts
-			(xy 335.28 317.5) (xy 337.82 317.5)
+			(xy 292.1 342.9) (xy 294.64 342.9)
 		)
 		(stroke
 			(width 0)
@@ -26688,7 +29797,7 @@
 	)
 	(global_label "CHG_TS"
 		(shape bidirectional)
-		(at 337.82 317.5 0)
+		(at 294.64 342.9 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -26697,7 +29806,7 @@
 		)
 		(uuid "8658cf47-fe9a-5716-bb9f-b44dc5e73c4b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 337.82 317.5 0)
+			(at 294.64 342.9 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26710,7 +29819,7 @@
 	)
 	(wire
 		(pts
-			(xy 314.96 317.5) (xy 312.42 317.5)
+			(xy 271.78 342.9) (xy 269.24 342.9)
 		)
 		(stroke
 			(width 0)
@@ -26720,7 +29829,7 @@
 	)
 	(global_label "CHG_ILIM"
 		(shape bidirectional)
-		(at 312.42 317.5 180)
+		(at 269.24 342.9 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -26729,7 +29838,7 @@
 		)
 		(uuid "a3b93b45-71e1-5f07-b971-cc5f5ed9a207")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 312.42 317.5 0)
+			(at 269.24 342.9 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26742,7 +29851,7 @@
 	)
 	(wire
 		(pts
-			(xy 335.28 304.8) (xy 337.82 304.8)
+			(xy 292.1 330.2) (xy 294.64 330.2)
 		)
 		(stroke
 			(width 0)
@@ -26752,7 +29861,7 @@
 	)
 	(global_label "CHG_MIDSENSE"
 		(shape bidirectional)
-		(at 337.82 304.8 0)
+		(at 294.64 330.2 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -26761,7 +29870,7 @@
 		)
 		(uuid "cf0509fc-d1a5-5064-bc55-a463e8f805c7")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 337.82 304.8 0)
+			(at 294.64 330.2 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26774,7 +29883,7 @@
 	)
 	(wire
 		(pts
-			(xy 335.28 307.34) (xy 337.82 307.34)
+			(xy 292.1 332.74) (xy 294.64 332.74)
 		)
 		(stroke
 			(width 0)
@@ -26784,7 +29893,7 @@
 	)
 	(global_label "CHG_CBSET"
 		(shape bidirectional)
-		(at 337.82 307.34 0)
+		(at 294.64 332.74 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -26793,7 +29902,7 @@
 		)
 		(uuid "765071d0-188a-5abf-8499-cf7a0902ff42")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 337.82 307.34 0)
+			(at 294.64 332.74 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26806,7 +29915,7 @@
 	)
 	(wire
 		(pts
-			(xy 335.28 312.42) (xy 337.82 312.42)
+			(xy 292.1 337.82) (xy 294.64 337.82)
 		)
 		(stroke
 			(width 0)
@@ -26816,7 +29925,7 @@
 	)
 	(global_label "CHG_REGN"
 		(shape bidirectional)
-		(at 337.82 312.42 0)
+		(at 294.64 337.82 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -26825,7 +29934,7 @@
 		)
 		(uuid "08f52f65-f580-57a0-8e4e-0971e988d067")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 337.82 312.42 0)
+			(at 294.64 337.82 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26838,7 +29947,7 @@
 	)
 	(wire
 		(pts
-			(xy 335.28 292.1) (xy 337.82 292.1)
+			(xy 292.1 317.5) (xy 294.64 317.5)
 		)
 		(stroke
 			(width 0)
@@ -26848,7 +29957,7 @@
 	)
 	(global_label "CHG_BTST"
 		(shape bidirectional)
-		(at 337.82 292.1 0)
+		(at 294.64 317.5 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -26857,7 +29966,7 @@
 		)
 		(uuid "d228032e-2544-5a81-a077-6d306e4388ae")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 337.82 292.1 0)
+			(at 294.64 317.5 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26870,7 +29979,7 @@
 	)
 	(wire
 		(pts
-			(xy 335.28 299.72) (xy 337.82 299.72)
+			(xy 292.1 325.12) (xy 294.64 325.12)
 		)
 		(stroke
 			(width 0)
@@ -26880,7 +29989,7 @@
 	)
 	(global_label "CHG_BAT"
 		(shape bidirectional)
-		(at 337.82 299.72 0)
+		(at 294.64 325.12 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -26889,7 +29998,7 @@
 		)
 		(uuid "3d02b3d7-f1df-587d-af7c-b4eb5301e0e3")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 337.82 299.72 0)
+			(at 294.64 325.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26902,7 +30011,7 @@
 	)
 	(wire
 		(pts
-			(xy 314.96 314.96) (xy 312.42 314.96)
+			(xy 271.78 340.36) (xy 269.24 340.36)
 		)
 		(stroke
 			(width 0)
@@ -26912,7 +30021,7 @@
 	)
 	(global_label "CHG_SNS"
 		(shape bidirectional)
-		(at 312.42 314.96 180)
+		(at 269.24 340.36 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -26921,7 +30030,7 @@
 		)
 		(uuid "45911fe9-4db7-54e0-9c66-b35358ba8e19")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 312.42 314.96 0)
+			(at 269.24 340.36 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26934,7 +30043,7 @@
 	)
 	(wire
 		(pts
-			(xy 335.28 287.02) (xy 337.82 287.02)
+			(xy 292.1 312.42) (xy 294.64 312.42)
 		)
 		(stroke
 			(width 0)
@@ -26944,7 +30053,7 @@
 	)
 	(global_label "CHG_SW"
 		(shape bidirectional)
-		(at 337.82 287.02 0)
+		(at 294.64 312.42 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -26953,7 +30062,7 @@
 		)
 		(uuid "a58da647-0312-542b-b2c2-d997259132b1")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 337.82 287.02 0)
+			(at 294.64 312.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26966,7 +30075,7 @@
 	)
 	(wire
 		(pts
-			(xy 325.12 322.58) (xy 325.12 325.12)
+			(xy 281.94 347.98) (xy 281.94 350.52)
 		)
 		(stroke
 			(width 0)
@@ -26976,7 +30085,7 @@
 	)
 	(global_label "GND"
 		(shape bidirectional)
-		(at 325.12 325.12 270)
+		(at 281.94 350.52 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -26985,7 +30094,7 @@
 		)
 		(uuid "033e1135-bfc4-5a4e-9b10-ff144a092cab")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 325.12 325.12 0)
+			(at 281.94 350.52 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26998,7 +30107,7 @@
 	)
 	(wire
 		(pts
-			(xy 335.28 281.94) (xy 337.82 281.94)
+			(xy 292.1 307.34) (xy 294.64 307.34)
 		)
 		(stroke
 			(width 0)
@@ -27008,7 +30117,7 @@
 	)
 	(global_label "CHG_PMID"
 		(shape bidirectional)
-		(at 337.82 281.94 0)
+		(at 294.64 307.34 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -27017,7 +30126,7 @@
 		)
 		(uuid "d696f23c-3968-55b7-af45-3386980cc187")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 337.82 281.94 0)
+			(at 294.64 307.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27030,7 +30139,7 @@
 	)
 	(wire
 		(pts
-			(xy 314.96 281.94) (xy 312.42 281.94)
+			(xy 271.78 307.34) (xy 269.24 307.34)
 		)
 		(stroke
 			(width 0)
@@ -27040,7 +30149,7 @@
 	)
 	(global_label "CHG_VBUS"
 		(shape bidirectional)
-		(at 312.42 281.94 180)
+		(at 269.24 307.34 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -27049,7 +30158,7 @@
 		)
 		(uuid "a8041bda-133e-57e2-ae66-599dbc6a9eb9")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 312.42 281.94 0)
+			(at 269.24 307.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27062,7 +30171,7 @@
 	)
 	(wire
 		(pts
-			(xy 314.96 304.8) (xy 312.42 304.8)
+			(xy 271.78 330.2) (xy 269.24 330.2)
 		)
 		(stroke
 			(width 0)
@@ -27072,7 +30181,7 @@
 	)
 	(global_label "GND"
 		(shape bidirectional)
-		(at 312.42 304.8 180)
+		(at 269.24 330.2 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -27081,7 +30190,7 @@
 		)
 		(uuid "8cf9661f-fc88-5684-bd19-05021ff30203")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 312.42 304.8 0)
+			(at 269.24 330.2 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27094,7 +30203,7 @@
 	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
-		(at 45.72 342.9 0)
+		(at 45.72 368.3 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -27104,7 +30213,7 @@
 		(dnp no)
 		(uuid "6866ca21-9025-5a23-b8ee-e7738729fcb4")
 		(property "Reference" "#FLG01"
-			(at 45.72 342.9 0)
+			(at 45.72 368.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27115,7 +30224,7 @@
 			)
 		)
 		(property "Value" "PWR_FLAG"
-			(at 44.704 345.44 0)
+			(at 44.704 370.84 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -27126,7 +30235,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 45.72 342.9 0)
+			(at 45.72 368.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27137,7 +30246,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 45.72 342.9 0)
+			(at 45.72 368.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27148,7 +30257,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 45.72 342.9 0)
+			(at 45.72 368.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27172,7 +30281,7 @@
 	)
 	(wire
 		(pts
-			(xy 45.72 342.9) (xy 45.72 345.44)
+			(xy 45.72 368.3) (xy 45.72 370.84)
 		)
 		(stroke
 			(width 0)
@@ -27182,7 +30291,7 @@
 	)
 	(global_label "+5V"
 		(shape bidirectional)
-		(at 45.72 345.44 270)
+		(at 45.72 370.84 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -27191,7 +30300,7 @@
 		)
 		(uuid "dc1a684f-a82c-5412-8b49-ad3c96e39cb6")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 45.72 345.44 0)
+			(at 45.72 370.84 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27204,7 +30313,7 @@
 	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
-		(at 88.9 342.9 0)
+		(at 88.9 368.3 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -27214,7 +30323,7 @@
 		(dnp no)
 		(uuid "4bfba611-c962-5035-9c6d-23d749a6e214")
 		(property "Reference" "#FLG02"
-			(at 88.9 342.9 0)
+			(at 88.9 368.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27225,7 +30334,7 @@
 			)
 		)
 		(property "Value" "PWR_FLAG"
-			(at 87.884 345.44 0)
+			(at 87.884 370.84 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -27236,7 +30345,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 88.9 342.9 0)
+			(at 88.9 368.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27247,7 +30356,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 88.9 342.9 0)
+			(at 88.9 368.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27258,7 +30367,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 88.9 342.9 0)
+			(at 88.9 368.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27282,7 +30391,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 342.9) (xy 88.9 345.44)
+			(xy 88.9 368.3) (xy 88.9 370.84)
 		)
 		(stroke
 			(width 0)
@@ -27292,7 +30401,7 @@
 	)
 	(global_label "CHG_VBUS"
 		(shape bidirectional)
-		(at 88.9 345.44 270)
+		(at 88.9 370.84 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -27301,7 +30410,7 @@
 		)
 		(uuid "70185b93-4857-5189-a716-5a349f8644ea")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 88.9 345.44 0)
+			(at 88.9 370.84 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27314,7 +30423,7 @@
 	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
-		(at 132.08 342.9 0)
+		(at 132.08 368.3 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -27324,7 +30433,7 @@
 		(dnp no)
 		(uuid "ae1075b6-ed31-58ff-ad12-fe74144aa2ce")
 		(property "Reference" "#FLG03"
-			(at 132.08 342.9 0)
+			(at 132.08 368.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27335,7 +30444,7 @@
 			)
 		)
 		(property "Value" "PWR_FLAG"
-			(at 131.064 345.44 0)
+			(at 131.064 370.84 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -27346,7 +30455,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 132.08 342.9 0)
+			(at 132.08 368.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27357,7 +30466,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 132.08 342.9 0)
+			(at 132.08 368.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27368,7 +30477,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 132.08 342.9 0)
+			(at 132.08 368.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27392,7 +30501,7 @@
 	)
 	(wire
 		(pts
-			(xy 132.08 342.9) (xy 132.08 345.44)
+			(xy 132.08 368.3) (xy 132.08 370.84)
 		)
 		(stroke
 			(width 0)
@@ -27402,7 +30511,7 @@
 	)
 	(global_label "GND"
 		(shape bidirectional)
-		(at 132.08 345.44 270)
+		(at 132.08 370.84 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -27411,7 +30520,7 @@
 		)
 		(uuid "bdd93020-a8df-524e-8782-5c3bdb842784")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 132.08 345.44 0)
+			(at 132.08 370.84 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
