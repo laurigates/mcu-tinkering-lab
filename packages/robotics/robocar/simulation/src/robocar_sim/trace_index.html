@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin traces</title>
+<style>
+  :root { --bg: #f6f7f9; --fg: #1d232b; --muted: #5c6773; --link: #1f5fbf; --line: #d9dee4; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #14181d; --fg: #e3e8ee; --muted: #8b96a3; --link: #7fb0ff; --line: #2a3139; }
+  }
+  body { margin: 0; padding: 24px 16px; background: var(--bg); color: var(--fg);
+         font: 14px/1.5 system-ui, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 18px; font-weight: 600; margin: 0 0 4px; }
+  p { color: var(--muted); margin: 0 0 16px; }
+  ul { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+  li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0;
+       border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  a { color: var(--link); text-decoration: none; font-family: ui-monospace, monospace; }
+  a:hover { text-decoration: underline; }
+  span { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Behaviour-twin traces</h1>
+<p>One replay page per scenario. Written by <code>python -m robocar_sim.trace_view</code>.</p>
+<ul>
+__ROWS__
+</ul>
+</main>
+</body>
+</html>

@@ -1,0 +1,285 @@
+"""The trace viewer: a behaviour-twin trace and its scenario to one HTML page.
+
+The viewer reads what the twin harness writes (``--traces``: one JSONL file per
+scenario, named by its id) and the scenario's ``plant:`` key, and redraws the
+sensors from the plant's own geometry (``Plant.sense``). Nothing here needs a
+viz-extra package.
+"""
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from robocar_sim.plant import default_config
+from robocar_sim.trace_view import (
+    ViewError,
+    build_view,
+    load_scenario,
+    load_trace,
+    main,
+    render_html,
+    robot_model,
+)
+
+CONFIG = default_config()
+FRONT_SENSOR_CM = CONFIG["rangefinders"]["front"]["x_cm"]
+
+WALL = {
+    "floor": [[-50, -60], [100, -60], [100, 60], [-50, 60]],
+    "walls": [{"from": [100, -60], "to": [100, 60]}],
+}
+
+SCENARIO = """\
+id: us-x1-drive-at-wall
+stories: [US-X1]
+seed: 7
+duration: 2s
+world:
+  - {at: 0s, console: status}
+models:
+  planner: inline
+plant:
+  physics:
+    arena: arenas/wall.yaml
+    start: {x_cm: 30, y_cm: 0, heading_deg: 0}
+expect: []
+"""
+
+SCRIPTED = """\
+id: us-x2-scripted
+stories: [US-X2]
+seed: 1
+duration: 1s
+world:
+  - {at: 0s, range: {cm: 50}}
+models:
+  planner: inline
+expect: []
+"""
+
+# Records in the order the harness writes them: the first pose comes before
+# the tick-0 planner records it follows in time.
+TRACE = [
+    {"t": "pose", "at_ms": 33, "x_cm": 30.0, "y_cm": 0.0, "heading_deg": 0.0,
+     "collided": False, "off_floor": False},
+    {"t": "cycle", "at_ms": 0, "why": "Z", "requested": False},
+    {"t": "goal", "at_ms": 500, "kind": "drive"},
+    {"t": "wheels", "at_ms": 505, "left": {"drive": "forward", "duty": 1638},
+     "right": {"drive": "forward", "duty": 1638}},
+    {"t": "pose", "at_ms": 538, "x_cm": 31.0, "y_cm": 0.0, "heading_deg": 0.0,
+     "collided": False, "off_floor": False},
+    {"t": "pose", "at_ms": 1500, "x_cm": 80.0, "y_cm": 1.0, "heading_deg": 2.0,
+     "collided": False, "off_floor": False},
+    {"t": "done", "at_ms": 2000},
+]  # fmt: skip
+
+
+def write_twin(tmp_path: Path, trace=TRACE) -> tuple[Path, Path]:
+    """A twin directory with one scenario, its arena and its trace."""
+    (tmp_path / "scenarios").mkdir()
+    (tmp_path / "arenas").mkdir()
+    (tmp_path / "traces").mkdir()
+    (tmp_path / "arenas" / "wall.yaml").write_text(json.dumps(WALL))
+    scenario = tmp_path / "scenarios" / "us-x1-drive-at-wall.yaml"
+    scenario.write_text(SCENARIO)
+    (tmp_path / "traces" / "us-x1-drive-at-wall.jsonl").write_text(
+        "".join(json.dumps(r) + "\n" for r in trace)
+    )
+    return scenario, tmp_path / "traces"
+
+
+def embedded_view(html: str) -> dict:
+    match = re.search(r'<script id="view" type="application/json">(.*?)</script>', html, re.S)
+    assert match, "no embedded view"
+    return json.loads(match.group(1))
+
+
+# --- the robot -----------------------------------------------------------------
+
+
+def test_robot_model_takes_the_plant_geometry():
+    robot = robot_model(CONFIG)
+
+    assert robot["chassis"] == CONFIG["chassis"]
+    assert robot["wheels"] == CONFIG["wheels"]
+    assert robot["rangefinders"]["front"] == CONFIG["rangefinders"]["front"]
+    assert robot["rangefinders"]["rear"] == CONFIG["rangefinders"]["rear"]
+    assert robot["rangefinders"]["max_cm"] == CONFIG["rangefinders"]["max_cm"]
+    assert robot["floor_sensors"] == CONFIG["floor_sensors"]
+
+
+def test_robot_model_follows_a_changed_config():
+    config = json.loads(json.dumps(CONFIG))
+    config["floor_sensors"]["front"] = {"x_cm": 6.0, "y_cm": 4.0}
+
+    assert robot_model(config)["floor_sensors"]["front"] == {"x_cm": 6.0, "y_cm": 4.0}
+
+
+# --- loading -----------------------------------------------------------------
+
+
+def test_load_trace_orders_records_by_time_and_keeps_ties_in_order(tmp_path):
+    _, traces = write_twin(tmp_path)
+
+    records = load_trace(traces / "us-x1-drive-at-wall.jsonl")
+
+    assert [r["at_ms"] for r in records] == [0, 33, 500, 505, 538, 1500, 2000]
+    assert [r["t"] for r in records][:2] == ["cycle", "pose"]
+
+
+def test_load_trace_names_a_bad_line(tmp_path):
+    path = tmp_path / "bad.jsonl"
+    path.write_text('{"t": "done", "at_ms": 0}\nnot json\n')
+
+    with pytest.raises(ViewError, match=r"bad.jsonl:2"):
+        load_trace(path)
+
+
+def test_load_scenario_resolves_the_arena_as_the_harness_does(tmp_path):
+    scenario, _ = write_twin(tmp_path)
+
+    spec = load_scenario(scenario)
+
+    assert spec["id"] == "us-x1-drive-at-wall"
+    assert spec["stories"] == ["US-X1"]
+    assert spec["arena"] == WALL
+    assert spec["start"] == {"x_cm": 30, "y_cm": 0, "heading_deg": 0}
+
+
+def test_load_scenario_without_a_plant_has_no_arena(tmp_path):
+    path = tmp_path / "us-x2-scripted.yaml"
+    path.write_text(SCRIPTED)
+
+    spec = load_scenario(path)
+
+    assert spec["arena"] is None
+    assert spec["start"] == {"x_cm": 0, "y_cm": 0, "heading_deg": 0}
+
+
+# --- the view ------------------------------------------------------------------
+
+
+def test_view_starts_at_the_start_pose_and_follows_each_pose_record(tmp_path):
+    scenario, traces = write_twin(tmp_path)
+
+    view = build_view(load_scenario(scenario), load_trace(traces / "us-x1-drive-at-wall.jsonl"))
+
+    assert [(f["at_ms"], f["x_cm"]) for f in view["frames"]] == [
+        (0, 30),
+        (33, 30.0),
+        (538, 31.0),
+        (1500, 80.0),
+    ]
+    assert view["duration_ms"] == 2000
+
+
+def test_view_redraws_the_rangefinders_from_the_plant(tmp_path):
+    scenario, traces = write_twin(tmp_path)
+
+    view = build_view(load_scenario(scenario), load_trace(traces / "us-x1-drive-at-wall.jsonl"))
+
+    first, last = view["frames"][0], view["frames"][-1]
+    assert first["range_cm"] == {"front": round(100 - 30 - FRONT_SENSOR_CM), "rear": None}
+    assert first["floor"] == {"front": True, "rear": True}
+    # 80 cm along with a 2 degree heading: the ray is a little longer than 12 cm.
+    assert last["range_cm"]["front"] == 12
+
+
+def test_view_keeps_every_other_record_as_an_event(tmp_path):
+    scenario, traces = write_twin(tmp_path)
+
+    view = build_view(load_scenario(scenario), load_trace(traces / "us-x1-drive-at-wall.jsonl"))
+
+    assert [e["t"] for e in view["events"]] == ["cycle", "goal", "wheels", "done"]
+    assert view["meta"] == {
+        "id": "us-x1-drive-at-wall",
+        "stories": ["US-X1"],
+        "seed": 7,
+        "physics": True,
+    }
+    assert view["arena"] == WALL
+    assert view["robot"] == robot_model(CONFIG)
+
+
+def test_a_scripted_scenario_has_one_frame_and_no_ranges(tmp_path):
+    path = tmp_path / "us-x2-scripted.yaml"
+    path.write_text(SCRIPTED)
+    trace = [{"t": "wheels", "at_ms": 0, "left": {"drive": "coast", "duty": 0},
+              "right": {"drive": "coast", "duty": 0}}, {"t": "done", "at_ms": 1000}]  # fmt: skip
+
+    view = build_view(load_scenario(path), trace)
+
+    assert view["meta"]["physics"] is False
+    assert view["arena"] is None
+    assert view["frames"] == [
+        {"at_ms": 0, "x_cm": 0, "y_cm": 0, "heading_deg": 0, "collided": False,
+         "off_floor": False, "range_cm": None, "floor": None}
+    ]  # fmt: skip
+
+
+def test_view_without_a_done_record_ends_at_the_last_record(tmp_path):
+    scenario, _ = write_twin(tmp_path)
+
+    view = build_view(load_scenario(scenario), TRACE[:-1])
+
+    assert view["duration_ms"] == 1500
+
+
+# --- the page ------------------------------------------------------------------
+
+
+def test_render_html_embeds_the_view_as_json(tmp_path):
+    scenario, traces = write_twin(tmp_path)
+    view = build_view(load_scenario(scenario), load_trace(traces / "us-x1-drive-at-wall.jsonl"))
+
+    html = render_html(view)
+
+    assert embedded_view(html) == json.loads(json.dumps(view))
+    assert "<title>us-x1-drive-at-wall" in html
+    assert "__VIEW_JSON__" not in html
+
+
+def test_render_html_cannot_be_closed_early_by_trace_text(tmp_path):
+    scenario, _ = write_twin(tmp_path)
+    trace = [*TRACE[:-1], {"t": "utterance", "at_ms": 1600, "text": "</script><b>hi"}, TRACE[-1]]
+    view = build_view(load_scenario(scenario), trace)
+
+    html = render_html(view)
+
+    assert "</script><b>" not in html
+    assert embedded_view(html)["events"][-2]["text"] == "</script><b>hi"
+
+
+def test_the_page_pins_its_script_versions():
+    html = render_html({"meta": {"id": "x"}})
+
+    urls = re.findall(r'"(https://[^"]+)"', html)
+    assert urls, "the page loads three.js"
+    for url in urls:
+        assert re.search(r"@\d+\.\d+\.\d+/", url), url
+
+
+# --- the command ---------------------------------------------------------------
+
+
+def test_main_writes_a_page_per_scenario_and_an_index(tmp_path):
+    scenario, traces = write_twin(tmp_path)
+    out = tmp_path / "view"
+
+    assert main(["--traces", str(traces), "--out", str(out), str(scenario)]) == 0
+
+    page = out / "us-x1-drive-at-wall.html"
+    assert embedded_view(page.read_text())["meta"]["id"] == "us-x1-drive-at-wall"
+    index = (out / "index.html").read_text()
+    assert 'href="us-x1-drive-at-wall.html"' in index
+
+
+def test_main_skips_a_scenario_with_no_trace_and_says_so(tmp_path, capsys):
+    scenario, traces = write_twin(tmp_path)
+    (traces / "us-x1-drive-at-wall.jsonl").unlink()
+
+    assert main(["--traces", str(traces), "--out", str(tmp_path / "view"), str(scenario)]) == 1
+
+    assert "us-x1-drive-at-wall: no trace" in capsys.readouterr().err

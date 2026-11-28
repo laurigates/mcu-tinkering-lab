@@ -1,0 +1,258 @@
+"""Replay behaviour-twin traces in a browser: one self-contained HTML page each.
+
+The twin harness writes one JSONL trace per scenario (``--traces``, ADR-030).
+This module joins a trace with its scenario's arena and start pose, redraws
+what the rangefinders and floor sensors saw at every pose with the plant's own
+geometry (:meth:`~robocar_sim.plant.Plant.sense`), and writes a page that
+shows the robot in 3D (three.js, loaded from a CDN) above a timeline of the
+wheels, the sensors and the planner's records.
+
+It needs only the core dependencies; the page needs a browser.
+
+.. code-block:: sh
+
+    python -m robocar_sim.trace_view --traces ../twin/build/traces \\
+        --out ../twin/build/view ../twin/scenarios/us-d5-stops-short-of-wall.yaml
+"""
+
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import sys
+from collections.abc import Mapping, Sequence
+from importlib import resources
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from .plant import Plant, Pose, default_config
+
+PLACEHOLDER = "__VIEW_JSON__"
+TITLE_PLACEHOLDER = "__TITLE__"
+ORIGIN = {"x_cm": 0, "y_cm": 0, "heading_deg": 0}
+
+
+class ViewError(ValueError):
+    """A trace or scenario the viewer cannot read. The message names the file."""
+
+
+# --- inputs -------------------------------------------------------------------
+
+
+def robot_model(config: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    """The figures the page draws the robot from, in cm, taken from ``plant.yaml``.
+
+    Only what the plant simulates is here, so the page shows the robot the
+    trace was made with. Parts the plant does not model (the carrier PCB, the
+    head, the caster) are drawn by the page at nominal sizes.
+    """
+    config = default_config() if config is None else config
+    rangers = config["rangefinders"]
+    return {
+        "chassis": dict(config["chassis"]),
+        "wheels": dict(config["wheels"]),
+        "rangefinders": {
+            "min_cm": rangers["min_cm"],
+            "max_cm": rangers["max_cm"],
+            "front": dict(rangers["front"]),
+            "rear": dict(rangers["rear"]),
+        },
+        "floor_sensors": {k: dict(v) for k, v in config["floor_sensors"].items()},
+    }
+
+
+def load_trace(path: str | Path) -> list[dict[str, Any]]:
+    """Read a trace, ordered by ``at_ms``; records at the same time keep their order.
+
+    The harness appends each ``pose`` record as the plant answers a tick, so a
+    pose can precede planner records stamped earlier.
+    """
+    path = Path(path)
+    records = []
+    with open(path, encoding="utf-8") as f:
+        for number, line in enumerate(f, start=1):
+            if not line.strip():
+                continue
+            try:
+                record = json.loads(line)
+            except json.JSONDecodeError as e:
+                raise ViewError(f"{path}:{number}: not JSON: {e}") from e
+            if not isinstance(record, dict) or not isinstance(record.get("at_ms"), int):
+                raise ViewError(f"{path}:{number}: expected a record with an integer at_ms")
+            records.append(record)
+    return sorted(records, key=lambda r: r["at_ms"])
+
+
+def load_scenario(path: str | Path) -> dict[str, Any]:
+    """The parts of a scenario file the page needs: id, stories, seed, arena, start.
+
+    The arena path resolves against the twin directory (the scenario
+    directory's parent), as the harness resolves it. A scenario without
+    ``plant: physics`` has no arena and starts at the origin.
+    """
+    path = Path(path)
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as e:
+        raise ViewError(f"{path}: {e}") from e
+    if not isinstance(data, dict) or not isinstance(data.get("id"), str):
+        raise ViewError(f"{path}: expected a scenario mapping with an id")
+    arena = None
+    start = dict(ORIGIN)
+    physics = data.get("plant", {}).get("physics") if isinstance(data.get("plant"), dict) else None
+    if physics:
+        arena_path = Path(physics["arena"])
+        if not arena_path.is_absolute():
+            arena_path = path.resolve().parent.parent / arena_path
+        try:
+            arena = yaml.safe_load(arena_path.read_text(encoding="utf-8"))
+        except (OSError, yaml.YAMLError) as e:
+            raise ViewError(f"{path}: arena {arena_path}: {e}") from e
+        start = dict(physics["start"])
+    return {
+        "id": data["id"],
+        "stories": list(data.get("stories", [])),
+        "seed": data.get("seed", 0),
+        "arena": arena,
+        "start": start,
+    }
+
+
+# --- the view -------------------------------------------------------------------
+
+
+def _frame(
+    plant: Plant | None, at_ms: int, pose: Mapping[str, Any], collided: bool, off_floor: bool
+) -> dict[str, Any]:
+    frame: dict[str, Any] = {
+        "at_ms": at_ms,
+        "x_cm": pose["x_cm"],
+        "y_cm": pose["y_cm"],
+        "heading_deg": pose["heading_deg"],
+        "collided": collided,
+        "off_floor": off_floor,
+        "range_cm": None,
+        "floor": None,
+    }
+    if plant is not None:
+        reading = plant.sense(Pose(pose["x_cm"], pose["y_cm"], pose["heading_deg"]))
+        frame["range_cm"] = {"front": reading.range_cm.front, "rear": reading.range_cm.rear}
+        frame["floor"] = {"front": reading.floor.front, "rear": reading.floor.rear}
+    return frame
+
+
+def build_view(
+    scenario: Mapping[str, Any],
+    trace: Sequence[Mapping[str, Any]],
+    config: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Join a scenario and its trace into the data the page plays back.
+
+    ``frames`` holds the start pose at 0 ms and then one entry per ``pose``
+    record, each with the noise-free readings at that pose. Every other
+    record is passed through in ``events``.
+    """
+    config = default_config() if config is None else config
+    arena = scenario["arena"]
+    plant = (
+        Plant(arena, seed=0, start=Pose(**scenario["start"]), config=config)
+        if arena is not None
+        else None
+    )
+    frames = [_frame(plant, 0, scenario["start"], False, False)]
+    events = []
+    for record in trace:
+        if record["t"] == "pose":
+            frames.append(
+                _frame(
+                    plant,
+                    record["at_ms"],
+                    record,
+                    bool(record.get("collided")),
+                    bool(record.get("off_floor")),
+                )
+            )
+        else:
+            events.append(dict(record))
+    done = [r["at_ms"] for r in trace if r["t"] == "done"]
+    duration = done[-1] if done else max((r["at_ms"] for r in trace), default=0)
+    return {
+        "meta": {
+            "id": scenario["id"],
+            "stories": list(scenario["stories"]),
+            "seed": scenario["seed"],
+            "physics": arena is not None,
+        },
+        "robot": robot_model(config),
+        "arena": arena,
+        "frames": frames,
+        "events": events,
+        "duration_ms": duration,
+    }
+
+
+# --- the page -------------------------------------------------------------------
+
+
+def _template(name: str) -> str:
+    return resources.files(__package__).joinpath(name).read_text(encoding="utf-8")
+
+
+def render_html(view: Mapping[str, Any]) -> str:
+    """The page for one view, with the view embedded as JSON."""
+    # "</" inside a <script> element ends it whatever its type; JSON allows
+    # the escaped slash, so the data reads back unchanged.
+    data = json.dumps(view, separators=(",", ":")).replace("</", "<\\/")
+    title = html.escape(str(view.get("meta", {}).get("id", "trace")))
+    return _template("trace_view.html").replace(TITLE_PLACEHOLDER, title).replace(PLACEHOLDER, data)
+
+
+def render_index(entries: Sequence[Mapping[str, Any]]) -> str:
+    """A list of the pages written, linking each."""
+    rows = "\n".join(
+        f'<li><a href="{html.escape(e["id"])}.html">{html.escape(e["id"])}</a>'
+        f"<span>{html.escape(', '.join(e['stories']))}"
+        f"{' · physics' if e['physics'] else ''}</span></li>"
+        for e in entries
+    )
+    return _template("trace_index.html").replace("__ROWS__", rows)
+
+
+# --- the command ----------------------------------------------------------------
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python -m robocar_sim.trace_view",
+        description="Write a replay page for each scenario's twin trace, and an index.",
+    )
+    parser.add_argument("scenarios", nargs="+", type=Path, help="scenario YAML files")
+    parser.add_argument(
+        "--traces", type=Path, required=True, help="the harness's --traces directory"
+    )
+    parser.add_argument("--out", type=Path, required=True, help="directory to write pages to")
+    args = parser.parse_args(argv)
+
+    args.out.mkdir(parents=True, exist_ok=True)
+    written = []
+    missing = False
+    for path in args.scenarios:
+        scenario = load_scenario(path)
+        trace_path = args.traces / f"{scenario['id']}.jsonl"
+        if not trace_path.is_file():
+            print(f"{scenario['id']}: no trace at {trace_path}", file=sys.stderr)
+            missing = True
+            continue
+        view = build_view(scenario, load_trace(trace_path))
+        (args.out / f"{scenario['id']}.html").write_text(render_html(view), encoding="utf-8")
+        written.append(view["meta"])
+    (args.out / "index.html").write_text(render_index(written), encoding="utf-8")
+    print(f"{len(written)} page(s) in {args.out / 'index.html'}", file=sys.stderr)
+    return 1 if missing else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

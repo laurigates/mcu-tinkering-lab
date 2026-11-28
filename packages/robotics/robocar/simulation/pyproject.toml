@@ -8,7 +8,7 @@ packages = ["src/robocar_sim"]
 [project]
 name = "esp32-robot-simulation"
 version = "0.2.2" # x-release-please-version
-description = "Robocar plant model (motors, contacts, rangefinders, floor sensors) and the legacy demo"
+description = "Robocar plant model (motors, contacts, rangefinders, floor sensors) and the twin trace viewer"
 readme = "README.md"
 license = {text = "MIT"}
 authors = [
@@ -17,7 +17,7 @@ authors = [
 maintainers = [
     {name = "ESP32 Robot Team", email = "robot@example.com"}
 ]
-keywords = ["esp32", "robotics", "simulation", "genesis", "physics"]
+keywords = ["esp32", "robotics", "simulation", "physics"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
@@ -41,20 +41,14 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# The legacy demo's camera, visualiser and main entry point, and the plant
-# demo's plot. The only optional runtime extra.
+# The legacy camera model and the plant demo's plot. The only optional
+# runtime extra. The trace viewer (robocar_sim.trace_view) needs none of it.
 viz = [
-    "genesis-world==1.4.7",
-    # PyTorch (required by Genesis)
-    "torch==2.15.0",
     "opencv-python==5.1.0.95",
     "matplotlib==3.11.2",
-    "trimesh==5.2.1",
     "spatialmath-python==1.1.19",
-    # genesis-world -> moviepy 2.2.1 (May 2025, the newest release) caps
-    # pillow<12, but the fixes for Pillow's CVEs are in 12.1.1/12.2.0.
-    # The [tool.uv] override-dependencies entry lifts that cap; keep the two
-    # pins equal (tests/test_pillow_override.py checks).
+    # matplotlib needs Pillow; the pin keeps the releases with the fixes for
+    # Pillow's CVEs (12.1.1/12.2.0 and later).
     "Pillow==13.0.0",
 ]
 dev = [
@@ -85,16 +79,6 @@ Homepage = "https://github.com/esp32-robot/simulation"
 Documentation = "https://esp32-robot-simulation.readthedocs.io/"
 Repository = "https://github.com/esp32-robot/simulation.git"
 "Bug Tracker" = "https://github.com/esp32-robot/simulation/issues"
-
-[project.scripts]
-esp32-sim = "robocar_sim.main:main"
-esp32-robot-sim = "robocar_sim.main:main"
-
-[tool.uv]
-# moviepy's master branch already requires only pillow>=9.2.0; drop this once
-# a moviepy release past 2.2.1 lifts the pillow<12 cap. Genesis imports
-# moviepy only to write videos (genesis/utils/tools.py, the pyrender viewer).
-override-dependencies = ["pillow==13.0.0"]
 
 [tool.ruff]
 target-version = "py312"
@@ -155,11 +139,6 @@ filterwarnings = [
     # Python >=3.12 these raise SyntaxWarning at import, which the "error"
     # filter above would turn into collection errors. Third-party code.
     "ignore:invalid escape sequence:SyntaxWarning",
-    # genesis-world decorates its geometry helpers with @torch.jit.script at
-    # import time, which newer torch releases deprecate with a FutureWarning.
-    # Third-party code we do not call directly; only genesis can stop emitting
-    # it. Without this, `import genesis` fails under the "error" filter above.
-    "ignore:`torch.jit.script` is deprecated:FutureWarning",
 ]
 markers = [
     "slow: marks tests as slow (deselect with '-m \"not slow\"')",

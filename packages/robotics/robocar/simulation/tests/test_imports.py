@@ -3,17 +3,14 @@
 ``ty`` does not report an import of a module that no longer exists
 (``import-not-found`` is ignored in pyproject.toml), so this is the check that
 nothing kept imports something removed. The plant and the robot model must
-import on the core dependencies. The legacy camera, visualiser and main entry
-point need third-party packages from the ``viz`` extra and are skipped where
-those are not installed, which is everywhere CI runs. For those, and for
+import on the core dependencies. The legacy camera needs third-party packages from the ``viz`` extra and are skipped where
+those are not installed, which is everywhere CI runs. For it, and for
 imports inside functions, ``test_imports_within_the_package_resolve`` reads
 the source instead of running it.
 """
 
 import ast
 import importlib
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -28,9 +25,8 @@ MODULES = {
     "plant": (),
     "plant_demo": (),
     "robot_model": (),
+    "trace_view": (),
     "camera_simulation": ("cv2", "spatialmath"),
-    "genesis_visualizer": ("matplotlib",),
-    "main": ("matplotlib",),
 }
 
 
@@ -46,28 +42,6 @@ def test_module_imports(name):
         pytest.importorskip(package, reason=f"{package} is in the viz extra")
 
     importlib.import_module(f"robocar_sim.{name}")
-
-
-def test_the_legacy_demo_without_the_viz_extra_says_so_in_one_line():
-    """The console scripts and ``python -m robocar_sim.main`` are installed in
-    every environment, the core-only one the twin's plant runs in included.
-    There they name the extra instead of ending in a traceback. matplotlib is
-    hidden here, so this runs the same with the extra installed."""
-    code = (
-        "import runpy, sys\n"
-        "sys.modules['matplotlib'] = None\n"
-        "sys.argv = ['robocar_sim.main', '--headless']\n"
-        "runpy.run_module('robocar_sim.main', run_name='__main__')\n"
-    )
-
-    done = subprocess.run(
-        [sys.executable, "-c", code], capture_output=True, text=True, timeout=60, check=False
-    )
-
-    assert done.returncode == 1
-    assert "Traceback" not in done.stderr
-    (line,) = done.stderr.strip().splitlines()
-    assert "matplotlib" in line and "--extra viz" in line
 
 
 def _module_level_names(tree: ast.Module) -> set[str]:
