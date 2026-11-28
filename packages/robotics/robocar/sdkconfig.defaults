@@ -10,6 +10,11 @@ CONFIG_SPIRAM_SPEED_80M=y
 CONFIG_SPIRAM_USE_MALLOC=y
 CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=16384
 CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=32768
+# WiFi and lwIP buffers (dynamic RX buffers, TCP windows, pbufs) go to PSRAM.
+# Kept internal, five overlapping TLS/MQTT connections ran internal RAM down to
+# a few hundred bytes (DMA-capable free 19 B): handshakes, DNS and MQTT writes
+# failed and MQTT dropped about once a minute (#1312, 2026-11-28 bench).
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
 
 # WiFi Configuration
 CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=10
