@@ -1,0 +1,17 @@
+# Adafruit VL53L4CD time-of-flight breakout (#5396), on a JST-XH 4-pin lead to
+# the first four pins of its 0.1 in header.
+[part]
+name = "VL53L4CD ToF breakout (Adafruit 5396) on JST-XH 4"
+source = "pin order follows the breakout's header JP2.1-4 (VIN, GND, SCL, SDA), docs/reference/boards/adafruit-vl53l4cd.md, read from Adafruit's Eagle board file at de475b8a; not yet checked on a fitted board (that page's checklist), on a straight cable"
+symbol = "Connector_Generic:Conn_01x04"
+footprint = "Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical"
+buy = "aliexpress:1005009919435223"  # JST-XH set: header, housing, crimps
+
+[pins]
+VIN = 1
+GND = 2
+SCL = 3
+SDA = 4
+
+[perfboard]
+footprint = "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
