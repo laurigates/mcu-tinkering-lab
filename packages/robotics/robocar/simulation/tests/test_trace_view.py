@@ -108,6 +108,8 @@ def test_robot_model_takes_the_plant_geometry():
     assert robot["rangefinders"]["rear"] == CONFIG["rangefinders"]["rear"]
     assert robot["rangefinders"]["max_cm"] == CONFIG["rangefinders"]["max_cm"]
     assert robot["floor_sensors"] == CONFIG["floor_sensors"]
+    # The head and its camera come from plant.yaml too (ADR-041 section 4).
+    assert robot["camera"] == CONFIG["camera"]
 
 
 def test_robot_model_follows_a_changed_config():
@@ -290,5 +292,10 @@ def test_the_page_has_a_head_camera_inset_marked_as_an_estimate():
 
     assert 'id="headcam"' in html
     assert "FOV estimated" in html
-    # QVGA, as camera.c configures the sensor.
-    assert "HEAD_ASPECT = 4 / 3" in html
+    # The field of view, the aspect and the head's offsets are plant.yaml's,
+    # not constants of the page.
+    assert "HEAD_FOV_DIAG_DEG = 66" not in html
+    assert "R.camera.fov_diag_deg" in html
+    assert "R.camera.pan_axis" in html
+    # Pan is + = right (the firmware's sign), so the head turns clockwise.
+    assert "pan.rotation.z = -(hs?.pan ?? 0)" in html

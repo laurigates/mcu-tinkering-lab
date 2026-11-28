@@ -32,7 +32,7 @@ inside it. Tests and scripts import `robocar_sim.<module>`; nothing edits
 
 | Module | Purpose | Needs |
 |--------|---------|-------|
-| `plant.py` | `Plant`, `WheelCmd`, `Pose`, `Reading`; `python -m robocar_sim.plant` is the JSONL stepper | core |
+| `plant.py` | `Plant`, `WheelCmd`, `Pose`, `Reading`; `Plant.render_luma()` is the head camera's 40×30 thumbnail (ADR-041); `python -m robocar_sim.plant` is the JSONL stepper | core |
 | `arena.py` | The arena schema and its validation (`parse_arena`, `load_arena`) | core |
 | `plant.yaml` | The plant's robot description, package data. Every chassis, motor and mounting figure is an estimate | — |
 | `trace_view.py` | Twin trace + scenario to a self-contained HTML replay page; templates `trace_view.html`, `trace_index.html` | core (page: a browser, three.js from a CDN) |
@@ -63,8 +63,13 @@ Core is numpy, pymunk and pyyaml. `viz` is the one optional runtime extra.
   `viz`, so `ty` there checks the legacy camera only against the core.
 - **The trace viewer draws the plant's robot.** Its sensor rays and floor reads
   come from `Plant.sense()` and its mounts from `plant.yaml`; do not give the
-  page its own copy of a figure the plant has. `sense()` draws no random
-  number and does not advance time (`tests/test_plant.py`).
+  page its own copy of a figure the plant has, the camera's included.
+  `sense()` and `render_luma()` draw no random number and do not advance time
+  (`tests/test_plant.py`, `tests/test_plant_render.py`).
+- **The render stays bit-identical.** Element-wise float64, no matmul or
+  reductions, a fixed tie order and one rounding at the end (ADR-041 §1).
+  `tests/test_plant_render.py` pins a golden digest; a change that moves it is
+  a plant finding: look at the frames, then re-pin.
 - **The stepper's stdout carries protocol lines only.** Diagnostics go to
   stderr. Its messages and the arena schema are an interface with the twin
   harness (`../twin/harness`): change them together with ADR-036.

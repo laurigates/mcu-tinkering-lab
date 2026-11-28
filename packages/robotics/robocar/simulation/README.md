@@ -99,11 +99,21 @@ floor:                                   # required: polygon the robot stands on
 walls:                                   # optional: rangefinders see them, the chassis hits them
   - {from: [150, -60], to: [150, 60]}
 obstacles:                               # optional
-  - {box: {center: [80, 0], size: [20, 30], heading_deg: 0}}
+  - {box: {center: [80, 0], size: [20, 30], heading_deg: 0}, luma: 60}
   - {cylinder: {center: [40, 30], radius_cm: 5}}
+surfaces:                                # optional: what the head camera sees; defaults shown
+  floor: {luma: 90, tile_cm: 20, tile_contrast: 24}
+  wall: {luma: 230, height_cm: 100}
+  obstacle: {luma: 170, height_cm: 20}
 ```
 
 The floor's edge is not a wall: a table top is a floor with no walls.
+
+`surfaces` and the per-item `luma` only change the head camera's render
+(ADR-041 §3): the floor is a world-anchored checker of `tile_cm` squares,
+walls and obstacles are faces up to `height_cm`, shaded darker with distance,
+and anything the ray misses is luma 40. The contacts and the rangefinders
+ignore heights.
 
 ### The stepper
 
@@ -117,8 +127,14 @@ and answers each with one line on stdout. Nothing else is written to stdout.
 {"t":"reading","at_ms":33,"pose":{"x_cm":0.086,"y_cm":0.0,"heading_deg":0.0},"range_cm":{"front":null,"rear":null},"floor":{"front":true,"rear":true},"collided":false,"off_floor":false}
 ```
 
-- The first line must be `init`; every later line is a `step`. `dt_ms` is an
-  integer 1..1000.
+- The first line must be `init`; every later line is a `step` or a
+  `render`. `dt_ms` is an integer 1..1000.
+- `{"t":"render","pan_deg":-40,"tilt_deg":0}` is answered with
+  `{"t":"frame","luma":"<base64>"}`: `Plant.render_luma()`, the head camera's
+  40×30 luma thumbnail of the current state, 1,200 bytes row-major
+  (ADR-041). Angles take the firmware's signs, pan + = right and tilt + = up.
+  It does not step or draw from the generator, so the readings of a run do
+  not depend on how many frames it takes.
 - Each message carries exactly the keys shown. A missing or unknown key, a
   value out of range, an invalid arena or a line that is not JSON is answered
   with `{"t":"error","message":"..."}` and the process exits with status 1.
@@ -166,8 +182,9 @@ it can be copied or attached on its own. It shows:
   head turns with the `head` records. Orbit, chase and top views.
 - **The head camera's view**, an inset rendered from the lens as the pan/tilt
   and the pose place it, at QVGA's 4:3 (`C` toggles it). The lens's field of
-  view is not in the repo; 66° diagonal is an estimate. Nothing feeds these
-  frames back to the twin, whose planner frames are still scripted scenes.
+  view is not in the repo; the 66° diagonal and the head's offsets are
+  `plant.yaml`'s `camera:` estimates, the figures `Plant.render_luma()` uses
+  for the twin's planner frames (ADR-041).
 - **What the sensors saw.** The trace does not carry the plant's readings, so
   the page redraws them at every pose with `Plant.sense()`: the same rays and
   floor test the plant steps with, without the noise. A front ray inside the

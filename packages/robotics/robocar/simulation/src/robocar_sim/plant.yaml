@@ -105,3 +105,31 @@ floor_sensors:
   front: {x_cm: 7.0, y_cm: 0.0}
   # ESTIMATE: 1 cm inside the rear edge.
   rear: {x_cm: -12.0, y_cm: 0.0}
+
+# The head camera (ADR-041 section 4): an OV3660 on the XIAO ESP32-S3 Sense,
+# on the pan/tilt head. Plant.render_luma() renders the 40x30 luma thumbnail
+# the firmware's scene gates decode from it, and the trace viewer draws the
+# head and its view from the same figures.
+#
+# Angles follow the firmware (goal_state.h, scene_change.h): pan + = right,
+# tilt + = up, 0/0 straight ahead and level. In the arena frame, where angles
+# grow counter-clockwise, the head's yaw is the chassis heading minus pan.
+# The head pans first, about the pan axis (vertical, through pan_axis), then
+# tilts about the panned head's left-right axis (through tilt_axis); the lens
+# looks along the head's forward axis.
+camera:
+  # ESTIMATE: the XIAO Sense's stock lens as sold; the repo holds no figure.
+  # Measure: the width of a wall seen edge to edge at a known distance, in a
+  # `snap` frame.
+  fov_diag_deg: 66.0
+  # QVGA (camera.c FRAMESIZE_QVGA), the frame the planner captures.
+  aspect: [4, 3]
+  # ESTIMATE, from the viewer's nominal head: the pan axis, from the axle
+  # midpoint, with z above the floor. Measure: the pan servo's shaft position.
+  pan_axis: {x_cm: 1.5, y_cm: 0.0, z_cm: 5.25}
+  # ESTIMATE: the tilt axis, from the pan axis, with the head at pan 0.
+  # Measure: the tilt servo's shaft above the pan servo's.
+  tilt_axis: {x_cm: 0.0, y_cm: 0.0, z_cm: 3.6}
+  # ESTIMATE: the lens, from the tilt axis, with the head at 0/0. Measure: the
+  # lens centre on the head board.
+  lens: {x_cm: 1.45, y_cm: 0.0, z_cm: 1.2}

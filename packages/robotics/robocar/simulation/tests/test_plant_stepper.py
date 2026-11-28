@@ -1,5 +1,6 @@
 """The JSONL stepper, ``python -m robocar_sim.plant`` (ADR-036 "Plant process")."""
 
+import base64
 import io
 import json
 import os
@@ -9,7 +10,7 @@ import sys
 
 import pytest
 
-from robocar_sim.plant import run_stepper
+from robocar_sim.plant import Plant, Pose, run_stepper
 
 ARENA = {
     "floor": [[-50, -60], [150, -60], [150, 60], [-50, 60]],
@@ -18,6 +19,7 @@ ARENA = {
 INIT = {"t": "init", "seed": 7, "arena": ARENA, "start": {"x_cm": 0, "y_cm": 0, "heading_deg": 0}}
 FORWARD = {"drive": "forward", "duty": 2409}
 STEP = {"t": "step", "dt_ms": 33, "left": FORWARD, "right": FORWARD}
+RENDER = {"t": "render", "pan_deg": -40, "tilt_deg": 0}
 
 STEPPER = [sys.executable, "-m", "robocar_sim.plant"]
 
@@ -97,6 +99,31 @@ class TestProtocol:
         assert len(out.getvalue().splitlines()) == 2
 
 
+class TestRender:
+    def test_a_render_is_answered_with_a_frame(self):
+        status, replies, _ = answer(INIT, RENDER)
+
+        assert status == 0
+        assert [r["t"] for r in replies] == ["ready", "frame"]
+        assert list(replies[1]) == ["t", "luma"]
+        luma = base64.b64decode(replies[1]["luma"], validate=True)
+        assert len(replies[1]["luma"]) == 1600
+        assert luma == Plant(ARENA, 7, start=Pose(0, 0, 0)).render_luma(-40, 0)
+
+    def test_a_render_before_the_first_step_is_the_start_pose(self):
+        _, first, _ = answer(INIT, RENDER)
+        _, later, _ = answer(INIT, STEP, RENDER)
+
+        assert first[1] != later[2]
+
+    def test_a_render_changes_no_reading(self):
+        _, plain, _ = answer(INIT, *[STEP] * 20)
+        _, rendered, _ = answer(INIT, *[STEP, RENDER] * 20)
+
+        readings = [r for r in rendered if r["t"] == "reading"]
+        assert readings == plain[1:]
+
+
 class TestErrors:
     @pytest.mark.parametrize(
         ("messages", "fragment"),
@@ -124,6 +151,10 @@ class TestErrors:
             ),
             ([INIT, {**STEP, "right": {"drive": "forward"}}], "step.right: missing key(s) duty"),
             ([INIT, [1, 2]], "step: expected a JSON object"),
+            ([INIT, {**RENDER, "id": 1}], "render: unknown key(s) id"),
+            ([INIT, {"t": "render", "pan_deg": 0}], "render: missing key(s) tilt_deg"),
+            ([INIT, {**RENDER, "pan_deg": "0"}], "render.pan_deg: expected a number"),
+            ([RENDER], "expected t='init', got t='render'"),
         ],
     )
     def test_a_bad_message_gets_one_error_and_a_non_zero_exit(self, messages, fragment):

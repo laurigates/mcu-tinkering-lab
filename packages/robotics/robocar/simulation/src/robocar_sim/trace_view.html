@@ -620,25 +620,28 @@ async function build3d(host) {
     const spot = new THREE.Mesh(new THREE.CircleGeometry(0.9, 24), new THREE.MeshBasicMaterial({ color: 0x16a34a }));
     spot.position.set(m.x_cm, m.y_cm, 0.08); robot.add(spot); floorDots[k] = spot;
   }
-  // Pan/tilt head with the XIAO ESP32-S3 Sense (not in the plant; nominal size)
-  const pan = new THREE.Group(); pan.position.set(pcbX - 1, 0, pcbZ + 0.1); robot.add(pan);
+  // Pan/tilt head with the XIAO ESP32-S3 Sense. The axes and the lens are
+  // plant.yaml's camera figures (estimates); the servos and boards drawn
+  // around them are nominal sizes.
+  const C = R.camera;
+  const pan = new THREE.Group(); pan.position.set(R.camera.pan_axis.x_cm, R.camera.pan_axis.y_cm, R.camera.pan_axis.z_cm); robot.add(pan);
   pan.add(box(2.3, 1.2, 2.9, mat(0x1d4ed8), 0, 0, 1.45));                 // pan SG90
-  const tilt = new THREE.Group(); tilt.position.set(0, 0, 3.6); pan.add(tilt);
+  const tilt = new THREE.Group(); tilt.position.set(C.tilt_axis.x_cm, C.tilt_axis.y_cm, C.tilt_axis.z_cm); pan.add(tilt);
   tilt.add(box(1.2, 3.2, 2.3, mat(0x1d4ed8), -0.2, 0, 0));                // tilt SG90
   const head = box(0.4, 2.95, 2.4, mat(0x1f2937), 0.7, 0, 0.6); tilt.add(head);  // head board
   tilt.add(box(0.2, 2.1, 1.75, mat(0x4b5563), 0.95, 0, 0.5));             // XIAO
   const lens = cylZ(0.35, 0.4, mat(0x0b0f14, { metalness: 0.6, roughness: 0.2 }));
-  lens.rotation.set(0, Math.PI / 2, 0); lens.position.set(1.2, 0, 1.2); tilt.add(lens);
-  // The head camera: an eye at the lens, looking along the tilt group's +x.
-  // QVGA (camera.c FRAMESIZE_QVGA) is 4:3. The repo has no figure for the
-  // lens's field of view; 66 degrees diagonal (the XIAO Sense's stock lens as
-  // sold) is an estimate, about 43 degrees vertical at 4:3.
-  const HEAD_FOV_DIAG_DEG = 66, HEAD_ASPECT = 4 / 3;
-  const vfov = 2 * Math.atan(Math.tan(HEAD_FOV_DIAG_DEG * Math.PI / 360) * 3 / 5) * 180 / Math.PI;
+  const L = C.lens;
+  lens.rotation.set(0, Math.PI / 2, 0); lens.position.set(L.x_cm - 0.25, L.y_cm, L.z_cm); tilt.add(lens);
+  // The head camera: an eye at the lens, looking along the tilt group's +x,
+  // with the field of view and aspect the plant renders with (QVGA is 4:3; the
+  // diagonal field of view is an estimate).
+  const [aw, ah] = C.aspect, HEAD_ASPECT = aw / ah;
+  const vfov = 2 * Math.atan(Math.tan(R.camera.fov_diag_deg * Math.PI / 360) * ah / Math.hypot(aw, ah)) * 180 / Math.PI;
   const headCam = new THREE.PerspectiveCamera(vfov, HEAD_ASPECT, 0.3, 3000);
-  const eye = new THREE.Object3D(); eye.position.set(1.45, 0, 1.2); tilt.add(eye);
-  const ahead = new THREE.Object3D(); ahead.position.set(11.45, 0, 1.2); tilt.add(ahead);
-  const camUp = new THREE.Object3D(); camUp.position.set(1.45, 0, 2.2); tilt.add(camUp);
+  const eye = new THREE.Object3D(); eye.position.set(L.x_cm, L.y_cm, L.z_cm); tilt.add(eye);
+  const ahead = new THREE.Object3D(); ahead.position.set(L.x_cm + 10, L.y_cm, L.z_cm); tilt.add(ahead);
+  const camUp = new THREE.Object3D(); camUp.position.set(L.x_cm, L.y_cm, L.z_cm + 1); tilt.add(camUp);
   const camBox = document.getElementById("headcam");
   const chassisBox = box(plateL, ch.width_cm, 0.1, new THREE.MeshBasicMaterial({ color: 0xdc2626, transparent: true, opacity: 0 }),
     (ch.front_overhang_cm - ch.rear_overhang_cm) / 2, 0, 0.12);
@@ -670,7 +673,7 @@ async function build3d(host) {
       robot.position.set(p.x_cm, p.y_cm, 0); robot.rotation.z = h;
       wheels[0].rotation.y = p.wr ?? 0; wheels[1].rotation.y = p.wl ?? 0;
       const hs = HEAD[lastAt(HEAD, t)];
-      pan.rotation.z = (hs?.pan ?? 0) * Math.PI / 180;
+      pan.rotation.z = -(hs?.pan ?? 0) * Math.PI / 180;  // pan + = right: clockwise from above
       tilt.rotation.y = -(hs?.tilt ?? 0) * Math.PI / 180;
       chassisBox.material.opacity = p.collided ? 0.6 : 0;
       for (const k of ["front", "rear"]) {

@@ -46,8 +46,10 @@ def robot_model(config: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """The figures the page draws the robot from, in cm, taken from ``plant.yaml``.
 
     Only what the plant simulates is here, so the page shows the robot the
-    trace was made with. Parts the plant does not model (the carrier PCB, the
-    head, the caster) are drawn by the page at nominal sizes.
+    trace was made with: the head is placed and its camera aimed from the same
+    ``camera`` figures :meth:`~robocar_sim.plant.Plant.render_luma` uses. Parts
+    the plant does not model (the carrier PCB, the servos, the caster) are
+    drawn by the page at nominal sizes.
     """
     config = default_config() if config is None else config
     rangers = config["rangefinders"]
@@ -61,6 +63,7 @@ def robot_model(config: Mapping[str, Any] | None = None) -> dict[str, Any]:
             "rear": dict(rangers["rear"]),
         },
         "floor_sensors": {k: dict(v) for k, v in config["floor_sensors"].items()},
+        "camera": json.loads(json.dumps(config["camera"])),
     }
 
 
