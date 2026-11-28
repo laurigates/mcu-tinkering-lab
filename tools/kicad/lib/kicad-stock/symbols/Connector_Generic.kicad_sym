@@ -1443,7 +1443,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(symbol "Conn_01x12"
+	(symbol "Conn_01x14"
 		(pin_names
 			(offset 1.016)
 			(hide yes)
@@ -1454,7 +1454,7 @@
 		(in_pos_files yes)
 		(duplicate_pin_numbers_are_jumpers no)
 		(property "Reference" "J"
-			(at 0 15.24 0)
+			(at 0 17.78 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1463,8 +1463,8 @@
 				)
 			)
 		)
-		(property "Value" "Conn_01x12"
-			(at 0 -17.78 0)
+		(property "Value" "Conn_01x14"
+			(at 0 -20.32 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1495,7 +1495,7 @@
 				)
 			)
 		)
-		(property "Description" "Generic connector, single row, 01x12, script generated (kicad-library-utils/schlib/autogen/connector/)"
+		(property "Description" "Generic connector, single row, 01x14, script generated (kicad-library-utils/schlib/autogen/connector/)"
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1528,16 +1528,27 @@
 				)
 			)
 		)
-		(symbol "Conn_01x12_1_1"
+		(symbol "Conn_01x14_1_1"
 			(rectangle
-				(start -1.27 13.97)
-				(end 1.27 -16.51)
+				(start -1.27 16.51)
+				(end 1.27 -19.05)
 				(stroke
 					(width 0.254)
 					(type default)
 				)
 				(fill
 					(type background)
+				)
+			)
+			(rectangle
+				(start -1.27 15.367)
+				(end 0 15.113)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
 				)
 			)
 			(rectangle
@@ -1672,8 +1683,19 @@
 					(type none)
 				)
 			)
+			(rectangle
+				(start -1.27 -17.653)
+				(end 0 -17.907)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
 			(pin passive line
-				(at -5.08 12.7 0)
+				(at -5.08 15.24 0)
 				(length 3.81)
 				(name "Pin_1"
 					(effects
@@ -1691,7 +1713,7 @@
 				)
 			)
 			(pin passive line
-				(at -5.08 10.16 0)
+				(at -5.08 12.7 0)
 				(length 3.81)
 				(name "Pin_2"
 					(effects
@@ -1709,7 +1731,7 @@
 				)
 			)
 			(pin passive line
-				(at -5.08 7.62 0)
+				(at -5.08 10.16 0)
 				(length 3.81)
 				(name "Pin_3"
 					(effects
@@ -1727,7 +1749,7 @@
 				)
 			)
 			(pin passive line
-				(at -5.08 5.08 0)
+				(at -5.08 7.62 0)
 				(length 3.81)
 				(name "Pin_4"
 					(effects
@@ -1745,7 +1767,7 @@
 				)
 			)
 			(pin passive line
-				(at -5.08 2.54 0)
+				(at -5.08 5.08 0)
 				(length 3.81)
 				(name "Pin_5"
 					(effects
@@ -1763,7 +1785,7 @@
 				)
 			)
 			(pin passive line
-				(at -5.08 0 0)
+				(at -5.08 2.54 0)
 				(length 3.81)
 				(name "Pin_6"
 					(effects
@@ -1781,7 +1803,7 @@
 				)
 			)
 			(pin passive line
-				(at -5.08 -2.54 0)
+				(at -5.08 0 0)
 				(length 3.81)
 				(name "Pin_7"
 					(effects
@@ -1799,7 +1821,7 @@
 				)
 			)
 			(pin passive line
-				(at -5.08 -5.08 0)
+				(at -5.08 -2.54 0)
 				(length 3.81)
 				(name "Pin_8"
 					(effects
@@ -1817,7 +1839,7 @@
 				)
 			)
 			(pin passive line
-				(at -5.08 -7.62 0)
+				(at -5.08 -5.08 0)
 				(length 3.81)
 				(name "Pin_9"
 					(effects
@@ -1835,7 +1857,7 @@
 				)
 			)
 			(pin passive line
-				(at -5.08 -10.16 0)
+				(at -5.08 -7.62 0)
 				(length 3.81)
 				(name "Pin_10"
 					(effects
@@ -1853,7 +1875,7 @@
 				)
 			)
 			(pin passive line
-				(at -5.08 -12.7 0)
+				(at -5.08 -10.16 0)
 				(length 3.81)
 				(name "Pin_11"
 					(effects
@@ -1871,7 +1893,7 @@
 				)
 			)
 			(pin passive line
-				(at -5.08 -15.24 0)
+				(at -5.08 -12.7 0)
 				(length 3.81)
 				(name "Pin_12"
 					(effects
@@ -1881,6 +1903,42 @@
 					)
 				)
 				(number "12"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 -15.24 0)
+				(length 3.81)
+				(name "Pin_13"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "13"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 -17.78 0)
+				(length 3.81)
+				(name "Pin_14"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "14"
 					(effects
 						(font
 							(size 1.27 1.27)

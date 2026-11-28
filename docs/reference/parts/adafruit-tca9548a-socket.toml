@@ -5,17 +5,14 @@ source = "docs/reference/boards/adafruit-tca9548a.md (Adafruit's Eagle board fil
 symbol = "Connector_Generic:Conn_01x24"
 footprint = "Breakout_Sockets:Adafruit_TCA9548A_Socket"
 buy = "aliexpress:1000007373786"  # 2.54 mm 1x40 female strips, cut to length
-# A0-A2 are pulled down on the breakout (address 0x70). Channels 5-7 are
+# A0-A2 are pulled down on the breakout (address 0x70). Channel 7 is
 # unused. Channels 0 (PCA9685), 1 (OLED), 2 (MCP23017), 3 and 4
-# (rangefinders) and RST are wired on the carrier.
+# (rangefinders), 5 and 6 (ToF cliff sensors, ADR-040) and RST are wired on
+# the carrier.
 no_connect = [
     "A0",
     "A1",
     "A2",
-    "SD5",
-    "SC5",
-    "SD6",
-    "SC6",
     "SD7",
     "SC7",
 ]

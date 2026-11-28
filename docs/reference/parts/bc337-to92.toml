@@ -1,0 +1,23 @@
+# BC337 NPN transistor in TO-92, a low-side switch for loads of tens of
+# milliamps from a 3.3 V logic output. Through-hole and hand-soldered from
+# Lauri's NPN assortment, so no LCSC number. KiCad's Transistor_BJT:BC337 is a
+# derived symbol (extends Q_NPN_CBE), which kicad.vendor does not vendor, so
+# this entry names the base symbol with the same pins.
+#
+# C-B-E holds for the BC337 and the BC547 in the assortment, not for its
+# 2N2222 or S8050, which are E-B-C in TO-92: fit only a BC337 or BC547 here.
+[part]
+name = "BC337 NPN transistor, TO-92"
+source = "KiCad 10.0.6 library (Transistor_BJT:BC337 extends Q_NPN_CBE: C 1, B 2, E 3, default footprint Package_TO_SOT_THT:TO-92_Inline); Diotec BC337 datasheet, the one the KiCad symbol links"
+symbol = "Transistor_BJT:Q_NPN_CBE"
+footprint = "Package_TO_SOT_THT:TO-92_Inline"
+value = "BC337"
+buy = "owned:NPN transistor assortment (BC337, BC547, 2N2222, S8050), eBay 2018-04"
+
+[stock]
+mpn = "BC337"
+
+[pins]
+C = 1
+B = 2
+E = 3

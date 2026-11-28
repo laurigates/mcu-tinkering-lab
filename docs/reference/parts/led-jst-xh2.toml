@@ -1,0 +1,12 @@
+# An off-board LED (a headlight) on a JST-XH 2-pin lead, anode on pin 1. The
+# carrier holds the current-limiting resistor and the low-side switch.
+[part]
+name = "LED on JST-XH 2"
+source = "this repo's cable convention: the LED's anode on connector pin 1 (the supply side), its cathode on pin 2 (the switched side)"
+symbol = "Connector_Generic:Conn_01x02"
+footprint = "Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical"
+buy = "aliexpress:1005009919435223"  # JST-XH set: header, housing, crimps
+
+[pins]
+ANODE = 1
+CATHODE = 2

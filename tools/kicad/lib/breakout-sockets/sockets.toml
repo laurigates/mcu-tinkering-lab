@@ -53,12 +53,13 @@ outline = [0, -30.48, 17.78, 0]
 twin = { element = "JP3", offset = [-2.54, 0], outline = [-3.28, -30.84, 18.52, 0.36] }
 
 # The left side header JP3 (pads 1-6), then the PWM row of servo channels
-# 8-13 in channel order (pads 7-12). The V+ and GND rows, JP4 and the
-# terminal block are not socketed.
+# 8-15 in channel order (pads 7-14): 8-13 the TB6612FNG control block, 14 and
+# 15 the headlight switches (ADR-040's r2 carrier). The V+ and GND rows, JP4
+# and the terminal block are not socketed.
 [[socket]]
 name = "Adafruit_PCA9685_Socket"
 board = "adafruit-pca9685"
-pads = ["JP3", "JP6.10", "JP6.7", "JP6.4", "JP6.1", "JP5.10", "JP5.7"]
+pads = ["JP3", "JP6.10", "JP6.7", "JP6.4", "JP6.1", "JP5.10", "JP5.7", "JP5.4", "JP5.1"]
 outline = [-1.905, -18.923, 60.325, 6.477]
 
 # All 30 holes, in three columns from the component side: pads 1-10 the outer

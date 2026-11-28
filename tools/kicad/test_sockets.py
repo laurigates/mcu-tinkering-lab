@@ -39,7 +39,7 @@ EXPECTED_COUNTS = {
     "SparkFun_TB6612FNG_Socket": 16,
     "Adafruit_MAX98357A_Socket": 7,
     "Adafruit_TCA9548A_Socket": 24,
-    "Adafruit_PCA9685_Socket": 12,
+    "Adafruit_PCA9685_Socket": 14,
     "CJMCU_2317_Socket": 30,
     "GY521_Socket": 8,
 }
