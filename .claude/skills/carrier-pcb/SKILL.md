@@ -615,6 +615,14 @@ down):
     "Verify committed PDFs match Typst source" catches it. Typst 0.15.0 from
     its GitHub release, with the recipe's flags, reproduces main's PDF byte
     for byte (#1314).
+64. **A via ImportSpecctraSES places has no drill of its own.** `GetDrill()`
+    returns -1 (netclass default) for it until the board is saved and
+    reloaded; `GetDrillValue()` resolves the netclass. route_board's island
+    vias read `GetDrill()`, so every Freerouting via dropped out of their
+    hole check and an island via landed 0.42-0.48 mm from one, under the
+    0.25 mm hole-to-hole rule, 13 times in 15 robocar r2 routes
+    (2026-11-28). Width is set; only the drill is missing. Read a via's hole
+    with `GetDrillValue()` in any script that runs before the save.
 
 ## Verify the gate can fail
 

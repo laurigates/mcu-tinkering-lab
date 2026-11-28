@@ -619,8 +619,13 @@ def island_vias(board, spec, zones):
     smd = [
         p for fp in board.GetFootprints() for p in fp.Pads() if p.GetDrillSizeX() == 0
     ]
+    # GetDrillValue, not GetDrill: a via ImportSpecctraSES placed has no drill
+    # of its own (GetDrill is -1, "netclass default"; 75 of 81 vias checked),
+    # so its hole dropped out of the check, and an island via landed 0.42 to
+    # 0.48 mm from one, under the 0.25 mm hole-to-hole rule: 13 times in 15
+    # robocar r2 routes (2026-11-28).
     holes = [
-        (v.GetPosition(), v.GetDrill() / 2)
+        (v.GetPosition(), v.GetDrillValue() / 2)
         for v in board.GetTracks()
         if v.GetClass() == "PCB_VIA"
     ] + [
