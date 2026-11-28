@@ -12,7 +12,8 @@ All I2C devices hang off a **TCA9548A multiplexer** on GPIO5/6. Don't talk to de
 - ch2: MCP23017 GPIO expander (optional — 16 generic GPIOs via `gpio_expander.c`, no roles assigned yet, GPA7/GPB7 output-only; firmware boots fine without the board fitted)
 - ch3: RCWL-1601 rangefinder, front (0x57, I2C mode)
 - ch4: RCWL-1601 rangefinder, rear (0x57, I2C mode)
-- ch5-7: reserved
+- ch5, ch6: VL53L4CD cliff sensors, front left and right (0x29; ADR-040, carrier J22/J23 from r2, not read by the firmware yet)
+- ch7: reserved
 
 The mux's active-low RESET is on XIAO D2 (`TCA9548A_RST_PIN`).
 `i2c_bus_select_channel()` pulses it after `I2C_BUS_MUX_RESET_AFTER_FAILURES`

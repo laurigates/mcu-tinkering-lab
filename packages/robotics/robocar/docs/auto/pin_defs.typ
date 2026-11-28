@@ -15,6 +15,8 @@
 #let TCA_CH_MCP23017 = 2
 #let TCA_CH_RANGER_FRONT = 3
 #let TCA_CH_RANGER_REAR = 4
+#let TCA_CH_TOF_LEFT = 5
+#let TCA_CH_TOF_RIGHT = 6
 #let MUX_RST_PIN = 3
 // ── PCA9685 PWM Driver ──
 #let PCA9685_ADDR = "0x40"
@@ -36,6 +38,9 @@
 #let PCA_CH_MOTOR_L_IN1 = 11
 #let PCA_CH_MOTOR_L_IN2 = 12
 #let PCA_CH_MOTOR_L_PWM = 13
+// ── PCA9685 — Headlight Channels ──
+#let PCA_CH_HEADLIGHT_L = 14
+#let PCA_CH_HEADLIGHT_R = 15
 // ── Motor Control ──
 #let MOTOR_STBY_PIN = 1
 // ── MCP23017 GPIO Expander ──

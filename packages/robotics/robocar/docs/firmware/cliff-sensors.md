@@ -3,7 +3,8 @@
 Two downward-facing reflective sensors, one at the front and one at the rear,
 stop the robot driving off a table edge. They are an interim fit: two
 TCRT5000-style sensors salvaged from soap dispensers, until the VL53L4CD
-time-of-flight pair planned in issue #1010 arrives. The reflex logic does not
+time-of-flight pair of issue #1010 and ADR-040 arrives (the carrier wires it
+from r2, on J22 and J23, mux channels 5 and 6). The reflex logic does not
 depend on the sensor, so the ToF pair would feed the same decisions.
 
 | File | Role |

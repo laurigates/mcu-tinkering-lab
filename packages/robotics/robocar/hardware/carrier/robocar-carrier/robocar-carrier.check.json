@@ -1,5 +1,5 @@
 {
- "board_sha256": "fc411753ca650bde394ced349405691fc7a53b25341a5dbc063a81d73e967687",
+ "board_sha256": "ebf4f145bf3662df8cbad2798b02f435b53f6b4bdec47aa6d178254c792ca541",
  "kicad_cli_version": "10.0.6",
  "netlist": {
   "components": {
@@ -14,7 +14,7 @@
     "footprint": "Breakout_Sockets:Adafruit_PCA9685_Socket",
     "in_bom": true,
     "lcsc": "",
-    "lib_id": "Connector_Generic:Conn_01x12",
+    "lib_id": "Connector_Generic:Conn_01x14",
     "value": "PCA9685"
    },
    "A3": {
@@ -325,6 +325,34 @@
     "lib_id": "Connector_Generic:Conn_01x03",
     "value": "Pack balance"
    },
+   "J22": {
+    "footprint": "Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical",
+    "in_bom": true,
+    "lcsc": "",
+    "lib_id": "Connector_Generic:Conn_01x04",
+    "value": "VL53L4CD left"
+   },
+   "J23": {
+    "footprint": "Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical",
+    "in_bom": true,
+    "lcsc": "",
+    "lib_id": "Connector_Generic:Conn_01x04",
+    "value": "VL53L4CD right"
+   },
+   "J24": {
+    "footprint": "Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical",
+    "in_bom": true,
+    "lcsc": "",
+    "lib_id": "Connector_Generic:Conn_01x02",
+    "value": "Headlight L"
+   },
+   "J25": {
+    "footprint": "Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical",
+    "in_bom": true,
+    "lcsc": "",
+    "lib_id": "Connector_Generic:Conn_01x02",
+    "value": "Headlight R"
+   },
    "J3": {
     "footprint": "Connector_AMASS:AMASS_XT30PW-M_1x02_P2.50mm_Horizontal",
     "in_bom": true,
@@ -401,6 +429,20 @@
     "lcsc": "C8545",
     "lib_id": "Transistor_FET:Q_NMOS_GSD",
     "value": "2N7002"
+   },
+   "Q4": {
+    "footprint": "Package_TO_SOT_THT:TO-92_Inline",
+    "in_bom": true,
+    "lcsc": "",
+    "lib_id": "Transistor_BJT:Q_NPN_CBE",
+    "value": "BC337"
+   },
+   "Q5": {
+    "footprint": "Package_TO_SOT_THT:TO-92_Inline",
+    "in_bom": true,
+    "lcsc": "",
+    "lib_id": "Transistor_BJT:Q_NPN_CBE",
+    "value": "BC337"
    },
    "R1": {
     "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
@@ -591,12 +633,82 @@
     "lib_id": "Device:R",
     "value": "1.5k"
    },
+   "R34": {
+    "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+    "in_bom": true,
+    "lcsc": "C17520",
+    "lib_id": "Device:R",
+    "value": "2.2k"
+   },
+   "R35": {
+    "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+    "in_bom": true,
+    "lcsc": "C17520",
+    "lib_id": "Device:R",
+    "value": "2.2k"
+   },
+   "R36": {
+    "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+    "in_bom": true,
+    "lcsc": "C17520",
+    "lib_id": "Device:R",
+    "value": "2.2k"
+   },
+   "R37": {
+    "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+    "in_bom": true,
+    "lcsc": "C17520",
+    "lib_id": "Device:R",
+    "value": "2.2k"
+   },
+   "R38": {
+    "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+    "in_bom": true,
+    "lcsc": "C17714",
+    "lib_id": "Device:R",
+    "value": "47"
+   },
+   "R39": {
+    "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+    "in_bom": true,
+    "lcsc": "C17714",
+    "lib_id": "Device:R",
+    "value": "47"
+   },
    "R4": {
     "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
     "in_bom": true,
     "lcsc": "C17520",
     "lib_id": "Device:R",
     "value": "2.2k"
+   },
+   "R40": {
+    "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+    "in_bom": true,
+    "lcsc": "C17513",
+    "lib_id": "Device:R",
+    "value": "1k"
+   },
+   "R41": {
+    "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+    "in_bom": true,
+    "lcsc": "C17513",
+    "lib_id": "Device:R",
+    "value": "1k"
+   },
+   "R42": {
+    "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+    "in_bom": true,
+    "lcsc": "C17414",
+    "lib_id": "Device:R",
+    "value": "10k"
+   },
+   "R43": {
+    "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+    "in_bom": true,
+    "lcsc": "C17414",
+    "lib_id": "Device:R",
+    "value": "10k"
    },
    "R5": {
     "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
@@ -711,6 +823,14 @@
      "2"
     ],
     [
+     "J22",
+     "1"
+    ],
+    [
+     "J23",
+     "1"
+    ],
+    [
      "R2",
      "1"
     ],
@@ -763,6 +883,22 @@
      "1"
     ],
     [
+     "R34",
+     "1"
+    ],
+    [
+     "R35",
+     "1"
+    ],
+    [
+     "R36",
+     "1"
+    ],
+    [
+     "R37",
+     "1"
+    ],
+    [
      "U2",
      "2"
     ]
@@ -811,6 +947,14 @@
     [
      "J11",
      "2"
+    ],
+    [
+     "J24",
+     "1"
+    ],
+    [
+     "J25",
+     "1"
     ],
     [
      "U2",
@@ -994,6 +1138,62 @@
     ],
     [
      "R8",
+     "2"
+    ]
+   ],
+   "CH5_SCL": [
+    [
+     "A3",
+     "20"
+    ],
+    [
+     "J22",
+     "3"
+    ],
+    [
+     "R35",
+     "2"
+    ]
+   ],
+   "CH5_SDA": [
+    [
+     "A3",
+     "19"
+    ],
+    [
+     "J22",
+     "4"
+    ],
+    [
+     "R34",
+     "2"
+    ]
+   ],
+   "CH6_SCL": [
+    [
+     "A3",
+     "22"
+    ],
+    [
+     "J23",
+     "3"
+    ],
+    [
+     "R37",
+     "2"
+    ]
+   ],
+   "CH6_SDA": [
+    [
+     "A3",
+     "21"
+    ],
+    [
+     "J23",
+     "4"
+    ],
+    [
+     "R36",
      "2"
     ]
    ],
@@ -1681,8 +1881,24 @@
      "SH"
     ],
     [
+     "J22",
+     "2"
+    ],
+    [
+     "J23",
+     "2"
+    ],
+    [
      "Q3",
      "2"
+    ],
+    [
+     "Q4",
+     "3"
+    ],
+    [
+     "Q5",
+     "3"
     ],
     [
      "R16",
@@ -1713,6 +1929,14 @@
      "2"
     ],
     [
+     "R42",
+     "2"
+    ],
+    [
+     "R43",
+     "2"
+    ],
+    [
      "U2",
      "1"
     ],
@@ -1731,6 +1955,94 @@
     [
      "U5",
      "25"
+    ]
+   ],
+   "HL_L_BASE": [
+    [
+     "Q4",
+     "2"
+    ],
+    [
+     "R40",
+     "2"
+    ],
+    [
+     "R42",
+     "1"
+    ]
+   ],
+   "HL_L_K": [
+    [
+     "J24",
+     "2"
+    ],
+    [
+     "R38",
+     "1"
+    ]
+   ],
+   "HL_L_PWM": [
+    [
+     "A2",
+     "13"
+    ],
+    [
+     "R40",
+     "1"
+    ]
+   ],
+   "HL_L_SW": [
+    [
+     "Q4",
+     "1"
+    ],
+    [
+     "R38",
+     "2"
+    ]
+   ],
+   "HL_R_BASE": [
+    [
+     "Q5",
+     "2"
+    ],
+    [
+     "R41",
+     "2"
+    ],
+    [
+     "R43",
+     "1"
+    ]
+   ],
+   "HL_R_K": [
+    [
+     "J25",
+     "2"
+    ],
+    [
+     "R39",
+     "1"
+    ]
+   ],
+   "HL_R_PWM": [
+    [
+     "A2",
+     "14"
+    ],
+    [
+     "R41",
+     "1"
+    ]
+   ],
+   "HL_R_SW": [
+    [
+     "Q5",
+     "1"
+    ],
+    [
+     "R39",
+     "2"
     ]
    ],
    "I2C_SCL": [
@@ -2101,22 +2413,6 @@
     "A2",
     "5"
    ],
-   "unconnected-(A3-Pin_19-Pad19)": [
-    "A3",
-    "19"
-   ],
-   "unconnected-(A3-Pin_20-Pad20)": [
-    "A3",
-    "20"
-   ],
-   "unconnected-(A3-Pin_21-Pad21)": [
-    "A3",
-    "21"
-   ],
-   "unconnected-(A3-Pin_22-Pad22)": [
-    "A3",
-    "22"
-   ],
    "unconnected-(A3-Pin_23-Pad23)": [
     "A3",
     "23"
@@ -2195,5 +2491,5 @@
    ]
   }
  },
- "schematic_sha256": "e2793788f1ac6641e554c2d6141e4f9eef6c1cf7c4f6d69a4df558eca2fc4a03"
+ "schematic_sha256": "a0c1cf52aa5c75e9192bfecb96a98ca33234e95cdc0958c626a07e49c86c4279"
 }

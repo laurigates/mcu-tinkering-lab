@@ -175,7 +175,9 @@ The MCP23017 on ch2 is optional — the firmware boots fine without it.
   ([ch2], [MCP23017 GPIO expander (optional)], [#MCP23017_ADDR]),
   ([ch#TCA_CH_RANGER_FRONT], [RCWL-1601 rangefinder, front (fixed)], [#RANGER_ADDR]),
   ([ch#TCA_CH_RANGER_REAR], [RCWL-1601 rangefinder, rear], [#RANGER_ADDR]),
-  ([ch5–7], [_reserved — IMU / ToF / future sensors_], [—]),
+  ([ch#TCA_CH_TOF_LEFT], [VL53L4CD ToF cliff sensor, front left (ADR-040)], [0x29]),
+  ([ch#TCA_CH_TOF_RIGHT], [VL53L4CD ToF cliff sensor, front right (ADR-040)], [0x29]),
+  ([ch7], [_reserved — IMU / rear ToF / future sensors_], [—]),
   aligns: (center, left, center),
 )
 
@@ -207,8 +209,8 @@ use the full 12-bit range (0–4095).
     ([#PCA_CH_MOTOR_L_IN1], [Motor L — IN1 (dir) #sym.arrow.r BIN1]),
     ([#PCA_CH_MOTOR_L_IN2], [Motor L — IN2 (dir) #sym.arrow.r BIN2]),
     ([#PCA_CH_MOTOR_L_PWM], [Motor L — PWM #sym.arrow.r PWMB]),
-    ([14–15], [_reserved_]),
-    ([], []),
+    ([#PCA_CH_HEADLIGHT_L], [Left headlight (BC337, carrier r2)]),
+    ([#PCA_CH_HEADLIGHT_R], [Right headlight (BC337, carrier r2)]),
     aligns: (center, left),
   ),
 )

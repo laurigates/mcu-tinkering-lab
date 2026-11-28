@@ -43,7 +43,7 @@ top side; everything else is through-hole.
 |---|---|---|---|
 | J1 | 2×8 pin header, 2.0 mm, unshrouded | main | The main end of the ribbon, in the front row (pins at x 37.5–51.5). Lauri's 10–15 cm ribbon length was for J1's spot beside the old head column, about 22 mm further right, so check it still reaches. The head end is on the [head panel](../../head/README.md) |
 | A1 | SparkFun TB6612FNG, in 2 × 1×8 female headers | main | Motor outputs on its left header |
-| A2 | Adafruit PCA9685, in female headers on its JP3 side header and its channel 8–13 PWM pins | main | Motor control lines; servo and LED columns stay on the module |
+| A2 | Adafruit PCA9685, in female headers on its JP3 side header, its channel 8–13 PWM pins and, from r2, the PWM pins of channels 14 and 15 | main | Motor control lines and the two headlight switches; servo and LED columns stay on the module |
 | A3 | Adafruit TCA9548A, or the wider purple TCA9548A/PCA9548A clone, in female headers | main | Every I2C device sits behind it. The clone's rows are one pitch wider, so the upstream (VIN…SC1) side has a second row of holes one pitch toward the rear, each joined to the hole beside it; see [The TCA9548A socket](#the-tca9548a-socket) |
 | A4 | Adafruit MAX98357A, in a 1×7 female header | main | The speaker stays on the module's terminal |
 | A5 | CJMCU-2317 (MCP23017), in female headers under all 30 holes | main | On mux channel 2, address 0x20; see [The GPIO expander](#the-gpio-expander) |
@@ -54,7 +54,7 @@ top side; everything else is through-hole.
 | C4–C6 | 100 nF, 0805 | main | PCA9685 VCC, TCA9548A VIN, MCP23017 VCC (C6, beside the CJMCU-2317's socket) |
 | C7, C8 | 22 µF 16 V tantalum, 3528 | main | AMS1117 input and output |
 | R1 | 100 Ω, 0805 | main | Buzzer series resistor |
-| R2–R11 | 2.2 kΩ, 0805 | main | Pull-ups on mux channels 0–4 (R10, R11 on channel 2); see [Pre-fab review](#pre-fab-review-810) |
+| R2–R11 | 2.2 kΩ, 0805 | main | Pull-ups on mux channels 0–4 (R10, R11 on channel 2; R34–R37 on channels 5 and 6 from r2); see [Pre-fab review](#pre-fab-review-810) |
 | R12, R13 | 2.2 kΩ, 0805 | main | Pull-ups on the upstream I2C bus (the XIAO's SDA and SCL), beside C5 in the row behind A3 |
 | F1 | 4 A hold PTC fuse, 16 V, 1812 (BSMD1812-400-16V) | main | After the power switch Q2, ahead of everything else on VBAT, at the rear edge between Q2 and J4; see [The power switch](#the-power-switch) |
 | Q1, Q2 | DMP3013SFV P-MOSFET, PowerDI3333-8 (C264098) | main | Back to back: Q1 blocks a reversed pack, Q2 is the switch; see [The power switch](#the-power-switch) |
@@ -76,6 +76,11 @@ top side; everything else is through-hole.
 | J5, J6 | JST-XH 2-pin | main | Left and right motor, side by side at A1's motor outputs |
 | J7, J8 | JST-XH 4-pin | main | RCWL-1601 front and rear, I2C mode: VCC, SCL, SDA, GND (silkscreen "V C D G"); side by side at the front edge |
 | J9 | JST-XH 4-pin | main | SSD1306 0.91" OLED: GND, VCC, SCL, SDA (silkscreen "G V C D") |
+| J22, J23 | JST-XH 4-pin (r2) | main | VL53L4CD cliff sensors (Adafruit 5396), front left on mux channel 5, front right on channel 6: VIN, GND, SCL, SDA, the breakout's JP2 order; XSHUT and GPIO1 stay unwired ([ADR-040](../../../../../docs/decisions/ADR-040-robocar-tof-cliff-sensors.md)) |
+| R34–R37 | 2.2 kΩ, 0805 (C17520) (r2) | main | Pull-ups on mux channels 5 and 6, beside J22 and J23 |
+| J24, J25 | JST-XH 2-pin (r2) | main | Left and right headlight: a 2835 cool-white LED on a lead, anode on pin 1 (5V), cathode on pin 2 |
+| Q4, Q5 | BC337, TO-92 (owned) (r2) | main | Low-side headlight switches, driven from PCA9685 channels 14 and 15; see [Headlights](#headlights) |
+| R38–R43 | 47 Ω (C17714), 1 kΩ (C17513), 10 kΩ (C17414), 0805 (r2) | main | Headlight series resistors (R38, R39), base resistors (R40, R41) and base pull-downs (R42, R43); their references are hidden on the silkscreen, so this row names them |
 | BZ1 | 12 mm buzzer, 7.6 mm pin pitch | main | Soldered to the board; + on pad 1, beside the silkscreen "+" |
 | J11–J15 | 1×4 and 1×2 pin headers | main | Test headers, see [Debug headers](#debug-headers) |
 | H1–H4 | M3 holes | main | Chassis (drilled to match), at the four corners; H2 and H4 moved from x 65 to x 96 with #1280 |
@@ -83,6 +88,29 @@ top side; everything else is through-hole.
 The per-part values, LCSC numbers and the reasons for each are in
 [`hardware.toml`](../../hardware.toml); the pin orders are in the registry entries
 it names.
+
+## Headlights
+
+Two 2835 cool-white LEDs (0.2 W, from stock) on JST-XH leads, J24 and J25,
+added in r2. Each is switched on its cathode side by a BC337 (Q4, Q5; only the
+BC337 and BC547 of the owned assortment have the CBE pin order the footprint
+expects, the 2N2222 and S8050 are EBC):
+
+- **Current.** 5V through the LED and a 47 Ω resistor (R38, R39) to the
+  collector: (5.0 − ~3.0 V forward − ~0.1 V saturation) / 47 Ω ≈ 40 mA, about
+  75 mW in the 0805. Both lit draw about 80 mA from the 5V trunk. The LED's
+  forward voltage at 40 mA and its brightness are not measured yet.
+- **Base drive.** The PCA9685 output (3.3 V, totem-pole) through the
+  breakout's own 220 Ω and 1 kΩ (R40, R41) gives about 2 mA, a forced beta
+  near 20 at 40 mA. 10 kΩ (R42, R43) holds the base low while the PCA9685 is
+  unpowered or its outputs are disabled.
+- **Dimming.** The channels can PWM, but at the PCA9685's 100 Hz
+  (`PCA9685_FREQ_HZ`, set for the servos), which a camera or a moving eye sees
+  as strobing. Full-on and full-off are the safe settings until that is
+  checked.
+
+The RGB LEDs on PCA9685 channels 0–5 stay on the module's own columns and
+serve as blinkers; nothing on the carrier changes for them.
 
 ## The three heads
 

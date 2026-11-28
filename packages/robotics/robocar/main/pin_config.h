@@ -56,7 +56,12 @@
 #define I2C_BUS_CHANNEL_MCP23017 2      // Channel 2: MCP23017 GPIO expander
 #define I2C_BUS_CHANNEL_RANGER_FRONT 3  // Channel 3: front RCWL-1601 (fixed)
 #define I2C_BUS_CHANNEL_RANGER_REAR 4   // Channel 4: rear RCWL-1601
-// Channels 5-7: reserved for future sensors (IMU, ToF, etc.)
+// Channels 5 and 6: the downward VL53L4CD cliff sensors at the front corners
+// (ADR-040, #1010), both at 0x29, so one per channel. Wired on the carrier from
+// r2 (J22, J23); no driver reads them yet.
+#define I2C_BUS_CHANNEL_TOF_LEFT 5   // Channel 5: front-left VL53L4CD
+#define I2C_BUS_CHANNEL_TOF_RIGHT 6  // Channel 6: front-right VL53L4CD
+// Channel 7: reserved for future sensors (IMU, a rear ToF, etc.)
 
 // ========================================
 // PCA9685 PWM Driver (via TCA9548A ch0)
@@ -117,7 +122,12 @@
 #define MOTOR_LEFT_IN1_CHANNEL 11   // -> BIN1. Direction: digital 0 or 4096
 #define MOTOR_LEFT_IN2_CHANNEL 12   // -> BIN2. Direction: digital 0 or 4096
 #define MOTOR_LEFT_PWM_CHANNEL 13   // -> PWMB. Speed: PWM 0-4095
-// Channels 14-15: reserved for future expansion
+// Headlights (carrier r2): each channel switches a BC337 that sinks a 2835
+// white LED's current from 5V through 47 ohm, about 40 mA (J24 left, J25
+// right). Full-on/full-off, or PWM dimming at PCA9685_FREQ_HZ (the servos'
+// 100 Hz), which strobes visibly when the robot or the eye moves.
+#define HEADLIGHT_LEFT_CHANNEL 14
+#define HEADLIGHT_RIGHT_CHANNEL 15
 
 // PCA9685 digital output values (for direction pins)
 #define PCA9685_FULL_ON 4096  // Bit 12 set = full-on

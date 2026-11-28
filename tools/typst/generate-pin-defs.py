@@ -69,6 +69,8 @@ ROBOCAR_EXTRACT = [
     ("TCA9548A Multiplexer", "I2C_BUS_CHANNEL_MCP23017",  "TCA_CH_MCP23017", None),
     ("TCA9548A Multiplexer", "I2C_BUS_CHANNEL_RANGER_FRONT", "TCA_CH_RANGER_FRONT", None),
     ("TCA9548A Multiplexer", "I2C_BUS_CHANNEL_RANGER_REAR",  "TCA_CH_RANGER_REAR",  None),
+    ("TCA9548A Multiplexer", "I2C_BUS_CHANNEL_TOF_LEFT",     "TCA_CH_TOF_LEFT",     None),
+    ("TCA9548A Multiplexer", "I2C_BUS_CHANNEL_TOF_RIGHT",    "TCA_CH_TOF_RIGHT",    None),
     ("TCA9548A Multiplexer", "TCA9548A_RST_PIN",          "MUX_RST_PIN",    None),
 
     # ── PCA9685 PWM Driver ──
@@ -94,6 +96,10 @@ ROBOCAR_EXTRACT = [
     ("PCA9685 — Motor Channels", "MOTOR_LEFT_IN1_CHANNEL",  "PCA_CH_MOTOR_L_IN1", None),
     ("PCA9685 — Motor Channels", "MOTOR_LEFT_IN2_CHANNEL",  "PCA_CH_MOTOR_L_IN2", None),
     ("PCA9685 — Motor Channels", "MOTOR_LEFT_PWM_CHANNEL",  "PCA_CH_MOTOR_L_PWM", None),
+
+    # ── PCA9685 headlight channels ──
+    ("PCA9685 — Headlight Channels", "HEADLIGHT_LEFT_CHANNEL",  "PCA_CH_HEADLIGHT_L", None),
+    ("PCA9685 — Headlight Channels", "HEADLIGHT_RIGHT_CHANNEL", "PCA_CH_HEADLIGHT_R", None),
 
     # ── Motor Control ──
     ("Motor Control", "MOTOR_STBY_PIN", "MOTOR_STBY_PIN", None),

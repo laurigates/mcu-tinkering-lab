@@ -42,7 +42,7 @@ Tasks communicate via FreeRTOS queues and the shared `goal_state` struct (mutex-
 
 ## I2C topology
 
-All I2C devices sit behind a **TCA9548A multiplexer** on GPIO5/6. Always select the channel through `i2c_bus.c` first: ch0 PCA9685 (motors, servos, LEDs), ch1 SSD1306 OLED, ch2 MCP23017 (optional; GPA7/GPB7 output-only; GPA0/GPA1 the front/rear floor sensors), ch3/ch4 RCWL-1601 front/rear (0x57), ch5–7 reserved. Every peripheral is non-fatal, and the self-report names any that did not initialise. Details: [docs/firmware/i2c-and-motors.md](docs/firmware/i2c-and-motors.md).
+All I2C devices sit behind a **TCA9548A multiplexer** on GPIO5/6. Always select the channel through `i2c_bus.c` first: ch0 PCA9685 (motors, servos, LEDs), ch1 SSD1306 OLED, ch2 MCP23017 (optional; GPA7/GPB7 output-only; GPA0/GPA1 the front/rear floor sensors), ch3/ch4 RCWL-1601 front/rear (0x57), ch5/ch6 VL53L4CD cliff sensors front left/right (0x29, ADR-040; not read yet), ch7 reserved. Every peripheral is non-fatal, and the self-report names any that did not initialise. Details: [docs/firmware/i2c-and-motors.md](docs/firmware/i2c-and-motors.md).
 
 ## Subsystem docs
 

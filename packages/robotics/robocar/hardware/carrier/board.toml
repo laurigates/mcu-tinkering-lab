@@ -185,6 +185,29 @@ R17 = [68.0, 2.5, 0]
 R18 = [68.0, 5.0, 0]
 C9 = [72.5, 3.75, 90]
 
+# Front right, r2: the headlight leads at the front edge (J24 left, J25 right;
+# the LEDs themselves are off-board), the two VL53L4CD cliff-sensor leads
+# below them beside the expander's mirror header (J22 on mux channel 5, J23 on
+# channel 6, ADR-040) with their channel pull-ups, and a row of the two
+# headlight switches under them: each a BC337, its 1k base resistor over its
+# 10k base pull-down, and its 47 ohm current resistor.
+J24 = [78.5, 4.0, 0]      # left headlight lead, JST XH 2, anode (5V) on pin 1
+J25 = [87.0, 4.0, 0]      # right headlight lead
+J22 = [72.5, 13.5, 0]     # VL53L4CD front left, mux channel 5
+J23 = [72.5, 22.5, 0]     # VL53L4CD front right, mux channel 6
+R34 = [85.0, 12.5, 90]    # ch5 SDA
+R35 = [88.2, 12.5, 90]    # ch5 SCL
+R36 = [85.0, 21.5, 90]    # ch6 SDA
+R37 = [88.2, 21.5, 90]    # ch6 SCL
+Q4 = [72.0, 30.5, 0]      # left headlight switch, BC337 (C, B, E from pad 1)
+R40 = [78.3, 29.0, 0]     # left base 1k
+R42 = [78.3, 32.0, 0]     # left base pull-down 10k
+R38 = [82.0, 30.5, 90]    # left headlight 47 ohm
+Q5 = [85.0, 30.5, 0]      # right headlight switch
+R41 = [91.3, 29.0, 0]     # right base 1k
+R43 = [91.3, 32.0, 0]     # right base pull-down 10k
+R39 = [95.0, 30.5, 90]    # right headlight 47 ohm
+
 # The BQ25887 USB charger (block bq25887-2s-usb-charger), placed by the
 # datasheet's priority list (SLUSD89B §11.1) with Figure 81 as the pattern
 # (#1280 pre-fab review, two rounds). U5 is unturned: its GND/PMID side faces
@@ -241,8 +264,10 @@ J21 = [72.0, 44.0, 0]     # pack balance lead, JST XH 3; only pin 2 (MID) wired
 high_precision = true
 # The charger's setting resistors R19-R27 stand at 2.1 mm pitch, and C18
 # between them and U5, with no room for a label; README § The USB-C charger
-# names them in order.
-hidden_refs = ["H1", "H2", "H3", "H4", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R26", "R27", "R28", "R29", "R33", "C11", "C12", "C16", "C18"]
+# names them in order. The headlight row's resistors R38-R43 (r2) stand
+# between the two BC337s with no room either; the placement comment and the
+# README name them.
+hidden_refs = ["H1", "H2", "H3", "H4", "R38", "R39", "R40", "R41", "R42", "R43", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R26", "R27", "R28", "R29", "R33", "C11", "C12", "C16", "C18"]
 # Seeed's reference text is below KiCad's minimum silkscreen height. Text is
 # 1.0 mm tall, JLCPCB's legible minimum, except where 1.0 mm does not fit
 # (#810): J18's column and row labels against its
@@ -251,9 +276,9 @@ hidden_refs = ["H1", "H2", "H3", "H4", "R19", "R20", "R21", "R22", "R23", "R24",
 # TCA9548A socket's silkscreen, the clone's VIN, and the references of the
 # 2.9 mm pull-up row behind it. Those stay at 0.8 mm,
 # boardcheck's floor; build_board.py gives every stroke 0.16 mm or more.
-ref_sizes = { J7 = 0.8, J8 = 0.8, C5 = 0.8, R12 = 0.8, R13 = 0.8, R2 = 0.8, R3 = 0.8, R4 = 0.8, R5 = 0.8, R6 = 0.8, R7 = 0.8, R8 = 0.8, R9 = 0.8, R10 = 1.0, R11 = 1.0, R21 = 0.8, R22 = 0.8, R23 = 0.8, R24 = 0.8, R25 = 0.8, R26 = 0.8, R27 = 0.8, R28 = 0.8, R29 = 0.8, R30 = 0.8, R31 = 0.8, C10 = 0.8, C11 = 0.8, C12 = 0.8, C13 = 0.8, C14 = 0.8, C15 = 0.8, C16 = 0.8, C17 = 0.8, C19 = 0.8, R14 = 0.8, R15 = 0.8, R16 = 0.8, R17 = 0.8, R18 = 0.8, C9 = 0.8, D2 = 0.8, D3 = 0.8, Q3 = 0.8, U5 = 0.8, L1 = 0.8}
+ref_sizes = { J24 = 0.8, J25 = 0.8, R34 = 0.8, R35 = 0.8, R36 = 0.8, R37 = 0.8, Q4 = 0.8, Q5 = 0.8, J7 = 0.8, J8 = 0.8, C5 = 0.8, R12 = 0.8, R13 = 0.8, R2 = 0.8, R3 = 0.8, R4 = 0.8, R5 = 0.8, R6 = 0.8, R7 = 0.8, R8 = 0.8, R9 = 0.8, R10 = 1.0, R11 = 1.0, R21 = 0.8, R22 = 0.8, R23 = 0.8, R24 = 0.8, R25 = 0.8, R26 = 0.8, R27 = 0.8, R28 = 0.8, R29 = 0.8, R30 = 0.8, R31 = 0.8, C10 = 0.8, C11 = 0.8, C12 = 0.8, C13 = 0.8, C14 = 0.8, C15 = 0.8, C16 = 0.8, C17 = 0.8, C19 = 0.8, R14 = 0.8, R15 = 0.8, R16 = 0.8, R17 = 0.8, R18 = 0.8, C9 = 0.8, D2 = 0.8, D3 = 0.8, Q3 = 0.8, U5 = 0.8, L1 = 0.8}
 # Off the board edge and out from under neighbours.
-ref_positions = { A2 = [40.0, 46.3], A3 = [16.0, 18.0], A5 = [51.8, 38.6], C4 = [1.6, 54.7], C1 = [35.5, 75.1], C2 = [35.5, 65.2], C6 = [35.0, 8.6], C7 = [45.6, 61.0], D1 = [54.6, 7.4], J4 = [37.5, 96.5], J5 = [3.5, 79.9], J6 = [3.5, 60.9], J7 = [6.3, 8.5], J8 = [21.75, 8.5], J9 = [41.0, 87.0], J12 = [30.0, 23.0], J18 = [65.7, 36.6], C3 = [62.6, 86.55], C8 = [49.2, 78.5], J1 = [43.5, 1.5], J11 = [30.0, 14.0], J14 = [44.0, 83.9], J15 = [57.7, 7.4], C5 = [1.7, 35.33], R12 = [4.6, 35.33], R13 = [7.5, 35.33], R2 = [10.4, 35.33], R3 = [13.3, 35.33], R4 = [16.2, 35.33], R5 = [19.1, 35.33], R6 = [22.0, 35.33], R7 = [24.9, 35.33], R8 = [27.8, 35.33], R9 = [30.7, 35.33], R10 = [34.4, 35.5], R11 = [38.4, 35.5], D2 = [76.6, 74.0], D3 = [84.3, 77.0], Q3 = [83.3, 80.5], R16 = [72.6, 80.5], R14 = [73.9, 91.9], R15 = [63.6, 92.8], R17 = [64.6, 2.5], R18 = [64.6, 5.0], C9 = [74.6, 3.75], BZ1 = [16.2, 95.9], C10 = [77.0, 51.2], C13 = [88.9, 50.2], C14 = [93.2, 64.4], C15 = [96.6, 63.9], C16 = [84.95, 63.6], C17 = [89.7, 61.0], C19 = [94.6, 56.8], L1 = [92.0, 52.4], U5 = [77.8, 53.5], R30 = [91.4, 38.2], R31 = [91.4, 36.0], F2 = [89.8, 80.8], D4 = [86.6, 68.9], C20 = [95.5, 91.0] }
+ref_positions = { J24 = [79.75, 9.0], J25 = [88.25, 9.0], R34 = [85.0, 15.4], R35 = [88.2, 15.4], R36 = [85.0, 24.4], R37 = [88.2, 24.4], Q4 = [73.3, 34.2], Q5 = [86.3, 34.2], A2 = [40.0, 46.3], A3 = [16.0, 18.0], A5 = [51.8, 38.6], C4 = [1.6, 54.7], C1 = [35.5, 75.1], C2 = [35.5, 65.2], C6 = [35.0, 8.6], C7 = [45.6, 61.0], D1 = [54.6, 7.4], J4 = [37.5, 96.5], J5 = [3.5, 79.9], J6 = [3.5, 60.9], J7 = [6.3, 8.5], J8 = [21.75, 8.5], J9 = [41.0, 87.0], J12 = [30.0, 23.0], J18 = [65.7, 36.6], C3 = [62.6, 86.55], C8 = [49.2, 78.5], J1 = [43.5, 1.5], J11 = [30.0, 14.0], J14 = [44.0, 83.9], J15 = [57.7, 7.4], C5 = [1.7, 35.33], R12 = [4.6, 35.33], R13 = [7.5, 35.33], R2 = [10.4, 35.33], R3 = [13.3, 35.33], R4 = [16.2, 35.33], R5 = [19.1, 35.33], R6 = [22.0, 35.33], R7 = [24.9, 35.33], R8 = [27.8, 35.33], R9 = [30.7, 35.33], R10 = [34.4, 35.5], R11 = [38.4, 35.5], D2 = [76.6, 74.0], D3 = [84.3, 77.0], Q3 = [83.3, 80.5], R16 = [72.6, 80.5], R14 = [73.9, 91.9], R15 = [63.6, 92.8], R17 = [64.6, 2.5], R18 = [64.6, 5.0], C9 = [74.6, 3.75], BZ1 = [16.2, 95.9], C10 = [77.0, 51.2], C13 = [88.9, 50.2], C14 = [93.2, 64.4], C15 = [96.6, 63.9], C16 = [84.95, 63.6], C17 = [89.7, 61.0], C19 = [94.6, 56.8], L1 = [92.0, 52.4], U5 = [77.8, 53.5], R30 = [91.4, 38.2], R31 = [91.4, 36.0], F2 = [89.8, 80.8], D4 = [86.6, 68.9], C20 = [95.5, 91.0] }
 texts = [
     { text = "robocar", at = [22.0, 43.6], size = 1.0 },
     { text = "carrier", at = [22.0, 45.4], size = 1.0 },
@@ -890,6 +915,20 @@ net = "GND"
 layer = "F.Cu"
 width_mm = 1.0
 points = [[58.9, 86.55], [53.04, 85.3]]
+
+# The edge-clearance keepouts stop short of J20 (its mouth is flush with the
+# edge), which left Freerouting a 0.5 mm lane along the edge beside it: CHG_CC2
+# took it in most r2 routes, 0.27-0.47 mm from the edge against DRC's 0.5.
+# These close the lane for routing only; the board keeps no rule area there.
+[[route_keepouts]]
+name = "edge lane beside J20, F.Cu"
+layer = "F.Cu"
+rect = [99.3, 39.0, 100.0, 51.0]
+
+[[route_keepouts]]
+name = "edge lane beside J20, B.Cu"
+layer = "B.Cu"
+rect = [99.3, 39.0, 100.0, 51.0]
 
 # No B.Cu routing under the charger's power stage, so the B.Cu GND plane under
 # U5's exposed-pad vias, the PMID and SNS capacitors and L1 stays whole
