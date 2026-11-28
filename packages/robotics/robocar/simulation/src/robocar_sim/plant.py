@@ -15,6 +15,10 @@ section 3, which has the behaviour twin's harness start it as a child process:
 one ``init`` line, then one ``step`` line per executor tick, each answered with
 one line on stdout.
 
+:meth:`Plant.render_luma` renders the head camera's 40x30 luma thumbnail, the
+picture the firmware's scene gates decode a frame to (ADR-041). The stepper
+answers a ``render`` line with it between steps.
+
 The plant reports geometric truth every step. The read cycle, the smoothing
 and the fail-closed rules stay in the firmware's ``ultrasonic_core`` and
 ``cliff_core``, which the twin runs.
@@ -22,6 +26,7 @@ and the fail-closed rules stay in the firmware's ``ultrasonic_core`` and
 
 from __future__ import annotations
 
+import base64
 import io
 import json
 import math
@@ -35,7 +40,7 @@ import numpy as np
 import pymunk
 import yaml
 
-from .arena import Arena, ArenaError, Box, parse_arena
+from .arena import Arena, ArenaError, Box, Cylinder, parse_arena
 from .robot_model import DCMotor, PhysicsEngine
 
 DRIVES = ("forward", "reverse", "coast", "brake")
@@ -75,6 +80,19 @@ BODY_MASS_KG = 1.0
 
 # Below this wheel speed (rad/s) DCMotor applies static friction.
 REST_BAND_RAD_S = 0.01
+
+# The head camera's thumbnail: the 1/8-scale decode of a QVGA frame that
+# frame_stats_log() and scene_fingerprint_from_luma() read (scene_change.h).
+FRAME_W = 40
+FRAME_H = 30
+# Luma where a ray meets nothing: past the floor's edge, over every wall.
+BACKGROUND_LUMA = 40
+# Walls and obstacles darken with distance to this share of their luma, at
+# SHADE_RANGE_CM and beyond (ADR-041 section 3).
+SHADE_FLOOR = 0.4
+SHADE_RANGE_CM = 400.0
+# A hit nearer the lens than this is the ray's own start, not a surface.
+RAY_EPS_CM = 1e-6
 
 _DEFAULT_CONFIG = Path(__file__).with_name("plant.yaml")
 
@@ -221,6 +239,18 @@ class _Mount:
 
 
 @dataclass(frozen=True)
+class _Camera:
+    """The head camera, in cm: half-width and half-height of the image plane at
+    unit distance, and the three offsets of plant.yaml's ``camera`` section."""
+
+    tan_half_w: float
+    tan_half_h: float
+    pan_axis: tuple[float, float, float]
+    tilt_axis: tuple[float, float, float]
+    lens: tuple[float, float, float]
+
+
+@dataclass(frozen=True)
 class _Robot:
     """The robot description, validated and in SI units."""
 
@@ -239,6 +269,38 @@ class _Robot:
     range_rear: _Mount
     floor_front: _Mount
     floor_rear: _Mount
+    camera: _Camera
+
+
+def _point3(value: Any, where: str) -> tuple[float, float, float]:
+    entry = _mapping(value, where, ("x_cm", "y_cm", "z_cm"))
+    return (
+        _number(entry["x_cm"], f"{where}.x_cm"),
+        _number(entry["y_cm"], f"{where}.y_cm"),
+        _number(entry["z_cm"], f"{where}.z_cm"),
+    )
+
+
+def _camera(value: Any) -> _Camera:
+    where = "config.camera"
+    entry = _mapping(value, where, ("fov_diag_deg", "aspect", "pan_axis", "tilt_axis", "lens"))
+    fov = _number(entry["fov_diag_deg"], f"{where}.fov_diag_deg", positive=True)
+    if fov >= 180.0:
+        raise PlantError(f"{where}.fov_diag_deg: expected below 180, got {fov!r}")
+    aspect = entry["aspect"]
+    if not isinstance(aspect, list) or len(aspect) != 2:
+        raise PlantError(f"{where}.aspect: expected [width, height], got {aspect!r}")
+    w = _number(aspect[0], f"{where}.aspect[0]", positive=True)
+    h = _number(aspect[1], f"{where}.aspect[1]", positive=True)
+    tan_half_diag = math.tan(math.radians(fov) / 2.0)
+    diag = math.hypot(w, h)
+    return _Camera(
+        tan_half_w=tan_half_diag * w / diag,
+        tan_half_h=tan_half_diag * h / diag,
+        pan_axis=_point3(entry["pan_axis"], f"{where}.pan_axis"),
+        tilt_axis=_point3(entry["tilt_axis"], f"{where}.tilt_axis"),
+        lens=_point3(entry["lens"], f"{where}.lens"),
+    )
 
 
 def _mount(value: Any, where: str, with_heading: bool) -> _Mount:
@@ -260,7 +322,9 @@ def default_config() -> dict[str, Any]:
 
 def _parse_config(data: Any) -> _Robot:
     top = _mapping(
-        data, "config", ("supply_v", "chassis", "wheels", "motor", "rangefinders", "floor_sensors")
+        data,
+        "config",
+        ("supply_v", "chassis", "wheels", "motor", "rangefinders", "floor_sensors", "camera"),
     )
     chassis = _mapping(
         top["chassis"], "config.chassis", ("front_overhang_cm", "rear_overhang_cm", "width_cm")
@@ -335,6 +399,7 @@ def _parse_config(data: Any) -> _Robot:
         range_rear=_mount(rangers["rear"], "config.rangefinders.rear", with_heading=True),
         floor_front=_mount(floor["front"], "config.floor_sensors.front", with_heading=False),
         floor_rear=_mount(floor["rear"], "config.floor_sensors.rear", with_heading=False),
+        camera=_camera(top["camera"]),
     )
 
 
@@ -471,6 +536,140 @@ class Plant:
         self._engine.space.reindex_shapes_for_body(self._body)
         return self._read(False, noise=(0.0, 0.0))
 
+    def render_luma(self, pan_deg: float, tilt_deg: float) -> bytes:
+        """The head camera's 40x30 luma thumbnail at the plant's current pose.
+
+        ``pan_deg`` and ``tilt_deg`` are the head's angles in the firmware's
+        convention: pan + = right, tilt + = up. The result is 1,200 bytes,
+        row-major, row 0 at the top and column 0 at the left.
+
+        Read-only, like :meth:`sense`: time does not advance, no random number
+        is drawn and nothing the next :meth:`step` reads changes. One ray per
+        pixel is cast from the lens; the nearest wall, obstacle side or floor
+        point it meets sets the pixel (ADR-041 sections 1 and 3). Obstacles
+        have no tops: a ray that passes over one sees what lies behind it.
+
+        For repeatable bytes the arithmetic is element-wise in float64, with no
+        matrix product or reduction, equal hit distances go to the surface met
+        first in the order walls, obstacles, floor, and the luma is rounded
+        once, at the end.
+        """
+        pan = math.radians(_number(pan_deg, "pan_deg"))
+        tilt = math.radians(_number(tilt_deg, "tilt_deg"))
+        cam = self._robot.camera
+        arena = self._arena
+        surfaces = arena.surfaces
+
+        # The lens in the chassis frame: tilt about the tilt axis, then pan
+        # (+ = right, so a turn by -pan in the counter-clockwise frame).
+        cos_t, sin_t = math.cos(tilt), math.sin(tilt)
+        lx, ly, lz = cam.lens
+        hx = lx * cos_t - lz * sin_t + cam.tilt_axis[0]
+        hy = ly + cam.tilt_axis[1]
+        hz = lx * sin_t + lz * cos_t + cam.tilt_axis[2]
+        cos_p, sin_p = math.cos(-pan), math.sin(-pan)
+        cx = hx * cos_p - hy * sin_p + cam.pan_axis[0]
+        cy = hx * sin_p + hy * cos_p + cam.pan_axis[1]
+        cz = hz + cam.pan_axis[2]
+        # ... then in the arena frame.
+        heading = float(self._body.angle)
+        cos_h, sin_h = math.cos(heading), math.sin(heading)
+        position = self._body.position
+        ox = float(position.x) * 100.0 + cx * cos_h - cy * sin_h
+        oy = float(position.y) * 100.0 + cx * sin_h + cy * cos_h
+        oz = cz
+
+        # The camera's axes in the arena frame.
+        yaw = heading - pan
+        cos_y, sin_y = math.cos(yaw), math.sin(yaw)
+        fwd = (cos_t * cos_y, cos_t * sin_y, sin_t)
+        right = (sin_y, -cos_y, 0.0)
+        up = (-sin_t * cos_y, -sin_t * sin_y, cos_t)
+
+        cols = (
+            (np.arange(FRAME_W, dtype=np.float64) + 0.5) * (2.0 / FRAME_W) - 1.0
+        ) * cam.tan_half_w
+        rows = (
+            1.0 - (np.arange(FRAME_H, dtype=np.float64) + 0.5) * (2.0 / FRAME_H)
+        ) * cam.tan_half_h
+        u = cols[np.newaxis, :]
+        v = rows[:, np.newaxis]
+        dx = fwd[0] + u * right[0] + v * up[0]
+        dy = fwd[1] + u * right[1] + v * up[1]
+        dz = fwd[2] + u * right[2] + v * up[2]
+        length = np.sqrt(dx * dx + dy * dy + dz * dz)
+
+        best = np.full((FRAME_H, FRAME_W), np.inf)
+        luma = np.full((FRAME_H, FRAME_W), float(BACKGROUND_LUMA))
+
+        def take(t: np.ndarray, hit: np.ndarray, value: np.ndarray | float) -> None:
+            nearer = hit & (t < best)
+            best[nearer] = t[nearer]
+            luma[nearer] = value if np.isscalar(value) else value[nearer]  # type: ignore[index]
+
+        def shade(t: np.ndarray, base: int) -> np.ndarray:
+            return base * np.maximum(SHADE_FLOOR, 1.0 - t * length / SHADE_RANGE_CM)
+
+        def segment(p0: tuple[float, float], p1: tuple[float, float], height: float, base: int):
+            ex, ey = p1[0] - p0[0], p1[1] - p0[1]
+            wx, wy = p0[0] - ox, p0[1] - oy
+            denom = dx * ey - dy * ex
+            ok = denom != 0.0
+            safe = np.where(ok, denom, 1.0)
+            t = (wx * ey - wy * ex) / safe
+            s = (wx * dy - wy * dx) / safe
+            z = oz + t * dz
+            hit = ok & (t > RAY_EPS_CM) & (s >= 0.0) & (s <= 1.0) & (z >= 0.0) & (z <= height)
+            take(t, hit, shade(t, base))
+
+        for wall in arena.walls:
+            segment(wall.start, wall.end, surfaces.wall_height_cm, arena.wall_luma(wall))
+
+        for obstacle in arena.obstacles:
+            base = arena.obstacle_luma(obstacle)
+            height = surfaces.obstacle_height_cm
+            if isinstance(obstacle, Box):
+                a = math.radians(obstacle.heading_deg)
+                ca, sa = math.cos(a), math.sin(a)
+                hl, hw = obstacle.size[0] / 2.0, obstacle.size[1] / 2.0
+                corners = [
+                    (
+                        obstacle.center[0] + px * ca - py * sa,
+                        obstacle.center[1] + px * sa + py * ca,
+                    )
+                    for px, py in ((hl, hw), (-hl, hw), (-hl, -hw), (hl, -hw))
+                ]
+                for i in range(4):
+                    segment(corners[i], corners[(i + 1) % 4], height, base)
+            elif isinstance(obstacle, Cylinder):
+                qx, qy = ox - obstacle.center[0], oy - obstacle.center[1]
+                a2 = dx * dx + dy * dy
+                b = 2.0 * (qx * dx + qy * dy)
+                c = qx * qx + qy * qy - obstacle.radius_cm * obstacle.radius_cm
+                disc = b * b - 4.0 * a2 * c
+                ok = (disc >= 0.0) & (a2 > 0.0) & (c > 0.0)
+                t = (-b - np.sqrt(np.where(ok, disc, 0.0))) / np.where(ok, 2.0 * a2, 1.0)
+                z = oz + t * dz
+                take(t, ok & (t > RAY_EPS_CM) & (z >= 0.0) & (z <= height), shade(t, base))
+
+        # The floor plane, where the floor polygon covers it.
+        down = dz < 0.0
+        t = np.where(down, -oz / np.where(down, dz, -1.0), np.inf)
+        fx = ox + t * dx
+        fy = oy + t * dy
+        on = down & _inside(arena.floor, np.where(down, fx, 0.0), np.where(down, fy, 0.0))
+        tile = surfaces.tile_cm
+        odd = (
+            np.mod(
+                np.floor(np.where(on, fx, 0.0) / tile) + np.floor(np.where(on, fy, 0.0) / tile), 2.0
+            )
+            != 0.0
+        )
+        half = surfaces.tile_contrast / 2.0
+        take(t, on, np.where(odd, surfaces.floor_luma + half, surfaces.floor_luma - half))
+
+        return np.clip(np.floor(luma + 0.5), 0.0, 255.0).astype(np.uint8).tobytes()
+
     # -- motion --
 
     def _advance_wheel(self, motor: DCMotor, cmd: WheelCmd) -> None:
@@ -603,6 +802,21 @@ class Plant:
         )
 
 
+def _inside(polygon: tuple[tuple[float, float], ...], x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """Arena.on_floor() for arrays of points: the even-odd rule, element-wise."""
+    inside = np.zeros(x.shape, dtype=bool)
+    n = len(polygon)
+    for i in range(n):
+        x1, y1 = polygon[i]
+        x2, y2 = polygon[(i + 1) % n]
+        if y1 == y2:
+            continue  # a horizontal edge never changes the parity
+        crosses = (y1 > y) != (y2 > y)
+        x_cross = x1 + (y - y1) * (x2 - x1) / (y2 - y1)
+        inside ^= crosses & (x < x_cross)
+    return inside
+
+
 # --- the JSONL stepper --------------------------------------------------------
 
 
@@ -638,8 +852,16 @@ def _step(plant: Plant, message: Any) -> dict[str, Any]:
     return reading.to_message()
 
 
+def _render(plant: Plant, message: Mapping) -> dict[str, Any]:
+    entry = _expect(message, "render", ("pan_deg", "tilt_deg"))
+    for key in ("pan_deg", "tilt_deg"):
+        _number(entry[key], f"render.{key}")
+    luma = plant.render_luma(entry["pan_deg"], entry["tilt_deg"])
+    return {"t": "frame", "luma": base64.b64encode(luma).decode("ascii")}
+
+
 def run_stepper(lines: Iterable[str], out: TextIO) -> int:
-    """Answer ``init`` and ``step`` lines until the input ends.
+    """Answer ``init``, then ``step`` and ``render`` lines, until the input ends.
 
     Returns the process exit status: 0 at end of input, 1 after a bad message,
     which is answered with one ``error`` line. Nothing else is written to
@@ -662,6 +884,8 @@ def run_stepper(lines: Iterable[str], out: TextIO) -> int:
             if plant is None:
                 plant = _init(message)
                 reply: dict[str, Any] = {"t": "ready"}
+            elif isinstance(message, Mapping) and message.get("t") == "render":
+                reply = _render(plant, message)
             else:
                 reply = _step(plant, message)
         except (ArenaError, PlantError) as e:

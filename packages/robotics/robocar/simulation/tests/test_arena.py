@@ -1,8 +1,19 @@
 """The arena schema: what parses, what is refused and why (ADR-036)."""
 
+import re
+
 import pytest
 
-from robocar_sim.arena import Arena, ArenaError, Box, Cylinder, Wall, load_arena, parse_arena
+from robocar_sim.arena import (
+    Arena,
+    ArenaError,
+    Box,
+    Cylinder,
+    Surfaces,
+    Wall,
+    load_arena,
+    parse_arena,
+)
 
 SQUARE = [[-50, -60], [150, -60], [150, 60], [-50, 60]]
 
@@ -158,3 +169,91 @@ def test_load_arena_reports_bad_yaml(tmp_path):
 
     with pytest.raises(ArenaError, match="not valid YAML"):
         load_arena(path)
+
+
+# --- surfaces (ADR-041 section 3) ---------------------------------------------
+
+
+def test_surfaces_default_when_absent():
+    arena = parse_arena({"floor": SQUARE})
+
+    assert arena.surfaces == Surfaces()
+    assert arena.surfaces.floor_luma == 90
+    assert arena.surfaces.wall_luma == 230
+    assert arena.surfaces.obstacle_luma == 170
+
+
+def test_surfaces_take_partial_overrides():
+    arena = parse_arena(
+        {
+            "floor": SQUARE,
+            "surfaces": {
+                "floor": {"tile_cm": 30},
+                "wall": {"luma": 180, "height_cm": 60},
+                "obstacle": {},
+            },
+        }
+    )
+
+    assert arena.surfaces == Surfaces(tile_cm=30.0, wall_luma=180, wall_height_cm=60.0)
+
+
+def test_walls_and_obstacles_take_their_own_luma():
+    arena = parse_arena(
+        {
+            "floor": SQUARE,
+            "walls": [{"from": [150, -60], "to": [150, 60], "luma": 170}],
+            "obstacles": [
+                {"box": {"center": [80, 0], "size": [20, 30]}, "luma": 60},
+                {"cylinder": {"center": [40, 30], "radius_cm": 5}},
+            ],
+        }
+    )
+
+    assert arena.walls[0].luma == 170
+    assert arena.obstacles[0].luma == 60
+    assert arena.obstacles[1].luma is None
+    assert arena.wall_luma(arena.walls[0]) == 170
+    assert arena.obstacle_luma(arena.obstacles[1]) == 170
+
+
+@pytest.mark.parametrize(
+    ("surfaces", "message"),
+    [
+        ([], "arena.surfaces: expected a mapping"),
+        ({"ceiling": {}}, "arena.surfaces: unknown key(s) ceiling"),
+        ({"floor": {"colour": 1}}, "arena.surfaces.floor: unknown key(s) colour"),
+        ({"wall": {"tile_cm": 1}}, "arena.surfaces.wall: unknown key(s) tile_cm"),
+        ({"floor": {"luma": 256}}, "arena.surfaces.floor.luma: expected an integer 0..255"),
+        ({"floor": {"luma": 1.5}}, "arena.surfaces.floor.luma: expected an integer 0..255"),
+        ({"floor": {"luma": True}}, "arena.surfaces.floor.luma: expected an integer 0..255"),
+        ({"floor": {"tile_cm": 0}}, "arena.surfaces.floor.tile_cm: expected a size"),
+        ({"floor": {"tile_contrast": -1}}, "arena.surfaces.floor.tile_contrast: expected"),
+        ({"obstacle": {"height_cm": -2}}, "arena.surfaces.obstacle.height_cm: expected a size"),
+    ],
+)
+def test_bad_surfaces_are_refused(surfaces, message):
+    with pytest.raises(ArenaError, match=re.escape(message)):
+        parse_arena({"floor": SQUARE, "surfaces": surfaces})
+
+
+@pytest.mark.parametrize(
+    ("entry", "message"),
+    [
+        (
+            {"walls": [{"from": [0, 0], "to": [1, 0], "luma": -1}]},
+            "arena.walls[0].luma: expected an integer 0..255",
+        ),
+        (
+            {"obstacles": [{"luma": 3}]},
+            "arena.obstacles[0]: expected exactly one of box, cylinder",
+        ),
+        (
+            {"obstacles": [{"cylinder": {"center": [0, 0], "radius_cm": 1}, "luma": "x"}]},
+            "arena.obstacles[0].luma: expected an integer 0..255",
+        ),
+    ],
+)
+def test_bad_item_luma_is_refused(entry, message):
+    with pytest.raises(ArenaError, match=re.escape(message)):
+        parse_arena({"floor": SQUARE, **entry})

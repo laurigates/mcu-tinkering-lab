@@ -21,6 +21,17 @@ counter-clockwise. Unknown keys are an error.
       - {cylinder: {center: [40, 30], radius_cm: 5}}
 
 A box's ``size`` is its extent along and across its own heading.
+
+What the head camera sees of each surface (ADR-041 section 3) is optional,
+with the defaults below. A wall or an obstacle may set its own ``luma`` beside
+its geometry (``{from: ..., to: ..., luma: 170}``, ``{box: {...}, luma: 60}``).
+
+.. code-block:: yaml
+
+    surfaces:
+      floor: {luma: 90, tile_cm: 20, tile_contrast: 24}    # a world-anchored checker
+      wall: {luma: 230, height_cm: 100}
+      obstacle: {luma: 170, height_cm: 20}
 """
 
 from __future__ import annotations
@@ -39,6 +50,9 @@ Point = tuple[float, float]
 MAX_COORD_CM = 1_000_000.0
 
 
+LUMA_MAX = 255
+
+
 class ArenaError(ValueError):
     """The arena description is not valid. The message names the offending key."""
 
@@ -49,6 +63,7 @@ class Wall:
 
     start: Point
     end: Point
+    luma: int | None = None
 
 
 @dataclass(frozen=True)
@@ -58,6 +73,7 @@ class Box:
     center: Point
     size: Point
     heading_deg: float = 0.0
+    luma: int | None = None
 
 
 @dataclass(frozen=True)
@@ -66,6 +82,26 @@ class Cylinder:
 
     center: Point
     radius_cm: float
+    luma: int | None = None
+
+
+@dataclass(frozen=True)
+class Surfaces:
+    """What the head camera sees of the arena's surfaces (ADR-041 section 3).
+
+    The floor is a checker of ``tile_cm`` squares anchored to the arena's
+    origin, ``floor_luma`` plus or minus half of ``tile_contrast``. Walls and
+    obstacles are ``height_cm`` tall and darken with distance in the render.
+    Every value is a starting point, not a measurement of a room.
+    """
+
+    floor_luma: int = 90
+    tile_cm: float = 20.0
+    tile_contrast: int = 24
+    wall_luma: int = 230
+    wall_height_cm: float = 100.0
+    obstacle_luma: int = 170
+    obstacle_height_cm: float = 20.0
 
 
 @dataclass(frozen=True)
@@ -75,6 +111,15 @@ class Arena:
     floor: tuple[Point, ...]
     walls: tuple[Wall, ...] = ()
     obstacles: tuple[Box | Cylinder, ...] = ()
+    surfaces: Surfaces = Surfaces()
+
+    def wall_luma(self, wall: Wall) -> int:
+        """The wall's own luma, else the arena's wall default."""
+        return self.surfaces.wall_luma if wall.luma is None else wall.luma
+
+    def obstacle_luma(self, obstacle: Box | Cylinder) -> int:
+        """The obstacle's own luma, else the arena's obstacle default."""
+        return self.surfaces.obstacle_luma if obstacle.luma is None else obstacle.luma
 
     def on_floor(self, x_cm: float, y_cm: float) -> bool:
         """Whether a point is inside the floor polygon (even-odd rule)."""
@@ -112,6 +157,12 @@ def _positive(value: Any, where: str) -> float:
     if number <= 0 or number > MAX_COORD_CM:
         raise ArenaError(f"{where}: expected a size in (0, {MAX_COORD_CM:g}] cm, got {value!r}")
     return number
+
+
+def _luma(value: Any, where: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= LUMA_MAX:
+        raise ArenaError(f"{where}: expected an integer 0..{LUMA_MAX}, got {value!r}")
+    return value
 
 
 def _pair(value: Any, where: str, item=_coordinate) -> Point:
@@ -154,28 +205,59 @@ def _floor(value: Any) -> tuple[Point, ...]:
 
 
 def _wall(value: Any, where: str) -> Wall:
-    entry = _mapping(value, where, {"from", "to"}, set())
-    wall = Wall(_pair(entry["from"], f"{where}.from"), _pair(entry["to"], f"{where}.to"))
+    entry = _mapping(value, where, {"from", "to"}, {"luma"})
+    wall = Wall(
+        _pair(entry["from"], f"{where}.from"),
+        _pair(entry["to"], f"{where}.to"),
+        _luma(entry["luma"], f"{where}.luma") if "luma" in entry else None,
+    )
     if wall.start == wall.end:
         raise ArenaError(f"{where}: from and to are the same point")
     return wall
 
 
 def _obstacle(value: Any, where: str) -> Box | Cylinder:
-    entry = _mapping(value, where, set(), {"box", "cylinder"})
-    if len(entry) != 1:
+    entry = _mapping(value, where, set(), {"box", "cylinder", "luma"})
+    if len(set(entry) - {"luma"}) != 1:
         raise ArenaError(f"{where}: expected exactly one of box, cylinder")
+    luma = _luma(entry["luma"], f"{where}.luma") if "luma" in entry else None
     if "box" in entry:
         box = _mapping(entry["box"], f"{where}.box", {"center", "size"}, {"heading_deg"})
         return Box(
             center=_pair(box["center"], f"{where}.box.center"),
             size=_pair(box["size"], f"{where}.box.size", _positive),
             heading_deg=_number(box.get("heading_deg", 0.0), f"{where}.box.heading_deg"),
+            luma=luma,
         )
     cylinder = _mapping(entry["cylinder"], f"{where}.cylinder", {"center", "radius_cm"}, set())
     return Cylinder(
         center=_pair(cylinder["center"], f"{where}.cylinder.center"),
         radius_cm=_positive(cylinder["radius_cm"], f"{where}.cylinder.radius_cm"),
+        luma=luma,
+    )
+
+
+def _surfaces(value: Any) -> Surfaces:
+    top = _mapping(value, "arena.surfaces", set(), {"floor", "wall", "obstacle"})
+    where = "arena.surfaces"
+    floor = _mapping(
+        top.get("floor", {}), f"{where}.floor", set(), {"luma", "tile_cm", "tile_contrast"}
+    )
+    wall = _mapping(top.get("wall", {}), f"{where}.wall", set(), {"luma", "height_cm"})
+    obstacle = _mapping(top.get("obstacle", {}), f"{where}.obstacle", set(), {"luma", "height_cm"})
+    d = Surfaces()
+
+    def pick(entry: Mapping, key: str, part: str, check, default):
+        return check(entry[key], f"{where}.{part}.{key}") if key in entry else default
+
+    return Surfaces(
+        floor_luma=pick(floor, "luma", "floor", _luma, d.floor_luma),
+        tile_cm=pick(floor, "tile_cm", "floor", _positive, d.tile_cm),
+        tile_contrast=pick(floor, "tile_contrast", "floor", _luma, d.tile_contrast),
+        wall_luma=pick(wall, "luma", "wall", _luma, d.wall_luma),
+        wall_height_cm=pick(wall, "height_cm", "wall", _positive, d.wall_height_cm),
+        obstacle_luma=pick(obstacle, "luma", "obstacle", _luma, d.obstacle_luma),
+        obstacle_height_cm=pick(obstacle, "height_cm", "obstacle", _positive, d.obstacle_height_cm),
     )
 
 
@@ -184,7 +266,7 @@ def parse_arena(data: Any) -> Arena:
 
     Raises :class:`ArenaError` naming the key that is wrong.
     """
-    top = _mapping(data, "arena", {"floor"}, {"walls", "obstacles"})
+    top = _mapping(data, "arena", {"floor"}, {"walls", "obstacles", "surfaces"})
     return Arena(
         floor=_floor(top["floor"]),
         walls=tuple(
@@ -195,6 +277,7 @@ def parse_arena(data: Any) -> Arena:
             _obstacle(o, f"arena.obstacles[{i}]")
             for i, o in enumerate(_list(top.get("obstacles", []), "arena.obstacles"))
         ),
+        surfaces=_surfaces(top.get("surfaces", {})),
     )
 
 
