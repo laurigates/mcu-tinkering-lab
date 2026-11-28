@@ -1,0 +1,259 @@
+# ADR-041: Rendered Head-Camera Frames in the Robocar Twin
+
+**Status**: proposed
+**Date**: 2026-11-28
+**Confidence**: 6/10 (the decisions follow from the gate code and the twin's
+scheduling as they are on `main` at 492ebf8; nothing is built, the camera
+figures are estimates, and the surface shading has not been checked against
+the gate thresholds)
+**Issue**: [#1340](https://github.com/laurigates/mcu-tinkering-lab/issues/1340) (phase 1)
+**Amends**: [ADR-036](ADR-036-robocar-twin-plant-port.md) §3 (the plant
+port gains a render exchange; `step` and `plant_request` are unchanged), §2
+(the arena schema gains surfaces, `plant.yaml` gains a camera), and its open
+question 3
+**Related**: [ADR-030](ADR-030-robocar-behaviour-twin.md) §2 (phase 2 waits
+on `gemini_request.c`), [ADR-029](ADR-029-idle-gaze-and-wander.md) (dwell
+poses)
+
+---
+
+## Context
+
+In a twin scenario a camera frame is a scripted `frame: {scene, pose}` event.
+`twin_scene_luma()` (`twin/src/twin_signals.c`) hashes the scene name into a
+fixed 40×30 luma thumbnail, and `scene_fingerprint_from_luma()` turns it into
+the 8×6 block fingerprint that `scene_change` and `plan_activity` compare.
+With `plant: physics` the robot can drive up to a wall while its scripted
+scene stays `hallway`. The trace viewer (#1338) already draws the head's view
+from the pose and the head angles, after the run and for display only.
+
+Phase 1 of #1340 replaces the scripted thumbnail with a render of the arena
+from the head's pose at capture, for the gates only. Phase 2 (JPEGs for
+recorded model replies) is blocked on extracting `gemini_request.c` and is not
+decided here.
+
+Facts the decisions rest on:
+
+- The fingerprint stores each block as its deviation from the frame mean
+  (`scene_change.h`), to cancel AGC/AEC drift. A frame that is one flat luma
+  everywhere has a zero fingerprint, whatever that luma is.
+- References are kept per dwell pose (C, L, R, F). A frame between poses is
+  neither compared nor adopted, and a pose with no reference yet takes its
+  first view as novel (`scene_change_novel()`). A pan from C to L therefore
+  compares L with L's own reference, or with none.
+- The twin's main loop is planner-driven. `advance_to(t)` runs every executor
+  tick with `at_ms <= t`, each with its `plant_request`/`plant_response`
+  exchange, and then `planner_tick(t)` samples the servo position for the
+  fingerprint pose. Each `plant_response` is the world at `at_ms + dt_ms`, so
+  at `planner_tick(t)` the plant has been stepped to the first 33 ms boundary
+  at or after `t`. Planner captures come seconds apart; plant steps come
+  1,800 a minute.
+- `Plant.sense(pose)` already reads every sensor at a pose without advancing
+  time or drawing from the generator.
+- The lens field of view and the camera's mount on the head are not measured.
+  The viewer uses a 66° diagonal at QVGA 4:3, a constant in
+  `trace_view.html`, with the lens offset hard-coded there too.
+
+The five questions were put to a PAL consensus run (gemini-4-argon for,
+deepseek-v4-pro against, kimi-k3 neutral) on 2026-11-28, and the protocol
+question again, with the scheduling facts above, to the same three models,
+all neutral. Where the decision differs from the brief, the run changed it;
+the record is under "How this was decided".
+
+## Decision
+
+### 1. The plant renders, with a numpy ray-caster
+
+`Plant.render_luma(pan_deg, tilt_deg) -> bytes` casts one ray per thumbnail
+pixel from the lens and returns 1,200 bytes, row-major, 40 wide and 30 high.
+It uses numpy only, adds no dependency, and lives with the geometry it
+renders. Like `sense()`, it is read-only: it does not step, draw from the
+generator or change the motors, so a run's readings do not depend on how many
+frames were taken.
+
+Determinism is the plant's existing contract: same arguments, same bytes,
+across processes on one locked environment. To hold it at a `uint8`
+boundary the renderer:
+
+- computes ray directions element-wise in `float64`, with no `matmul`, `dot`
+  or reductions (`sum`, `mean`), whose order can change with SIMD or BLAS;
+- breaks ties between equal hit distances by a fixed surface order (walls,
+  then obstacles, then floor, each in arena order);
+- quantises once, at the end, with `np.floor(x + 0.5)` and a clip to 0..255.
+
+A golden test hashes the thumbnails of a fixed set of poses in a fresh
+process, beside `tests/test_plant_stepper.py`'s readings check. Bit-identity
+across operating systems or numpy versions is not promised; the golden hash
+is what CI checks, and a numpy bump that changes it is a plant finding.
+
+### 2. A separate render exchange; `step` is unchanged
+
+The plant port gains one blocking request, sent by `planner_tick(t)` after it
+samples the servo position, only when `plant: physics` and only on a tick
+that captures:
+
+```json
+{"t":"render_request","id":12,"pan_deg":-40,"tilt_deg":0}
+{"t":"render_response","id":12,"luma":"<base64 of 1200 bytes>"}
+```
+
+The harness relays it to the plant as
+
+```json
+{"t":"render","pan_deg":-40,"tilt_deg":0}
+{"t":"frame","luma":"<base64 of 1200 bytes>"}
+```
+
+- `id` counts render requests from 0, separately from the executor tick ids.
+- The plant renders its current state, which is the state the last
+  `plant_response` reported. No step can come between that response and the
+  render, so the frame is the world at the first executor boundary at or
+  after `t`, the same skew the rangefinders have.
+- `luma` is standard base64 with padding (1,600 characters), and decodes to
+  exactly 1,200 bytes. Anything else from the plant ends the run, as a range
+  of the wrong JSON type does: a bad frame would read to the gates as a scene.
+- Exact keys, as for `init` and `step`. `render` is valid at any point after
+  `ready`, before the first `step` too (a capture at `t = 0`).
+- `step`, `reading`, `plant_request` and `plant_response` keep their keys.
+
+The twin takes the pan and tilt from the same servo sample that sets the
+fingerprint's pose, so the picture and the pose letter agree.
+
+### 3. Surfaces carry luma and shading
+
+Every floor, wall and obstacle gets a base luma, and every render shades it,
+because flat surfaces give a zero fingerprint whenever one surface fills the
+frame: an all-wall view and an all-floor view would read the same. The arena
+schema (`robocar_sim.arena`) gains optional keys, still with unknown keys an
+error:
+
+```yaml
+surfaces:                       # optional; defaults shown
+  floor: {luma: 150, tile_cm: 20, tile_contrast: 24}
+  wall: {luma: 200}
+  obstacle: {luma: 90}
+floor: [...]
+walls:
+  - {from: [150, -60], to: [150, 60], luma: 170}     # per-item override
+obstacles:
+  - {box: {center: [80, 0], size: [20, 30], heading_deg: 0}, luma: 60}
+```
+
+- The floor is a world-anchored checker of `tile_cm` squares, base luma plus
+  or minus half of `tile_contrast`. It is low-frequency on purpose: at 40×30 a
+  fine texture would alias as the robot moves and the gates would read motion
+  as change.
+- Walls and obstacles darken with distance, `luma × max(0.4, 1 − d / 400 cm)`,
+  so driving at a wall changes the frame before the wall fills it.
+- Beyond the arena (no hit) is a fixed background, luma 40.
+
+The defaults are a starting point. The scenario in §6 checks that they move a
+fingerprint past the thresholds (`scene_change` 8, `plan_activity` 6), and the
+thresholds are judged against rendered fingerprints, not against luma
+differences on paper.
+
+### 4. Camera figures go in `plant.yaml`
+
+`plant.yaml` gains a `camera:` section, marked as estimates with what to
+measure, as every other figure there is:
+
+```yaml
+camera:
+  fov_diag_deg: 66            # estimate: XIAO Sense stock lens; measure on the bench
+  aspect: [4, 3]              # QVGA
+  pan_pivot: {x_cm: ..., y_cm: ..., z_cm: ...}   # chassis origin -> pan axis
+  lens: {x_cm: ..., y_cm: ..., z_cm: ...}        # tilt axis -> lens, head at 0/0
+```
+
+The section states the convention: pan about the chassis +z first, then tilt
+about the panned head's y axis, positive pan to the left (counter-clockwise,
+as the arena's headings) and positive tilt as the servo's sign. `trace_view.py`
+writes these figures into the page, and the page's `HEAD_FOV_DIAG_DEG` and
+lens offsets go, so the viewer and the gates draw the same picture.
+
+### 5. Frames exist only at planner captures
+
+- With `plant: physics`, the twin sends `render_request` on every planner
+  tick that captures, and the loader refuses `frame` events: two sources of
+  a frame would let a scripted scene hide the render.
+- With `plant: scripted` nothing changes: `frame` events and
+  `twin_scene_luma()` stay, and no render exchange happens.
+- The capture has no latency. The frame is rendered from the state at the
+  boundary after `t` with the head angles sampled at `t`. That is exact for a
+  settled head, which is the only frame the gates compare or adopt. A
+  mid-slew frame may show the head a little ahead of where the exposure saw
+  it, and the gates discard it anyway. Exposure and readout time are a
+  follow-up if a scenario ever depends on them.
+
+### 6. The acceptance scenario holds the pose
+
+A pan from open floor to a wall does not test the render: the new pose has
+its own reference, or none, and its first view is novel whatever the pixels.
+The scenario that does:
+
+1. At pose C, facing open floor, the robot speaks, which sets C's reference.
+2. A `drive` (or a turn in place) brings a wall into the C view, the head
+   still at C.
+3. The scenario asserts that `scene_change` is novel at C on a later capture,
+   with a score at or above the threshold.
+
+A control run with the robot standing still asserts the opposite: same pose,
+no change, no `speak`. A pan scenario can still check reference isolation
+(a first view at L is novel, a frame mid-slew is not compared), but it is not
+the evidence that frames come from the render.
+
+## Consequences
+
+- `twin_scene_luma()` stays, for scripted scenarios only.
+- The plant port gains a second request type. A harness that does not know
+  `render_request` would block the twin, so the twin and harness change in
+  one PR, and a twin that gets a non-`render_response` line back fails the
+  run, as it does for the plant today.
+- The arena schema and `plant.yaml` grow; every existing arena stays valid,
+  because the new keys are optional.
+- Physics scenarios exercise the gates against a picture of the arena, which
+  is still a picture of estimates: FOV, mount, surface lumas and shading are
+  not the real room. A physics scenario's gate outcome is evidence about the
+  firmware's logic, not about its thresholds on the robot.
+- Phase 2 can reuse the same ray-cast geometry for a larger frame, or render
+  elsewhere; nothing here commits it.
+
+## Alternatives considered
+
+- **Extend `step` with head angles and a capture flag, and return `luma` on
+  `reading` and `plant_response`** (the first round's consensus). The twin
+  would have to know, while running an executor tick inside `advance_to(t)`,
+  that the tick is the last one before a capture, and it misses a capture
+  when `advance_to(t)` runs no tick (two captures within 33 ms, or one at
+  `t = 0`). Every one of 1,800 step messages a minute would carry head angles,
+  a flag and `luma: null`. All three models preferred the separate exchange
+  once the scheduling was put to them.
+- **A separate renderer process** (headless three.js like the viewer, or a
+  software rasteriser). Another process and dependency, GPU or driver
+  variance against the plant's determinism, and more than a 40×30 thumbnail
+  needs. Left open for phase 2's JPEGs.
+- **Render in the C twin.** A second owner of the arena geometry, beside the
+  plant's.
+- **A flat luma per surface.** A single surface filling the frame gives a zero
+  fingerprint after the mean is removed, so the gate sees no change between a
+  wall and the floor (all three models, independently).
+- **Model the camera's exposure latency now.** Changes nothing the gates
+  compare, since they discard mid-slew frames; one model asked for it, two
+  did not.
+
+## How this was decided
+
+PAL consensus, 2026-11-28.
+
+| Question | gemini-4-argon (for) | deepseek-v4-pro (against) | kimi-k3 (neutral) | Decided |
+|---|---|---|---|---|
+| 1. Who renders | plant, agree | plant; integer-safe final path | plant; golden hashes | plant, §1 |
+| 2. Protocol (round 1) | extend `step`, `luma: null` | extend `step`, `luma` absent | extend `step`, `luma: null` | — |
+| 2. Protocol (round 2) | separate render | separate render | separate render | separate render, §2 |
+| 3. Surfaces | flat fails; checker + distance | flat fails; shading | flat fails; low-frequency tiles | §3 |
+| 4. Camera figures | agree; state Euler order | agree | agree; state axes | §4 |
+| 5. When frames exist | capture ticks; no latency | capture ticks; model latency | capture ticks; zero latency, documented | §5 |
+| Acceptance | fixed pose C | fixed pose C | fixed pose C + still control | §6 |
+
+The brief's own acceptance test (a pan from floor to a wall) was rejected by
+all three for the per-pose reason in §6.
