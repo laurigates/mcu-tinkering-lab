@@ -11,7 +11,7 @@
 | FR-007 | Hardware-in-the-loop (HIL) testing | PRD-003 | planned | P2 | Real ESP32 + virtual environment. No bridge to build on since ADR-036 removed the WebSocket and serial bridge (FR-006) |
 | FR-008 | OTA firmware updates | PRD-001 | active | P1 | Manifest polling, build-SHA rule, rollback; no board has completed an OTA yet (#1005). Notify subscription registered after MQTT starts (#1054, #1126; bench check pending); first check 15 s after link-up (#1055), a failed fetch retried every 60 s up to 5 times (#1126) |
 | FR-009 | ESP32 build CI pipeline | PRD-001 | active | P0 | Parallel matrix; 4 projects; artifact archive |
-| FR-010 | Python simulation CI pipeline | PRD-003 | active | P1 | uv + pytest with coverage (floor 25 %) on numpy, pymunk, pyyaml and the dev extra; the viz extra (Genesis, torch) is not installed in CI (ADR-036) |
+| FR-010 | Python simulation CI pipeline | PRD-003 | active | P1 | uv + pytest with coverage (floor 25 %) on numpy, pymunk, pyyaml and the dev extra; the viz extra (OpenCV, matplotlib) is not installed in CI (ADR-036) |
 | FR-011 | Pre-commit code quality hooks | — | active | P1 | clang-format, ruff, mypy, gitleaks |
 | FR-012 | Docker development environment | — | active | P2 | ESP-IDF containerized; reproducible builds |
 | FR-013 | ESP32-CAM LLM Telegram bot | — | active | P2 | Separate project; Claude/Ollama vision |

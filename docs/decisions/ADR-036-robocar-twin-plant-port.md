@@ -467,7 +467,11 @@ tolerances, not distances, until the plant is calibrated.
 3. Whether the plant should select a frame's scene from the robot's pose, so
    a coupled scenario does not script frames by hand.
 4. Whether the legacy `DifferentialDriveRobot` and Genesis visualiser are
-   worth porting to the plant or are deleted (#1189).
+   worth porting to the plant or are deleted (#1189). The visualiser half is
+   answered: the Genesis viewer and `main.py` were replaced on 2026-11-28 by
+   `robocar_sim.trace_view`, a static HTML page per twin trace drawn from
+   `plant.yaml` and `Plant.sense()`, and genesis-world, torch and trimesh left
+   the `viz` extra. Deleting `DifferentialDriveRobot` and its config is open.
 
 ## Firmware behaviour the coupled twin surfaced
 
