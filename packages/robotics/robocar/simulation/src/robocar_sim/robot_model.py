@@ -534,9 +534,8 @@ class DifferentialDriveRobot:
         """Activate subsystems according to the ``simulation`` section of the config.
 
         Reads ``simulation.camera.enabled`` and calls :meth:`enable_camera`
-        when it is ``true``. This is a convenience helper for callers such
-        as :class:`~robocar_sim.main.SimulationManager` that want to honour
-        the config without inspecting it.
+        when it is ``true``. This is a convenience helper for callers that
+        want to honour the config without inspecting it.
         """
         sim_cfg = self.config.get("simulation", {})
         if sim_cfg.get("camera", {}).get("enabled", False):

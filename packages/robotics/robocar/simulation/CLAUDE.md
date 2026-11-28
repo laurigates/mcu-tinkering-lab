@@ -1,8 +1,8 @@
 # CLAUDE.md — robocar-simulation
 
 The robocar plant (wheels, contacts, rangefinders, floor sensors) that the
-behaviour twin steps in lockstep, and the legacy demo of the removed
-dual-ESP32 car. Design: [ADR-036](../../../../docs/decisions/ADR-036-robocar-twin-plant-port.md).
+behaviour twin steps in lockstep, the viewer for the twin's traces, and the
+legacy model of the removed dual-ESP32 car. Design: [ADR-036](../../../../docs/decisions/ADR-036-robocar-twin-plant-port.md).
 Usage, the stepper protocol and the arena schema: [README.md](README.md).
 
 ## Quick Reference
@@ -16,7 +16,7 @@ just test-plant      # Plant, arena and stepper tests only
 just lint            # Ruff check
 just format          # Ruff format
 just type-check      # ty (astral)
-just run             # Legacy demo, headless (installs the viz extra)
+just robocar-twin::view   # Run the twin scenarios and write a replay page per trace
 ```
 
 **Package manager**: `uv`. `uv sync --extra dev` installs the plant, the robot
@@ -35,13 +35,12 @@ inside it. Tests and scripts import `robocar_sim.<module>`; nothing edits
 | `plant.py` | `Plant`, `WheelCmd`, `Pose`, `Reading`; `python -m robocar_sim.plant` is the JSONL stepper | core |
 | `arena.py` | The arena schema and its validation (`parse_arena`, `load_arena`) | core |
 | `plant.yaml` | The plant's robot description, package data. Every chassis, motor and mounting figure is an estimate | — |
+| `trace_view.py` | Twin trace + scenario to a self-contained HTML replay page; templates `trace_view.html`, `trace_index.html` | core (page: a browser, three.js from a CDN) |
 | `plant_demo.py` | Scripted drive, pose trace, plot where matplotlib is installed | core (plot: viz) |
 | `robot_model.py` | `DCMotor` and `PhysicsEngine` (used by the plant), `DifferentialDriveRobot` (legacy) | core |
 | `motor_controller.py` | Legacy PID control and encoder model | core |
 | `error_handling.py` | Legacy error handler; a process singleton that writes `simulation_errors.log` | core |
 | `camera_simulation.py` | Legacy synthetic camera feed | viz (OpenCV, spatialmath) |
-| `genesis_visualizer.py` | Legacy Genesis 3D viewer with a Matplotlib 2D fallback | viz |
-| `main.py` | Legacy demo entry point, `SimulationManager` | viz |
 
 Core is numpy, pymunk and pyyaml. `viz` is the one optional runtime extra.
 
@@ -61,7 +60,11 @@ Core is numpy, pymunk and pyyaml. `viz` is the one optional runtime extra.
   that package in `tests/test_imports.py`, which imports every module in the
   package. `ty` ignores unresolved imports (`import-not-found = "ignore"`), so
   that test is what catches an import of a removed module. CI does not install
-  `viz`, so `ty` there checks the legacy viewer modules only against the core.
+  `viz`, so `ty` there checks the legacy camera only against the core.
+- **The trace viewer draws the plant's robot.** Its sensor rays and floor reads
+  come from `Plant.sense()` and its mounts from `plant.yaml`; do not give the
+  page its own copy of a figure the plant has. `sense()` draws no random
+  number and does not advance time (`tests/test_plant.py`).
 - **The stepper's stdout carries protocol lines only.** Diagnostics go to
   stderr. Its messages and the arena schema are an interface with the twin
   harness (`../twin/harness`): change them together with ADR-036.
@@ -71,9 +74,7 @@ Core is numpy, pymunk and pyyaml. `viz` is the one optional runtime extra.
   plant's additions to them are optional arguments whose defaults keep the
   legacy behaviour; `tests/test_robot_model.py` holds that.
 - **release-please owns** `version.txt`, `CHANGELOG.md`, the `version` line in
-  `pyproject.toml` and this project's entry in `uv.lock`. The Pillow pin in the
-  `viz` extra and the `[tool.uv]` override stay equal
-  (`tests/test_pillow_override.py`).
+  `pyproject.toml` and this project's entry in `uv.lock`.
 - **Regenerate `uv.lock` with the uv version CI pins**
   (`.github/actions/setup-tools/action.yml`).
 
@@ -111,9 +112,10 @@ directory (git-ignored).
 
 **Test markers**: `slow`, `integration`, `hardware`
 
-## Legacy demo
+## Legacy model
 
 `config/robot_config.yaml` describes the removed dual-ESP32 car and is read
 only by the legacy modules. The `debug_*.py` scripts at the project root are
-standalone analyses of the legacy motor model. Moving the viewer onto the
-plant, or deleting the legacy model, is an open question in ADR-036.
+standalone analyses of the legacy motor model. The viewer moved onto the plant
+(`trace_view.py`, replacing the Genesis viewer and `main.py`); deleting the
+remaining legacy model is #1189.

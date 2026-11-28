@@ -30,30 +30,6 @@ def test_simulation_imports():
     print(f"✓ OpenCV {cv2.__version__}")
 
 
-def test_genesis_import():
-    """Test that Genesis framework can be imported"""
-    try:
-        import genesis  # noqa: F401
-
-        print("✓ Genesis available")
-    except ImportError:
-        pytest.skip("Genesis not available - this is expected if not installed yet")
-
-
-def test_torch_import():
-    """Test that PyTorch can be imported"""
-    try:
-        import torch
-
-        print(f"✓ PyTorch {torch.__version__}")
-        if torch.cuda.is_available():
-            print(f"✓ CUDA available: {torch.cuda.get_device_name()}")
-        else:
-            print("ℹ CPU-only PyTorch (no CUDA)")
-    except ImportError:
-        pytest.skip("PyTorch not available - this is expected if not installed yet")
-
-
 def test_robot_model_import():
     """Test that our robot model can be imported on the core dependencies"""
     from robocar_sim.robot_model import DifferentialDriveRobot  # noqa: F401

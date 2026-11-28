@@ -1,6 +1,6 @@
 # Robocar Simulation
 
-Two things live in this project, in one import package, `robocar_sim`:
+Three things live in this project, in one import package, `robocar_sim`:
 
 - **The plant** (`robocar_sim.plant`): a deterministic model of the robocar's
   wheels, contacts, two rangefinders and two floor sensors. It is stepped with
@@ -9,14 +9,17 @@ Two things live in this project, in one import package, `robocar_sim`:
   [ADR-036](../../../../docs/decisions/ADR-036-robocar-twin-plant-port.md),
   whose section 3 has the behaviour twin's harness ([`../twin`](../twin))
   start it as a child process for scenarios that name a physics plant.
-- **The legacy demo** (`robocar_sim.main`, `robot_model`, `genesis_visualizer`,
-  `camera_simulation`): a model of the removed dual-ESP32 car with a
-  Matplotlib or Genesis viewer. It still describes the old chassis
-  (`config/robot_config.yaml`) and is kept until the viewer is moved onto the
-  plant or deleted (ADR-036, open question 4).
+- **The trace viewer** (`robocar_sim.trace_view`): turns the behaviour twin's
+  traces into one self-contained HTML page per scenario, with the robot in 3D
+  driving the arena and a timeline of its wheels, sensors and planner
+  records ([The trace viewer](#the-trace-viewer)).
+- **The legacy model** (`robot_model.DifferentialDriveRobot`,
+  `motor_controller`, `error_handling`, `camera_simulation`): the removed
+  dual-ESP32 car, read from `config/robot_config.yaml`. Its Genesis viewer and
+  demo loop were replaced by the trace viewer; deleting the rest is #1189.
 
-The plant needs numpy, pymunk and pyyaml. The legacy demo's viewer, camera and
-entry point need the `viz` extra (genesis-world, torch, OpenCV, matplotlib).
+The plant and the trace viewer need numpy, pymunk and pyyaml. The legacy camera
+and the plant demo's plot need the `viz` extra (OpenCV, matplotlib).
 
 The firmware is [`robocar`](../) (XIAO ESP32-S3 Sense). Nothing here talks to
 hardware: the WebSocket and serial bridge, the WiFi and OTA models and the
@@ -27,7 +30,7 @@ Claude/Ollama client were removed with ADR-036.
 ```bash
 cd packages/robotics/robocar/simulation
 uv sync --extra dev        # the plant, the robot model and the test tools
-uv sync --extra dev --extra viz   # also the legacy demo's viewer (several GB)
+uv sync --extra dev --extra viz   # also the legacy camera and the plant demo's plot
 ```
 
 `.python-version` pins Python 3.12. From the repo root every recipe is
@@ -135,28 +138,59 @@ to `tmp/plant_demo.png`; otherwise it says the plot was skipped.
 `python -m robocar_sim.plant_demo --help` lists the options (`--arena`,
 `--seed`, `--out`, `--plot`).
 
-## The legacy demo
+## The trace viewer
 
 ```bash
-just sim::run            # headless
-just sim::run-visual     # GUI window
-just sim::run-browser    # browser viewer, http://localhost:52000
+just robocar-twin::view                               # every scenario
+just robocar-twin::view scenarios/us-d5-stops-short-of-wall.yaml
 ```
 
-Each runs `python -m robocar_sim.main` under `uv run --extra viz`, which
-installs the `viz` extra on first use. The demo drives a fixed PWM pattern on
-`DifferentialDriveRobot` and shows it; see
-[VISUALIZATION_CONFIG.md](VISUALIZATION_CONFIG.md) for the viewer modes.
-`config/robot_config.yaml` is its configuration and describes the removed
-dual-ESP32 car.
+runs the scenarios with the harness's `--traces`, then writes
+`../twin/build/view/<scenario id>.html` for each and an `index.html` linking
+them. Open the index in a browser. Directly, on traces already written:
+
+```bash
+uv run python -m robocar_sim.trace_view --traces ../twin/build/traces \
+    --out ../twin/build/view ../twin/scenarios/*.yaml
+```
+
+![us-d5-stops-short-of-wall at 19.5 s: braked 7 cm from the wall, the front ray red inside the reflex distance](docs/trace-view/us-d5-stops-short-of-wall.png)
+
+Each page embeds the trace, the scenario's arena and the robot description, so
+it can be copied or attached on its own. It shows:
+
+- **The robot in 3D** on the arena, posed from the trace's `pose` records.
+  The chassis, wheels, rangefinder and floor-sensor mounts come from
+  `plant.yaml`, so the drawing follows any change there; the carrier PCB, the
+  motors, the caster and the pan/tilt head are drawn at nominal sizes. The
+  head turns with the `head` records. Orbit, chase and top views.
+- **What the sensors saw.** The trace does not carry the plant's readings, so
+  the page redraws them at every pose with `Plant.sense()`: the same rays and
+  floor test the plant steps with, without the noise. A front ray inside the
+  reflex distance turns red, a floor sensor over an edge turns red.
+- **A timeline** of the wheels (signed duty, brake bands), both ranges with
+  the 15 cm reflex threshold, the floor sensors, the speed, contacts, and a
+  tick per planner record. Click or drag to seek, wheel to zoom.
+- **The records** in order, the current one highlighted; click one to seek.
+
+A scripted scenario has no plant, so its robot stays at the origin and only
+the timeline moves. The page loads three.js 0.170.0 from jsDelivr; offline it
+falls back to a 2D top view. `#t=<ms>&view=top` in the URL opens it at a time
+and view.
+
+Why a static page rather than a Python viewer: it needs no dependency beyond
+the core, opens in any browser without a running process, keeps the whole run
+in one file to scrub back and forth, and a scenario's page can be shared as is.
+Genesis needed torch and several GB for the same picture.
+
+## The legacy model
 
 The root-level `debug_*.py` scripts are standalone analyses of the legacy
 motor model (`uv run python debug_differential.py`).
 
 Known limits of the legacy model, which the plant does not share: with Pymunk
 on, its one rangefinder ray starts inside the chassis and never sees an
-obstacle; the chassis sinks about 10 cm into an obstacle it drives at; the
-demo steps it on the wall clock; it writes `simulation_errors.log` to the
+obstacle; the chassis sinks about 10 cm into an obstacle it drives at; it writes `simulation_errors.log` to the
 working directory.
 
 ## Tests
