@@ -92,7 +92,7 @@
       "prd": "PRD-003",
       "status": "active",
       "priority": "P1",
-      "notes": "uv + pytest with coverage (floor 25 %) on numpy, pymunk, pyyaml and the dev extra; the viz extra (Genesis, torch) is not installed in CI (ADR-036)"
+      "notes": "uv + pytest with coverage (floor 25 %) on numpy, pymunk, pyyaml and the dev extra; the viz extra (OpenCV, matplotlib) is not installed in CI (ADR-036)"
     },
     {
       "id": "FR-011",

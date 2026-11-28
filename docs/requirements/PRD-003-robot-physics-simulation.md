@@ -79,10 +79,10 @@ Criteria below are written for the package as it is after that change.
 | Req | Description |
 |-----|-------------|
 | R14 | Python 3.12 or newer (`requires-python` in `pyproject.toml`; `.python-version` selects 3.12); managed with `uv` |
-| R15 | Core dependencies: `numpy`, `pymunk`, `pyyaml`. `matplotlib` and the visualiser's other packages are in the `viz` extra (ADR-036 §2) |
+| R15 | Core dependencies: `numpy`, `pymunk`, `pyyaml`. `matplotlib`, OpenCV and spatialmath are in the `viz` extra (ADR-036 §2); the trace viewer needs none of them |
 
 ## Success Criteria
 
-- The legacy demo (`uv run --extra viz python -m robocar_sim.main --headless`) completes a 30 s movement pattern without errors.
+- Every behaviour-twin trace replays in the trace viewer (`just robocar-twin::view`), which draws the robot from the plant's description (the legacy Genesis demo was retired on 2026-11-28).
 - Straight-line simulation matches physical robot trajectory within 2% over 5 m.
 - All CI simulation checks pass on GitHub Actions (`ubuntu-latest`, Python 3.12).

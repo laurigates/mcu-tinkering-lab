@@ -45,9 +45,9 @@
       "allowedVersions": "<9.2"
     },
     {
-      "description": "Hold the robocar simulation's viz extra (#1190): no CI job installs it, so a bump that breaks the legacy demo would merge on lock resolution alone. Pillow is left out so its security fixes keep coming. Lift once #1189 decides the demo's future, with a CI job that syncs --extra viz if the demo stays.",
+      "description": "Hold the robocar simulation's viz extra (#1190): no CI job installs it, so a bump that breaks the legacy camera or the plant demo's plot would merge on lock resolution alone. Pillow is left out so its security fixes keep coming. Lift once #1189 decides the demo's future, with a CI job that syncs --extra viz if the demo stays.",
       "matchFileNames": ["packages/robotics/robocar/simulation/**"],
-      "matchPackageNames": ["genesis-world", "torch", "opencv-python", "matplotlib", "trimesh", "spatialmath-python"],
+      "matchPackageNames": ["opencv-python", "matplotlib", "spatialmath-python"],
       "enabled": false
     },
     {
