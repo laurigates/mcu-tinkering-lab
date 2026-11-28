@@ -453,6 +453,24 @@ class Plant:
         self._at_ms += dt_ms
         return self._read(collided)
 
+    def sense(self, pose: Pose) -> Reading:
+        """Place the robot at ``pose`` and read every sensor, without noise.
+
+        For a viewer that redraws what the sensors saw from a trace of poses.
+        Time does not advance, no random number is drawn and the motors keep
+        their state, so a plant used this way stays as deterministic as one
+        that only steps; the next :meth:`step` starts from ``pose``.
+        ``collided`` is always false: contacts are resolved only by a step.
+        """
+        if not isinstance(pose, Pose):
+            raise PlantError(f"pose: expected a Pose, got {pose!r}")
+        for name in ("x_cm", "y_cm", "heading_deg"):
+            _number(getattr(pose, name), f"pose.{name}")
+        self._body.position = (pose.x_cm / 100.0, pose.y_cm / 100.0)
+        self._body.angle = math.radians(pose.heading_deg)
+        self._engine.space.reindex_shapes_for_body(self._body)
+        return self._read(False, noise=(0.0, 0.0))
+
     # -- motion --
 
     def _advance_wheel(self, motor: DCMotor, cmd: WheelCmd) -> None:
@@ -554,13 +572,15 @@ class Plant:
         x, y = self._world(mount)
         return self._arena.on_floor(x * 100.0, y * 100.0)
 
-    def _read(self, collided: bool) -> Reading:
+    def _read(self, collided: bool, noise: tuple[float, float] | None = None) -> Reading:
         robot = self._robot
         heading = self._body.angle
         position = self._body.position
-        # Two draws every step, whatever the rays hit, so the noise a step
-        # gets depends on the seed and the step count alone.
-        noise = self._rng.normal(0.0, robot.range_noise_cm, size=2)
+        if noise is None:
+            # Two draws every step, whatever the rays hit, so the noise a step
+            # gets depends on the seed and the step count alone.
+            drawn = self._rng.normal(0.0, robot.range_noise_cm, size=2)
+            noise = (float(drawn[0]), float(drawn[1]))
         half_track = robot.track / 2.0
         return Reading(
             at_ms=self._at_ms,
@@ -570,8 +590,8 @@ class Plant:
                 math.degrees(math.atan2(math.sin(heading), math.cos(heading))),
             ),
             range_cm=Ranges(
-                front=self._range(robot.range_front, float(noise[0])),
-                rear=self._range(robot.range_rear, float(noise[1])),
+                front=self._range(robot.range_front, noise[0]),
+                rear=self._range(robot.range_rear, noise[1]),
             ),
             floor=Floor(
                 front=self._on_floor(robot.floor_front), rear=self._on_floor(robot.floor_rear)
