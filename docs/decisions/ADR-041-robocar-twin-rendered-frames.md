@@ -1,11 +1,10 @@
 # ADR-041: Rendered Head-Camera Frames in the Robocar Twin
 
-**Status**: proposed
+**Status**: accepted
 **Date**: 2026-11-28
-**Confidence**: 6/10 (the decisions follow from the gate code and the twin's
-scheduling as they are on `main` at 492ebf8; nothing is built, the camera
-figures are estimates, and the surface shading has not been checked against
-the gate thresholds)
+**Confidence**: 7/10 (built and held by the scenarios in §6, whose rendered
+fingerprints clear both gate thresholds; the camera figures and the surface
+lumas are still estimates, not measurements of the robot or the room)
 **Issue**: [#1340](https://github.com/laurigates/mcu-tinkering-lab/issues/1340) (phase 1)
 **Amends**: [ADR-036](ADR-036-robocar-twin-plant-port.md) §3 (the plant
 port gains a render exchange; `step` and `plant_request` are unchanged), §2
@@ -93,7 +92,7 @@ samples the servo position, only when `plant: physics` and only on a tick
 that captures:
 
 ```json
-{"t":"render_request","id":12,"pan_deg":-40,"tilt_deg":0}
+{"t":"render_request","id":12,"at_ms":30000,"pan_deg":-40,"tilt_deg":0}
 {"t":"render_response","id":12,"luma":"<base64 of 1200 bytes>"}
 ```
 
@@ -105,6 +104,7 @@ The harness relays it to the plant as
 ```
 
 - `id` counts render requests from 0, separately from the executor tick ids.
+  `at_ms` is the planner tick's time, for the trace.
 - The plant renders its current state, which is the state the last
   `plant_response` reported. No step can come between that response and the
   render, so the frame is the world at the first executor boundary at or
@@ -115,6 +115,10 @@ The harness relays it to the plant as
 - Exact keys, as for `init` and `step`. `render` is valid at any point after
   `ready`, before the first `step` too (a capture at `t = 0`).
 - `step`, `reading`, `plant_request` and `plant_response` keep their keys.
+- The harness writes each exchange to the trace as
+  `{"t":"render","at_ms","pan_deg","tilt_deg","luma"}`, and the twin names the
+  frame's scene `r:<first 8 hex of its SHA-256>` in the model request's
+  descriptor, so a trace shows which frames were the same.
 
 The twin takes the pan and tilt from the same servo sample that sets the
 fingerprint's pose, so the picture and the pose letter agree.
@@ -129,9 +133,9 @@ error:
 
 ```yaml
 surfaces:                       # optional; defaults shown
-  floor: {luma: 150, tile_cm: 20, tile_contrast: 24}
-  wall: {luma: 200}
-  obstacle: {luma: 90}
+  floor: {luma: 90, tile_cm: 20, tile_contrast: 24}
+  wall: {luma: 230, height_cm: 100}
+  obstacle: {luma: 170, height_cm: 20}
 floor: [...]
 walls:
   - {from: [150, -60], to: [150, 60], luma: 170}     # per-item override
@@ -146,8 +150,13 @@ obstacles:
 - Walls and obstacles darken with distance, `luma × max(0.4, 1 − d / 400 cm)`,
   so driving at a wall changes the frame before the wall fills it.
 - Beyond the arena (no hit) is a fixed background, luma 40.
+- Walls and obstacles are vertical faces from the floor to `height_cm`, so a
+  low wall is seen over. Obstacles have no top face; a ray that passes over
+  one meets the floor or the background.
 
-The defaults are a starting point. The scenario in §6 checks that they move a
+The first defaults (floor 150, wall 200, obstacle 90) gave a wall too little
+contrast against the floor; the built ones above are what the scenarios in
+§6 ran with. They are a starting point. The scenario in §6 checks that they move a
 fingerprint past the thresholds (`scene_change` 8, `plan_activity` 6), and the
 thresholds are judged against rendered fingerprints, not against luma
 differences on paper.
@@ -166,8 +175,13 @@ camera:
 ```
 
 The section states the convention: pan about the chassis +z first, then tilt
-about the panned head's y axis, positive pan to the left (counter-clockwise,
-as the arena's headings) and positive tilt as the servo's sign. `trace_view.py`
+about the panned head's left-right axis. Angles take the firmware's signs
+(`goal_state.h`): pan + = right, tilt + = up, so in the arena frame, where
+headings grow counter-clockwise, the head's yaw is the heading minus pan. The
+built section names three offsets, `pan_axis` (axle midpoint to pan axis),
+`tilt_axis` (pan axis to tilt axis) and `lens` (tilt axis to lens), each at
+head 0/0. The viewer had turned the head counter-clockwise for a positive
+pan; it now turns it clockwise, as the robot does. `trace_view.py`
 writes these figures into the page, and the page's `HEAD_FOV_DIAG_DEG` and
 lens offsets go, so the viewer and the gates draw the same picture.
 
@@ -198,7 +212,19 @@ The scenario that does:
    with a score at or above the threshold.
 
 A control run with the robot standing still asserts the opposite: same pose,
-no change, no `speak`. A pan scenario can still check reference isolation
+no change, no `speak`.
+
+As built, these are `us-b1-wall-turns-into-view` and
+`us-b3-still-room-stays-quiet`, in an arena open ahead and walled on both
+sides and behind (`twin/arenas/walled-bay.yaml`). B1 turns in place; the
+30 s frame differs from the 15 s one and plan_activity requests on it, and at
+45 s, once `speech_budget`'s 20 s gap since the 16 s line has passed,
+`speak` is offered on the view alone (gate `V`). B3 is the same run without
+the turn, and its 45 s gate is closed (`.`). The 30 s tick cannot carry the
+`speak` assertion: the gap still holds it back there in both runs. The plant
+turns the timed `rotate` of −90 about 250°, which is why the arena is walled
+on both sides and the heading is not asserted; that overshoot is a plant
+finding for its motor estimates, outside this ADR. A pan scenario can still check reference isolation
 (a first view at L is novel, a frame mid-slew is not compared), but it is not
 the evidence that frames come from the render.
 
