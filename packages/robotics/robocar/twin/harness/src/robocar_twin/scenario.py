@@ -35,8 +35,9 @@ REMOVED_EVENT_KINDS = {
     "obstacle with 'range', held for at least one read cycle (165 ms)",
 }
 # The readings a physics plant produces. A scenario that names one cannot also
-# script them (ADR-036 section 3).
-PLANT_EVENT_KINDS = ("range", "range_fail", "floor")
+# script them (ADR-036 section 3); its camera frames are renders of the arena
+# at each planner capture (ADR-041 section 5).
+PLANT_EVENT_KINDS = ("range", "range_fail", "floor", "frame")
 START_KEYS = ("x_cm", "y_cm", "heading_deg")
 SENSORS = ("front", "rear")
 # The bounds ultrasonic_core_decode() accepts (main/ultrasonic_core.h
@@ -409,7 +410,8 @@ def _parse_world(
             raise _fail(
                 path,
                 f"{where}: '{kind}' events are not allowed with plant: physics: the "
-                "plant produces the range and floor readings",
+                "plant produces the range and floor readings and renders each "
+                "planner frame",
             )
         at = _ms(path, item["at"], f"{where}.at")
         fields = _event_fields(path, kind, item[kind], f"{where}.{kind}", config)

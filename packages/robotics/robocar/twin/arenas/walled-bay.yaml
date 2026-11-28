@@ -1,0 +1,16 @@
+# A bay open ahead: walls on the robot's left, right and behind it, out of the
+# head camera's view while it faces +x from the origin (the side walls end
+# 30 cm ahead, about 59 degrees off the axis, past the 27.5 degree half-width
+# of the estimated field of view). Turned more than about 35 degrees either
+# way, the camera sees a wall. Units are centimetres; heading 0 points along +x
+# and angles grow counter-clockwise (robocar_sim.arena owns the schema,
+# ADR-036 section 2; surfaces ADR-041).
+floor:
+  - [-100, -50]
+  - [300, -50]
+  - [300, 50]
+  - [-100, 50]
+walls:
+  - {from: [30, 50], to: [-100, 50]}
+  - {from: [-100, 50], to: [-100, -50]}
+  - {from: [-100, -50], to: [30, -50]}

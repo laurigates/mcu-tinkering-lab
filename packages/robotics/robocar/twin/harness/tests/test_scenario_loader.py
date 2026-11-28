@@ -322,9 +322,15 @@ PLANT_BLOCK = (
 )
 
 
+PHYSICS_ANCHOR = "{at: 0s, console: status}"
+
+
 def physics_body() -> str:
+    """MINIMAL against a physics plant. Its frame goes: the plant renders them."""
     assert "models: {planner: inline}\n" in MINIMAL
-    return MINIMAL.replace("models: {planner: inline}\n", PLANT_BLOCK)
+    return MINIMAL.replace("models: {planner: inline}\n", PLANT_BLOCK).replace(
+        "{at: 0s, frame: {scene: room}}", PHYSICS_ANCHOR
+    )
 
 
 def test_plant_defaults_to_scripted(write_scenario):
@@ -375,17 +381,23 @@ def test_physics_forwards_an_arena_it_does_not_understand(write_scenario, write_
 
 
 @pytest.mark.parametrize(
-    "kind", ["range: 50", "range_fail: {}", "floor: {front: true, rear: true}"]
+    "kind",
+    [
+        "range: 50",
+        "range_fail: {}",
+        "floor: {front: true, rear: true}",
+        # ADR-041 section 5: the plant renders each planner frame.
+        "frame: {scene: room}",
+    ],
 )
 def test_physics_refuses_the_readings_the_plant_produces(
     write_scenario, write_arena, kind
 ):
     write_arena("wall", ARENA_YAML)
-    frame = "{at: 0s, frame: {scene: room}}"
     body = (
         physics_body()
         .replace("seed: 1", "seed: 1\nconfig: {cliff: true}")
-        .replace(frame, frame + "\n  - {at: 1s, " + kind + "}")
+        .replace(PHYSICS_ANCHOR, PHYSICS_ANCHOR + "\n  - {at: 1s, " + kind + "}")
     )
     with pytest.raises(ScenarioError, match="not allowed with plant: physics"):
         load_scenario(write_scenario("both", body))

@@ -54,7 +54,6 @@ seed: 7
 duration: 40s
 world:
   - {at: 0s, link: {wifi: true, key: true}}
-  - {at: 0s, frame: {scene: hallway}}
   - {at: 5s, console: status}
 models:
   planner: inline

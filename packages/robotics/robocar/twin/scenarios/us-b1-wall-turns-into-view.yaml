@@ -1,0 +1,58 @@
+# US-B1: something new comes into view, at the same dwell pose, and he may
+# remark on it.
+#
+# Against the physics plant: there are no frame events. Each planner frame is
+# the plant's render of arenas/walled-bay.yaml from the head at capture (ADR-041),
+# so the view changes because the robot turned, not because the scenario said
+# so. There is no head (`head` unset), so every frame is taken at pose C and
+# compared with C's own reference: this is the comparison scene_change makes,
+# not the first view of a new pose, which is novel whatever it shows.
+#
+# From the firmware:
+#   - The planner boots dormant, and the console line at 5 s wakes it for the
+#     15 s tick. C has no reference yet, so its first view is novel and `speak`
+#     is offered; the reply (1 s) speaks and rotates 90 degrees
+#     counter-clockwise (`rotate` angle_deg -90; + is clockwise). Speaking marks
+#     the 15 s frame, open floor, as C's reference (scene_change_mark_spoken()).
+#   - plan_activity's reference is the frame last planned on, the same frame.
+#     The turn brings a wall into view, so the 30 s frame differs from it and
+#     plan_activity requests with no other evidence. speech_budget's 20 s
+#     minimum gap since the 16 s line still holds `speak` back at 30 s.
+#   - The 30 s reply is `stop`, without a line, so C's scene_change reference
+#     is still the 15 s frame. At 45 s the gap has passed and the frame still
+#     differs from it: `speak` is offered on the view alone (gate V).
+#
+# From the plant's estimates (plant.yaml and the arena's default surfaces, none
+# measured): how far the rotate turns is the plant's. The timed rotate turns
+# well past 90 degrees there (about 250 degrees, ending near heading -110),
+# so the arena has walls on both sides and behind: any turn past about 35
+# degrees brings one into view, and the heading itself is not asserted. The
+# wall then fills most of the frame, far more than either gate's threshold
+# needs.
+#
+# The control is us-b3-still-room-stays-quiet: the same run without the turn.
+id: us-b1-wall-turns-into-view
+stories: [US-B1]
+seed: 7
+duration: 47s
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 5s, console: status}
+models:
+  planner: inline
+plant:
+  physics:
+    arena: arenas/walled-bay.yaml
+    start: {x_cm: 0, y_cm: 0, heading_deg: 0}
+responses:
+  - {status: 200, latency: 1s, call: rotate, args: {angle_deg: -90}, speak: "Open floor ahead."}
+default: {status: 200, latency: 1s, call: stop}
+expect:
+  - model_request: {between: [15s, 15s], speak_allowed: true, pose: C, count: 1}
+  - utterance: {source: planner, between: [15s, 17s], count: 1, text_contains: Open floor}
+  - pose_at: {at: 29s, collided: false}
+  # The view changed since the last plan: plan_activity requests at 30 s.
+  - cycle: {between: [30s, 31s], cause: request, count: 1}
+  - model_request: {between: [30s, 30s], speak_allowed: false, pose: C, count: 1}
+  # It changed since he last spoke at C: speak offered once the gap has passed.
+  - model_request: {between: [45s, 45s], speak_allowed: true, pose: C, count: 1}

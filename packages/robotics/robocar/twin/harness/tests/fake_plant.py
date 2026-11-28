@@ -10,6 +10,10 @@ outside 2..400 or with no wall; the front floor sensor is 7 cm ahead. The
 robot stops at the wall (``collided``) and is ``off_floor`` past the floor's
 largest x. The rear sensors always read null and floor.
 
+A ``render`` between steps is answered with a ``frame`` whose 1,200 bytes all
+hold ``int(x) % 256``, so a frame changes when the point moves and not when it
+stands.
+
 Like the real stepper it refuses a message with a missing or an extra key, with
 one ``error`` line and exit status 1, which is how the harness tests show that
 the twin's ``id`` and ``at_ms`` are not forwarded.
@@ -17,7 +21,8 @@ the twin's ``id`` and ``at_ms`` are not forwarded.
 Test-only arguments: ``--exit-after N`` (write to stderr and exit 3 instead of
 answering step N+1), ``--error-after N`` (answer step N+1 with an ``error``
 line), ``--ready-twice`` (answer the first step with a second ``ready``),
-``--skew`` (report every reading 1 ms late), ``--hang`` (never answer
+``--skew`` (report every reading 1 ms late), ``--bad-frame`` (answer a render
+with 1,199 bytes), ``--hang`` (never answer
 ``init``), ``--null-range`` (every range null), ``--bump-at N`` (reading N
 alone reports ``collided``, at whatever pose it has), ``--log FILE`` (append
 each message received to FILE).
@@ -26,6 +31,7 @@ each message received to FILE).
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import sys
 import time
@@ -36,6 +42,7 @@ SPEED_CM_S = 60.0
 INIT_KEYS = {"t", "seed", "arena", "start"}
 START_KEYS = {"x_cm", "y_cm", "heading_deg"}
 STEP_KEYS = {"t", "dt_ms", "left", "right"}
+RENDER_KEYS = {"t", "pan_deg", "tilt_deg"}
 WHEEL_KEYS = {"drive", "duty"}
 
 
@@ -66,6 +73,7 @@ def main() -> int:
     ap.add_argument("--hang", action="store_true")
     ap.add_argument("--null-range", action="store_true")
     ap.add_argument("--bump-at", type=int)
+    ap.add_argument("--bad-frame", action="store_true")
     ap.add_argument("--log")
     args = ap.parse_args()
 
@@ -111,6 +119,14 @@ def main() -> int:
             steps += 1
             continue
         step = json.loads(line)
+        if isinstance(step, dict) and step.get("t") == "render":
+            problem = keys_problem("render", step, RENDER_KEYS)
+            if problem:
+                return error(problem)
+            size = 1199 if args.bad_frame else 1200
+            luma = bytes([int(x) % 256]) * size
+            out({"t": "frame", "luma": base64.b64encode(luma).decode("ascii")})
+            continue
         problem = (
             keys_problem("step", step, STEP_KEYS)
             or keys_problem("step.left", step["left"], WHEEL_KEYS)

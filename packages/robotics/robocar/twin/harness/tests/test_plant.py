@@ -1,5 +1,6 @@
 """The plant port against tests/fake_plant.py: no twin and no simulation."""
 
+import base64
 import json
 import sys
 import threading
@@ -11,7 +12,9 @@ from robocar_twin.plant import (
     PlantReading,
     PlantRequest,
     PlantTimeout,
+    RenderRequest,
     ScriptedPlant,
+    check_luma,
     default_simulation_dir,
     plant_command,
     plant_for,
@@ -285,7 +288,7 @@ PHYSICS = """\
 seed: 7
 duration: 30s
 world:
-  - {{at: 0s, frame: {{scene: room}}}}
+  - {{at: 0s, console: status}}
 models: {{planner: inline}}
 plant:
   physics:
@@ -322,3 +325,64 @@ def test_plant_for_follows_the_scenario(
     assert from_env.returncode == 0
     assert scripted.plant_kind == "scripted"
     assert isinstance(plant_for(scripted), ScriptedPlant)
+
+
+# --- render (ADR-041 section 2) -----------------------------------------------
+
+
+def test_render_request_takes_the_twin_record():
+    rec = {
+        "t": "render_request",
+        "id": 2,
+        "at_ms": 30000,
+        "pan_deg": -40,
+        "tilt_deg": 0,
+    }
+    req = RenderRequest.from_record(rec)
+
+    assert req == RenderRequest(2, 30000, -40, 0)
+    # id and at_ms stay with the harness; the stepper refuses any other key.
+    assert req.to_render() == {"t": "render", "pan_deg": -40, "tilt_deg": 0}
+
+
+@pytest.mark.parametrize(
+    "patch",
+    [{"id": "2"}, {"at_ms": True}, {"pan_deg": None}, {"tilt_deg": float("nan")}],
+)
+def test_render_request_refuses_bad_fields(patch):
+    rec = {"t": "render_request", "id": 2, "at_ms": 0, "pan_deg": 0, "tilt_deg": 0}
+    with pytest.raises(ValueError):
+        RenderRequest.from_record({**rec, **patch})
+
+
+def test_check_luma_wants_base64_of_1200_bytes():
+    good = base64.b64encode(bytes(1200)).decode()
+
+    assert check_luma(good) == good
+    for bad, match in (
+        (base64.b64encode(bytes(1199)).decode(), "1199 bytes"),
+        ("not base64!", "not base64"),
+        (b"AAAA", "not a base64 string"),
+    ):
+        with pytest.raises(ValueError, match=match):
+            check_luma(bad)
+
+
+def test_scripted_plant_refuses_a_render():
+    with pytest.raises(PlantError, match="frames are the scenario's frame events"):
+        ScriptedPlant().render(RenderRequest(0, 0, 0, 0), 1.0)
+
+
+def test_physics_plant_renders_between_steps(fake_plant_cmd):
+    plant = PhysicsPlant(7, WALLED, START, cmd=fake_plant_cmd)
+    plant.start(10)
+    try:
+        before = plant.render(RenderRequest(0, 0, 0, 0), 10)
+        for tick in range(30):
+            plant.step(request(tick, FORWARD, FORWARD), 10)
+        after = plant.render(RenderRequest(1, 990, 0, 0), 10)
+    finally:
+        plant.close()
+
+    assert before != after
+    assert plant.renders == 2 and plant.steps == 30

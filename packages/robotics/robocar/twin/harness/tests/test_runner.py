@@ -1,3 +1,4 @@
+import base64
 import itertools
 import json
 
@@ -269,7 +270,6 @@ PHYSICS_LIKE = """\
 seed: 3
 duration: 30s
 world:
-  - {at: 0s, frame: {scene: hall}}
   - {at: 5s, console: status}
 models: {planner: inline}
 plant:
@@ -333,6 +333,31 @@ def test_physics_run_relays_the_plant_and_traces_the_pose(
     assert all(o.passed for o in outcomes), [
         o.message for o in outcomes if not o.passed
     ]
+
+
+def test_physics_run_relays_one_render_per_planner_tick(
+    write_scenario, write_arena, fake_twin_cmd, fake_plant_cmd
+):
+    scn = _physics(write_scenario, write_arena)
+    plant = plant_for(scn, cmd=fake_plant_cmd)
+    result = run_scenario(scn, fake_twin_cmd, plant=plant, timeout_s=30)
+    renders = [r for r in result.trace if r["t"] == "render"]
+    cycles = [r for r in result.trace if r["t"] == "cycle"]
+    # The exchange itself is not in the trace; the frame it carried is.
+    assert not {"render_request", "render_response"} & {r["t"] for r in result.trace}
+    assert [r["at_ms"] for r in renders] == [c["at_ms"] for c in cycles]
+    assert plant.renders == len(renders) == 3  # 0, 15 and 30 s
+    for r in renders:
+        assert set(r) == {"t", "at_ms", "pan_deg", "tilt_deg", "luma"}
+        assert len(base64.b64decode(r["luma"], validate=True)) == 40 * 30
+    # The fake plant's frame is the point's x: parked, then driven.
+    first, second, third = (base64.b64decode(r["luma"])[0] for r in renders)
+    assert first == second == 0 and third > 0
+    # The model saw the frame's name in the request's descriptor.
+    scenes = [
+        r["descriptor"]["scene"] for r in result.trace if r["t"] == "model_request"
+    ]
+    assert scenes and all(scene.startswith("r:") for scene in scenes)
 
 
 def test_pose_is_traced_when_only_a_flag_changes(
@@ -403,6 +428,7 @@ def test_physics_assertions_fail_when_the_range_is_lost(
         (["--error-after", "5"], r"reported an error: step\.left\.duty"),
         (["--ready-twice"], "answered out of order"),
         (["--skew"], "answered out of order"),
+        (["--bad-frame"], "malformed frame: luma decodes to 1199 bytes"),
     ],
 )
 def test_plant_failure_fails_the_scenario(

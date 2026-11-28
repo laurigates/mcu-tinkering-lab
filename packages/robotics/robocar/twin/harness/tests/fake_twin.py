@@ -18,8 +18,14 @@ twin's executor does: each tick writes a ``wheels`` record if the drive
 changed, then one ``plant_request`` carrying the wheels, and blocks for the
 ``plant_response``. A front range under 15 cm or no floor under the front
 sensor in that response brakes a drive from the next tick on. Ticks inside a
-reply's latency window exchange before the reply is handled. Like the twin it
-refuses ``range``, ``range_fail`` and ``floor`` events in that mode (exit 2).
+reply's latency window exchange before the reply is handled. At each planner
+tick it sends one ``render_request`` (pan and tilt 0) and blocks for the
+``render_response``, and names the scene after the frame. A new frame does
+not wake it, so a moving robot keeps the request count of a scripted run.
+Like the twin it refuses ``range``, ``range_fail`` and ``floor`` events in
+that mode (exit 2); unlike it, it takes a ``frame`` event and lets the next
+render replace its scene, so that a scripted scenario run against a plant
+reaches the harness's refusal.
 
 Test-only config keys: ``fake_bad_key`` (send a wrong key), ``fake_exit``
 (exit with this status before ``done``), ``fake_hang`` (sleep forever),
@@ -159,6 +165,23 @@ def main() -> int:
             }
         )
 
+    renders = {"id": 0}
+
+    def render(at_ms: int) -> None:
+        out(
+            {
+                "t": "render_request",
+                "id": renders["id"],
+                "at_ms": at_ms,
+                "pan_deg": 0,
+                "tilt_deg": 0,
+            }
+        )
+        resp = json.loads(sys.stdin.readline())
+        assert resp["t"] == "render_response" and resp["id"] == renders["id"], resp
+        renders["id"] += 1
+        state["scene"] = "r:" + hashlib.sha256(resp["luma"].encode()).hexdigest()[:8]
+
     backoff = 0
     next_tick = 0
     req_id = 0
@@ -189,6 +212,8 @@ def main() -> int:
     while t <= duration:
         advance(t)
         if t == next_tick:
+            if plant:
+                render(t)
             out(
                 {
                     "t": "cycle",

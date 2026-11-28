@@ -50,7 +50,6 @@ duration: 40s
 config: {cliff: true}
 world:
   - {at: 0s, link: {wifi: true, key: true}}
-  - {at: 0s, frame: {scene: table-top}}
   - {at: 5s, console: status}
 models:
   planner: inline

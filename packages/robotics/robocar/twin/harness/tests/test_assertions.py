@@ -484,7 +484,7 @@ def physics_scenario_with(write_scenario, write_arena):
         doc = {
             "seed": 1,
             "duration": "60s",
-            "world": [{"at": "0s", "frame": {"scene": "room"}}],
+            "world": [{"at": "0s", "console": "status"}],
             "models": {"planner": "inline"},
             "plant": {
                 "physics": {
