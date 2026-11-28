@@ -39,6 +39,22 @@ unit:
 run out="build/scorecard.json": build _plant
     {{_harness}} python -m robocar_twin run --scenarios {{_dir}}/scenarios/*.yaml --out {{ absolute_path(_dir / out) }}
 
+# Run scenarios (default: all) with their traces kept, then write a replay page per trace to build/view/ (index.html links them)
+view *scenarios: build _plant
+    #!/usr/bin/env bash
+    set -uo pipefail
+    cd {{_dir}}
+    files=({{ if scenarios == "" { "scenarios/*.yaml" } else { scenarios } }})
+    paths=()
+    for f in "${files[@]}"; do paths+=("$(realpath "$f")"); done
+    # A failing scenario still writes its trace, and its page is the one to look at.
+    (cd harness && uv run --locked --quiet python -m robocar_twin run --scenarios "${paths[@]}" \
+        --traces {{_build}}/traces --out {{_build}}/scorecard.json) \
+        || echo "some scenarios failed; writing their pages anyway" >&2
+    uv run --project {{_sim}} --locked --quiet python -m robocar_sim.trace_view \
+        --traces {{_build}}/traces --out {{_build}}/view "${paths[@]}"
+    echo "open {{_build}}/view/index.html"
+
 # Remove the CMake build directory
 clean:
     rm -rf {{_build}}
