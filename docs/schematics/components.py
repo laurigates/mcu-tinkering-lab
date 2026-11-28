@@ -463,6 +463,16 @@ def rcwl1601() -> elm.Ic:
     return physical_module(board_layout("rcwl-1601"))
 
 
+def vl53l4cd() -> elm.Ic:
+    """Adafruit VL53L4CD time-of-flight breakout (#5396), from its board page.
+
+    ``docs/reference/boards/adafruit-vl53l4cd.md`` (Adafruit's Eagle board
+    file): one 6-pin header on the bottom edge, VIN, GND, SCL, SDA, GPIO,
+    XSHUT left to right, component side up.
+    """
+    return physical_module(board_layout("adafruit-vl53l4cd"))
+
+
 def xiao_rp2350(layout: str = "schematic") -> elm.Ic:
     """Seeed XIAO RP2350 — RP2350 in the XIAO form factor.
 
