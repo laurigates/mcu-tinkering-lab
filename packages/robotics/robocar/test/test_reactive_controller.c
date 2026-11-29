@@ -276,7 +276,17 @@ static void test_drive_straight(void)
     ASSERT(rd == 1);
 }
 
-/* GOAL_KIND_DRIVE heading=+45 → right wheel slower than left. */
+/** Tick on past a drive's opening turn; prime_distance() ran three ticks. */
+static void finish_turn(int16_t body_heading, uint16_t distance_cm, uint8_t speed_pct)
+{
+    const uint32_t turn_ms = motion_bound_drive_turn_ms(body_heading, distance_cm, speed_pct);
+    for (uint32_t i = 0; i < turn_ms / REACTIVE_LOOP_PERIOD_MS; ++i) {
+        reactive_controller_tick_for_test();
+    }
+}
+
+/* GOAL_KIND_DRIVE heading=+45 on a skid-steer chassis: turn right in place
+ * for the heading's rotate time, then drive straight. */
 static void test_drive_turn_right(void)
 {
     setup();
@@ -291,11 +301,40 @@ static void test_drive_turn_right(void)
 
     uint8_t ls, rs, ld, rd;
     get_motor_state(&ls, &rs, &ld, &rd);
+    /* Turning clockwise in place (left forward, right back) at rotate speed. */
+    ASSERT(ld == 1 && rd == 0);
+    ASSERT(ls == 153 && rs == 153);
 
-    /* Positive heading → right wheel slowed by bias */
-    ASSERT(ls > rs);
-    ASSERT(ld == 1);
-    ASSERT(rd == 1);
+    finish_turn(45, 100, 80);
+    get_motor_state(&ls, &rs, &ld, &rd);
+    /* Then straight ahead at 80 % of 255 = 204. */
+    ASSERT(ld == 1 && rd == 1);
+    ASSERT(ls == rs && ls == 204);
+}
+
+/* A drive turns no longer than the heading takes: the tick before the turn
+ * ends still turns, and the bound grows by the turn. */
+static void test_drive_turn_lasts_its_heading(void)
+{
+    setup();
+    goal_t drive = {
+        .kind = GOAL_KIND_DRIVE,
+        .params.drive = {.heading_deg = -30, .distance_cm = 100, .speed_pct = 50},
+    };
+    ASSERT(goal_state_write(&drive, 60000) == ESP_OK);
+
+    /* Tick k runs at k * 33 ms; the turn holds while k * 33 < turn_ms. */
+    const uint32_t turn_ms = motion_bound_drive_turn_ms(-30, 100, 50);
+    const uint32_t last_turning = (turn_ms - 1u) / REACTIVE_LOOP_PERIOD_MS;
+    uint8_t ls, rs, ld, rd;
+    for (uint32_t k = 0; k <= last_turning; ++k) {
+        reactive_controller_tick_for_test();
+        get_motor_state(&ls, &rs, &ld, &rd);
+        ASSERT(ld == 0 && rd == 1); /* counter-clockwise: left back, right forward */
+    }
+    reactive_controller_tick_for_test();
+    get_motor_state(&ls, &rs, &ld, &rd);
+    ASSERT(ld == 1 && rd == 1 && ls == rs);
 }
 
 /* The planner's drive tool says 180 = backward (gemini_backend.c). A heading
@@ -329,39 +368,40 @@ static void test_drive_backward_reverses(void)
     ASSERT(ld == 0 && rd == 0 && ls == rs);
 }
 
-/* Backing up and to the right: reverse, right wheel slowed by the mirrored
- * heading (180 - 135 = 45), the same bias a forward 45 gets. */
-static void test_drive_back_right_curves(void)
+/* Backing up and to the right: the rear swings right, so the robot turns
+ * counter-clockwise by the mirrored heading (180 - 135 = 45), then backs
+ * straight up. */
+static void test_drive_back_right_turns_then_reverses(void)
 {
-    setup();
-    drive_goal(45, 80);
-    uint8_t fls, frs, fld, frd;
-    get_motor_state(&fls, &frs, &fld, &frd);
-
     setup();
     drive_goal(135, 80);
     uint8_t ls, rs, ld, rd;
     get_motor_state(&ls, &rs, &ld, &rd);
+    ASSERT(ld == 0 && rd == 1); /* counter-clockwise */
+
+    finish_turn(135, 25, 80);
+    get_motor_state(&ls, &rs, &ld, &rd);
     ASSERT(ld == 0 && rd == 0);
-    ASSERT(ls == fls && rs == frs); /* mirrored: same speeds as forward 45 */
-    ASSERT(ls > rs);
+    ASSERT(ls == rs && ls == 204);
 
     setup();
     drive_goal(-135, 80);
     get_motor_state(&ls, &rs, &ld, &rd);
-    ASSERT(ld == 0 && rd == 0);
-    ASSERT(rs > ls); /* back and to the left: left wheel slowed */
+    ASSERT(ld == 1 && rd == 0); /* back and to the left: clockwise */
 }
 
-/* ±90 is still a forward pivot: the boundary belongs to the forward half. */
+/* ±90 still drives forward after its turn: the boundary belongs to the
+ * forward half. */
 static void test_drive_heading_90_stays_forward(void)
 {
     setup();
     drive_goal(90, 80);
     uint8_t ls, rs, ld, rd;
     get_motor_state(&ls, &rs, &ld, &rd);
-    ASSERT(ld == 1 && rd == 1);
-    ASSERT(ls > rs && rs > 0); /* bias = 90/180 of base: right at half speed */
+    ASSERT(ld == 1 && rd == 0); /* turning clockwise first */
+    finish_turn(90, 25, 80);
+    get_motor_state(&ls, &rs, &ld, &rd);
+    ASSERT(ld == 1 && rd == 1 && ls == rs);
 }
 
 /* GOAL_KIND_ROTATE angle=+30 → CW (right back, left forward). */
@@ -409,22 +449,22 @@ static void test_rotate_ccw(void)
 }
 
 /* #1057: a rotate goal runs for the time its angle takes at the estimated yaw
- * rate (90 deg at 300 deg/s = 300 ms), then coasts under the same goal. */
+ * rate (90 deg at 110 deg/s = 819 ms), then coasts under the same goal. */
 static void test_rotate_stops_after_its_angle(void)
 {
     setup();
     goal_t rot = {.kind = GOAL_KIND_ROTATE, .params.rotate = {.angle_deg = 90}};
     ASSERT(goal_state_write(&rot, 60000) == ESP_OK);
 
-    /* Tick k runs at k * 33 ms: ticks 0..9 end at 297 ms, tick 10 at 330 ms. */
-    const uint32_t ticks = motion_bound_rotate_ms(90) / REACTIVE_LOOP_PERIOD_MS + 1u; /* 10 */
+    /* Tick k runs at k * 33 ms: ticks 0..24 end at 792 ms, tick 25 at 825 ms. */
+    const uint32_t ticks = motion_bound_rotate_ms(90) / REACTIVE_LOOP_PERIOD_MS + 1u; /* 25 */
     for (uint32_t i = 0; i < ticks; i++) {
         reactive_controller_tick_for_test();
     }
     uint8_t ls, rs, ld, rd;
     get_motor_state(&ls, &rs, &ld, &rd);
-    ASSERT(ls > 0 && rs > 0 && ld == 1 && rd == 0); /* 297 ms: still turning CW */
-    reactive_controller_tick_for_test();            /* 330 ms: past the bound */
+    ASSERT(ls > 0 && rs > 0 && ld == 1 && rd == 0); /* 792 ms: still turning CW */
+    reactive_controller_tick_for_test();            /* 825 ms: past the bound */
     get_motor_state(&ls, &rs, &ld, &rd);
     ASSERT(ls == 0 && rs == 0);
     ASSERT(motor_stub_get_last_call() == MOTOR_CALL_COAST);
@@ -593,13 +633,18 @@ static void test_reflex_lets_manual_backward_out(void)
     ASSERT(ld == 0 && rd == 0);
 }
 
-/* Anything with a forward component is still braked: a forward pivot and a
- * manual turn both move the front toward the obstacle. */
+/* Anything with a forward component is still braked: the forward part of a
+ * drive with a heading and a manual turn both move the front toward the
+ * obstacle. The drive's opening turn in place runs, as a rotate goal does. */
 static void test_reflex_still_brakes_forward_arcs(void)
 {
     setup();
     drive_goal(90, 80);
     prime_distance(10);
+    uint8_t ls, rs, ld, rd;
+    get_motor_state(&ls, &rs, &ld, &rd);
+    ASSERT(ld == 1 && rd == 0 && ls == 153 && rs == 153); /* still turning */
+    finish_turn(90, 25, 80);
     ASSERT(motor_stub_get_last_call() == MOTOR_CALL_BRAKE);
 
     setup();
@@ -962,8 +1007,9 @@ static void test_drive_heading_folds_head_pan(void)
 
     uint8_t ls, rs, ld, rd;
     get_motor_state(&ls, &rs, &ld, &rd);
-    /* "Straight ahead in the picture" was 40 deg right of the body. */
-    ASSERT(ls > rs);
+    /* "Straight ahead in the picture" was 40 deg right of the body: it turns
+     * clockwise first. */
+    ASSERT(ld == 1 && rd == 0);
 }
 
 /* =========================================================================
@@ -1810,8 +1856,9 @@ int main(void)
     test_run("track_right_biased", test_track_right_biased);
     test_run("drive_straight", test_drive_straight);
     test_run("drive_turn_right", test_drive_turn_right);
+    test_run("drive_turn_lasts_its_heading", test_drive_turn_lasts_its_heading);
     test_run("drive_backward_reverses", test_drive_backward_reverses);
-    test_run("drive_back_right_curves", test_drive_back_right_curves);
+    test_run("drive_back_right_turns_then_reverses", test_drive_back_right_turns_then_reverses);
     test_run("drive_heading_90_stays_forward", test_drive_heading_90_stays_forward);
     test_run("rotate_cw", test_rotate_cw);
     test_run("rotate_ccw", test_rotate_ccw);

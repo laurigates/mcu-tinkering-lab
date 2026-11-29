@@ -4,22 +4,25 @@
  *
  * See reactive_controller.h for architecture overview.
  *
- * Skid-steer mix (GOAL_KIND_DRIVE)
- * ---------------------------------
- * heading_deg is treated as a turn bias, not an absolute compass heading (we
- * have no IMU or odometry).  Positive heading_deg turns right; negative turns
- * left.  The heading is stated in the frame the planner saw, so the head's pan
- * at capture is folded in first (head_aim_body_heading()).  The mix is:
+ * Skid-steer drive (GOAL_KIND_DRIVE): turn, then drive straight
+ * --------------------------------------------------------------
+ * heading_deg is a turn, not an absolute compass heading (we have no IMU or
+ * odometry).  Positive heading_deg turns right; negative turns left.  The
+ * heading is stated in the frame the planner saw, so the head's pan at capture
+ * is folded in first (head_aim_body_heading()).
  *
- *   base   = speed_pct * 255 / 100
- *   bias   = |heading_deg| * base / 180   (linear, max 100 % differential)
- *   right  = (heading_deg > 0) ? base - bias : base
- *   left   = (heading_deg < 0) ? base - bias : base
- *   dir    = 1 (forward)
+ * The chassis is four-wheel skid-steer: it turns by dragging its tyres
+ * sideways, and slowing one side of a moving robot does not give up enough
+ * torque for that (in the twin's plant a drive at heading 30 and 40 % ran dead
+ * straight).  So a drive with a heading first turns in place at the rotate
+ * speed, for the time the heading takes at MOTION_ROTATE_DEG_PER_S
+ * (motion_bound_drive_turn_ms()), then drives straight at
+ * base = speed_pct * 255 / 100 for the rest of its bound.
  *
- * Past ±90 the robot reverses (dir = 0) with the heading mirrored into ±90
+ * Past ±90 the robot backs up with the heading mirrored into ±90
  * (heading' = ±180 - heading), matching the drive tool's "180 = backward":
- * 180 backs straight up, 135 backs up curving right (issue #1025).
+ * 180 backs straight up, and 135 (back and to the right) turns its rear to the
+ * right, counter-clockwise, by 45 before backing straight (issue #1025).
  *
  * This is intentionally simple.  A full heading-hold loop requires odometry
  * or a compass — neither is available in this phase.  The planner is expected
@@ -207,38 +210,55 @@ static bool drive_reverses(int16_t body_heading)
     return body_heading > 90 || body_heading < -90;
 }
 
+/** Wheel speed (0..255) of a rotate goal and of a drive's opening turn: ~60 %. */
+#define ROTATE_SPEED 153U
+
+/* -------------------------------------------------------------------------
+ * Drive/rotate time bound (ADR-029 §4, #1057)
+ * -------------------------------------------------------------------------
+ * A drive or rotate goal runs for the time its distance or angle takes, then
+ * the wheels coast until the next goal. The head is not affected. A drive
+ * with a heading spends the first part of its bound turning in place.
+ */
+static motion_bound_t s_motion_bound;
+/** The current goal's age at this tick, set by goal_wheels_fresh(). */
+static uint32_t s_goal_elapsed_ms;
+
+static int16_t drive_body_heading(const goal_t *goal)
+{
+    return head_aim_body_heading(goal->params.drive.heading_deg, goal->head_pan_deg);
+}
+
+/** Whether a drive goal is still in its opening turn at this tick. */
+static bool drive_turning(const goal_t *goal)
+{
+    const uint32_t turn_ms = motion_bound_drive_turn_ms(
+        drive_body_heading(goal), goal->params.drive.distance_cm, goal->params.drive.speed_pct);
+    return s_goal_elapsed_ms < turn_ms;
+}
+
+/** Whether the opening turn is clockwise (the robot's heading goes right). */
+static bool drive_turn_cw(int16_t body_heading)
+{
+    /* Forward, a heading to the right turns right. Backing up, a heading to
+     * the right (135) swings the rear right, which turns the robot left. */
+    return drive_reverses(body_heading) ? body_heading < 0 : body_heading > 0;
+}
+
 static void execute_drive(const goal_t *goal)
 {
-    int16_t heading = head_aim_body_heading(goal->params.drive.heading_deg, goal->head_pan_deg);
-    uint8_t speed_pct = goal->params.drive.speed_pct;
-
-    /* Reverse both wheels and mirror the heading into ±90, so 135 (back and
-     * to the right) slows the right wheel exactly as a forward 45 does.
-     * Issue #1025. */
-    uint8_t dir = 1;
-    if (drive_reverses(heading)) {
-        dir = 0;
-        heading = (int16_t)(heading > 0 ? 180 - heading : -180 - heading);
+    const int16_t heading = drive_body_heading(goal);
+    if (drive_turning(goal)) {
+        if (drive_turn_cw(heading)) {
+            motor_rotate_cw(ROTATE_SPEED);
+        } else {
+            motor_rotate_ccw(ROTATE_SPEED);
+        }
+        return;
     }
-
-    int32_t base = (int32_t)speed_pct * 255 / 100;
-    int32_t bias = (int32_t)abs(heading) * base / 180;
-
-    int32_t left, right;
-    if (heading > 0) {
-        /* Turn right: slow down right wheel */
-        right = base - bias;
-        left = base;
-    } else if (heading < 0) {
-        /* Turn left: slow down left wheel */
-        left = base - bias;
-        right = base;
-    } else {
-        left = base;
-        right = base;
-    }
-
-    motor_set_individual(clamp_u8(left), clamp_u8(right), dir, dir);
+    const uint8_t dir = drive_reverses(heading) ? 0 : 1;
+    const int32_t base = (int32_t)goal->params.drive.speed_pct * 255 / 100;
+    motor_set_individual(clamp_u8(base), clamp_u8(base), dir, dir);
 }
 
 /**
@@ -305,18 +325,17 @@ static void execute_track_head_led(const goal_t *goal, head_body_t body)
  */
 static void execute_rotate(const goal_t *goal)
 {
-    const uint8_t rot_speed = 153; /* ~60 % of 255 */
     if (goal->params.rotate.angle_deg >= 0) {
-        motor_rotate_cw(rot_speed);
+        motor_rotate_cw(ROTATE_SPEED);
     } else {
-        motor_rotate_ccw(rot_speed);
+        motor_rotate_ccw(ROTATE_SPEED);
     }
 }
 
 /** Apply a manual override command. */
 static void execute_manual(reactive_manual_cmd_t cmd, uint8_t speed)
 {
-    const uint8_t rot_speed = 153; /* ~60 % of 255, matching execute_rotate */
+    const uint8_t rot_speed = ROTATE_SPEED;
     switch (cmd) {
         case REACTIVE_MANUAL_FORWARD:
             motor_move_forward(speed);
@@ -459,20 +478,13 @@ static reactive_head_mode_t execute_head(const head_lease_t *lease, const goal_t
     return mode;
 }
 
-/* -------------------------------------------------------------------------
- * Drive/rotate time bound (ADR-029 §4, #1057)
- * -------------------------------------------------------------------------
- * A drive or rotate goal runs for the time its distance or angle takes, then
- * the wheels coast until the next goal. The head is not affected.
- */
-static motion_bound_t s_motion_bound;
-
 static uint32_t goal_bound_ms(const goal_t *goal)
 {
     switch (goal->kind) {
         case GOAL_KIND_DRIVE:
-            return motion_bound_drive_ms(goal->params.drive.distance_cm,
-                                         goal->params.drive.speed_pct);
+            return motion_bound_drive_total_ms(drive_body_heading(goal),
+                                               goal->params.drive.distance_cm,
+                                               goal->params.drive.speed_pct);
         case GOAL_KIND_ROTATE:
             return motion_bound_rotate_ms(goal->params.rotate.angle_deg);
         default:
@@ -485,6 +497,7 @@ static bool goal_wheels_fresh(const goal_t *goal, bool fresh, uint32_t goal_seq,
 {
     const bool expired =
         motion_bound_expired(&s_motion_bound, goal_seq, goal_bound_ms(goal), now_ms);
+    s_goal_elapsed_ms = motion_bound_elapsed_ms(&s_motion_bound, now_ms);
     return fresh && !expired;
 }
 
@@ -757,10 +770,10 @@ static wheels_motion_t goal_motion(const goal_t *goal, bool fresh, reactive_head
             if (goal->params.drive.speed_pct == 0) {
                 return WHEELS_NONE;
             }
-            return drive_reverses(
-                       head_aim_body_heading(goal->params.drive.heading_deg, goal->head_pan_deg))
-                       ? WHEELS_BACK
-                       : WHEELS_AHEAD;
+            if (drive_turning(goal)) {
+                return WHEELS_SPIN;
+            }
+            return drive_reverses(drive_body_heading(goal)) ? WHEELS_BACK : WHEELS_AHEAD;
         case GOAL_KIND_TRACK:
             if (head_mode == REACTIVE_HEAD_AIM || head_mode == REACTIVE_HEAD_TURN) {
                 if (body == HEAD_BODY_TURN_CW || body == HEAD_BODY_TURN_CCW) {
@@ -1591,6 +1604,7 @@ esp_err_t reactive_controller_init(void)
     s_cliff_enabled = CLIFF_REFLEX_AT_BOOT;
     memset(&s_cliff, 0, sizeof(s_cliff));
     motion_bound_reset(&s_motion_bound);
+    s_goal_elapsed_ms = 0;
     s_running = true;
     ultrasonic_init();
     return ESP_OK;

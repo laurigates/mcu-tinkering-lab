@@ -32,13 +32,14 @@ extern "C" {
 #define MOTION_DRIVE_CM_PER_S_FULL 55U
 
 /** UNMEASURED. Yaw rate of a rotate goal (~60 % duty), in deg/s. From the
- *  twin's two-wheel plant estimate, as the drive speed is: about 300 deg/s in
- *  place at 60 %, where 180 had a 90 degree rotate spin on to about 145. The
- *  four-wheel skid-steer plant turns at about 200 at 60 % (its skid factor),
- *  and about 110 with the turn scrub it leaves off until measured, so this is
- *  an overestimate and a rotate ends short. The same speed and estimate as the
- *  head-led body turn (head_aim.h, HEAD_BODY_YAW_DEG_PER_S). */
-#define MOTION_ROTATE_DEG_PER_S 300U
+ *  twin's four-wheel skid-steer plant, as the drive speed is: about 109 deg/s
+ *  steady in place at 60 % (simulation plant.yaml: skid_factor, turn_scrub_nm).
+ *  With the start ramp a 90 degree rotate at 110 ends at about 72 there, short
+ *  rather than past (an underestimate would spin past the target). The
+ *  two-wheel plant turned at about 300. The same speed and estimate as the
+ *  head-led body turn (head_aim.h, HEAD_BODY_YAW_DEG_PER_S) and the turn that
+ *  starts a drive with a heading (motion_bound_drive_turn_ms()). */
+#define MOTION_ROTATE_DEG_PER_S 110U
 
 /** No bound: the goal runs until the next one (track, stop). */
 #define MOTION_BOUND_NONE UINT32_MAX
@@ -49,6 +50,25 @@ uint32_t motion_bound_drive_ms(uint16_t distance_cm, uint8_t speed_pct);
 
 /** How long a rotate of @p angle_deg (either sign) runs, capped. 0 for 0°. */
 uint32_t motion_bound_rotate_ms(int16_t angle_deg);
+
+/**
+ * @brief How long a drive goal turns in place before it drives straight.
+ *
+ * A skid-steer chassis turns by dragging its tyres sideways, and slowing one
+ * side of a moving robot does not give up enough torque to do that: in the
+ * twin's plant a drive at heading 30 and 40 % ran dead straight. So a drive
+ * with a heading turns in place first, for the time the heading takes at
+ * MOTION_ROTATE_DEG_PER_S, then drives straight.
+ *
+ * @p body_heading is the heading in the body frame (head pan folded in),
+ * -180..180. Past ±90 the drive backs up and the turn is by the heading's
+ * mirror (180 - |heading|), so 135 turns 45 before backing straight up.
+ * 0 when the drive itself runs for 0 ms (no distance or no speed).
+ */
+uint32_t motion_bound_drive_turn_ms(int16_t body_heading, uint16_t distance_cm, uint8_t speed_pct);
+
+/** A drive goal's whole bound: its turn, then its distance, capped together. */
+uint32_t motion_bound_drive_total_ms(int16_t body_heading, uint16_t distance_cm, uint8_t speed_pct);
 
 /** Elapsed time of the current goal. */
 typedef struct {
@@ -68,6 +88,9 @@ void motion_bound_reset(motion_bound_t *b);
  * Wrap-safe across the day-49 millisecond rollover.
  */
 bool motion_bound_expired(motion_bound_t *b, uint32_t goal_seq, uint32_t bound_ms, uint32_t now_ms);
+
+/** Milliseconds since the current goal's first tick (0 before any). Wrap-safe. */
+uint32_t motion_bound_elapsed_ms(const motion_bound_t *b, uint32_t now_ms);
 
 #ifdef __cplusplus
 }
