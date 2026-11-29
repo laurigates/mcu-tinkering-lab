@@ -267,17 +267,19 @@ bodies are raw `generateContent` JSON parsed by the firmware's
 no recorded cassettes yet.
 
 Recording (`RecordPort`, behind `GEMINI_API_KEY` and a spend guard) exists in
-the harness but has no request body to send in phase 1: the firmware's request
-builder still lives in `gemini_backend.c`, and its extraction to
-`gemini_request.c` (ADR-030 §2) is what makes live recording possible.
+the harness but has no request body to send yet. The firmware's request
+builder is now `gemini_request.c` (ADR-030 §2), host-tested and free of
+ESP-IDF; the twin does not build bodies with it until scenarios carry JPEG
+frames for the model (#1340 phase 2).
 
 ## Limitations
 
 - **The request key is a proxy.** It is the SHA-256 of a canonical
   descriptor the twin builds (`gate`, `kind`, `pose`, `scene`,
   `speak_allowed`; sorted keys, no whitespace), not of the request body the
-  firmware would send. It becomes the body hash once `gemini_request.c` is
-  extracted, and any cassettes are re-recorded then.
+  firmware would send. It becomes the body hash once the twin builds bodies
+  with `gemini_request.c` (#1340 phase 2), and any cassettes are re-recorded
+  then.
 - **Voice turns are scripted world events.** The twin glue mirrors what
   `voice_turn.c` does to the counters the planner reads (turn count, busy flag,
   `speech_budget_notes()`), with line citations in `src/twin_main.c`;
