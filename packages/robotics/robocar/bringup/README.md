@@ -83,11 +83,11 @@ Clips are raw 24 kHz mono s16 PCM — `audio_player`'s native format, so they ar
 written to the ring unresampled — rendered offline by the Gemini TTS API and
 committed under `data/`. The device never talks to the network.
 
-Edit `tools/voices.json`, then, with `GEMINI_API_KEY` in the environment (it
-lives in `~/.api_tokens`, sourced by mise):
+Edit `tools/voices.json`, then run the generator with `GEMINI_API_KEY` set;
+`tools/with-secrets.sh` takes it from the environment, else from fnox:
 
 ```
-cd ../../../audio/gamepad-synth/tools/tts && uv run python generate.py ../../../../robotics/robocar/bringup/data ../../../../robotics/robocar/bringup/tools/voices.json --trim
+cd ../../../audio/gamepad-synth/tools/tts && ../../../../../tools/with-secrets.sh GEMINI_API_KEY -- uv run python generate.py ../../../../robotics/robocar/bringup/data ../../../../robotics/robocar/bringup/tools/voices.json --trim
 ```
 
 One generator, two vocabularies, no copy to drift — gamepad-synth owns the
