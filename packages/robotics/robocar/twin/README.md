@@ -194,7 +194,7 @@ blocks for the `render_response`:
 from the plant's state after the last `plant_response`. It must decode to
 exactly 1,200 bytes. The frame's scene in the model request's descriptor is
 `r:` and the first 8 hex digits of its SHA-256. `jpeg` is the same view at
-QVGA as a grayscale JPEG (`Plant.render_jpeg()`), the image the planner
+QVGA as a colour (YCbCr 4:2:0) JPEG (`Plant.render_jpeg()`), the image the planner
 request carries (ADR-041 §7). With it, the twin builds the request body with
 the firmware's `gemini_request.c` and keys the request by the body's SHA-256;
 without it, by the descriptor.
@@ -289,7 +289,8 @@ image, so its requests are keyed by the descriptor and cannot be recorded.
   scripted frame has no image. Against the physics plant the key is the body
   hash (ADR-041 §7).
 - **The planner frame is a render of estimates.** The JPEG is the plant's
-  ray cast of the arena at QVGA, grayscale, at an estimated IJG quality; a
+  ray cast of the arena at QVGA, in the arena's estimated colours, at an
+  estimated IJG quality; a
   recorded reply is evidence of how the model reads that picture, not the
   robot's camera.
 - **Voice turns are scripted world events.** The twin glue mirrors what
