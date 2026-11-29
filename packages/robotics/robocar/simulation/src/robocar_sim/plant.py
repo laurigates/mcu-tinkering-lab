@@ -32,7 +32,7 @@ import io
 import json
 import math
 import sys
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TextIO
@@ -44,6 +44,7 @@ import yaml
 from .arena import Arena, ArenaError, Box, Cylinder, Rgb, parse_arena
 from .jpeg import encode_rgb, rgb_to_ycbcr
 from .robot_model import DCMotor, PhysicsEngine
+from .texture import face_colour, floor_colour, solid_colour
 
 DRIVES = ("forward", "reverse", "coast", "brake")
 DUTY_MAX = 4095  # the largest PCA9685 count the driver writes
@@ -637,11 +638,16 @@ class Plant:
             best[nearer] = t[nearer]
             rgb[nearer] = value[nearer]
 
-        def shade(t: np.ndarray, base: Rgb) -> np.ndarray:
+        def shade(t: np.ndarray, colour: np.ndarray) -> np.ndarray:
             factor = np.maximum(SHADE_FLOOR, 1.0 - t * length / SHADE_RANGE_CM)
-            return factor[..., np.newaxis] * np.array(base, dtype=np.float64)
+            return factor[..., np.newaxis] * colour
 
-        def segment(p0: tuple[float, float], p1: tuple[float, float], height: float, base: Rgb):
+        def segment(
+            p0: tuple[float, float],
+            p1: tuple[float, float],
+            height: float,
+            colour: Callable[[np.ndarray, np.ndarray], np.ndarray],
+        ) -> None:
             ex, ey = p1[0] - p0[0], p1[1] - p0[1]
             wx, wy = p0[0] - ox, p0[1] - oy
             denom = dx * ey - dy * ex
@@ -651,14 +657,30 @@ class Plant:
             s = (wx * dy - wy * dx) / safe
             z = oz + t * dz
             hit = ok & (t > RAY_EPS_CM) & (s >= 0.0) & (s <= 1.0) & (z >= 0.0) & (z <= height)
-            take(t, hit, shade(t, base))
+            span = math.sqrt(ex * ex + ey * ey)
+            take(t, hit, shade(t, colour(np.where(hit, s, 0.0) * span, np.where(hit, z, 0.0))))
 
-        for wall in arena.walls:
-            segment(wall.start, wall.end, surfaces.wall_height_cm, arena.wall_rgb(wall))
+        def face(base: Rgb, pattern: str, contrast: int, grain: int, salt: int):
+            return lambda s_cm, z_cm: face_colour(base, pattern, contrast, grain, salt, s_cm, z_cm)
 
-        for obstacle in arena.obstacles:
+        for i, wall in enumerate(arena.walls):
+            segment(
+                wall.start,
+                wall.end,
+                surfaces.wall_height_cm,
+                face(
+                    arena.wall_rgb(wall),
+                    arena.wall_pattern(wall),
+                    surfaces.wall_contrast,
+                    surfaces.wall_grain,
+                    i,
+                ),
+            )
+
+        for j, obstacle in enumerate(arena.obstacles):
             base = arena.obstacle_rgb(obstacle)
             obstacle_cm = surfaces.obstacle_height_cm
+            salt = len(arena.walls) + j
             if isinstance(obstacle, Box):
                 a = math.radians(obstacle.heading_deg)
                 ca, sa = math.cos(a), math.sin(a)
@@ -671,7 +693,12 @@ class Plant:
                     for px, py in ((hl, hw), (-hl, hw), (-hl, -hw), (hl, -hw))
                 ]
                 for i in range(4):
-                    segment(corners[i], corners[(i + 1) % 4], obstacle_cm, base)
+                    segment(
+                        corners[i],
+                        corners[(i + 1) % 4],
+                        obstacle_cm,
+                        face(base, "plain", 0, surfaces.obstacle_grain, salt),
+                    )
             elif isinstance(obstacle, Cylinder):
                 qx, qy = ox - obstacle.center[0], oy - obstacle.center[1]
                 a2 = dx * dx + dy * dy
@@ -681,7 +708,12 @@ class Plant:
                 ok = (disc >= 0.0) & (a2 > 0.0) & (c > 0.0)
                 t = (-b - np.sqrt(np.where(ok, disc, 0.0))) / np.where(ok, 2.0 * a2, 1.0)
                 z = oz + t * dz
-                take(t, ok & (t > RAY_EPS_CM) & (z >= 0.0) & (z <= obstacle_cm), shade(t, base))
+                hit = ok & (t > RAY_EPS_CM) & (z >= 0.0) & (z <= obstacle_cm)
+                tt = np.where(hit, t, 0.0)
+                colour = solid_colour(
+                    base, surfaces.obstacle_grain, salt, ox + tt * dx, oy + tt * dy, oz + tt * dz
+                )
+                take(t, hit, shade(t, colour))
 
         # The floor plane, where the floor polygon covers it.
         down = dz < 0.0
@@ -689,16 +721,10 @@ class Plant:
         fx = ox + t * dx
         fy = oy + t * dy
         on = down & _inside(arena.floor, np.where(down, fx, 0.0), np.where(down, fy, 0.0))
-        tile = surfaces.tile_cm
-        odd = (
-            np.mod(
-                np.floor(np.where(on, fx, 0.0) / tile) + np.floor(np.where(on, fy, 0.0) / tile), 2.0
-            )
-            != 0.0
+        floor = floor_colour(
+            surfaces, arena.floor_rgb(), np.where(on, fx, 0.0), np.where(on, fy, 0.0)
         )
-        half = surfaces.tile_contrast / 2.0
-        floor = np.array(arena.floor_rgb(), dtype=np.float64)
-        take(t, on, np.where(odd[..., np.newaxis], floor + half, floor - half))
+        take(t, on, floor)
 
         return np.clip(np.floor(rgb + 0.5), 0.0, 255.0).astype(np.uint8)
 

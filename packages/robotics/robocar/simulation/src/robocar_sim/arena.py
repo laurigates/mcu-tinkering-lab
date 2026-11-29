@@ -35,6 +35,19 @@ both): the camera is a colour sensor, and the planner's frame is a colour JPEG
       floor: {luma: 90, tile_cm: 20, tile_contrast: 24}    # a world-anchored checker
       wall: {rgb: [200, 190, 160], height_cm: 100}
       obstacle: {luma: 170, height_cm: 20}
+
+Texture is optional too (robocar_sim.texture), off by default:
+
+.. code-block:: yaml
+
+    surfaces:
+      floor: {pattern: planks, plank_cm: 120, grain: 0}   # checker (default), planks, tiles
+      wall: {pattern: plain, contrast: 24, grain: 0}      # plain (default), brick
+      obstacle: {grain: 0}
+
+``tile_cm`` is a plank's width or a tile's side, and ``tile_contrast`` the
+range of the boards' or tiles' tones. A wall may set its own ``pattern``. A
+``grain`` is the range of noise per half-centimetre cell added to every channel.
 """
 
 from __future__ import annotations
@@ -57,6 +70,10 @@ LUMA_MAX = 255
 
 Rgb = tuple[int, int, int]
 
+# What robocar_sim.texture can draw: the floor, and a wall's or a box's face.
+FLOOR_PATTERNS = ("checker", "planks", "tiles")
+FACE_PATTERNS = ("plain", "brick")
+
 
 class ArenaError(ValueError):
     """The arena description is not valid. The message names the offending key."""
@@ -70,6 +87,7 @@ class Wall:
     end: Point
     luma: int | None = None
     rgb: Rgb | None = None
+    pattern: str | None = None
 
 
 @dataclass(frozen=True)
@@ -100,8 +118,13 @@ class Surfaces:
     The floor is a checker of ``tile_cm`` squares anchored to the arena's
     origin, the floor's colour plus or minus half of ``tile_contrast`` on each
     channel. Walls and obstacles are ``height_cm`` tall and darken with
-    distance in the render. A ``*_rgb`` set replaces its ``*_luma``. Every
-    value is a starting point, not a measurement of a room.
+    distance in the render. A ``*_rgb`` set replaces its ``*_luma``.
+
+    ``floor_pattern`` is the checker, ``planks`` (``tile_cm`` wide,
+    ``plank_cm`` long) or ``tiles``; ``wall_pattern`` is ``plain`` or
+    ``brick``, toned within ``wall_contrast``; a ``*_grain`` adds noise of
+    that range per half-centimetre cell (robocar_sim.texture). Every value is a
+    starting point, not a measurement of a room.
     """
 
     floor_luma: int = 90
@@ -114,6 +137,13 @@ class Surfaces:
     floor_rgb: Rgb | None = None
     wall_rgb: Rgb | None = None
     obstacle_rgb: Rgb | None = None
+    floor_pattern: str = "checker"
+    plank_cm: float = 120.0
+    floor_grain: int = 0
+    wall_pattern: str = "plain"
+    wall_contrast: int = 24
+    wall_grain: int = 0
+    obstacle_grain: int = 0
 
 
 @dataclass(frozen=True)
@@ -134,6 +164,10 @@ class Arena:
         if wall.rgb is not None or wall.luma is not None:
             return _colour(wall.rgb, wall.luma)
         return _colour(self.surfaces.wall_rgb, self.surfaces.wall_luma)
+
+    def wall_pattern(self, wall: Wall) -> str:
+        """The wall's own pattern, else the arena's wall default."""
+        return wall.pattern if wall.pattern is not None else self.surfaces.wall_pattern
 
     def obstacle_rgb(self, obstacle: Box | Cylinder) -> Rgb:
         """The obstacle's own colour, else the arena's obstacle default."""
@@ -192,6 +226,12 @@ def _colour(rgb: Rgb | None, luma: int | None) -> Rgb:
     return (luma, luma, luma)
 
 
+def _pattern(value: Any, where: str, names: tuple[str, ...]) -> str:
+    if value not in names:
+        raise ArenaError(f"{where}: expected one of {', '.join(names)}, got {value!r}")
+    return value
+
+
 def _rgb(value: Any, where: str) -> Rgb:
     if isinstance(value, (str, bytes)) or not isinstance(value, Sequence) or len(value) != 3:
         raise ArenaError(f"{where}: expected [r, g, b], got {value!r}")
@@ -248,13 +288,16 @@ def _floor(value: Any) -> tuple[Point, ...]:
 
 
 def _wall(value: Any, where: str) -> Wall:
-    entry = _mapping(value, where, {"from", "to"}, {"luma", "rgb"})
+    entry = _mapping(value, where, {"from", "to"}, {"luma", "rgb", "pattern"})
     luma, rgb = _shade(entry, where)
     wall = Wall(
         _pair(entry["from"], f"{where}.from"),
         _pair(entry["to"], f"{where}.to"),
         luma,
         rgb,
+        _pattern(entry["pattern"], f"{where}.pattern", FACE_PATTERNS)
+        if "pattern" in entry
+        else None,
     )
     if wall.start == wall.end:
         raise ArenaError(f"{where}: from and to are the same point")
@@ -288,15 +331,29 @@ def _surfaces(value: Any) -> Surfaces:
     top = _mapping(value, "arena.surfaces", set(), {"floor", "wall", "obstacle"})
     where = "arena.surfaces"
     floor = _mapping(
-        top.get("floor", {}), f"{where}.floor", set(), {"luma", "rgb", "tile_cm", "tile_contrast"}
+        top.get("floor", {}),
+        f"{where}.floor",
+        set(),
+        {"luma", "rgb", "tile_cm", "tile_contrast", "pattern", "plank_cm", "grain"},
     )
-    wall = _mapping(top.get("wall", {}), f"{where}.wall", set(), {"luma", "rgb", "height_cm"})
+    wall = _mapping(
+        top.get("wall", {}),
+        f"{where}.wall",
+        set(),
+        {"luma", "rgb", "height_cm", "pattern", "contrast", "grain"},
+    )
     obstacle = _mapping(
-        top.get("obstacle", {}), f"{where}.obstacle", set(), {"luma", "rgb", "height_cm"}
+        top.get("obstacle", {}), f"{where}.obstacle", set(), {"luma", "rgb", "height_cm", "grain"}
     )
     for part, entry in (("floor", floor), ("wall", wall), ("obstacle", obstacle)):
         _shade(entry, f"{where}.{part}")
     d = Surfaces()
+
+    def floor_pattern(value: Any, at: str) -> str:
+        return _pattern(value, at, FLOOR_PATTERNS)
+
+    def face_pattern(value: Any, at: str) -> str:
+        return _pattern(value, at, FACE_PATTERNS)
 
     def pick(entry: Mapping, key: str, part: str, check, default):
         return check(entry[key], f"{where}.{part}.{key}") if key in entry else default
@@ -312,6 +369,13 @@ def _surfaces(value: Any) -> Surfaces:
         floor_rgb=pick(floor, "rgb", "floor", _rgb, None),
         wall_rgb=pick(wall, "rgb", "wall", _rgb, None),
         obstacle_rgb=pick(obstacle, "rgb", "obstacle", _rgb, None),
+        floor_pattern=pick(floor, "pattern", "floor", floor_pattern, d.floor_pattern),
+        plank_cm=pick(floor, "plank_cm", "floor", _positive, d.plank_cm),
+        floor_grain=pick(floor, "grain", "floor", _luma, d.floor_grain),
+        wall_pattern=pick(wall, "pattern", "wall", face_pattern, d.wall_pattern),
+        wall_contrast=pick(wall, "contrast", "wall", _luma, d.wall_contrast),
+        wall_grain=pick(wall, "grain", "wall", _luma, d.wall_grain),
+        obstacle_grain=pick(obstacle, "grain", "obstacle", _luma, d.obstacle_grain),
     )
 
 

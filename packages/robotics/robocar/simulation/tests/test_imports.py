@@ -22,6 +22,7 @@ MODULES = {
     "arena": (),
     "error_handling": (),
     "jpeg": (),
+    "texture": (),
     "motor_controller": (),
     "plant": (),
     "plant_demo": (),
