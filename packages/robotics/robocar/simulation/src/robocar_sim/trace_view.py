@@ -18,21 +18,28 @@ It needs only the core dependencies; the page needs a browser.
 from __future__ import annotations
 
 import argparse
+import base64
 import html
 import json
+import math
 import sys
 from collections.abc import Mapping, Sequence
 from importlib import resources
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import yaml
 
+from .arena import Arena, parse_arena
 from .plant import Plant, Pose, default_config
+from .texture import GRAIN_CM, face_colour, floor_colour
 
 PLACEHOLDER = "__VIEW_JSON__"
 TITLE_PLACEHOLDER = "__TITLE__"
 ORIGIN = {"x_cm": 0, "y_cm": 0, "heading_deg": 0}
+# Baked textures: one texel per grain cell, coarser where a side would pass MAX_TEXELS.
+MAX_TEXELS = 1024
 
 
 class ViewError(ValueError):
@@ -127,6 +134,59 @@ def load_scenario(path: str | Path) -> dict[str, Any]:
 # --- the view -------------------------------------------------------------------
 
 
+def _texels(width_cm: float, height_cm: float) -> tuple[int, int, float]:
+    """Texel counts and centimetres per texel for a surface of this size."""
+    cm = GRAIN_CM
+    while max(width_cm, height_cm) / cm > MAX_TEXELS:
+        cm *= 2.0
+    return max(1, math.ceil(width_cm / cm)), max(1, math.ceil(height_cm / cm)), cm
+
+
+def _encode(rgb: np.ndarray) -> str:
+    texels = np.clip(np.floor(rgb + 0.5), 0.0, 255.0).astype(np.uint8)
+    return base64.b64encode(texels.tobytes()).decode("ascii")
+
+
+def surface_textures(arena: Arena) -> dict[str, Any]:
+    """The arena's surfaces as the page draws them: the plant's own texels.
+
+    Each texture is RGB, row-major, row 0 at the low edge (the floor's
+    minimum y, a face's floor line), sampled at texel centres with
+    :mod:`robocar_sim.texture`, the functions the render uses, before the
+    render's distance shading. The page lights them itself.
+    """
+    s = arena.surfaces
+    xs = [p[0] for p in arena.floor]
+    ys = [p[1] for p in arena.floor]
+    x0, y0 = min(xs), min(ys)
+    w, h, cm = _texels(max(xs) - x0, max(ys) - y0)
+    gx, gy = np.meshgrid(x0 + (np.arange(w) + 0.5) * cm, y0 + (np.arange(h) + 0.5) * cm)
+    floor = {
+        "x0": x0,
+        "y0": y0,
+        "w": w,
+        "h": h,
+        "cm": cm,
+        "rgb": _encode(floor_colour(s, arena.floor_rgb(), gx, gy)),
+    }
+    walls = []
+    for i, wall in enumerate(arena.walls):
+        span = math.dist(wall.start, wall.end)
+        w, h, cm = _texels(span, s.wall_height_cm)
+        gs, gz = np.meshgrid((np.arange(w) + 0.5) * cm, (np.arange(h) + 0.5) * cm)
+        colour = face_colour(
+            arena.wall_rgb(wall), arena.wall_pattern(wall), s.wall_contrast, s.wall_grain, i, gs, gz
+        )
+        walls.append({"w": w, "h": h, "cm": cm, "rgb": _encode(colour)})
+    return {
+        "floor": floor,
+        "walls": walls,
+        "wall_height_cm": s.wall_height_cm,
+        "obstacle_height_cm": s.obstacle_height_cm,
+        "obstacles": [list(arena.obstacle_rgb(o)) for o in arena.obstacles],
+    }
+
+
 def _frame(
     plant: Plant | None, at_ms: int, pose: Mapping[str, Any], collided: bool, off_floor: bool
 ) -> dict[str, Any]:
@@ -191,6 +251,7 @@ def build_view(
         },
         "robot": robot_model(config),
         "arena": arena,
+        "surfaces": surface_textures(parse_arena(arena)) if arena is not None else None,
         "frames": frames,
         "events": events,
         "duration_ms": duration,

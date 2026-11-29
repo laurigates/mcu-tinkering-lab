@@ -299,3 +299,87 @@ def test_the_page_has_a_head_camera_inset_marked_as_an_estimate():
     assert "R.camera.pan_axis" in html
     # Pan is + = right (the firmware's sign), so the head turns clockwise.
     assert "pan.rotation.z = -(hs?.pan ?? 0)" in html
+
+
+# --- surfaces --------------------------------------------------------------------
+
+
+def _texels(t: dict):
+    import base64
+
+    import numpy as np
+
+    raw = np.frombuffer(base64.b64decode(t["rgb"]), dtype=np.uint8)
+    return raw.reshape(t["h"], t["w"], 3)
+
+
+def test_a_scripted_scenario_has_no_surfaces(tmp_path):
+    path = tmp_path / "us-x2-scripted.yaml"
+    path.write_text(SCRIPTED)
+
+    assert build_view(load_scenario(path), [{"t": "done", "at_ms": 0}])["surfaces"] is None
+
+
+def test_the_page_draws_the_plant_s_own_texels():
+    """The floor and each wall are baked with robocar_sim.texture, the functions
+    the render uses, so the page shows the surfaces the planner's frames show."""
+    import numpy as np
+
+    from robocar_sim.arena import parse_arena
+    from robocar_sim.texture import GRAIN_CM, face_colour, floor_colour
+    from robocar_sim.trace_view import surface_textures
+
+    data = dict(
+        WALL,
+        surfaces={
+            "floor": {"rgb": [172, 126, 80], "pattern": "planks", "tile_cm": 14, "grain": 10},
+            "wall": {"rgb": [156, 78, 56], "pattern": "brick", "height_cm": 40, "grain": 6},
+            "obstacle": {"height_cm": 12},
+        },
+        obstacles=[{"cylinder": {"center": [40, 30], "radius_cm": 5}, "rgb": [40, 90, 160]}],
+    )
+    arena = parse_arena(data)
+    s = surface_textures(arena)
+
+    floor = s["floor"]
+    assert (floor["x0"], floor["y0"], floor["cm"]) == (-50, -60, GRAIN_CM)
+    assert (floor["w"], floor["h"]) == (300, 240)
+    texels = _texels(floor)
+    # Row 0 is the floor's minimum y; texel (col, row) samples its centre.
+    col, row = 37, 101
+    want = floor_colour(
+        arena.surfaces,
+        arena.floor_rgb(),
+        np.array(-50 + (col + 0.5) * GRAIN_CM),
+        np.array(-60 + (row + 0.5) * GRAIN_CM),
+    )
+    assert list(texels[row, col]) == list(np.clip(np.floor(want + 0.5), 0, 255).astype(int))
+
+    (wall,) = s["walls"]
+    assert (wall["w"], wall["h"]) == (240, 80)
+    want = face_colour((156, 78, 56), "brick", 24, 6, 0, np.array(10.25), np.array(3.25))
+    assert list(_texels(wall)[6, 20]) == list(np.clip(np.floor(want + 0.5), 0, 255).astype(int))
+
+    assert (s["wall_height_cm"], s["obstacle_height_cm"]) == (40.0, 12.0)
+    assert s["obstacles"] == [[40, 90, 160]]
+
+
+def test_a_large_surface_is_baked_coarser():
+    from robocar_sim.arena import parse_arena
+    from robocar_sim.trace_view import MAX_TEXELS, surface_textures
+
+    big = parse_arena({"floor": [[0, 0], [2000, 0], [2000, 100], [0, 100]]})
+    floor = surface_textures(big)["floor"]
+
+    assert floor["w"] <= MAX_TEXELS and floor["cm"] == 2.0
+
+
+def test_the_view_carries_the_surfaces(tmp_path):
+    scenario, traces = write_twin(tmp_path)
+
+    view = build_view(load_scenario(scenario), load_trace(traces / "us-x1-drive-at-wall.jsonl"))
+
+    assert view["surfaces"]["floor"]["w"] == 300
+    assert len(view["surfaces"]["walls"]) == 1
+    html = render_html(view)
+    assert "THREE.DataTexture" in html and "V.surfaces" in html
