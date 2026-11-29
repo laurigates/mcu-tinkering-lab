@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.3](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-simulation-v0.2.2...robocar-simulation-v0.2.3) (2026-11-28)
+
+
+### Features
+
+* **sim:** read the plant's sensors at a given pose ([23913bf](https://github.com/laurigates/mcu-tinkering-lab/commit/23913bf65b5e07d7a81aaca4ce9caa993d0f3a46))
+* **sim:** replace the Genesis viewer with a behaviour-twin trace viewer ([a3ae8cf](https://github.com/laurigates/mcu-tinkering-lab/commit/a3ae8cf6dbfbf764328e6578ad09bd0fa07179cb)), closes [#1189](https://github.com/laurigates/mcu-tinkering-lab/issues/1189)
+* **sim:** show the head camera's view in the trace viewer ([492ebf8](https://github.com/laurigates/mcu-tinkering-lab/commit/492ebf843d9143841c4b6aa74b59e6a92592a002))
+
 ## [0.2.2](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-simulation-v0.2.1...robocar-simulation-v0.2.2) (2026-11-25)
 
 
