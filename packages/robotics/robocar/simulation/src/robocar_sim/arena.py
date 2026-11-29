@@ -25,12 +25,15 @@ A box's ``size`` is its extent along and across its own heading.
 What the head camera sees of each surface (ADR-041 section 3) is optional,
 with the defaults below. A wall or an obstacle may set its own ``luma`` beside
 its geometry (``{from: ..., to: ..., luma: 170}``, ``{box: {...}, luma: 60}``).
+Anywhere a ``luma`` is allowed, an ``rgb: [r, g, b]`` may stand instead (not
+both): the camera is a colour sensor, and the planner's frame is a colour JPEG
+(ADR-041 section 7). A ``luma`` is the grey ``[luma, luma, luma]``.
 
 .. code-block:: yaml
 
     surfaces:
       floor: {luma: 90, tile_cm: 20, tile_contrast: 24}    # a world-anchored checker
-      wall: {luma: 230, height_cm: 100}
+      wall: {rgb: [200, 190, 160], height_cm: 100}
       obstacle: {luma: 170, height_cm: 20}
 """
 
@@ -52,6 +55,8 @@ MAX_COORD_CM = 1_000_000.0
 
 LUMA_MAX = 255
 
+Rgb = tuple[int, int, int]
+
 
 class ArenaError(ValueError):
     """The arena description is not valid. The message names the offending key."""
@@ -64,6 +69,7 @@ class Wall:
     start: Point
     end: Point
     luma: int | None = None
+    rgb: Rgb | None = None
 
 
 @dataclass(frozen=True)
@@ -74,6 +80,7 @@ class Box:
     size: Point
     heading_deg: float = 0.0
     luma: int | None = None
+    rgb: Rgb | None = None
 
 
 @dataclass(frozen=True)
@@ -83,6 +90,7 @@ class Cylinder:
     center: Point
     radius_cm: float
     luma: int | None = None
+    rgb: Rgb | None = None
 
 
 @dataclass(frozen=True)
@@ -90,9 +98,10 @@ class Surfaces:
     """What the head camera sees of the arena's surfaces (ADR-041 section 3).
 
     The floor is a checker of ``tile_cm`` squares anchored to the arena's
-    origin, ``floor_luma`` plus or minus half of ``tile_contrast``. Walls and
-    obstacles are ``height_cm`` tall and darken with distance in the render.
-    Every value is a starting point, not a measurement of a room.
+    origin, the floor's colour plus or minus half of ``tile_contrast`` on each
+    channel. Walls and obstacles are ``height_cm`` tall and darken with
+    distance in the render. A ``*_rgb`` set replaces its ``*_luma``. Every
+    value is a starting point, not a measurement of a room.
     """
 
     floor_luma: int = 90
@@ -102,6 +111,9 @@ class Surfaces:
     wall_height_cm: float = 100.0
     obstacle_luma: int = 170
     obstacle_height_cm: float = 20.0
+    floor_rgb: Rgb | None = None
+    wall_rgb: Rgb | None = None
+    obstacle_rgb: Rgb | None = None
 
 
 @dataclass(frozen=True)
@@ -113,13 +125,21 @@ class Arena:
     obstacles: tuple[Box | Cylinder, ...] = ()
     surfaces: Surfaces = Surfaces()
 
-    def wall_luma(self, wall: Wall) -> int:
-        """The wall's own luma, else the arena's wall default."""
-        return self.surfaces.wall_luma if wall.luma is None else wall.luma
+    def floor_rgb(self) -> Rgb:
+        """The floor's colour: its ``rgb``, else its grey ``luma``."""
+        return _colour(self.surfaces.floor_rgb, self.surfaces.floor_luma)
 
-    def obstacle_luma(self, obstacle: Box | Cylinder) -> int:
-        """The obstacle's own luma, else the arena's obstacle default."""
-        return self.surfaces.obstacle_luma if obstacle.luma is None else obstacle.luma
+    def wall_rgb(self, wall: Wall) -> Rgb:
+        """The wall's own colour, else the arena's wall default."""
+        if wall.rgb is not None or wall.luma is not None:
+            return _colour(wall.rgb, wall.luma)
+        return _colour(self.surfaces.wall_rgb, self.surfaces.wall_luma)
+
+    def obstacle_rgb(self, obstacle: Box | Cylinder) -> Rgb:
+        """The obstacle's own colour, else the arena's obstacle default."""
+        if obstacle.rgb is not None or obstacle.luma is not None:
+            return _colour(obstacle.rgb, obstacle.luma)
+        return _colour(self.surfaces.obstacle_rgb, self.surfaces.obstacle_luma)
 
     def on_floor(self, x_cm: float, y_cm: float) -> bool:
         """Whether a point is inside the floor polygon (even-odd rule)."""
@@ -165,6 +185,29 @@ def _luma(value: Any, where: str) -> int:
     return value
 
 
+def _colour(rgb: Rgb | None, luma: int | None) -> Rgb:
+    if rgb is not None:
+        return rgb
+    assert luma is not None
+    return (luma, luma, luma)
+
+
+def _rgb(value: Any, where: str) -> Rgb:
+    if isinstance(value, (str, bytes)) or not isinstance(value, Sequence) or len(value) != 3:
+        raise ArenaError(f"{where}: expected [r, g, b], got {value!r}")
+    r, g, b = (_luma(v, f"{where}[{i}]") for i, v in enumerate(value))
+    return (r, g, b)
+
+
+def _shade(entry: Mapping, where: str) -> tuple[int | None, Rgb | None]:
+    """An entry's ``luma`` or ``rgb``, at most one of them."""
+    if "luma" in entry and "rgb" in entry:
+        raise ArenaError(f"{where}: give luma or rgb, not both")
+    luma = _luma(entry["luma"], f"{where}.luma") if "luma" in entry else None
+    rgb = _rgb(entry["rgb"], f"{where}.rgb") if "rgb" in entry else None
+    return luma, rgb
+
+
 def _pair(value: Any, where: str, item=_coordinate) -> Point:
     if isinstance(value, (str, bytes)) or not isinstance(value, Sequence) or len(value) != 2:
         raise ArenaError(f"{where}: expected [x, y], got {value!r}")
@@ -205,11 +248,13 @@ def _floor(value: Any) -> tuple[Point, ...]:
 
 
 def _wall(value: Any, where: str) -> Wall:
-    entry = _mapping(value, where, {"from", "to"}, {"luma"})
+    entry = _mapping(value, where, {"from", "to"}, {"luma", "rgb"})
+    luma, rgb = _shade(entry, where)
     wall = Wall(
         _pair(entry["from"], f"{where}.from"),
         _pair(entry["to"], f"{where}.to"),
-        _luma(entry["luma"], f"{where}.luma") if "luma" in entry else None,
+        luma,
+        rgb,
     )
     if wall.start == wall.end:
         raise ArenaError(f"{where}: from and to are the same point")
@@ -217,10 +262,10 @@ def _wall(value: Any, where: str) -> Wall:
 
 
 def _obstacle(value: Any, where: str) -> Box | Cylinder:
-    entry = _mapping(value, where, set(), {"box", "cylinder", "luma"})
-    if len(set(entry) - {"luma"}) != 1:
+    entry = _mapping(value, where, set(), {"box", "cylinder", "luma", "rgb"})
+    if len(set(entry) - {"luma", "rgb"}) != 1:
         raise ArenaError(f"{where}: expected exactly one of box, cylinder")
-    luma = _luma(entry["luma"], f"{where}.luma") if "luma" in entry else None
+    luma, rgb = _shade(entry, where)
     if "box" in entry:
         box = _mapping(entry["box"], f"{where}.box", {"center", "size"}, {"heading_deg"})
         return Box(
@@ -228,12 +273,14 @@ def _obstacle(value: Any, where: str) -> Box | Cylinder:
             size=_pair(box["size"], f"{where}.box.size", _positive),
             heading_deg=_number(box.get("heading_deg", 0.0), f"{where}.box.heading_deg"),
             luma=luma,
+            rgb=rgb,
         )
     cylinder = _mapping(entry["cylinder"], f"{where}.cylinder", {"center", "radius_cm"}, set())
     return Cylinder(
         center=_pair(cylinder["center"], f"{where}.cylinder.center"),
         radius_cm=_positive(cylinder["radius_cm"], f"{where}.cylinder.radius_cm"),
         luma=luma,
+        rgb=rgb,
     )
 
 
@@ -241,10 +288,14 @@ def _surfaces(value: Any) -> Surfaces:
     top = _mapping(value, "arena.surfaces", set(), {"floor", "wall", "obstacle"})
     where = "arena.surfaces"
     floor = _mapping(
-        top.get("floor", {}), f"{where}.floor", set(), {"luma", "tile_cm", "tile_contrast"}
+        top.get("floor", {}), f"{where}.floor", set(), {"luma", "rgb", "tile_cm", "tile_contrast"}
     )
-    wall = _mapping(top.get("wall", {}), f"{where}.wall", set(), {"luma", "height_cm"})
-    obstacle = _mapping(top.get("obstacle", {}), f"{where}.obstacle", set(), {"luma", "height_cm"})
+    wall = _mapping(top.get("wall", {}), f"{where}.wall", set(), {"luma", "rgb", "height_cm"})
+    obstacle = _mapping(
+        top.get("obstacle", {}), f"{where}.obstacle", set(), {"luma", "rgb", "height_cm"}
+    )
+    for part, entry in (("floor", floor), ("wall", wall), ("obstacle", obstacle)):
+        _shade(entry, f"{where}.{part}")
     d = Surfaces()
 
     def pick(entry: Mapping, key: str, part: str, check, default):
@@ -258,6 +309,9 @@ def _surfaces(value: Any) -> Surfaces:
         wall_height_cm=pick(wall, "height_cm", "wall", _positive, d.wall_height_cm),
         obstacle_luma=pick(obstacle, "luma", "obstacle", _luma, d.obstacle_luma),
         obstacle_height_cm=pick(obstacle, "height_cm", "obstacle", _positive, d.obstacle_height_cm),
+        floor_rgb=pick(floor, "rgb", "floor", _rgb, None),
+        wall_rgb=pick(wall, "rgb", "wall", _rgb, None),
+        obstacle_rgb=pick(obstacle, "rgb", "obstacle", _rgb, None),
     )
 
 

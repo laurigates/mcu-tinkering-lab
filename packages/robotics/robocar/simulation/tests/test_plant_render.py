@@ -17,6 +17,7 @@ import numpy as np
 import pytest
 
 from robocar_sim.arena import Surfaces
+from robocar_sim.jpeg import rgb_to_ycbcr
 from robocar_sim.plant import (
     FRAME_H,
     FRAME_W,
@@ -251,15 +252,34 @@ GOLDEN_DIGEST = "d77f64d68bad23f038aef5254826573a4d11faa51657ae40883bd7ed278ca20
 class TestPlannerFrame:
     """``Plant.render_jpeg()``: the QVGA frame the planner sends (ADR-041)."""
 
-    def test_the_thumbnail_is_the_same_cast_at_forty_by_thirty(self):
-        plant = Plant(wall_ahead(80.0), 0)
-        assert plant.render(5, -3, FRAME_W, FRAME_H).tobytes() == plant.render_luma(5, -3)
+    def test_the_thumbnail_is_the_y_of_the_same_cast_at_forty_by_thirty(self):
+        plant = Plant(wall_ahead(80.0, rgb=[200, 40, 40]), 0)
+        y, _, _ = rgb_to_ycbcr(plant.render(5, -3, FRAME_W, FRAME_H))
+        assert y.astype(np.uint8).tobytes() == plant.render_luma(5, -3)
 
-    def test_the_frame_is_a_qvga_jpeg(self):
+    def test_a_grey_arena_renders_equal_channels(self):
+        frame = Plant(wall_ahead(80.0), 0).render(0, -10, FRAME_W, FRAME_H)
+        assert frame.shape == (FRAME_H, FRAME_W, 3)
+        assert (frame[..., 0] == frame[..., 1]).all() and (frame[..., 1] == frame[..., 2]).all()
+
+    def test_surfaces_render_in_their_colour(self):
+        arena = {
+            **wall_ahead(50.0, rgb=[200, 40, 40]),
+            "surfaces": {"floor": {"rgb": [40, 160, 40], "tile_contrast": 0}},
+        }
+        frame = Plant(arena, 0).render(0, 0, FRAME_W, FRAME_H)
+        wall = frame[FRAME_H // 2 - 1, FRAME_W // 2].astype(int)
+        floor = frame[FRAME_H - 1, FRAME_W // 2].astype(int)
+        # Shading scales every channel by the same factor.
+        assert wall[0] > 4 * wall[1] and wall[1] == wall[2]
+        assert floor.tolist() == [40, 160, 40]
+
+    def test_the_frame_is_a_colour_qvga_jpeg(self):
         data = Plant(wall_ahead(80.0), 0).render_jpeg(0, 0)
         assert data[:2] == b"\xff\xd8" and data[-2:] == b"\xff\xd9"
         sof = data.index(b"\xff\xc0")
         assert data[sof + 5 : sof + 9] == JPEG_H.to_bytes(2, "big") + JPEG_W.to_bytes(2, "big")
+        assert data[sof + 9] == 3 and data[sof + 11] == 0x22  # YCbCr, 4:2:0
 
     def test_bad_sizes_are_refused(self):
         for width, height in ((0, 30), (40, -1), (40.0, 30)):
@@ -268,10 +288,10 @@ class TestPlannerFrame:
 
     def test_the_frame_decodes_to_the_render(self):
         image = pytest.importorskip("PIL.Image")
-        plant = Plant(wall_ahead(80.0), 0)
+        plant = Plant(wall_ahead(80.0, rgb=[200, 120, 40]), 0)
         decoded = np.asarray(image.open(io.BytesIO(plant.render_jpeg(10, -10))))
         rendered = plant.render(10, -10, JPEG_W, JPEG_H)
-        assert decoded.shape == rendered.shape
+        assert decoded.shape == rendered.shape == (JPEG_H, JPEG_W, 3)
         assert np.abs(decoded.astype(int) - rendered).mean() < 3
 
     def test_rendering_a_frame_changes_nothing_the_plant_reports(self):
@@ -284,11 +304,11 @@ class TestPlannerFrame:
     def test_frames_match_the_golden_digest(self):
         """The bytes a planner request carries; moving them re-keys every
         cassette recorded against a plant render."""
-        plant = Plant(wall_ahead(120.0), 7, start=Pose(10.0, -5.0, 12.5))
+        plant = Plant(wall_ahead(120.0, rgb=[200, 120, 40]), 7, start=Pose(10.0, -5.0, 12.5))
         h = hashlib.sha256()
         for pan, tilt in ((0, 0), (-40, 0), (17, 9)):
             h.update(plant.render_jpeg(pan, tilt))
         assert h.hexdigest() == FRAME_DIGEST
 
 
-FRAME_DIGEST = "54b2e283cd5c6c2fdad5986450ba42a7182b53690ca19776cd36b480db48fff6"
+FRAME_DIGEST = "eebea33eb28a98c47764264e6a7972793d1076bd28cd0ba8cb10a9058f976bbb"

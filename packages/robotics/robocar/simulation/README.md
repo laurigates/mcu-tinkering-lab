@@ -103,14 +103,18 @@ obstacles:                               # optional
   - {cylinder: {center: [40, 30], radius_cm: 5}}
 surfaces:                                # optional: what the head camera sees; defaults shown
   floor: {luma: 90, tile_cm: 20, tile_contrast: 24}
-  wall: {luma: 230, height_cm: 100}
+  wall: {luma: 230, height_cm: 100}     # or rgb: [r, g, b] in place of any luma
   obstacle: {luma: 170, height_cm: 20}
 ```
 
 The floor's edge is not a wall: a table top is a floor with no walls.
 
 `surfaces` and the per-item `luma` only change the head camera's render
-(ADR-041 §3): the floor is a world-anchored checker of `tile_cm` squares,
+(ADR-041 §3). Wherever a `luma` is allowed, `rgb: [r, g, b]` may stand
+instead, not beside it; a `luma` is the grey `[luma, luma, luma]`. The render
+is RGB, the thumbnail is its Y channel (libjpeg's conversion, so a grey
+surface's Y is its luma) and the planner frame is a colour JPEG (ADR-041 §7).
+The floor is a world-anchored checker of `tile_cm` squares,
 walls and obstacles are faces up to `height_cm`, shaded darker with distance,
 and anything the ray misses is luma 40. The contacts and the rangefinders
 ignore heights.
@@ -133,7 +137,7 @@ and answers each with one line on stdout. Nothing else is written to stdout.
   `{"t":"frame","luma":"<base64>","jpeg":"<base64>"}`: `luma` is
   `Plant.render_luma()`, the head camera's 40×30 luma thumbnail of the current
   state, 1,200 bytes row-major; `jpeg` is `Plant.render_jpeg()`, the same view
-  rendered at QVGA and encoded as a baseline grayscale JPEG, the frame the
+  rendered at QVGA and encoded as a baseline YCbCr 4:2:0 JPEG, the frame the
   twin's planner request carries (ADR-041). The encoder
   (`robocar_sim.jpeg`) uses integer arithmetic only, so the bytes are the same
   on every machine. Angles take the firmware's signs, pan + = right and
