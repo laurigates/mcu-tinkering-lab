@@ -318,6 +318,15 @@ Added 2026-11-29, at Lauri's request for colour and texture in the scenarios.
   centres, one texel per grain cell, and the page maps them onto the floor and
   onto walls as tall as the plant's; obstacles take their colour. The page
   lights the texels itself, so its shading is not the render's.
+- **A ceiling, optional.** `surfaces.ceiling: {luma | rgb, height_cm}`
+  (default 235 at 250 cm) puts a level, unbounded plane over the arena, so a
+  rising ray meets the room rather than the luma-40 background. Like the
+  floor it is not shaded with distance; the viewer draws it as an unlit plane
+  facing down, invisible from the orbit, chase and top views. Rays that pass
+  below the horizon beyond the floor's edge still meet the background (the
+  viewer shows its own ground there). The scenario arenas take a ceiling at
+  250 cm with walls to it, and `table-1m` one 165 cm over the table top; the
+  gates' readings at the dwell poses are unchanged by it.
 - **The scenario arenas are furnished.** `walled-bay` has oak boards,
   plaster walls and a sage-green wall on the left; `wall-1m` a brick wall over
   grey tiles; `wall-behind-1m` a pale blue wall over walnut boards;
