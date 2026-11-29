@@ -7,6 +7,7 @@ import threading
 
 import pytest
 from robocar_twin.plant import (
+    Frame,
     PhysicsPlant,
     PlantError,
     PlantReading,
@@ -14,6 +15,7 @@ from robocar_twin.plant import (
     PlantTimeout,
     RenderRequest,
     ScriptedPlant,
+    check_jpeg,
     check_luma,
     default_simulation_dir,
     plant_command,
@@ -366,6 +368,28 @@ def test_check_luma_wants_base64_of_1200_bytes():
     ):
         with pytest.raises(ValueError, match=match):
             check_luma(bad)
+
+
+def test_check_jpeg_wants_base64_opening_with_soi():
+    good = base64.b64encode(b"\xff\xd8\xff\xe0" + bytes(10)).decode()
+
+    assert check_jpeg(good) == good
+    for bad, match in (
+        (base64.b64encode(b"\x89PNG").decode(), "SOI"),
+        ("/9j/4A=", "not base64"),
+        (7, "not a base64 string"),
+    ):
+        with pytest.raises(ValueError, match=match):
+            check_jpeg(bad)
+
+
+def test_a_frame_answers_with_the_jpeg_only_when_it_has_one():
+    assert Frame("AAAA").to_response(3) == {
+        "t": "render_response",
+        "id": 3,
+        "luma": "AAAA",
+    }
+    assert Frame("AAAA", "/9j/").to_response(4)["jpeg"] == "/9j/"
 
 
 def test_scripted_plant_refuses_a_render():

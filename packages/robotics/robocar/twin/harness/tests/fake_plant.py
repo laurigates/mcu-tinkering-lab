@@ -22,7 +22,8 @@ Test-only arguments: ``--exit-after N`` (write to stderr and exit 3 instead of
 answering step N+1), ``--error-after N`` (answer step N+1 with an ``error``
 line), ``--ready-twice`` (answer the first step with a second ``ready``),
 ``--skew`` (report every reading 1 ms late), ``--bad-frame`` (answer a render
-with 1,199 bytes), ``--hang`` (never answer
+with 1,199 bytes), ``--jpeg`` (add a ``jpeg``: an SOI marker and the luma),
+``--bad-jpeg`` (add one without the marker), ``--hang`` (never answer
 ``init``), ``--null-range`` (every range null), ``--bump-at N`` (reading N
 alone reports ``collided``, at whatever pose it has), ``--log FILE`` (append
 each message received to FILE).
@@ -74,6 +75,8 @@ def main() -> int:
     ap.add_argument("--null-range", action="store_true")
     ap.add_argument("--bump-at", type=int)
     ap.add_argument("--bad-frame", action="store_true")
+    ap.add_argument("--jpeg", action="store_true")
+    ap.add_argument("--bad-jpeg", action="store_true")
     ap.add_argument("--log")
     args = ap.parse_args()
 
@@ -125,7 +128,11 @@ def main() -> int:
                 return error(problem)
             size = 1199 if args.bad_frame else 1200
             luma = bytes([int(x) % 256]) * size
-            out({"t": "frame", "luma": base64.b64encode(luma).decode("ascii")})
+            frame = {"t": "frame", "luma": base64.b64encode(luma).decode("ascii")}
+            if args.jpeg or args.bad_jpeg:
+                soi = b"" if args.bad_jpeg else b"\xff\xd8\xff"
+                frame["jpeg"] = base64.b64encode(soi + luma).decode("ascii")
+            out(frame)
             continue
         problem = (
             keys_problem("step", step, STEP_KEYS)

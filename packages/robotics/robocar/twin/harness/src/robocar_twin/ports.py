@@ -1,10 +1,12 @@
 """Model ports: who answers the twin's ``model_request`` lines.
 
-The request descriptor is a phase-1 proxy for the request body (ADR-030 §5):
-until ``gemini_request.c`` is extracted, the twin hashes a canonical JSON
-descriptor (kind, frame scene, pose, gate verdict, speak_allowed) instead of the
-body the firmware would send. Cassettes recorded against it are re-recorded
-when the real body lands.
+A request against a rendered frame carries the body the firmware would send,
+built by the firmware's own ``gemini_request.c`` around the plant's JPEG, and
+is keyed by the sha256 of that body (ADR-041 section 7): any change to the
+prompt, the tools, the persona or the frame is a new key. A request against a
+scripted frame has no image, so it still carries only the canonical JSON
+descriptor (kind, frame scene, pose, gate verdict, speak_allowed) and is keyed
+by that, the phase-1 proxy of ADR-030 section 5.
 """
 
 from __future__ import annotations
@@ -33,6 +35,8 @@ class ModelRequest:
     kind: str
     descriptor: dict[str, Any]
     key: str
+    # The request body as the firmware would send it; None for a scripted frame.
+    body: str | None = None
 
 
 @dataclass(frozen=True)
@@ -62,6 +66,13 @@ def descriptor_key(descriptor: dict[str, Any]) -> str:
     return hashlib.sha256(canonical_descriptor(descriptor).encode("utf-8")).hexdigest()
 
 
+def request_key(request: ModelRequest) -> str:
+    """sha256 of the body when the request carries one, else of the descriptor."""
+    if request.body is not None:
+        return hashlib.sha256(request.body.encode("utf-8")).hexdigest()
+    return descriptor_key(request.descriptor)
+
+
 class ModelPort(Protocol):
     name: str
 
@@ -86,6 +97,7 @@ def write_cassette(
     path = directory / f"{request.key}.json"
     payload = {
         "descriptor": request.descriptor,
+        "keyed_by": "descriptor" if request.body is None else "body",
         "status": response.status,
         "latency_ms": response.latency_ms,
         "body": response.body,
@@ -111,7 +123,9 @@ class ReplayPort:
                 f"no cassette for request {request.id} at {request.at_ms} ms: expected {path}\n"
                 f"  key:        {request.key}\n"
                 f"  descriptor: {canonical_descriptor(request.descriptor)}\n"
-                "  A changed prompt or gate changes the key; re-record with RecordPort."
+                f"  keyed by:   {'descriptor' if request.body is None else 'request body'}\n"
+                "  A changed prompt, persona, gate or frame changes the key; re-record "
+                "with RecordPort."
             )
         return _read_cassette(path)
 
@@ -166,17 +180,20 @@ def _urllib_transport(
 
 def _no_builder(request: ModelRequest) -> dict[str, Any]:
     raise ModelPortError(
-        "RecordPort needs a request builder: in phase 1 the twin sends only a descriptor, "
-        "not the request body (gemini_request.c is not extracted yet, ADR-030 §2)"
+        f"request {request.id} at {request.at_ms} ms has no body to send: a scripted "
+        "frame has no image, so only a scenario against the physics plant can be "
+        "recorded (ADR-041 section 7), or pass RecordPort a request_builder"
     )
 
 
 class RecordPort:
     """Live Gemini behind GEMINI_API_KEY; writes every reply as a cassette.
 
-    Skeleton for phase 3. The model, the request builder and the transport are
-    injected, so tests never touch the network. ``max_requests`` is the per-run
-    spend guard (PRD-017 H-6).
+    A request that carries its body is sent as it is, byte for byte, so the
+    cassette's key is the hash of what Gemini received. A request without one
+    goes through ``request_builder``. The model and the transport are injected,
+    so tests never touch the network. ``max_requests`` is the per-run spend
+    guard (PRD-017 H-6).
     """
 
     name = "record"
@@ -213,7 +230,10 @@ class RecordPort:
             raise ModelPortError(
                 f"RecordPort spend guard: {self._max} requests already made"
             )
-        body = json.dumps(self._build(request)).encode("utf-8")
+        if request.body is not None:
+            body = request.body.encode("utf-8")
+        else:
+            body = json.dumps(self._build(request)).encode("utf-8")
         url = GEMINI_ENDPOINT.format(model=self._model)
         headers = {"Content-Type": "application/json", "x-goog-api-key": self._api_key}
         self._count += 1

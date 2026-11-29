@@ -25,7 +25,9 @@ not wake it, so a moving robot keeps the request count of a scripted run.
 Like the twin it refuses ``range``, ``range_fail`` and ``floor`` events in
 that mode (exit 2); unlike it, it takes a ``frame`` event and lets the next
 render replace its scene, so that a scripted scenario run against a plant
-reaches the harness's refusal.
+reaches the harness's refusal. A ``render_response`` with a ``jpeg`` makes
+the next request carry a body (the descriptor and the JPEG, as JSON) keyed by
+its sha256, as the twin's requests against a rendered frame are.
 
 Test-only config keys: ``fake_bad_key`` (send a wrong key), ``fake_exit``
 (exit with this status before ``done``), ``fake_hang`` (sleep forever),
@@ -181,6 +183,7 @@ def main() -> int:
         assert resp["t"] == "render_response" and resp["id"] == renders["id"], resp
         renders["id"] += 1
         state["scene"] = "r:" + hashlib.sha256(resp["luma"].encode()).hexdigest()[:8]
+        state["jpeg"] = resp.get("jpeg")
 
     backoff = 0
     next_tick = 0
@@ -232,17 +235,23 @@ def main() -> int:
                     "gate": "-",
                     "speak_allowed": True,
                 }
-                key = "0" * 64 if config.get("fake_bad_key") else key_of(descriptor)
-                out(
-                    {
-                        "t": "model_request",
-                        "id": req_id,
-                        "at_ms": t,
-                        "kind": "plan",
-                        "descriptor": descriptor,
-                        "key": key,
-                    }
-                )
+                request = {
+                    "t": "model_request",
+                    "id": req_id,
+                    "at_ms": t,
+                    "kind": "plan",
+                    "descriptor": descriptor,
+                    "key": key_of(descriptor),
+                }
+                if state.get("jpeg"):
+                    body = json.dumps(
+                        {"descriptor": descriptor, "image": state["jpeg"]}
+                    )
+                    request["body"] = body
+                    request["key"] = hashlib.sha256(body.encode("utf-8")).hexdigest()
+                if config.get("fake_bad_key"):
+                    request["key"] = "0" * 64
+                out(request)
                 resp = json.loads(sys.stdin.readline())
                 assert resp["t"] == "model_response" and resp["id"] == req_id
                 handled = t + resp["latency_ms"]

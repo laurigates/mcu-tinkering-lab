@@ -153,4 +153,10 @@ printf '%s\n' "$config" '{"t":"frame","at_ms":0,"scene":"desk"}' "$run" |
     refused 2 "render_response" "a short frame"
 { printf '%s\n' "$config" "$run"; reply 0 38; render 1; } |
     refused 2 "render_response id 1" "wrong render id"
+{ printf '%s\n' "$config" "$run"; reply 0 38; printf '{"t":"render_response","id":0,"luma":"%s","jpeg":"iVBORw=="}\n' "$luma"; } |
+    refused 2 "render_response.jpeg must be base64 of a JPEG" "a frame that is not a JPEG"
+{ printf '%s\n' "$config" "$run"; reply 0 38; printf '{"t":"render_response","id":0,"luma":"%s","jpeg":"/9j/4A="}\n' "$luma"; } |
+    refused 2 "render_response.jpeg must be base64 of a JPEG" "a JPEG that is not base64"
+printf '%s\n' '{"t":"config","seed":1,"duration_ms":100,"plant":"external","persona":"pirate"}' "$run" |
+    refused 2 "config.persona 'pirate'" "unknown persona"
 echo "plant protocol OK"
