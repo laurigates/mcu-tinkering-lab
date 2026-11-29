@@ -105,10 +105,12 @@ class TestRender:
 
         assert status == 0
         assert [r["t"] for r in replies] == ["ready", "frame"]
-        assert list(replies[1]) == ["t", "luma"]
+        assert list(replies[1]) == ["t", "luma", "jpeg"]
         luma = base64.b64decode(replies[1]["luma"], validate=True)
         assert len(replies[1]["luma"]) == 1600
-        assert luma == Plant(ARENA, 7, start=Pose(0, 0, 0)).render_luma(-40, 0)
+        plant = Plant(ARENA, 7, start=Pose(0, 0, 0))
+        assert luma == plant.render_luma(-40, 0)
+        assert base64.b64decode(replies[1]["jpeg"], validate=True) == plant.render_jpeg(-40, 0)
 
     def test_a_render_before_the_first_step_is_the_start_pose(self):
         _, first, _ = answer(INIT, RENDER)

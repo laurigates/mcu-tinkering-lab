@@ -130,9 +130,14 @@ and answers each with one line on stdout. Nothing else is written to stdout.
 - The first line must be `init`; every later line is a `step` or a
   `render`. `dt_ms` is an integer 1..1000.
 - `{"t":"render","pan_deg":-40,"tilt_deg":0}` is answered with
-  `{"t":"frame","luma":"<base64>"}`: `Plant.render_luma()`, the head camera's
-  40×30 luma thumbnail of the current state, 1,200 bytes row-major
-  (ADR-041). Angles take the firmware's signs, pan + = right and tilt + = up.
+  `{"t":"frame","luma":"<base64>","jpeg":"<base64>"}`: `luma` is
+  `Plant.render_luma()`, the head camera's 40×30 luma thumbnail of the current
+  state, 1,200 bytes row-major; `jpeg` is `Plant.render_jpeg()`, the same view
+  rendered at QVGA and encoded as a baseline grayscale JPEG, the frame the
+  twin's planner request carries (ADR-041). The encoder
+  (`robocar_sim.jpeg`) uses integer arithmetic only, so the bytes are the same
+  on every machine. Angles take the firmware's signs, pan + = right and
+  tilt + = up.
   It does not step or draw from the generator, so the readings of a run do
   not depend on how many frames it takes.
 - Each message carries exactly the keys shown. A missing or unknown key, a

@@ -33,6 +33,7 @@ inside it. Tests and scripts import `robocar_sim.<module>`; nothing edits
 | Module | Purpose | Needs |
 |--------|---------|-------|
 | `plant.py` | `Plant`, `WheelCmd`, `Pose`, `Reading`; `Plant.render_luma()` is the head camera's 40×30 thumbnail (ADR-041); `python -m robocar_sim.plant` is the JSONL stepper | core |
+| `jpeg.py` | The baseline grayscale JPEG encoder behind `Plant.render_jpeg()`: libjpeg's integer DCT and rounding, Annex K tables, so its bytes are platform-independent | core |
 | `arena.py` | The arena schema and its validation (`parse_arena`, `load_arena`) | core |
 | `plant.yaml` | The plant's robot description, package data. Every chassis, motor and mounting figure is an estimate | — |
 | `trace_view.py` | Twin trace + scenario to a self-contained HTML replay page; templates `trace_view.html`, `trace_index.html` | core (page: a browser, three.js from a CDN) |
@@ -70,6 +71,11 @@ Core is numpy, pymunk and pyyaml. `viz` is the one optional runtime extra.
   reductions, a fixed tie order and one rounding at the end (ADR-041 §1).
   `tests/test_plant_render.py` pins a golden digest; a change that moves it is
   a plant finding: look at the frames, then re-pin.
+- **The planner frame's bytes are a cassette key.** The twin hashes the request
+  body that carries `render_jpeg()`, so `jpeg.py` stays integer-only (no float
+  DCT, no `cos`), and `tests/test_jpeg.py` and `FRAME_DIGEST` in
+  `tests/test_plant_render.py` pin its output. Where Pillow is installed the
+  scan is checked byte for byte against libjpeg's.
 - **The stepper's stdout carries protocol lines only.** Diagnostics go to
   stderr. Its messages and the arena schema are an interface with the twin
   harness (`../twin/harness`): change them together with ADR-036.
