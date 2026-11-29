@@ -4,8 +4,10 @@ Firmware for the socketed carrier's soft latch and pack divider (ADR-038,
 [#1271](https://github.com/laurigates/mcu-tinkering-lab/issues/1271)). The hardware is
 in [the carrier README](../../hardware/carrier/README.md#the-power-switch).
 Every build drives HOLD (D7) high at boot, which does nothing on a hand-wired
-robot where D7 is open. The pack monitor and the power button run only when
-NVS says the robot is on the carrier: set it once on the serial console with
+robot where D7 is open. The power button's long press always works, so a
+carrier robot that has not been set up can still be switched off. The pack
+monitor and the low-pack cutoff run only when NVS says the robot is on the
+carrier: set it once on the serial console with
 `power monitor on` (or `off`), applied at the next boot; `power` prints the
 setting. A hand-wired robot leaves D3 floating, and a floating pad reads as
 noise that could shut it down, so the setting defaults to off. It is in NVS

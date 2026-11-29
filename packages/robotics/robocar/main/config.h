@@ -234,10 +234,11 @@
 
 // Carrier power switch and pack monitor (ADR-038, #1271). Compiled in: every
 // build drives GPIO44 (D7, HOLD) high at boot, which does nothing on a
-// hand-wired robot where D7 is open. Reading the pack divider on GPIO4 (D3)
-// and shutting down on a long press or a low pack run only when NVS says the
-// robot is on the carrier (`power monitor on`, power_setting.h): on a
-// hand-wired robot D3 floats and the noise could end in a false shutdown. The
+// hand-wired robot where D7 is open. The long-press shutdown always runs, so a
+// carrier robot can be switched off. Reading the pack divider on GPIO4 (D3)
+// and the low-pack cutoff run only when NVS says the robot is on the carrier
+// (`power monitor on`, power_setting.h): on a hand-wired robot D3 floats and
+// the noise could end in a false shutdown. The
 // setting is in NVS rather than here so that an OTA to a release, built for
 // every robot, keeps it. Define this to 0 only to compile the latch out.
 #ifndef FEATURE_POWER_LATCH_ENABLED

@@ -117,10 +117,14 @@ static bool read_button(bool *pressed)
 
 static void power_task(void *arg)
 {
-    (void)arg;
+    const bool monitor = (bool)(uintptr_t)arg;
 
-    const bool adc_ok = (pack_sense_init() == ESP_OK);
-    if (!adc_ok) {
+    /* Only the pack divider needs the NVS setting: on a hand-wired robot D3
+     * floats, and its noise could trip the cutoff (power_setting.h). */
+    const bool adc_ok = monitor && pack_sense_init() == ESP_OK;
+    if (!monitor) {
+        ESP_LOGI(TAG, "pack monitor off: no low-pack cutoff (`power monitor on` for a carrier)");
+    } else if (!adc_ok) {
         ESP_LOGW(TAG, "no pack reading: low-pack cutoff off");
     }
 
@@ -190,14 +194,15 @@ esp_err_t power_manager_start(void)
     if (!FEATURE_POWER_LATCH_ENABLED) {
         return ESP_ERR_NOT_SUPPORTED;
     }
-    /* A hand-wired robot's divider pin floats; only a robot set up as a
-     * carrier in NVS reads it (power_setting.h). */
-    if (!power_setting_monitor_enabled()) {
-        ESP_LOGI(TAG, "pack monitor and power button off (`power monitor on` for a carrier)");
-        return ESP_ERR_NOT_SUPPORTED;
-    }
-    if (xTaskCreatePinnedToCore(power_task, "power", POWER_TASK_STACK_SIZE, NULL,
-                                POWER_TASK_PRIORITY, NULL, POWER_TASK_CORE) != pdPASS) {
+    /* Always started: HOLD is driven on every build, so the long press must
+     * work on every carrier robot, or one not yet set up latches on with no
+     * way to switch it off. The button reads high through the expander's
+     * pull-up where nothing is wired. The NVS setting gates only the pack
+     * reading (power_task). */
+    const bool monitor = power_setting_monitor_enabled();
+    if (xTaskCreatePinnedToCore(power_task, "power", POWER_TASK_STACK_SIZE,
+                                (void *)(uintptr_t)monitor, POWER_TASK_PRIORITY, NULL,
+                                POWER_TASK_CORE) != pdPASS) {
         return ESP_ERR_NO_MEM;
     }
     return ESP_OK;

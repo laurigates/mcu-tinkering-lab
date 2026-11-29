@@ -959,7 +959,8 @@ static void handle_gemini_cmd(const char *buf)
 
 /**
  * @brief `power` — whether this robot runs the carrier's pack monitor and
- *        power button (power_setting.h), stored in NVS.
+ *        low-pack cutoff (power_setting.h), stored in NVS. The power button
+ *        works either way.
  *
  * Serial console ONLY, like `mqtt`: switching the monitor on for a robot whose
  * divider pin floats invites a false shutdown, so no MQTT publisher reaches

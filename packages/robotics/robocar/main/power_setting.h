@@ -1,6 +1,6 @@
 /**
  * @file power_setting.h
- * @brief Per-robot switch for the carrier's pack monitor and power button, in NVS.
+ * @brief Per-robot switch for the carrier's pack monitor and low-pack cutoff, in NVS.
  *
  * HOLD is driven at boot on every build (power_latch.c), which does nothing
  * where D7 is open. What must not run on a hand-wired robot is the pack
