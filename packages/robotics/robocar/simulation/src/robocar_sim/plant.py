@@ -83,6 +83,13 @@ BODY_MASS_KG = 1.0
 
 # Below this wheel speed (rad/s) DCMotor applies static friction.
 REST_BAND_RAD_S = 0.01
+# The turn scrub (motor.turn_scrub_nm) rises linearly to its full value over
+# this difference between a side's wheel speed and the mean of both (rad/s at
+# the wheel, 0.65 cm/s at the tyre): sliding friction, nearly constant once the
+# tyres slide. A step change at zero would chatter between the two sides in
+# the 1 ms sub-steps; inside the band the scrub is a damping whose time
+# constant (inertia * band / turn_scrub, about 3 ms) the sub-step resolves.
+SCRUB_BAND_RAD_S = 0.2
 
 # The head camera's thumbnail: the 1/8-scale decode of a QVGA frame that
 # frame_stats_log() and scene_fingerprint_from_luma() read (scene_change.h).
@@ -271,10 +278,14 @@ class _Robot:
     rear_overhang: float
     width: float
     track: float
+    wheelbase: float
     wheel_radius: float
+    skid_factor: float
     motor: dict[str, float]
+    per_channel: int
     rolling_resistance: float
     coast_drag: float
+    turn_scrub: float
     range_min_cm: int
     range_max_cm: int
     range_noise_cm: float
@@ -342,7 +353,9 @@ def _parse_config(data: Any) -> _Robot:
     chassis = _mapping(
         top["chassis"], "config.chassis", ("front_overhang_cm", "rear_overhang_cm", "width_cm")
     )
-    wheels = _mapping(top["wheels"], "config.wheels", ("track_cm", "diameter_cm"))
+    wheels = _mapping(
+        top["wheels"], "config.wheels", ("track_cm", "wheelbase_cm", "diameter_cm", "skid_factor")
+    )
     motor = _mapping(
         top["motor"],
         "config.motor",
@@ -354,8 +367,10 @@ def _parse_config(data: Any) -> _Robot:
             "stall_current_a",
             "speed_limit_rpm",
             "inertia_kg_m2",
+            "per_channel",
             "rolling_resistance_nm",
             "coast_drag_nm",
+            "turn_scrub_nm",
         ),
     )
     rangers = _mapping(
@@ -376,6 +391,10 @@ def _parse_config(data: Any) -> _Robot:
             "config.motor.inductance_h: below resistance_ohm * "
             f"{SUBSTEP_S / 10.0:g} H the {SUBSTEP_MS} ms integration step overshoots"
         )
+    skid_factor = _number(wheels["skid_factor"], "config.wheels.skid_factor")
+    # Below 1 a turn would be faster than rolling without slip allows.
+    if skid_factor < 1.0:
+        raise PlantError(f"config.wheels.skid_factor: expected 1 or more, got {skid_factor!r}")
     range_min = _integer(rangers["min_cm"], "config.rangefinders.min_cm", 0, 10_000)
     range_max = _integer(rangers["max_cm"], "config.rangefinders.max_cm", range_min, 10_000)
     return _Robot(
@@ -390,8 +409,11 @@ def _parse_config(data: Any) -> _Robot:
         / 100.0,
         width=_number(chassis["width_cm"], "config.chassis.width_cm", positive=True) / 100.0,
         track=_number(wheels["track_cm"], "config.wheels.track_cm", positive=True) / 100.0,
+        wheelbase=_number(wheels["wheelbase_cm"], "config.wheels.wheelbase_cm", positive=True)
+        / 100.0,
         wheel_radius=_number(wheels["diameter_cm"], "config.wheels.diameter_cm", positive=True)
         / 200.0,
+        skid_factor=skid_factor,
         motor={
             "resistance": resistance,
             "inductance": inductance,
@@ -406,7 +428,9 @@ def _parse_config(data: Any) -> _Robot:
         rolling_resistance=_number(
             motor["rolling_resistance_nm"], "config.motor.rolling_resistance_nm", minimum=0.0
         ),
+        per_channel=_integer(motor["per_channel"], "config.motor.per_channel", 1, 4),
         coast_drag=_number(motor["coast_drag_nm"], "config.motor.coast_drag_nm", minimum=0.0),
+        turn_scrub=_number(motor["turn_scrub_nm"], "config.motor.turn_scrub_nm", minimum=0.0),
         range_min_cm=range_min,
         range_max_cm=range_max,
         range_noise_cm=_number(rangers["noise_cm"], "config.rangefinders.noise_cm", minimum=0.0),
@@ -523,8 +547,10 @@ class Plant:
 
         collided = False
         for _ in range(dt_ms // SUBSTEP_MS):
-            self._advance_wheel(self._left, left)
-            self._advance_wheel(self._right, right)
+            scrub_left, scrub_right = self._turn_scrub()
+            self._advance_wheel(self._left, left, scrub_left)
+            self._advance_wheel(self._right, right, scrub_right)
+            self._scrub_hold()
             self._drive_body()
             self._engine.step(SUBSTEP_S)
             if self._in_contact():
@@ -755,13 +781,20 @@ class Plant:
 
     # -- motion --
 
-    def _advance_wheel(self, motor: DCMotor, cmd: WheelCmd) -> None:
-        """One sub-step of a motor under a driver state."""
+    def _advance_wheel(self, motor: DCMotor, cmd: WheelCmd, scrub: float) -> None:
+        """One sub-step of a side's motors under a driver state.
+
+        ``motor`` stands for each of the side's ``per_channel`` motors: they
+        share one driver channel and, through the ground, one speed, so each
+        carries an equal share of the side's load. ``scrub`` is that share of
+        the turn scrub (:meth:`_turn_scrub`).
+        """
         before = float(motor.angular_velocity)
         resistance = self._robot.rolling_resistance
         # Rolling resistance opposes the motion; at rest it is part of the
         # holding torque checked below.
         load = math.copysign(resistance, before) if abs(before) > REST_BAND_RAD_S else 0.0
+        load += scrub
         if cmd.drive == "coast":
             # With the winding open the wheel back-drives the gearbox, whose
             # losses under power are folded into the motor's torque constant.
@@ -786,15 +819,74 @@ class Plant:
         if held and (abs(after) <= REST_BAND_RAD_S or before * after < 0.0):
             motor.angular_velocity = 0.0
 
+    def _turn_scrub(self) -> tuple[float, float]:
+        """The load each motor on the left and right sides carries from turning.
+
+        A skid-steer chassis turns by dragging its tyres sideways. With the
+        weight on four wheels at +-wheelbase/2, the floor's sideways friction
+        resists the turn, and the two sides' tractive forces have to overcome
+        it. Seen at one motor it is a load that pulls its side's wheel speed
+        toward the mean of both sides: it slows the faster side and helps the
+        slower one, so it takes energy out of the turn and never puts any in.
+        It is zero when the sides run at one speed (driving straight).
+        """
+        half_difference = (
+            float(self._right.angular_velocity) - float(self._left.angular_velocity)
+        ) / 2.0
+        share = max(-1.0, min(1.0, half_difference / SCRUB_BAND_RAD_S))
+        load = self._robot.turn_scrub * share
+        return (-load, load)
+
+    def _scrub_hold(self) -> None:
+        """Sliding friction holds a turn that the motors cannot drive.
+
+        Inside the scrub's band, where the sides run at nearly one speed, the
+        tyres grip sideways unless the two sides' torques differ by more than
+        the scrub: the sides then run at their mean speed. This is what stops
+        a coasting turn, and what keeps a duty that drives the robot straight
+        from turning it in place.
+        """
+        if self._robot.turn_scrub <= 0.0:
+            return
+        left, right = float(self._left.angular_velocity), float(self._right.angular_velocity)
+        if abs(right - left) / 2.0 > SCRUB_BAND_RAD_S:
+            return
+        twist = (float(self._right.torque) - float(self._left.torque)) / 2.0
+        if abs(twist) > self._robot.turn_scrub:
+            return
+        mean = (left + right) / 2.0
+        self._left.angular_velocity = mean
+        self._right.angular_velocity = mean
+
+    def channel_current_a(self) -> tuple[float, float]:
+        """The current each TB6612FNG channel carries (A), left and right.
+
+        A channel drives ``per_channel`` motors in parallel, so it carries that
+        many times one motor's winding current. Not part of the stepper
+        protocol: a figure for checking the driver and the 5 V rail against
+        (WIRING.md, "The 5 V current budget").
+        """
+        n = self._robot.per_channel
+        return (n * float(self._left.current), n * float(self._right.current))
+
     def _drive_body(self) -> None:
-        """Differential-drive kinematics: wheel speeds to the body's velocity."""
+        """Skid-steer kinematics: wheel speeds to the body's velocity.
+
+        The speed is the mean of the two sides. The yaw rate is the
+        differential-drive figure divided by the skid factor: the tyres slip
+        sideways in a turn, so the chassis turns as if its track were
+        ``skid_factor`` times as wide (the instantaneous centres of rotation
+        lie outside the wheels).
+        """
         radius = self._robot.wheel_radius
         v_left = float(self._left.angular_velocity) * radius
         v_right = float(self._right.angular_velocity) * radius
         speed = (v_left + v_right) / 2.0
         heading = self._body.angle
         self._body.velocity = (speed * math.cos(heading), speed * math.sin(heading))
-        self._body.angular_velocity = (v_right - v_left) / self._robot.track
+        self._body.angular_velocity = (v_right - v_left) / (
+            self._robot.skid_factor * self._robot.track
+        )
 
     def _in_contact(self) -> bool:
         contacts: list[pymunk.Arbiter] = []
@@ -813,8 +905,9 @@ class Plant:
         heading = self._body.angle
         velocity = self._body.velocity
         speed = velocity.x * math.cos(heading) + velocity.y * math.sin(heading)
-        half_turn = self._body.angular_velocity * self._robot.track / 2.0
-        radius = self._robot.wheel_radius
+        robot = self._robot
+        half_turn = self._body.angular_velocity * robot.skid_factor * robot.track / 2.0
+        radius = robot.wheel_radius
         self._left.angular_velocity = (speed - half_turn) / radius
         self._right.angular_velocity = (speed + half_turn) / radius
 
@@ -868,6 +961,16 @@ class Plant:
             drawn = self._rng.normal(0.0, robot.range_noise_cm, size=2)
             noise = (float(drawn[0]), float(drawn[1]))
         half_track = robot.track / 2.0
+        half_base = robot.wheelbase / 2.0
+        front_left, front_right, rear_left, rear_right = (
+            self._on_floor(_Mount(x, y))
+            for x, y in (
+                (half_base, half_track),
+                (half_base, -half_track),
+                (-half_base, half_track),
+                (-half_base, -half_track),
+            )
+        )
         return Reading(
             at_ms=self._at_ms,
             pose=Pose(
@@ -883,8 +986,15 @@ class Plant:
                 front=self._on_floor(robot.floor_front), rear=self._on_floor(robot.floor_rear)
             ),
             collided=collided,
+            # The robot stands while the wheels on the floor hold it up: one of
+            # each front/rear pair and one of each left/right pair. It tips
+            # once both front, both rear, both left or both right wheels are
+            # past an edge; on three wheels it stands.
             off_floor=not (
-                self._on_floor(_Mount(0.0, half_track)) and self._on_floor(_Mount(0.0, -half_track))
+                (front_left or front_right)
+                and (rear_left or rear_right)
+                and (front_left or rear_left)
+                and (front_right or rear_right)
             ),
         )
 

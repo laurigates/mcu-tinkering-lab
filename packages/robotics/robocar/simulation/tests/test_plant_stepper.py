@@ -55,11 +55,11 @@ class TestProtocol:
         # The reading ADR-036 section 3 prints, to the 0.001 the stepper
         # rounds a pose to. It moves with plant.yaml's motor estimates, and
         # the ADR's example with it.
-        assert reading["pose"]["x_cm"] == 0.086
+        assert reading["pose"]["x_cm"] == 0.124
         assert reading["pose"]["y_cm"] == 0.0
         assert reading["pose"]["heading_deg"] == 0.0
         assert reading["range_cm"]["rear"] is None
-        assert 138 <= reading["range_cm"]["front"] <= 144
+        assert 136 <= reading["range_cm"]["front"] <= 142
         assert reading["floor"] == {"front": True, "rear": True}
         assert reading["collided"] is False
         assert reading["off_floor"] is False

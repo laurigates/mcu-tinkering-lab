@@ -185,8 +185,8 @@ def test_view_redraws_the_rangefinders_from_the_plant(tmp_path):
     first, last = view["frames"][0], view["frames"][-1]
     assert first["range_cm"] == {"front": round(100 - 30 - FRONT_SENSOR_CM), "rear": None}
     assert first["floor"] == {"front": True, "rear": True}
-    # 80 cm along with a 2 degree heading: the ray is a little longer than 12 cm.
-    assert last["range_cm"]["front"] == 12
+    # 80 cm along with a 2 degree heading: the ray is a little longer than 9 cm.
+    assert last["range_cm"]["front"] == 9
 
 
 def test_view_keeps_every_other_record_as_an_event(tmp_path):

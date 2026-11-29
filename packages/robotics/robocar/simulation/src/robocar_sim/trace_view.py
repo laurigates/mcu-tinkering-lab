@@ -59,7 +59,7 @@ def robot_model(config: Mapping[str, Any] | None = None) -> dict[str, Any]:
     Only what the plant simulates is here, so the page shows the robot the
     trace was made with: the head is placed and its camera aimed from the same
     ``camera`` figures :meth:`~robocar_sim.plant.Plant.render_luma` uses. Parts
-    the plant does not model (the carrier PCB, the servos, the caster) are
+    the plant does not model (the carrier PCB, the motors, the servos) are
     drawn by the page at nominal sizes.
     """
     config = default_config() if config is None else config

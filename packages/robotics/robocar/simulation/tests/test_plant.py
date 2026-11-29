@@ -33,6 +33,7 @@ FRONT_EDGE_CM = CONFIG["chassis"]["front_overhang_cm"]
 FRONT_SENSOR_CM = CONFIG["rangefinders"]["front"]["x_cm"]
 REAR_SENSOR_CM = -CONFIG["rangefinders"]["rear"]["x_cm"]
 HALF_TRACK_CM = CONFIG["wheels"]["track_cm"] / 2
+HALF_WHEELBASE_CM = CONFIG["wheels"]["wheelbase_cm"] / 2
 
 # A room 200 cm long with a wall across each end and none along the sides.
 ROOM = {
@@ -109,7 +110,7 @@ class TestRangefinders:
 
         reading = plant.step(1, COAST, COAST)
 
-        # The walls are 150 cm ahead of and 50 cm behind the axle midpoint.
+        # The walls are 150 cm ahead of and 50 cm behind the centre of the wheels.
         assert reading.range_cm == Ranges(
             front=round(150 - FRONT_SENSOR_CM), rear=round(50 - REAR_SENSOR_CM)
         )
@@ -119,11 +120,11 @@ class TestRangefinders:
 
         fronts = {r.range_cm.front for r in hold(plant, COAST, 3300)}
 
-        assert fronts <= {140, 141, 142, 143, 144}
+        assert fronts <= {137, 138, 139, 140, 141}
         assert len(fronts) > 1, "noise_cm is above zero by default"
 
     def test_the_ray_ignores_the_robots_own_chassis(self):
-        # Both sensors mounted at the axle midpoint, well inside the outline.
+        # Both sensors mounted at the centre of the wheels, well inside the outline.
         inside = quiet_config(
             front={"x_cm": 0.0, "y_cm": 0.0, "heading_deg": 0.0},
             rear={"x_cm": 0.0, "y_cm": 0.0, "heading_deg": 180.0},
@@ -199,7 +200,7 @@ class TestRangefinders:
 
         reading = plant.step(1, COAST, COAST)
 
-        # Both obstacles' near faces are 50 cm from the axle midpoint.
+        # Both obstacles' near faces are 50 cm from the centre of the wheels.
         assert reading.range_cm == Ranges(front=round(50 - FRONT_SENSOR_CM), rear=None)
 
     def test_a_turned_box_is_seen_at_its_corner(self):
@@ -223,7 +224,7 @@ class TestRangefinders:
             # 40 cm to the left, level with the box, whose near face is at x = 50.
             ({"x_cm": 8.0, "y_cm": 40.0, "heading_deg": 0.0}, 42),
             ({"x_cm": 8.0, "y_cm": -40.0, "heading_deg": 0.0}, None),
-            # At the axle midpoint, turned to the left toward the box's centre
+            # At the centre of the wheels, turned to the left toward the box's centre
             # (atan2(40, 60) = 33.69 deg): 50 / cos(33.69 deg) = 60.1 cm.
             ({"x_cm": 0.0, "y_cm": 0.0, "heading_deg": 33.69}, 60),
             ({"x_cm": 0.0, "y_cm": 0.0, "heading_deg": -33.69}, None),
@@ -246,12 +247,12 @@ class TestRangefinders:
 
         assert plant.step(1, COAST, COAST).range_cm.front == 42
 
-    @pytest.mark.parametrize(("heading_deg", "expected"), [(30, 45), (-30, 79)])
+    @pytest.mark.parametrize(("heading_deg", "expected"), [(30, 42), (-30, 76)])
     def test_a_long_box_turns_counter_clockwise_with_its_heading(self, heading_deg, expected):
         # 60 x 10 cm, centred 10 cm to the left of the ray along y = 0. Turned
         # counter-clockwise its near end comes down across the ray, which
         # enters it at x = 80 - 27.3; turned clockwise the far end does, at
-        # x = 80 + 7.3. The sensor is 8 cm ahead of the axle.
+        # x = 80 + 7.3. The sensor is 11 cm ahead of the centre of the wheels.
         box = {"box": {"center": [80, 10], "size": [60, 10], "heading_deg": heading_deg}}
         plant = Plant({**OPEN, "obstacles": [box]}, 0, config=quiet_config())
 
@@ -291,7 +292,8 @@ class TestFloorSensors:
         at_edge = readings[first_no_floor]
         assert at_edge.floor.rear, "the rear sensor is still over the table"
         assert not at_edge.off_floor
-        assert readings[first_off].pose.x_cm > 50.0
+        # The front wheels are past the edge at x = 50.
+        assert readings[first_off].pose.x_cm > 50.0 - HALF_WHEELBASE_CM
         assert not any(r.collided for r in readings), "a table edge is not a wall"
 
     def test_the_rear_sensor_passes_the_edge_when_reversing(self):
@@ -319,14 +321,34 @@ class TestFloorSensors:
         assert not reading.off_floor
 
     @pytest.mark.parametrize("side", [1, -1])
-    def test_one_wheel_past_the_edge_is_off_the_floor(self, side):
-        # The axle midpoint and both sensors are on the table; one wheel is not.
+    def test_one_side_past_the_edge_is_off_the_floor(self, side):
+        # The centre of the wheels and both sensors are on the table; the
+        # front and rear wheels on one side are not.
         y = side * (50.0 - HALF_TRACK_CM + 1.0)
 
         reading = Plant(TABLE, 0, start=Pose(0.0, y, 0.0)).step(1, COAST, COAST)
 
         assert reading.off_floor
         assert reading.floor == Floor(front=True, rear=True)
+
+    def test_both_front_wheels_past_the_edge_are_off_the_floor(self):
+        x = 50.0 - HALF_WHEELBASE_CM + 1.0
+
+        reading = Plant(TABLE, 0, start=Pose(x, 0.0, 0.0)).step(1, COAST, COAST)
+
+        assert reading.off_floor
+
+    def test_on_three_wheels_the_robot_stands(self):
+        # A table with its front left quarter cut away from (4, 4): the front
+        # left wheel is over the gap, the other three and both sensors are not.
+        arena = {"floor": [[-50, -50], [50, -50], [50, 4], [4, 4], [4, 50], [-50, 50]]}
+        alone = {"floor": [[-50, -50], [4, -50], [4, 50], [-50, 50]]}
+
+        three = Plant(arena, 0).step(1, COAST, COAST)
+        rear_only = Plant(alone, 0).step(1, COAST, COAST)
+
+        assert not three.off_floor
+        assert rear_only.off_floor, "with both front wheels out it tips"
 
     def test_off_floor_clears_when_the_wheels_are_back(self):
         plant = Plant(TABLE, 0, start=Pose(49.0, 0.0, 0.0))
@@ -393,7 +415,7 @@ class TestContacts:
 
     def test_a_step_that_starts_in_contact_reports_it_though_it_ends_clear(self):
         # The front edge starts 0.1 cm from the wall at x = 150.
-        plant = Plant(ROOM, 0, start=Pose(141.9, 0.0, 0.0))
+        plant = Plant(ROOM, 0, start=Pose(150.0 - FRONT_EDGE_CM - 0.1, 0.0, 0.0))
         back = WheelCmd("reverse", 4095)
 
         into = plant.step(300, FULL, FULL)
@@ -446,13 +468,16 @@ class TestMotors:
         # The firmware's rotate as the twin traces it: ccw at 60 % duty after
         # its five-tick ramp, for motion_bound_rotate_ms(90) = 300 ms
         # (MOTION_ROTATE_DEG_PER_S 300), then coast. The estimate is set high
-        # on purpose (head_aim.h), so the turn ends short, not past.
+        # on purpose (head_aim.h), so the turn ends short, not past. 300 was
+        # the two-wheel plant's rate; the skid factor divides it by 1.5, so
+        # the turn ends at about 55 (with the turn scrub on, at about 18:
+        # plant.yaml, turn_scrub_nm).
         plant = Plant(OPEN, 0)
         for duty in (546, 996, 1446, 1896, 2346, 2457, 2457, 2457, 2457, 2457):
             plant.step(TICK_MS, WheelCmd("reverse", duty), WheelCmd("forward", duty))
         heading = hold(plant, COAST, 3000)[-1].pose.heading_deg
 
-        assert 60.0 < heading < 90.0
+        assert 40.0 < heading < 75.0
 
     def test_33_ms_steps_are_stable(self):
         config = CONFIG
@@ -515,9 +540,22 @@ class TestMotors:
     def test_a_slower_right_wheel_curves_to_the_right(self):
         readings = hold(Plant(OPEN, 0), FULL, 500, right=WheelCmd("forward", 2000))
 
-        assert -90.0 < readings[-1].pose.heading_deg < -10.0
+        assert -90.0 < readings[-1].pose.heading_deg < -5.0
         assert readings[-1].pose.y_cm < 0.0
         assert readings[-1].pose.x_cm > 0.0
+
+    def test_with_the_turn_scrub_a_gentle_curve_needs_a_larger_difference(self):
+        # A gentle curve drags the tyres sideways as a sharp one does: the
+        # sides need a torque difference above the turn scrub to curve at all.
+        config = with_figures(motor=SCRUBBING)
+
+        def heading(right_duty):
+            plant = Plant(OPEN, 0, config=config)
+            readings = hold(plant, FULL, 500, right=WheelCmd("forward", right_duty))
+            return readings[-1].pose.heading_deg
+
+        assert heading(2000) > -2.0
+        assert heading(1500) < -5.0
 
     def test_heading_90_drives_along_y(self):
         readings = hold(Plant(OPEN, 0, start=Pose(0.0, 0.0, 90.0)), FULL, 1000)
@@ -529,10 +567,117 @@ class TestMotors:
     def test_heading_wraps_into_plus_minus_180(self):
         plant = Plant(OPEN, 0, start=Pose(0.0, 0.0, 170.0))
 
-        readings = hold(plant, WheelCmd("reverse", 3000), 1500, right=WheelCmd("forward", 3000))
+        readings = hold(plant, WheelCmd("reverse", 3000), 600, right=WheelCmd("forward", 3000))
 
         assert all(-180.0 <= r.pose.heading_deg <= 180.0 for r in readings)
         assert readings[-1].pose.heading_deg < 0.0, "turned past 180 and wrapped"
+
+
+def with_figures(wheels=None, motor=None):
+    config = copy.deepcopy(CONFIG)
+    config["wheels"].update(wheels or {})
+    config["motor"].update(motor or {})
+    return config
+
+
+# The turn scrub plant.yaml derives, which it leaves off until it is measured.
+SCRUB_NM = 0.02
+SCRUBBING = {"turn_scrub_nm": SCRUB_NM}
+SPIN_LEFT = WheelCmd("reverse", 3000)
+SPIN_RIGHT = WheelCmd("forward", 3000)
+
+
+class TestSkidSteer:
+    """Four wheels, two motors per channel: the turn is slower and loads the motors."""
+
+    def test_the_yaw_rate_is_divided_by_the_skid_factor(self):
+        # Without the scrub load the wheels turn alike whatever the skid
+        # factor, so the heading scales by its inverse.
+        def heading(skid_factor):
+            config = with_figures({"skid_factor": skid_factor}, {"turn_scrub_nm": 0.0})
+            plant = Plant(OPEN, 0, config=config)
+            return hold(plant, SPIN_LEFT, 330, right=SPIN_RIGHT)[-1].pose.heading_deg
+
+        assert heading(1.5) == pytest.approx(heading(1.0) / 1.5, rel=1e-9)
+
+    def test_the_skid_factor_leaves_a_straight_run_alone(self):
+        def run(skid_factor):
+            plant = Plant(OPEN, 0, config=with_figures({"skid_factor": skid_factor}))
+            return hold(plant, FULL, 1000)[-1].pose
+
+        assert run(1.5) == run(1.0)
+
+    def test_the_turn_scrub_slows_a_turn_in_place(self):
+        def heading(scrub):
+            plant = Plant(OPEN, 0, config=with_figures(motor={"turn_scrub_nm": scrub}))
+            return hold(plant, SPIN_LEFT, 330, right=SPIN_RIGHT)[-1].pose.heading_deg
+
+        assert 0.0 < heading(SCRUB_NM) < 0.8 * heading(0.0)
+
+    def test_the_turn_scrub_leaves_a_straight_run_alone(self):
+        def run(scrub):
+            plant = Plant(OPEN, 0, config=with_figures(motor={"turn_scrub_nm": scrub}))
+            return hold(plant, FULL, 1000)[-1].pose
+
+        assert run(SCRUB_NM) == run(0.0)
+
+    def test_a_turn_needs_more_duty_to_start_than_a_straight_run(self):
+        duty = WheelCmd("forward", 700)
+        back = WheelCmd("reverse", 700)
+
+        config = with_figures(motor=SCRUBBING)
+
+        straight = hold(Plant(OPEN, 0, config=config), duty, 1000)[-1].pose
+        turn = hold(Plant(OPEN, 0, config=config), back, 1000, right=duty)[-1].pose
+
+        assert straight.x_cm > 1.0
+        assert abs(turn.heading_deg) < 1.0
+
+    def test_the_turn_scrub_never_turns_the_robot_further(self):
+        # It pulls the two sides toward one speed: a coasting turn slows to a
+        # stop and never reverses.
+        plant = Plant(OPEN, 0, config=with_figures(motor=SCRUBBING))
+        hold(plant, SPIN_LEFT, 330, right=SPIN_RIGHT)
+        headings = [r.pose.heading_deg for r in hold(plant, COAST, 2000)]
+
+        assert all(b >= a - 1e-9 for a, b in zip(headings, headings[1:], strict=False))
+        assert headings[-1] == headings[-2], "at rest"
+
+    def test_a_braked_side_is_dragged_round_by_the_other(self):
+        # A pivot: the left side brakes and the right drives. The scrub pulls
+        # the braked side forward, so the robot curves about a point inside
+        # the left wheels rather than pivoting on them.
+        plant = Plant(OPEN, 0, config=with_figures(motor=SCRUBBING))
+
+        readings = hold(plant, BRAKE, 1000, right=WheelCmd("forward", 4095))
+
+        assert readings[-1].pose.heading_deg > 10.0
+        assert readings[-1].pose.x_cm > 0.0
+
+    def test_a_channel_carries_both_its_motors_stall_current(self):
+        # Held against a wall at full duty both sides stall; each channel
+        # carries two motors' stall current (WIRING.md, "The 5 V current
+        # budget"): about 3.3 A, against the TB6612FNG's 1.2 A continuous.
+        plant = Plant(ROOM, 0, start=Pose(150.0 - FRONT_EDGE_CM - 0.1, 0.0, 0.0))
+        hold(plant, FULL, 1000)
+
+        stall = CONFIG["motor"]["stall_current_a"]
+        left, right = plant.channel_current_a()
+        assert left == pytest.approx(2 * stall, rel=0.02)
+        assert right == pytest.approx(2 * stall, rel=0.02)
+
+    def test_one_motor_per_channel_halves_the_channel_current(self):
+        plant = Plant(ROOM, 0, start=Pose(150.0 - FRONT_EDGE_CM - 0.1, 0.0, 0.0))
+        single = Plant(
+            ROOM,
+            0,
+            start=Pose(150.0 - FRONT_EDGE_CM - 0.1, 0.0, 0.0),
+            config=with_figures(motor={"per_channel": 1}),
+        )
+        hold(plant, FULL, 1000)
+        hold(single, FULL, 1000)
+
+        assert single.channel_current_a()[0] == pytest.approx(plant.channel_current_a()[0] / 2)
 
 
 class TestStep:
@@ -635,6 +780,11 @@ class TestConfig:
         [
             ("wheels", "diameter_cm", 0),
             ("wheels", "track_cm", -13),
+            ("wheels", "wheelbase_cm", 0),
+            ("wheels", "skid_factor", 0.9),
+            ("motor", "per_channel", 0),
+            ("motor", "per_channel", 1.5),
+            ("motor", "turn_scrub_nm", -0.001),
             ("motor", "resistance_ohm", 0),
             ("motor", "inertia_kg_m2", float("inf")),
             ("motor", "rolling_resistance_nm", -0.001),
