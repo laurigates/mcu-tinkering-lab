@@ -712,7 +712,7 @@ def main(argv: list[str] | None = None) -> int:
     api_key = os.environ.get("GEMINI_API_KEY", "")
     if not api_key:
         print(
-            "GEMINI_API_KEY is not set (expected from ~/.api_tokens via mise)",
+            "GEMINI_API_KEY is not set (the just recipes take it from the environment, else fnox)",
             file=sys.stderr,
         )
         return 2

@@ -41,6 +41,11 @@ def main() -> int:
         "--quiet", type=float, default=0.4, help="seconds of silence ending a reply"
     )
     ap.add_argument("--max", type=float, default=3.0, help="longest wait for one reply")
+    ap.add_argument(
+        "--no-echo",
+        action="store_true",
+        help="do not print the lines sent (one carries a credential)",
+    )
     args = ap.parse_args()
 
     try:
@@ -53,7 +58,7 @@ def main() -> int:
         time.sleep(0.05)
         port.reset_input_buffer()
         for line in args.lines:
-            print(f"> {line}")
+            print("> (line not echoed)" if args.no_echo else f"> {line}")
             port.write(line.encode() + b"\n")
             port.flush()
             reply = read_reply(port, args.quiet, args.max)
