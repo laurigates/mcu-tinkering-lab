@@ -45,6 +45,12 @@ Texture is optional too (robocar_sim.texture), off by default:
       wall: {pattern: plain, contrast: 24, grain: 0}      # plain (default), brick
       obstacle: {grain: 0}
 
+A ground is optional too: ``ground: {depth_cm: 0}`` is a level, unbounded
+plane ``depth_cm`` below the floor, seen past the floor polygon's edge. It
+takes the floor's keys, and those it leaves out are the floor's, so
+``ground: {}`` lets the floor run on past where the robot may drive;
+``ground: {depth_cm: 75, rgb: [...]}`` is the room under a table top.
+
 A ceiling is optional: ``ceiling: {luma: 235, height_cm: 250}`` (defaults
 shown; ``rgb`` may stand for ``luma``) puts a level plane at that height over
 the whole arena, so a rising ray meets it rather than the background.
@@ -58,7 +64,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -118,6 +124,25 @@ class Cylinder:
 
 
 @dataclass(frozen=True)
+class Ground:
+    """The room's floor past the arena's floor polygon (ADR-041 section 8).
+
+    A level, unbounded plane ``depth_cm`` below the arena's floor: 0 for a
+    floor that runs on past where the robot may drive, a table's height for
+    the room under a table top. Its look takes the floor's keys; any it does
+    not set are the arena floor's, so ``ground: {}`` continues the floor.
+    """
+
+    depth_cm: float
+    rgb: Rgb
+    pattern: str
+    tile_cm: float
+    tile_contrast: int
+    plank_cm: float
+    grain: int
+
+
+@dataclass(frozen=True)
 class Surfaces:
     """What the head camera sees of the arena's surfaces (ADR-041 section 3).
 
@@ -155,6 +180,7 @@ class Surfaces:
     ceiling_height_cm: float | None = None
     ceiling_luma: int = 235
     ceiling_rgb: Rgb | None = None
+    ground: Ground | None = None
 
 
 @dataclass(frozen=True)
@@ -175,6 +201,23 @@ class Arena:
         if wall.rgb is not None or wall.luma is not None:
             return _colour(wall.rgb, wall.luma)
         return _colour(self.surfaces.wall_rgb, self.surfaces.wall_luma)
+
+    def ground_surfaces(self) -> Surfaces:
+        """The surfaces with the floor's look replaced by the ground's.
+
+        :func:`robocar_sim.texture.floor_colour` draws the ground from it.
+        """
+        g = self.surfaces.ground
+        assert g is not None
+        return replace(
+            self.surfaces,
+            floor_rgb=g.rgb,
+            floor_pattern=g.pattern,
+            tile_cm=g.tile_cm,
+            tile_contrast=g.tile_contrast,
+            plank_cm=g.plank_cm,
+            floor_grain=g.grain,
+        )
 
     def ceiling_rgb(self) -> Rgb:
         """The ceiling's colour: its ``rgb``, else its grey ``luma``."""
@@ -225,6 +268,13 @@ def _positive(value: Any, where: str) -> float:
     number = _number(value, where)
     if number <= 0 or number > MAX_COORD_CM:
         raise ArenaError(f"{where}: expected a size in (0, {MAX_COORD_CM:g}] cm, got {value!r}")
+    return number
+
+
+def _depth(value: Any, where: str) -> float:
+    number = _number(value, where)
+    if number < 0 or number > MAX_COORD_CM:
+        raise ArenaError(f"{where}: expected a depth in [0, {MAX_COORD_CM:g}] cm, got {value!r}")
     return number
 
 
@@ -343,7 +393,9 @@ def _obstacle(value: Any, where: str) -> Box | Cylinder:
 
 
 def _surfaces(value: Any) -> Surfaces:
-    top = _mapping(value, "arena.surfaces", set(), {"floor", "wall", "obstacle", "ceiling"})
+    top = _mapping(
+        value, "arena.surfaces", set(), {"floor", "wall", "obstacle", "ceiling", "ground"}
+    )
     where = "arena.surfaces"
     floor = _mapping(
         top.get("floor", {}),
@@ -365,8 +417,19 @@ def _surfaces(value: Any) -> Surfaces:
         if "ceiling" in top
         else None
     )
+    ground = (
+        _mapping(
+            top["ground"],
+            f"{where}.ground",
+            set(),
+            {"luma", "rgb", "tile_cm", "tile_contrast", "pattern", "plank_cm", "grain", "depth_cm"},
+        )
+        if "ground" in top
+        else None
+    )
     for part, entry in (
         ("floor", floor),
+        ("ground", ground or {}),
         ("wall", wall),
         ("obstacle", obstacle),
         ("ceiling", ceiling or {}),
@@ -383,7 +446,7 @@ def _surfaces(value: Any) -> Surfaces:
     def pick(entry: Mapping, key: str, part: str, check, default):
         return check(entry[key], f"{where}.{part}.{key}") if key in entry else default
 
-    return Surfaces(
+    surfaces = Surfaces(
         floor_luma=pick(floor, "luma", "floor", _luma, d.floor_luma),
         tile_cm=pick(floor, "tile_cm", "floor", _positive, d.tile_cm),
         tile_contrast=pick(floor, "tile_contrast", "floor", _luma, d.tile_contrast),
@@ -408,6 +471,26 @@ def _surfaces(value: Any) -> Surfaces:
         ),
         ceiling_luma=pick(ceiling or {}, "luma", "ceiling", _luma, d.ceiling_luma),
         ceiling_rgb=pick(ceiling or {}, "rgb", "ceiling", _rgb, None),
+    )
+    if ground is None:
+        return surfaces
+    luma = pick(ground, "luma", "ground", _luma, None)
+    rgb = pick(ground, "rgb", "ground", _rgb, None)
+    return replace(
+        surfaces,
+        ground=Ground(
+            depth_cm=pick(ground, "depth_cm", "ground", _depth, 0.0),
+            rgb=rgb
+            if rgb is not None
+            else (luma, luma, luma)
+            if luma is not None
+            else _colour(surfaces.floor_rgb, surfaces.floor_luma),
+            pattern=pick(ground, "pattern", "ground", floor_pattern, surfaces.floor_pattern),
+            tile_cm=pick(ground, "tile_cm", "ground", _positive, surfaces.tile_cm),
+            tile_contrast=pick(ground, "tile_contrast", "ground", _luma, surfaces.tile_contrast),
+            plank_cm=pick(ground, "plank_cm", "ground", _positive, surfaces.plank_cm),
+            grain=pick(ground, "grain", "ground", _luma, surfaces.floor_grain),
+        ),
     )
 
 

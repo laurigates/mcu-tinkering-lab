@@ -40,6 +40,10 @@ TITLE_PLACEHOLDER = "__TITLE__"
 ORIGIN = {"x_cm": 0, "y_cm": 0, "heading_deg": 0}
 # Baked textures: one texel per grain cell, coarser where a side would pass MAX_TEXELS.
 MAX_TEXELS = 1024
+# The ground is baked this far past the floor polygon's bounds, more coarsely;
+# past that the page draws it in its base colour.
+GROUND_MARGIN_CM = 200.0
+GROUND_MAX_TEXELS = 512
 
 
 class ViewError(ValueError):
@@ -134,10 +138,12 @@ def load_scenario(path: str | Path) -> dict[str, Any]:
 # --- the view -------------------------------------------------------------------
 
 
-def _texels(width_cm: float, height_cm: float) -> tuple[int, int, float]:
+def _texels(
+    width_cm: float, height_cm: float, max_texels: int = MAX_TEXELS
+) -> tuple[int, int, float]:
     """Texel counts and centimetres per texel for a surface of this size."""
     cm = GRAIN_CM
-    while max(width_cm, height_cm) / cm > MAX_TEXELS:
+    while max(width_cm, height_cm) / cm > max_texels:
         cm *= 2.0
     return max(1, math.ceil(width_cm / cm)), max(1, math.ceil(height_cm / cm)), cm
 
@@ -178,8 +184,28 @@ def surface_textures(arena: Arena) -> dict[str, Any]:
             arena.wall_rgb(wall), arena.wall_pattern(wall), s.wall_contrast, s.wall_grain, i, gs, gz
         )
         walls.append({"w": w, "h": h, "cm": cm, "rgb": _encode(colour)})
+    ground = None
+    if s.ground is not None:
+        gx0, gy0 = x0 - GROUND_MARGIN_CM, y0 - GROUND_MARGIN_CM
+        w, h, cm = _texels(
+            max(xs) - x0 + 2 * GROUND_MARGIN_CM,
+            max(ys) - y0 + 2 * GROUND_MARGIN_CM,
+            GROUND_MAX_TEXELS,
+        )
+        gx, gy = np.meshgrid(gx0 + (np.arange(w) + 0.5) * cm, gy0 + (np.arange(h) + 0.5) * cm)
+        ground = {
+            "depth_cm": s.ground.depth_cm,
+            "base": list(s.ground.rgb),
+            "x0": gx0,
+            "y0": gy0,
+            "w": w,
+            "h": h,
+            "cm": cm,
+            "rgb": _encode(floor_colour(arena.ground_surfaces(), s.ground.rgb, gx, gy)),
+        }
     return {
         "floor": floor,
+        "ground": ground,
         "walls": walls,
         "wall_height_cm": s.wall_height_cm,
         "obstacle_height_cm": s.obstacle_height_cm,
