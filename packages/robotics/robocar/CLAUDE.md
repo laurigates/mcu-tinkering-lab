@@ -141,6 +141,7 @@ One line per rule. Each group's doc has the full reasoning and the tests that ho
 - The quest log's records, caps and file format live in `quest_log_core.c`; `quest_store.c` rewrites the file whole through `log.new` and a rename (ADR-039).
 - `log_discovery` and `quest_done` are declared only when `quest_prompt_build()` offers them, and `quest_prompt_apply()` takes a reply only for the quest that is still active (ADR-039 §3).
 - Planner tool declarations are rows of `k_tools` in `gemini_tools_core.c`, each with its gate; `build_tools()` maps the request's offers to the gate mask.
+- Request bodies are built in `gemini_request.c` from inputs passed in; `gemini_backend.c` reads the gates, clock, telemetry and persona and sends (ADR-030 §2).
 - The `note` tool is declared only when `note_gate` offers a trigger (`planner_cycle_note_offer()`); the gate's per-boot count stays spent until `plan resume` or a reboot (ADR-033).
 
 **Pan/tilt head** ([why](docs/firmware/head-aiming.md#dont))

@@ -262,6 +262,7 @@ class _Robot:
     wheel_radius: float
     motor: dict[str, float]
     rolling_resistance: float
+    coast_drag: float
     range_min_cm: int
     range_max_cm: int
     range_noise_cm: float
@@ -342,6 +343,7 @@ def _parse_config(data: Any) -> _Robot:
             "speed_limit_rpm",
             "inertia_kg_m2",
             "rolling_resistance_nm",
+            "coast_drag_nm",
         ),
     )
     rangers = _mapping(
@@ -392,6 +394,7 @@ def _parse_config(data: Any) -> _Robot:
         rolling_resistance=_number(
             motor["rolling_resistance_nm"], "config.motor.rolling_resistance_nm", minimum=0.0
         ),
+        coast_drag=_number(motor["coast_drag_nm"], "config.motor.coast_drag_nm", minimum=0.0),
         range_min_cm=range_min,
         range_max_cm=range_max,
         range_noise_cm=_number(rangers["noise_cm"], "config.rangefinders.noise_cm", minimum=0.0),
@@ -680,6 +683,10 @@ class Plant:
         # holding torque checked below.
         load = math.copysign(resistance, before) if abs(before) > REST_BAND_RAD_S else 0.0
         if cmd.drive == "coast":
+            # With the winding open the wheel back-drives the gearbox, whose
+            # losses under power are folded into the motor's torque constant.
+            if abs(before) > REST_BAND_RAD_S:
+                load += math.copysign(self._robot.coast_drag, before)
             motor.update(0.0, load, SUBSTEP_S, open_circuit=True)
         else:
             duty = cmd.duty / PWM_STEPS

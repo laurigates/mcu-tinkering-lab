@@ -28,12 +28,13 @@ static int s_failures;
 
 static void test_rotate_duration_and_cap(void)
 {
-    CHECK(motion_bound_rotate_ms(90) == 500u, "90 deg: %u", (unsigned)motion_bound_rotate_ms(90));
-    CHECK(motion_bound_rotate_ms(-90) == 500u, "-90 deg: %u",
+    CHECK(motion_bound_rotate_ms(90) == 300u, "90 deg: %u", (unsigned)motion_bound_rotate_ms(90));
+    CHECK(motion_bound_rotate_ms(-90) == 300u, "-90 deg: %u",
           (unsigned)motion_bound_rotate_ms(-90));
-    CHECK(motion_bound_rotate_ms(1) == 6u, "1 deg rounds up: %u",
+    CHECK(motion_bound_rotate_ms(1) == 4u, "1 deg rounds up: %u",
           (unsigned)motion_bound_rotate_ms(1));
-    CHECK(motion_bound_rotate_ms(720) == MOTION_BOUND_CAP_MS, "720 deg not capped");
+    CHECK(motion_bound_rotate_ms(900) == MOTION_BOUND_CAP_MS, "900 deg not capped");
+    CHECK(motion_bound_rotate_ms(899) < MOTION_BOUND_CAP_MS, "899 deg capped");
     CHECK(motion_bound_rotate_ms(-32768) == MOTION_BOUND_CAP_MS, "INT16_MIN not capped");
     CHECK(motion_bound_rotate_ms(0) == 0u, "0 deg runs");
 }

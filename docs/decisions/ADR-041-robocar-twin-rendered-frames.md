@@ -221,10 +221,11 @@ sides and behind (`twin/arenas/walled-bay.yaml`). B1 turns in place; the
 45 s, once `speech_budget`'s 20 s gap since the 16 s line has passed,
 `speak` is offered on the view alone (gate `V`). B3 is the same run without
 the turn, and its 45 s gate is closed (`.`). The 30 s tick cannot carry the
-`speak` assertion: the gap still holds it back there in both runs. The plant
-turns the timed `rotate` of −90 about 250°, which is why the arena is walled
-on both sides and the heading is not asserted; that overshoot is a plant
-finding for its motor estimates, outside this ADR. A pan scenario can still check reference isolation
+`speak` assertion: the gap still holds it back there in both runs. When B1
+was built the plant turned the timed `rotate` of −90 about 250°, which is why
+the arena is walled on both sides; a coasting-gearbox drag in the plant and a
+firmware yaw estimate taken from the plant (300°/s) since bring it to about
+80°. A pan scenario can still check reference isolation
 (a first view at L is novel, a frame mid-slew is not compared), but it is not
 the evidence that frames come from the render.
 

@@ -504,6 +504,25 @@ if(CJSON_FOUND)
     target_link_libraries(test_gemini_tools_core PRIVATE ${CJSON_LIBRARIES} m)
     add_test(NAME gemini_tools_core COMMAND test_gemini_tools_core)
 
+    # The request bodies (ADR-030 section 2): tools offered, prompt clauses,
+    # the closing constraint's reserve, and the same seed giving the same bytes.
+    add_executable(test_gemini_request
+        "${MAIN_SRC_DIR}/gemini_request.c"
+        "${MAIN_SRC_DIR}/gemini_tools_core.c"
+        "${MAIN_SRC_DIR}/note_gate.c"
+        "${MAIN_SRC_DIR}/sound_clips_core.c"
+        "${MAIN_SRC_DIR}/dialogue_style.c"
+        "${MAIN_SRC_DIR}/speech_tags.c"
+        "${MAIN_SRC_DIR}/speech_evidence.c"
+        "${MAIN_SRC_DIR}/planner_range.c"
+        "${MAIN_SRC_DIR}/ultrasonic_core.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/test_gemini_request.c"
+    )
+    target_include_directories(test_gemini_request PRIVATE ${CJSON_INCLUDE_DIRS})
+    target_link_directories(test_gemini_request PRIVATE ${CJSON_LIBRARY_DIRS})
+    target_link_libraries(test_gemini_request PRIVATE ${CJSON_LIBRARIES} m)
+    add_test(NAME gemini_request COMMAND test_gemini_request)
+
     # GlitchTip event JSON and the RTC breadcrumb ring (ADR-033): the shape
     # tools/glitchtip/bridge parses, garbage RTC memory after power-on, and a
     # line torn by a reset.
