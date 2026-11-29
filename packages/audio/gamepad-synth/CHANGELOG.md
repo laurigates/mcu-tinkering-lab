@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.16](https://github.com/laurigates/mcu-tinkering-lab/compare/gamepad-synth-v0.1.15...gamepad-synth-v0.1.16) (2026-11-29)
+
+
+### Documentation
+
+* **robocar:** describe NVS provisioning instead of credentials.h ([ae8cb23](https://github.com/laurigates/mcu-tinkering-lab/commit/ae8cb23c7a1aa82f75f0a73034d1dc5dd6c916c3))
+
 ## [0.1.15](https://github.com/laurigates/mcu-tinkering-lab/compare/gamepad-synth-v0.1.14...gamepad-synth-v0.1.15) (2026-11-25)
 
 
