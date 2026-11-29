@@ -32,8 +32,8 @@ inside it. Tests and scripts import `robocar_sim.<module>`; nothing edits
 
 | Module | Purpose | Needs |
 |--------|---------|-------|
-| `plant.py` | `Plant`, `WheelCmd`, `Pose`, `Reading`; `Plant.render_luma()` is the head camera's 40×30 thumbnail (ADR-041); `python -m robocar_sim.plant` is the JSONL stepper | core |
-| `jpeg.py` | The baseline grayscale JPEG encoder behind `Plant.render_jpeg()`: libjpeg's integer DCT and rounding, Annex K tables, so its bytes are platform-independent | core |
+| `plant.py` | `Plant`, `WheelCmd`, `Pose`, `Reading`; `Plant.render()` is the head camera's RGB view, `render_luma()` its 40×30 Y thumbnail and `render_jpeg()` the colour QVGA planner frame (ADR-041); `python -m robocar_sim.plant` is the JSONL stepper | core |
+| `jpeg.py` | The baseline JPEG encoder behind `Plant.render_jpeg()` (YCbCr 4:2:0; grayscale too): libjpeg's integer colour conversion, downsampling, DCT and rounding, Annex K tables, so its bytes are platform-independent | core |
 | `arena.py` | The arena schema and its validation (`parse_arena`, `load_arena`) | core |
 | `plant.yaml` | The plant's robot description, package data. Every chassis, motor and mounting figure is an estimate | — |
 | `trace_view.py` | Twin trace + scenario to a self-contained HTML replay page; templates `trace_view.html`, `trace_index.html` | core (page: a browser, three.js from a CDN) |

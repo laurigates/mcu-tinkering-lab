@@ -213,8 +213,32 @@ def test_walls_and_obstacles_take_their_own_luma():
     assert arena.walls[0].luma == 170
     assert arena.obstacles[0].luma == 60
     assert arena.obstacles[1].luma is None
-    assert arena.wall_luma(arena.walls[0]) == 170
-    assert arena.obstacle_luma(arena.obstacles[1]) == 170
+    assert arena.wall_rgb(arena.walls[0]) == (170, 170, 170)
+    assert arena.obstacle_rgb(arena.obstacles[1]) == (170, 170, 170)
+    assert arena.floor_rgb() == (90, 90, 90)
+
+
+def test_rgb_stands_in_for_luma_and_an_item_s_own_wins():
+    arena = parse_arena(
+        {
+            "floor": SQUARE,
+            "surfaces": {"floor": {"rgb": [120, 100, 80]}, "wall": {"rgb": [200, 190, 160]}},
+            "walls": [
+                {"from": [150, -60], "to": [150, 60]},
+                {"from": [-50, -60], "to": [-50, 60], "rgb": [10, 20, 30]},
+                {"from": [0, -60], "to": [0, 60], "luma": 40},
+            ],
+            "obstacles": [{"cylinder": {"center": [40, 30], "radius_cm": 5}, "rgb": [255, 0, 0]}],
+        }
+    )
+
+    assert arena.floor_rgb() == (120, 100, 80)
+    assert [arena.wall_rgb(w) for w in arena.walls] == [
+        (200, 190, 160),
+        (10, 20, 30),
+        (40, 40, 40),
+    ]
+    assert arena.obstacle_rgb(arena.obstacles[0]) == (255, 0, 0)
 
 
 @pytest.mark.parametrize(
@@ -230,6 +254,12 @@ def test_walls_and_obstacles_take_their_own_luma():
         ({"floor": {"tile_cm": 0}}, "arena.surfaces.floor.tile_cm: expected a size"),
         ({"floor": {"tile_contrast": -1}}, "arena.surfaces.floor.tile_contrast: expected"),
         ({"obstacle": {"height_cm": -2}}, "arena.surfaces.obstacle.height_cm: expected a size"),
+        (
+            {"wall": {"luma": 1, "rgb": [1, 1, 1]}},
+            "arena.surfaces.wall: give luma or rgb, not both",
+        ),
+        ({"floor": {"rgb": [1, 2]}}, "arena.surfaces.floor.rgb: expected [r, g, b]"),
+        ({"floor": {"rgb": [1, 2, 300]}}, "arena.surfaces.floor.rgb[2]: expected an integer"),
     ],
 )
 def test_bad_surfaces_are_refused(surfaces, message):
@@ -251,6 +281,18 @@ def test_bad_surfaces_are_refused(surfaces, message):
         (
             {"obstacles": [{"cylinder": {"center": [0, 0], "radius_cm": 1}, "luma": "x"}]},
             "arena.obstacles[0].luma: expected an integer 0..255",
+        ),
+        (
+            {"walls": [{"from": [0, 0], "to": [1, 0], "luma": 1, "rgb": [1, 1, 1]}]},
+            "arena.walls[0]: give luma or rgb, not both",
+        ),
+        (
+            {"obstacles": [{"rgb": [1, 1, 1]}]},
+            "arena.obstacles[0]: expected exactly one of box, cylinder",
+        ),
+        (
+            {"obstacles": [{"cylinder": {"center": [0, 0], "radius_cm": 1}, "rgb": "red"}]},
+            "arena.obstacles[0].rgb: expected [r, g, b]",
         ),
     ],
 )

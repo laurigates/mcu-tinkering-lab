@@ -41,8 +41,8 @@ import numpy as np
 import pymunk
 import yaml
 
-from .arena import Arena, ArenaError, Box, Cylinder, parse_arena
-from .jpeg import encode_gray
+from .arena import Arena, ArenaError, Box, Cylinder, Rgb, parse_arena
+from .jpeg import encode_rgb, rgb_to_ycbcr
 from .robot_model import DCMotor, PhysicsEngine
 
 DRIVES = ("forward", "reverse", "coast", "brake")
@@ -552,25 +552,28 @@ class Plant:
     def render_luma(self, pan_deg: float, tilt_deg: float) -> bytes:
         """The head camera's 40x30 luma thumbnail at the plant's current pose.
 
-        1,200 bytes, row-major, row 0 at the top. See :meth:`render` for the
-        conventions and the guarantees.
+        1,200 bytes, row-major, row 0 at the top: the Y channel of
+        :meth:`render`, by libjpeg's integer conversion, which is what the
+        firmware's decoder hands the gates. A grey surface's Y is its luma.
+        See :meth:`render` for the conventions and the guarantees.
         """
-        return self.render(pan_deg, tilt_deg, FRAME_W, FRAME_H).tobytes()
+        y, _, _ = rgb_to_ycbcr(self.render(pan_deg, tilt_deg, FRAME_W, FRAME_H))
+        return y.astype(np.uint8).tobytes()
 
     def render_jpeg(self, pan_deg: float, tilt_deg: float) -> bytes:
-        """The frame the planner sends: a QVGA grayscale JPEG of :meth:`render`.
+        """The frame the planner sends: a QVGA colour (YCbCr 4:2:0) JPEG of :meth:`render`.
 
         Encoded with integer arithmetic only (robocar_sim.jpeg), so the bytes,
         and the request body that carries them, are the same on every machine.
         """
-        return encode_gray(self.render(pan_deg, tilt_deg, JPEG_W, JPEG_H), JPEG_QUALITY)
+        return encode_rgb(self.render(pan_deg, tilt_deg, JPEG_W, JPEG_H), JPEG_QUALITY)
 
     def render(self, pan_deg: float, tilt_deg: float, width: int, height: int) -> np.ndarray:
         """The head camera's view at the plant's current pose, ``width`` x ``height``.
 
         ``pan_deg`` and ``tilt_deg`` are the head's angles in the firmware's
-        convention: pan + = right, tilt + = up. The result is a (height, width)
-        uint8 array, row 0 at the top and column 0 at the left.
+        convention: pan + = right, tilt + = up. The result is a (height, width, 3)
+        uint8 RGB array, row 0 at the top and column 0 at the left.
 
         Read-only, like :meth:`sense`: time does not advance, no random number
         is drawn and nothing the next :meth:`step` reads changes. One ray per
@@ -627,17 +630,18 @@ class Plant:
         length = np.sqrt(dx * dx + dy * dy + dz * dz)
 
         best = np.full((height, width), np.inf)
-        luma = np.full((height, width), float(BACKGROUND_LUMA))
+        rgb = np.full((height, width, 3), float(BACKGROUND_LUMA))
 
-        def take(t: np.ndarray, hit: np.ndarray, value: np.ndarray | float) -> None:
+        def take(t: np.ndarray, hit: np.ndarray, value: np.ndarray) -> None:
             nearer = hit & (t < best)
             best[nearer] = t[nearer]
-            luma[nearer] = value if np.isscalar(value) else value[nearer]  # type: ignore[index]
+            rgb[nearer] = value[nearer]
 
-        def shade(t: np.ndarray, base: int) -> np.ndarray:
-            return base * np.maximum(SHADE_FLOOR, 1.0 - t * length / SHADE_RANGE_CM)
+        def shade(t: np.ndarray, base: Rgb) -> np.ndarray:
+            factor = np.maximum(SHADE_FLOOR, 1.0 - t * length / SHADE_RANGE_CM)
+            return factor[..., np.newaxis] * np.array(base, dtype=np.float64)
 
-        def segment(p0: tuple[float, float], p1: tuple[float, float], height: float, base: int):
+        def segment(p0: tuple[float, float], p1: tuple[float, float], height: float, base: Rgb):
             ex, ey = p1[0] - p0[0], p1[1] - p0[1]
             wx, wy = p0[0] - ox, p0[1] - oy
             denom = dx * ey - dy * ex
@@ -650,10 +654,10 @@ class Plant:
             take(t, hit, shade(t, base))
 
         for wall in arena.walls:
-            segment(wall.start, wall.end, surfaces.wall_height_cm, arena.wall_luma(wall))
+            segment(wall.start, wall.end, surfaces.wall_height_cm, arena.wall_rgb(wall))
 
         for obstacle in arena.obstacles:
-            base = arena.obstacle_luma(obstacle)
+            base = arena.obstacle_rgb(obstacle)
             obstacle_cm = surfaces.obstacle_height_cm
             if isinstance(obstacle, Box):
                 a = math.radians(obstacle.heading_deg)
@@ -693,9 +697,10 @@ class Plant:
             != 0.0
         )
         half = surfaces.tile_contrast / 2.0
-        take(t, on, np.where(odd, surfaces.floor_luma + half, surfaces.floor_luma - half))
+        floor = np.array(arena.floor_rgb(), dtype=np.float64)
+        take(t, on, np.where(odd[..., np.newaxis], floor + half, floor - half))
 
-        return np.clip(np.floor(luma + 0.5), 0.0, 255.0).astype(np.uint8)
+        return np.clip(np.floor(rgb + 0.5), 0.0, 255.0).astype(np.uint8)
 
     # -- motion --
 
