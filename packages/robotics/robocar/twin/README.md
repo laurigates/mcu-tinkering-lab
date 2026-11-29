@@ -215,11 +215,11 @@ it. The step exchange is not copied into the trace; each render is, as
 {"t":"pose","at_ms":19965,"x_cm":82.549,"y_cm":0.0,"heading_deg":0.0,"collided":false,"off_floor":false}
 ```
 
-The pose is the midpoint of the axle in the arena's frame, in centimetres and
+The pose is the centre of the four wheels in the arena's frame, in centimetres and
 degrees (heading 0 along +x, counter-clockwise positive), at the time of the
 reading, one tick after the request. `collided` is true while the chassis
-touches a wall or an obstacle and `off_floor` while a wheel is outside the
-floor polygon. Every chassis, motor and sensor-mount figure the plant uses is
+touches a wall or an obstacle and `off_floor` once both front, both rear,
+both left or both right wheels are outside the floor polygon. Every chassis, motor and sensor-mount figure the plant uses is
 an estimate (`../simulation/src/robocar_sim/plant.yaml`), so a physics
 scenario asserts ordering and wide bounds, not distances (ADR-036 §4). The
 scenario key, the arena and the plant's command are in the

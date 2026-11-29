@@ -48,7 +48,7 @@ scenario's top-level `plant:` key:
 plant:
   physics:
     arena: arenas/wall-1m.yaml                   # against the scenario's twin directory, like replay:
-    start: {x_cm: 0, y_cm: 0, heading_deg: 0}    # the axle midpoint and the way it faces
+    start: {x_cm: 0, y_cm: 0, heading_deg: 0}    # the centre of the wheels and the way it faces
 ```
 
 The loader checks that the arena file exists and holds a mapping, and that
