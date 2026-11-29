@@ -252,7 +252,7 @@ info:
 # language, so a difference you hear is attributable to the thing under test.
 #
 # Two of the seven arms are controls, not candidates — 00-bare (no directive)
-# and 01-shipped (the live one, extracted from voice_persona.c rather than
+# and 01-shipped (the live one, extracted from voice_persona_table.c rather than
 # retyped). Judging candidates without them measures Charon, not the prompt.
 #
 # Costs 7 Gemini TTS calls and needs GEMINI_API_KEY (from ~/.api_tokens via

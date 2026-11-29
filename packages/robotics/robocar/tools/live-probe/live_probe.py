@@ -20,7 +20,7 @@ Choices that are deliberate rather than incidental:
   * Latency is measured from the end of the *speech* (the last clip sample
     sent), not from the end of the stream. The trailing silence exists for the
     server's VAD; a listener is waiting from the moment they stopped talking.
-  * The persona is extracted from ``main/voice_persona.c``, not retyped, with
+  * The persona is extracted from ``main/voice_persona_table.c``, not retyped, with
     the same C-literal reader the style sweep uses. A retyped persona drifts
     from the shipped one and the "does the persona carry over" answer then
     describes text the robot never sends.
@@ -61,7 +61,7 @@ USAGE_GRACE_S = 1.5  # keep reading after turnComplete for a trailing usageMetad
 LIST_MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models"
 
 TOOLS_DIR = Path(__file__).resolve().parent.parent
-PERSONA_C = TOOLS_DIR.parent / "main" / "voice_persona.c"
+PERSONA_C = TOOLS_DIR.parent / "main" / "voice_persona_table.c"
 STYLE_SWEEP = TOOLS_DIR / "make-style-sweep.py"
 
 # Live models that do one fixed job rather than converse (the deprecations table
@@ -255,14 +255,14 @@ def extract_persona(source: str) -> Persona:
     sweep = _load_style_sweep()
     marker = sweep.PERSONA_MARKER
     if marker not in source:
-        raise SystemExit(f"voice_persona.c: no {marker!r}; re-point the marker")
+        raise SystemExit(f"voice_persona_table.c: no {marker!r}; re-point the marker")
     persona = source[source.index(marker) :]
     name = sweep.c_string_after(persona, ".name =")
     voice = sweep.c_string_after(persona, ".voice =")
     brief = sweep.c_string_after(persona, ".text_brief =")
     style = sweep.c_string_after(persona, ".tts_style =")
     if not (name and voice and brief and style):
-        raise SystemExit("voice_persona.c: a persona field extracted empty")
+        raise SystemExit("voice_persona_table.c: a persona field extracted empty")
     instruction = (
         f"Olet {name}, puhuva robottiauto. {brief}\n"
         f"Ääntämys ja esitystapa: {style}.\n"

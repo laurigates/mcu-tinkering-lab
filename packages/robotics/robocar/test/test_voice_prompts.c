@@ -3,7 +3,7 @@
  * @brief Every prompt built from a persona reaches the request whole (#847),
  *        and the TTS request has the gemini-3.8-flash-tts shape (#844).
  *
- * Built against the real voice_persona.c table, so a persona added or a brief
+ * Built against the real voice_persona_table.c table, so a persona added or a brief
  * lengthened later is covered without editing this file. The failures pinned
  * here are silent on a device: a cut brief or a cut spoken line produces a
  * valid request and a fluent reply, just not the one the persona asked for.

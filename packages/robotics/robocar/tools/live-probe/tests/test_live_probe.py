@@ -149,7 +149,7 @@ def test_parse_pcm_rate():
 
 
 # --------------------------------------------------------------------------
-# Persona extraction (against the shipped voice_persona.c, not a fixture)
+# Persona extraction (against the shipped voice_persona_table.c, not a fixture)
 # --------------------------------------------------------------------------
 
 
