@@ -32,10 +32,12 @@ extern "C" {
 #define MOTION_DRIVE_CM_PER_S_FULL 55U
 
 /** UNMEASURED. Yaw rate of a rotate goal (~60 % duty), in deg/s. From the
- *  twin's plant estimate, as the drive speed is: about 300 deg/s in place at
- *  60 %, where 180 had a 90 degree rotate spin on to about 145. The same speed
- *  and estimate as the head-led body turn (head_aim.h,
- *  HEAD_BODY_YAW_DEG_PER_S). */
+ *  twin's two-wheel plant estimate, as the drive speed is: about 300 deg/s in
+ *  place at 60 %, where 180 had a 90 degree rotate spin on to about 145. The
+ *  four-wheel skid-steer plant turns at about 200 at 60 % (its skid factor),
+ *  and about 110 with the turn scrub it leaves off until measured, so this is
+ *  an overestimate and a rotate ends short. The same speed and estimate as the
+ *  head-led body turn (head_aim.h, HEAD_BODY_YAW_DEG_PER_S). */
 #define MOTION_ROTATE_DEG_PER_S 300U
 
 /** No bound: the goal runs until the next one (track, stop). */

@@ -156,8 +156,8 @@ graph TD
     servos["SG90 servos<br/>pan, tilt"]
     led_left["Left RGB LED<br/>common-anode"]
     led_right["Right RGB LED<br/>common-anode"]
-    motor_left["Left motor"]
-    motor_right["Right motor"]
+    motor_left["Left motors<br/>front + rear, in parallel"]
+    motor_right["Right motors<br/>front + rear, in parallel"]
     speaker["Speaker<br/>4–8 Ω"]
     pack -->|"VBAT → IN+"| buck
     buck -->|"5V → 5V"| mcu
@@ -282,13 +282,26 @@ the pack. Details, numbers and what is unmeasured:
 ### The 5 V current budget
 
 The LM2596's current limit is 3.4 A minimum over temperature (SNVS124G,
-§ 7.9). Every 5 V load shares it: both motors through the TB6612FNG, the
-servos, the amplifier's peaks and the XIAO. The physics simulation assumes
-about 1.7 A per stalled motor, so two stalls alone reach the limit, and past it
-the regulator folds back and the rail sags into the symptoms above. That figure
-is an assumption: **measure each motor's stall current** at 5 V before relying
-on the budget. If two stalls do exceed it, cap and ramp the motor PWM duty in
-firmware.
+§ 7.9). Every 5 V load shares it: the four motors through the TB6612FNG, the
+servos, the amplifier's peaks and the XIAO. The chassis has a motor per wheel,
+and each driver channel runs the front and rear motor of one side in parallel,
+so a channel carries two motors' current. The physics simulation assumes about
+1.7 A per stalled motor: 3.4 A per stalled channel, against the TB6612FNG's
+1.2 A per channel absolute maximum average and its 3.2 A single 10 ms pulse
+([datasheet notes](../../../docs/reference/datasheets/driver--tb6612fng.md)),
+and 6.7 A for both channels, twice the regulator's limit. Past the limit the
+regulator folds back and the rail sags into the symptoms above, and the
+driver's thermal shutdown cuts the motors.
+
+A turn in place loads the motors more than a straight run: a skid-steer
+chassis turns by dragging its tyres sideways, so the motors work toward stall
+while turning (`turn_scrub_nm` in the simulation's `plant.yaml`). Pushing
+against a wall or turning on carpet comes closest to a stall.
+
+These figures are assumptions: **measure each channel's stall current** (both
+its wheels held, full duty, at 5 V) before relying on the budget. If it is
+above 1.2 A, the options are a cap and ramp on the motor PWM duty in firmware
+or a driver rated for the current.
 
 ### Star-wire the rail; do not daisy-chain
 
