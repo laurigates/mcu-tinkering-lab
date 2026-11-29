@@ -69,22 +69,8 @@ _serial-monitor: require-port (_serial-monitor-on port _monitor_baud)
 # The pyserial monitor on a given port and baud. It checks no port itself:
 # a second adapter (a UART monitor) composes it behind its own port check,
 # since require-port checks `port`, which is empty when only that adapter is
-# plugged in.
+# plugged in. Lines typed at a terminal are sent to the board
+# (tools/serial-monitor.py).
 [private]
 _serial-monitor-on mon_port mon_baud:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    echo "Monitoring {{mon_port}} @ {{mon_baud}} baud — Ctrl-C to stop"
-    exec uvx --from pyserial python3 -c "
-    import serial, sys, signal
-    signal.signal(signal.SIGINT, lambda *a: sys.exit(0))
-    s = serial.Serial('{{mon_port}}', {{mon_baud}}, timeout=1)
-    try:
-        while True:
-            data = s.read(4096)
-            if data:
-                sys.stdout.buffer.write(data)
-                sys.stdout.buffer.flush()
-    except serial.SerialException:
-        print('\nDevice disconnected', file=sys.stderr)
-    "
+    uvx --from pyserial python3 "{{source_directory()}}/serial-monitor.py" "{{mon_port}}" "{{mon_baud}}"
