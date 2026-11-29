@@ -7,3 +7,7 @@ floor:
   - [60, -50]
   - [60, 50]
   - [-40, 50]
+# Surfaces: a birch table top in wide boards. Colours and textures are a
+# plausible table, not a measured one.
+surfaces:
+  floor: {rgb: [214, 184, 140], pattern: planks, tile_cm: 20, plank_cm: 200, tile_contrast: 16, grain: 8}
