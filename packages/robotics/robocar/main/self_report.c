@@ -13,6 +13,7 @@
 #include "credentials_loader.h"
 #include "dialogue_style.h"
 #include "esp_app_desc.h"
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -346,6 +347,7 @@ static void status_monitor_task(void *arg)
     uint32_t pending_sig = 0;     /* a change seen once, awaiting confirm */
     bool have_pending = false;    /* one-cycle debounce armed */
     int64_t last_announce_us = 0; /* for the rate limit */
+    uint32_t heap_cycles = 0;     /* polls since boot, for the heap line */
 
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(STATUS_POLL_MS));
@@ -357,6 +359,17 @@ static void status_monitor_task(void *arg)
          * even while the robot cannot talk. */
         self_report_format_facts(&status, facts, sizeof(facts));
         ESP_LOGI(TAG, "status: %s", facts);
+        if (++heap_cycles % 5u == 0u) {
+            /* Internal RAM is the scarce pool (#1312): log it every 15 s so a
+             * shortage is visible before a request fails on it. */
+            ESP_LOGI(
+                TAG, "heap: internal free=%u min=%u largest=%u, dma free=%u largest=%u",
+                (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+                (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+                (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+                (unsigned)heap_caps_get_free_size(MALLOC_CAP_DMA),
+                (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_DMA));
+        }
         if (mqtt_logger_is_connected()) {
             mqtt_logger_publish_status(facts);
         }
