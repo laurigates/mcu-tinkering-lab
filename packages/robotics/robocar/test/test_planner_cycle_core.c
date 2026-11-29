@@ -321,6 +321,38 @@ TEST(test_after_request_returns_the_gate_verdict_at_that_moment)
     ASSERT(strcmp(planner_cycle_after_request(1000, 2000), planner_cycle_gate_verdict(2000)) == 0);
 }
 
+/* ---- speech inputs for the request body ---------------------------------- */
+
+TEST(test_speak_inputs_before_any_measurement_offer_nothing)
+{
+    /* Nothing measured yet: no sense compared, so neither may be claimed, and
+     * with no evidence the budget alone does not open `speak` (ADR-020). */
+    const planner_speak_inputs_t in = planner_cycle_speak_inputs(100000);
+    ASSERT(!in.may_speak);
+    ASSERT(in.view == SPEECH_SENSE_UNKNOWN);
+    ASSERT(in.sound == SPEECH_SENSE_UNKNOWN);
+}
+
+TEST(test_speak_inputs_follow_the_gate_verdict)
+{
+    const uint32_t now = 100000;
+    stage_novel_view_and_sound(now);
+    planner_speak_inputs_t in = planner_cycle_speak_inputs(now);
+    /* A first impression opens speak but compares against nothing. */
+    ASSERT(in.may_speak);
+    ASSERT(strcmp(planner_cycle_gate_verdict(now), "VA") == 0);
+    ASSERT(in.view == SPEECH_SENSE_UNKNOWN);
+    ASSERT(in.sound == SPEECH_SENSE_UNKNOWN);
+
+    /* Once spoken about, both senses compare and read the same, and the
+     * budget's minimum gap holds speak shut. */
+    planner_cycle_note_spoken(k_line, now);
+    in = planner_cycle_speak_inputs(now + 1u);
+    ASSERT(!in.may_speak);
+    ASSERT(strcmp(planner_cycle_gate_verdict(now + 1u), "-") == 0);
+    ASSERT(in.view == SPEECH_SENSE_SAME);
+}
+
 TEST(test_after_request_notes_the_call)
 {
     const plan_evidence_t ev = {0}; /* no evidence beyond the console wake */
@@ -494,6 +526,8 @@ int main(void)
     run_test_a_posted_line_re_references_the_view_and_the_soundscape();
     run_test_a_posted_line_is_marked_spoken();
     run_test_after_request_returns_the_gate_verdict_at_that_moment();
+    run_test_speak_inputs_before_any_measurement_offer_nothing();
+    run_test_speak_inputs_follow_the_gate_verdict();
     run_test_after_request_notes_the_call();
     run_test_a_reflex_trip_offers_a_note_once_then_waits_for_the_window();
     run_test_a_cliff_trip_offers_a_note_with_its_own_reason();

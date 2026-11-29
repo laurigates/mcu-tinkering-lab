@@ -287,6 +287,27 @@ static void test_narrate_and_announce_bodies(void)
     free(body);
 }
 
+static void test_the_shipped_personas_build_on_the_host(void)
+{
+    /* voice_persona_table.c links with no NVS or RTOS shim, so the twin can
+     * build its bodies from the personas the robot ships. Each one must fit
+     * the prompt whole on a speaking request. */
+    for (size_t i = 0; i < VOICE_PERSONA_COUNT; ++i) {
+        const voice_persona_t *p = voice_persona_at(i);
+        ASSERT(p != NULL && p->slug != NULL && p->text_brief != NULL);
+        gemini_plan_request_t req = base_request();
+        req.persona = p;
+        req.may_speak = true;
+        req.view = SPEECH_SENSE_CHANGED;
+        cJSON *root = build(&req);
+        const char *text = plan_text(root);
+        ASSERT(strstr(text, p->text_brief) != NULL);
+        ASSERT(strstr(text, "Respond ONLY with function calls") != NULL);
+        cJSON_Delete(root);
+    }
+    ASSERT(voice_persona_at(VOICE_PERSONA_COUNT) == NULL);
+}
+
 int main(void)
 {
     test_run("plan_body_carries_the_frame_and_forces_a_call",
@@ -301,6 +322,7 @@ int main(void)
     test_run("the_same_seed_builds_the_same_bytes", test_the_same_seed_builds_the_same_bytes);
     test_run("refuses_a_missing_image_or_persona", test_refuses_a_missing_image_or_persona);
     test_run("narrate_and_announce_bodies", test_narrate_and_announce_bodies);
+    test_run("the_shipped_personas_build_on_the_host", test_the_shipped_personas_build_on_the_host);
     printf("\nAll %d tests passed\n", test_count);
     return 0;
 }

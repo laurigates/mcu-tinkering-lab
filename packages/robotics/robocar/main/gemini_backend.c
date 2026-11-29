@@ -20,7 +20,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "ambient_audio.h"
 #include "base64.h"
 #include "cJSON.h"
 #include "credentials_loader.h"
@@ -32,12 +31,10 @@
 #include "gemini_request.h"
 #include "goal_state.h"
 #include "plan_budget.h"
+#include "planner_cycle_core.h"
 #include "planner_range.h"
 #include "planner_task.h" /* PLANNER_LOOP_PERIOD_MS — keeps the stated cadence honest */
 #include "reactive_controller.h"
-#include "scene_change.h"
-#include "speech_budget.h"
-#include "speech_evidence.h"
 #include "voice_persona.h"
 #include "wifi_manager.h"
 
@@ -159,18 +156,9 @@ static char *build_request_json(const char *b64_image, note_trigger_t note_offer
      * change-detection alone would chatter continuously while the robot is
      * driving. See ADR-020 for the full argument. */
     const uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000);
-    /* compared() is read BEFORE novel(), not beside the clause below. A
-     * reference only ever goes from invalid to valid, and voice_turn calls
-     * ambient_audio_mark_spoken() on its own task — so read in the other order,
-     * a first-impression novel() could pair with a compared() that turned true
-     * in between, and the clause would claim a change nobody measured
-     * (issue #631). Read first, a true compared() means novel() then compared
-     * against a valid reference too. */
-    const bool scene_compared = scene_change_compared();
-    const bool audio_compared = ambient_audio_compared();
-    const bool scene_novel = scene_change_novel();
-    const bool audio_novel = ambient_audio_novel(now_ms);
-    const bool may_speak = speech_budget_allows(now_ms) && (scene_novel || audio_novel);
+    /* The gates are read in planner_cycle_core.c, which the behaviour twin
+     * runs too, so the twin's request bodies offer `speak` on the same cycles. */
+    const planner_speak_inputs_t speak = planner_cycle_speak_inputs(now_ms);
 
     /* What the rangefinders measured; NULL leaves the clause out. */
     reactive_telemetry_t tele = {0};
@@ -189,9 +177,9 @@ static char *build_request_json(const char *b64_image, note_trigger_t note_offer
         .range = have_range ? &range : NULL,
         .note_offer = note_offer,
         .quest = quest,
-        .may_speak = may_speak,
-        .view = speech_sense_from_gate(scene_novel, scene_compared),
-        .sound = speech_sense_from_gate(audio_novel, audio_compared),
+        .may_speak = speak.may_speak,
+        .view = speak.view,
+        .sound = speak.sound,
         .period_s = PLANNER_LOOP_PERIOD_MS / 1000U,
     };
     return gemini_request_plan_json(&req); /* caller must free() */

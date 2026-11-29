@@ -107,6 +107,24 @@ const char *planner_cycle_gate_verdict(uint32_t now_ms)
     return ".";
 }
 
+planner_speak_inputs_t planner_cycle_speak_inputs(uint32_t now_ms)
+{
+    /* compared() before novel(): see the header (issue #631). voice_turn calls
+     * ambient_audio_mark_spoken() on its own task, so read in the other order a
+     * first-impression novel() could pair with a compared() that turned true in
+     * between, and the clause would claim a change nobody measured. */
+    const bool scene_compared = scene_change_compared();
+    const bool audio_compared = ambient_audio_compared();
+    const bool scene_novel = scene_change_novel();
+    const bool audio_novel = ambient_audio_novel(now_ms);
+    const planner_speak_inputs_t in = {
+        .may_speak = speech_budget_allows(now_ms) && (scene_novel || audio_novel),
+        .view = speech_sense_from_gate(scene_novel, scene_compared),
+        .sound = speech_sense_from_gate(audio_novel, audio_compared),
+    };
+    return in;
+}
+
 const char *planner_cycle_after_request(uint32_t request_ms, uint32_t now_ms)
 {
     /* Noted whatever the outcome: the request went out, so it moves the

@@ -454,6 +454,7 @@ add_test(NAME note_gate COMMAND test_note_gate)
 # -----------------------------------------------------------------------------
 add_executable(test_planner_cycle_core
     "${MAIN_SRC_DIR}/planner_cycle_core.c"
+    "${MAIN_SRC_DIR}/speech_evidence.c"
     "${MAIN_SRC_DIR}/note_gate.c"
     "${MAIN_SRC_DIR}/plan_activity.c"
     "${MAIN_SRC_DIR}/plan_budget.c"
@@ -508,6 +509,7 @@ if(CJSON_FOUND)
     # the closing constraint's reserve, and the same seed giving the same bytes.
     add_executable(test_gemini_request
         "${MAIN_SRC_DIR}/gemini_request.c"
+        "${MAIN_SRC_DIR}/voice_persona_table.c"
         "${MAIN_SRC_DIR}/gemini_tools_core.c"
         "${MAIN_SRC_DIR}/note_gate.c"
         "${MAIN_SRC_DIR}/sound_clips_core.c"
@@ -576,6 +578,7 @@ if(CJSON_FOUND)
     add_executable(test_voice_prompts
         "${MAIN_SRC_DIR}/voice_history.c"
         "${MAIN_SRC_DIR}/voice_persona.c"
+        "${MAIN_SRC_DIR}/voice_persona_table.c"
         "${MAIN_SRC_DIR}/dialogue_style.c"
         "${MAIN_SRC_DIR}/speech_tags.c"
         "${MAIN_SRC_DIR}/sound_clips_core.c"
