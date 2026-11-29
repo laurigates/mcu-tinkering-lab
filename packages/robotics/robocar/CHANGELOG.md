@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.2.31](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.30...robocar-v0.2.31) (2026-11-29)
+
+
+### Features
+
+* **robocar:** log internal and DMA heap every 15 s ([b7eb291](https://github.com/laurigates/mcu-tinkering-lab/commit/b7eb2917eebeea0748d47563e92a11bae3b4a265)), closes [#1312](https://github.com/laurigates/mcu-tinkering-lab/issues/1312)
+* **robocar:** send Gemini requests only within an attended window ([#1352](https://github.com/laurigates/mcu-tinkering-lab/issues/1352)) ([4f4203c](https://github.com/laurigates/mcu-tinkering-lab/commit/4f4203c24bbd271a82e4032a78ae08f2bf796f75))
+* **robocar:** switch the pack monitor on per robot in NVS ([#1351](https://github.com/laurigates/mcu-tinkering-lab/issues/1351)) ([f2f605b](https://github.com/laurigates/mcu-tinkering-lab/commit/f2f605bfe5905395f38371e1ffabae6db6325f14))
+* **robocar:** turn in place before a drive with a heading; time turns at 110 deg/s ([d3ca7b3](https://github.com/laurigates/mcu-tinkering-lab/commit/d3ca7b3adc48b1886317cca0f11227793ae63718))
+
+
+### Performance Improvements
+
+* **robocar:** free about 26 kB of internal RAM through sdkconfig ([119f997](https://github.com/laurigates/mcu-tinkering-lab/commit/119f99788e1838bd655b03ea3951ec4028dce0b0)), closes [#1312](https://github.com/laurigates/mcu-tinkering-lab/issues/1312)
+
+
+### Documentation
+
+* **robocar:** count four motors, two per driver channel, in the current budget ([990d779](https://github.com/laurigates/mcu-tinkering-lab/commit/990d779e35083e2b6efc645d52bd9ecba0c30cd8))
+* **robocar:** describe NVS provisioning instead of credentials.h ([ae8cb23](https://github.com/laurigates/mcu-tinkering-lab/commit/ae8cb23c7a1aa82f75f0a73034d1dc5dd6c916c3))
+* **robocar:** draw the VL53L4CD cliff sensors in the schematic ([53fb24d](https://github.com/laurigates/mcu-tinkering-lab/commit/53fb24d477642bec973d761acb0f5ccaf0715146))
+
 ## [0.2.30](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.29...robocar-v0.2.30) (2026-11-29)
 
 

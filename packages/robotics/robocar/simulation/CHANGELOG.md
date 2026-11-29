@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.5](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-simulation-v0.2.4...robocar-simulation-v0.2.5) (2026-11-29)
+
+
+### Features
+
+* **sim:** add an optional ceiling to the arena ([3c1842c](https://github.com/laurigates/mcu-tinkering-lab/commit/3c1842cbd443e8871ca01d8dac49bf34398f8cb0))
+* **sim:** add an optional ground past the arena's floor ([4a78ea4](https://github.com/laurigates/mcu-tinkering-lab/commit/4a78ea47d6c56d847d71b15d90201c3ea7ca4af9))
+* **sim:** draw the plant's surfaces in the trace viewer ([9f2bbc7](https://github.com/laurigates/mcu-tinkering-lab/commit/9f2bbc723f73e021833c150a355f04c5302ecc10))
+* **sim:** give arena surfaces patterns and grain ([fb6a958](https://github.com/laurigates/mcu-tinkering-lab/commit/fb6a958ac72c782faeb51488398d8689f3658243))
+* **sim:** model the robocar as four-wheel skid-steer, two motors per channel ([3881832](https://github.com/laurigates/mcu-tinkering-lab/commit/38818327c762066d50abbd5b704abf4aba9c9c89))
+* **sim:** turn the skid-steer turn scrub on at its derived 0.02 N·m ([f385dbe](https://github.com/laurigates/mcu-tinkering-lab/commit/f385dbebf88c648ef8d104284ad3feb3b7978c04))
+
+
+### Bug Fixes
+
+* **deps:** update all non-major dependencies ([#1348](https://github.com/laurigates/mcu-tinkering-lab/issues/1348)) ([66939f5](https://github.com/laurigates/mcu-tinkering-lab/commit/66939f54c7f3c4a2ae3047d90e3a6d0970537d2c))
+* **deps:** update dependency ty to v0.0.111 ([#1349](https://github.com/laurigates/mcu-tinkering-lab/issues/1349)) ([dc71403](https://github.com/laurigates/mcu-tinkering-lab/commit/dc71403d11e0a3f60027cdc285809fc18244d415))
+
 ## [0.2.4](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-simulation-v0.2.3...robocar-simulation-v0.2.4) (2026-11-29)
 
 
