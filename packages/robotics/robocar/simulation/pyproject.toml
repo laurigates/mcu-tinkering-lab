@@ -36,8 +36,8 @@ dependencies = [
     # ADR-036 section 3 has the behaviour twin start the plant in this
     # environment, so anything heavier belongs in the viz extra.
     "numpy==2.5.5",
-    "pymunk==7.3.1",
-    "pyyaml==6.0.3",
+    "pymunk==7.4.0",
+    "pyyaml==6.0.4",
 ]
 
 [project.optional-dependencies]
