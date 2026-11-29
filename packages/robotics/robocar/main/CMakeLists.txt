@@ -54,6 +54,7 @@ idf_component_register(
         "gemini_tts.c"
         "tts_request.c"
         "voice_persona.c"
+        "voice_persona_table.c"
         "dialogue_style.c"
         "ultrasonic.c"
         "ultrasonic_core.c"

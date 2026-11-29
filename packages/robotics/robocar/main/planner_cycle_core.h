@@ -43,6 +43,7 @@
 #include "goal_state.h"
 #include "note_gate.h"
 #include "plan_activity.h"
+#include "speech_evidence.h"
 
 /** State the planner keeps from one cycle to the next. Zero-initialise it. */
 typedef struct {
@@ -140,6 +141,24 @@ planner_cycle_decision_t planner_cycle_decide(planner_cycle_state_t *st, const p
  * esp_log_color.h, far from the cause — see .claude/rules/esp-log-format-literal.md.
  */
 const char *planner_cycle_gate_verdict(uint32_t now_ms);
+
+/** The speech half of a planner request, read from the gates (ADR-020). */
+typedef struct {
+    bool may_speak;       /**< Budget allows && (view || sound) changed: offer `speak`. */
+    speech_sense_t view;  /**< What the scene gate measured. */
+    speech_sense_t sound; /**< What the ambient audio gate measured. */
+} planner_speak_inputs_t;
+
+/**
+ * @brief Read the speech gates for a request body, as gemini_backend.c and the
+ *        behaviour twin both build one.
+ *
+ * Reads each gate's compared() before its novel() (issue #631): a reference
+ * only goes from invalid to valid, so a true compared() read first means the
+ * novel() after it compared against a valid reference too. The budget rations
+ * and the two senses are evidence, so may_speak is budget AND (view OR sound).
+ */
+planner_speak_inputs_t planner_cycle_speak_inputs(uint32_t now_ms);
 
 /**
  * @brief Book-keeping right after the request returns, whatever its outcome.
