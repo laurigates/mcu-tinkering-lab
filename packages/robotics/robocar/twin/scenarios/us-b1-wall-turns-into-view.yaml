@@ -24,8 +24,9 @@
 #
 # From the plant's estimates (plant.yaml and the arena's surfaces, none
 # measured): how far the rotate turns is the plant's. The firmware's yaw
-# estimate is set high (MOTION_ROTATE_DEG_PER_S), so the turn ends a little
-# short of 90 degrees, about 80; only a wide margin is asserted. The arena has
+# estimate is set high (MOTION_ROTATE_DEG_PER_S), so the turn ends short of
+# 90 degrees, about 72 (the start ramp costs the rest); only a wide margin is
+# asserted. The arena has
 # walls on both sides and behind, so any turn past about 35 degrees brings one
 # into view. The wall then fills most of the frame, far more than either
 # gate's threshold needs.

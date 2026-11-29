@@ -7,27 +7,32 @@
 # planner_task.c:447-448; twin_main.c planner_tick() does the same). The
 # executor adds the capture pan to a drive goal's heading
 # (head_aim_body_heading(), execute_drive()): heading 0 seen at pan +40 is a
-# body heading of +40, a turn to the right, which slows the right wheel by
-# |heading| / 180 of the base speed.
+# body heading of +40, a turn to the right. The chassis is skid-steer, so the
+# drive turns in place first, clockwise (left wheel forward, right wheel back),
+# for the time the heading takes at MOTION_ROTATE_DEG_PER_S, then drives
+# straight.
 #
 # `head: true` fits the servos, so the idle gaze moves the head between the
 # dwell poses (idle_gaze.c). Which pose it is at when the planner ticks depends
 # on the seed's draws, so that part comes from a run and not from the
 # firmware: with seed 29 the head reaches the right pose (pan +40) at 13.002 s,
 # is settled from 13.431 s and stays past 16 s, so the 15 s tick captures its
-# frame there. The assertions name the pose letter and the inequality between
-# the wheels, not the angles or the slower wheel's duty. A different seed, or
+# frame there. The assertions name the pose letter and the turn's direction,
+# not the angles. A different seed, or
 # a change to the gaze's timing or its random source, moves the head and this
 # scenario then needs a seed found the same way.
 #
 # The console line at 5 s wakes the planner for the 15 s tick. The reply (1 s)
-# is a drive at heading 0, 60 %, written at 16 s. 60 % is 153/255, duty 2457,
-# reached on the sixth tick of the ramp, 16.170 s (us-d1-front-reflex-brakes).
-# The left wheel runs at that; the right one at less (119/255, duty 1911, with
-# pan 40). The goal keeps the angle it was written with, so the wheels do not
-# change when the gaze moves the head on. 100 cm at 60 % outlasts the 3 s cap
-# (motion_bound_core.h, #1057): timed from the first tick that read the goal,
-# 16.005 s, the drive ends on the tick at 19.008 s and the wheels coast.
+# is a drive at heading 0, 60 %, written at 16 s. The turn runs at the rotate
+# speed, 153/255, duty 2457, reached on the sixth tick of the ramp, 16.170 s
+# (us-d1-front-reflex-brakes), for 364 ms (40 degrees at 110 deg/s); from the
+# tick at 16.401 s both wheels run forward, the right one ramping up out of
+# its reverse to duty 2457 (60 %, as it happens the rotate speed too) by
+# 16.566 s. The goal keeps the angle it was written with, so the wheels do not
+# change when the gaze moves the head on. The turn and 100 cm at 60 % outlast
+# the 3 s cap (motion_bound_core.h, #1057): timed from the first tick that read
+# the goal, 16.005 s, the drive ends on the tick at 19.008 s and the wheels
+# coast.
 id: us-c5-drive-in-frame-heading
 stories: [US-C5]
 seed: 29
@@ -50,11 +55,12 @@ expect:
   - model_request: {pose: R, between: [15s, 15s], count: 1}
   - cycle: {pose: R, requested: true, between: [15s, 16s], count: 1}
   - goals: {sequence: [drive]}
-  # Heading 0 in that frame is to the right of the body: the right wheel is
-  # the slower one.
-  - wheels_at: {at: 16.17s, left: forward, right: forward, left_duty: 2457, right_duty: [1, 2456]}
+  # Heading 0 in that frame is to the right of the body: he turns right in
+  # place, then drives straight.
+  - wheels_at: {at: 16.17s, left: forward, right: reverse, left_duty: 2457, right_duty: 2457}
+  - wheels_at: {at: 16.6s, left: forward, right: forward, left_duty: 2457, right_duty: 2457}
   # The goal carries the pan it was planned at, wherever the head goes next.
-  - wheels: {between: [16.171s, 19.007s], count: 0}
+  - wheels: {between: [16.567s, 19.007s], count: 0}
   # Then the time bound ends the drive, and nothing moves after it.
   - wheels: {left: coast, right: coast, between: [19.008s, 19.008s], count: 1}
   - wheels: {between: [19.009s, 30s], count: 0}
