@@ -245,7 +245,7 @@ def test_rgb_stands_in_for_luma_and_an_item_s_own_wins():
     ("surfaces", "message"),
     [
         ([], "arena.surfaces: expected a mapping"),
-        ({"ceiling": {}}, "arena.surfaces: unknown key(s) ceiling"),
+        ({"sky": {}}, "arena.surfaces: unknown key(s) sky"),
         ({"floor": {"colour": 1}}, "arena.surfaces.floor: unknown key(s) colour"),
         ({"wall": {"tile_cm": 1}}, "arena.surfaces.wall: unknown key(s) tile_cm"),
         ({"floor": {"luma": 256}}, "arena.surfaces.floor.luma: expected an integer 0..255"),

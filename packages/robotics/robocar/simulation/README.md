@@ -105,6 +105,7 @@ surfaces:                                # optional: what the head camera sees; 
   floor: {luma: 90, tile_cm: 20, tile_contrast: 24, pattern: checker, plank_cm: 120, grain: 0}
   wall: {luma: 230, height_cm: 100, pattern: plain, contrast: 24, grain: 0}   # or rgb: [r, g, b] in place of any luma
   obstacle: {luma: 170, height_cm: 20, grain: 0}
+  ceiling: {luma: 235, height_cm: 250}  # optional; without it a rising ray meets the background
 ```
 
 The floor's edge is not a wall: a table top is a floor with no walls.
@@ -126,7 +127,8 @@ toned within `tile_contrast`. A wall's `pattern` is `plain` or `brick`,
 toned within `contrast`, and a wall may set its own (`{from: ..., to: ...,
 pattern: brick}`). A `grain` adds noise of that range per 0.5 cm cell. The
 patterns and the noise come from an integer hash of the cell, so a render
-draws no random number and its bytes are the same everywhere. The twin's
+draws no random number and its bytes are the same everywhere. A `ceiling` is a
+level, unbounded plane at `height_cm`, unshaded like the floor. The twin's
 arenas (`../twin/arenas/`) use them.
 
 ### The stepper

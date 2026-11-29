@@ -184,6 +184,11 @@ def surface_textures(arena: Arena) -> dict[str, Any]:
         "wall_height_cm": s.wall_height_cm,
         "obstacle_height_cm": s.obstacle_height_cm,
         "obstacles": [list(arena.obstacle_rgb(o)) for o in arena.obstacles],
+        "ceiling": (
+            None
+            if s.ceiling_height_cm is None
+            else {"height_cm": s.ceiling_height_cm, "rgb": list(arena.ceiling_rgb())}
+        ),
     }
 
 
