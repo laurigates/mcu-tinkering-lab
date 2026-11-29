@@ -22,7 +22,7 @@
 #     is still the 15 s frame. At 45 s the gap has passed and the frame still
 #     differs from it: `speak` is offered on the view alone (gate V).
 #
-# From the plant's estimates (plant.yaml and the arena's default surfaces, none
+# From the plant's estimates (plant.yaml and the arena's surfaces, none
 # measured): how far the rotate turns is the plant's. The firmware's yaw
 # estimate is set high (MOTION_ROTATE_DEG_PER_S), so the turn ends a little
 # short of 90 degrees, about 80; only a wide margin is asserted. The arena has
