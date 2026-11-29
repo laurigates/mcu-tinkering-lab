@@ -26,7 +26,13 @@ CONFIG_ESP_WIFI_AMPDU_TX_ENABLED=y
 CONFIG_ESP_WIFI_AMPDU_RX_ENABLED=y
 CONFIG_ESP_WIFI_AMSDU_TX_ENABLED=y
 CONFIG_ESP_WIFI_NVS_ENABLED=y
-CONFIG_ESP_WIFI_SOFTAP_BEACON_MAX_LEN=752
+# Station only (wifi_manager.c sets WIFI_MODE_STA), so no SoftAP code.
+CONFIG_ESP_WIFI_SOFTAP_SUPPORT=n
+# Keep the WiFi driver's hot paths in flash. On the S3, IRAM code comes out of
+# the same SRAM as the heap; with these on, internal free sat near 14 kB and
+# touched 16 B. Throughput is well under what they buy back (#1312).
+CONFIG_ESP_WIFI_IRAM_OPT=n
+CONFIG_ESP_WIFI_RX_IRAM_OPT=n
 CONFIG_ESP_WIFI_MGMT_SBUF_NUM=32
 
 # HTTP Client
@@ -79,6 +85,32 @@ CONFIG_CAMERA_JPEG_MODE_FRAME_SIZE=65536
 # release, this must flip back to LEGACY.
 CONFIG_SCCB_HARDWARE_I2C_DRIVER_NEW=y
 CONFIG_SCCB_HARDWARE_I2C_PORT1=y
+# Only the sensors a XIAO ESP32-S3 Sense ships with (OV3660, earlier OV2640).
+# Every other driver's register tables sit in internal .data (about 7.7 kB).
+CONFIG_OV7670_SUPPORT=n
+CONFIG_OV7725_SUPPORT=n
+CONFIG_NT99141_SUPPORT=n
+CONFIG_OV3640_SUPPORT=n
+CONFIG_OV5640_SUPPORT=n
+CONFIG_GC2145_SUPPORT=n
+CONFIG_GC032A_SUPPORT=n
+CONFIG_GC0308_SUPPORT=n
+CONFIG_BF3005_SUPPORT=n
+CONFIG_BF20A6_SUPPORT=n
+CONFIG_SC030IOT_SUPPORT=n
+CONFIG_SC031GS_SUPPORT=n
+CONFIG_SC101IOT_SUPPORT=n
+CONFIG_HM1055_SUPPORT=n
+CONFIG_HM0360_SUPPORT=n
+CONFIG_MEGA_CCM_SUPPORT=n
+
+# mDNS buffers and its task stack in PSRAM: mdns_receive failed to allocate
+# from internal RAM with 7 MB of PSRAM free (#1312).
+CONFIG_MDNS_MEMORY_ALLOC_SPIRAM=y
+CONFIG_MDNS_TASK_CREATE_FROM_SPIRAM=y
+
+# No SPI master on this board, so its ISR need not occupy IRAM.
+CONFIG_SPI_MASTER_ISR_IN_IRAM=n
 
 # Flash (XIAO ESP32-S3 Sense has 8MB flash)
 CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
