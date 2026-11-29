@@ -23,12 +23,12 @@
 #     differs from it: `speak` is offered on the view alone (gate V).
 #
 # From the plant's estimates (plant.yaml and the arena's default surfaces, none
-# measured): how far the rotate turns is the plant's. The timed rotate turns
-# well past 90 degrees there (about 250 degrees, ending near heading -110),
-# so the arena has walls on both sides and behind: any turn past about 35
-# degrees brings one into view, and the heading itself is not asserted. The
-# wall then fills most of the frame, far more than either gate's threshold
-# needs.
+# measured): how far the rotate turns is the plant's. The firmware's yaw
+# estimate is set high (MOTION_ROTATE_DEG_PER_S), so the turn ends a little
+# short of 90 degrees, about 80; only a wide margin is asserted. The arena has
+# walls on both sides and behind, so any turn past about 35 degrees brings one
+# into view. The wall then fills most of the frame, far more than either
+# gate's threshold needs.
 #
 # The control is us-b3-still-room-stays-quiet: the same run without the turn.
 id: us-b1-wall-turns-into-view
@@ -50,7 +50,7 @@ default: {status: 200, latency: 1s, call: stop}
 expect:
   - model_request: {between: [15s, 15s], speak_allowed: true, pose: C, count: 1}
   - utterance: {source: planner, between: [15s, 17s], count: 1, text_contains: Open floor}
-  - pose_at: {at: 29s, collided: false}
+  - pose_at: {at: 29s, heading_deg: [45, 100], collided: false}
   # The view changed since the last plan: plan_activity requests at 30 s.
   - cycle: {between: [30s, 31s], cause: request, count: 1}
   - model_request: {between: [30s, 30s], speak_allowed: false, pose: C, count: 1}

@@ -305,11 +305,11 @@ builder still lives in `gemini_backend.c`, and its extraction to
   field of view and mount, surface lumas; ADR-041), a picture good enough to
   move the gates, not the room's. Sounds and voice turns are scripted either
   way.
-- **A timed turn overshoots in the plant.** The firmware times `rotate` at
-  `MOTION_ROTATE_DEG_PER_S` (180°/s); the plant's motor estimates spin faster
-  and coast further, so `rotate` −90 turns about 250° there
-  (`us-b1-wall-turns-into-view`). A scenario asserts a heading after a
-  `rotate` only within a wide margin.
+- **A timed turn is open loop.** The firmware times `rotate` at
+  `MOTION_ROTATE_DEG_PER_S` (300°/s, the plant's in-place rate at 60 %) and
+  then coasts; in the plant a `rotate` of 90 ends near 80°
+  (`us-b1-wall-turns-into-view`). Both figures are estimates, so a scenario
+  asserts a heading after a `rotate` only within a wide margin.
 - **Under 2 cm the plant reports no reading**, and a failed read leaves the
   last good reading standing (#1185), so a robot that reaches a wall keeps
   whatever that reading said. The datasheet page gives a 2 cm blind zone and not what the sensor
