@@ -8,6 +8,10 @@ project_dir := "packages/robotics/robocar"
 bin_name := "robocar"
 port := env("PORT", _detected_s3)
 target := "esp32s3"
+# The broker `cmd` publishes to; the robot's `mqtt` command prints the one it uses.
+mqtt_uri := env("ROBOCAR_MQTT_URI", "mqtt://192.168.0.106:11883")
+# Runs a command with named secrets from the environment, else from fnox.
+with_secrets := source_directory() / "../../../tools/with-secrets.sh"
 
 # Typst CLI version the committed build-guide PDF is compiled with. PDF byte
 # output changes across compiler releases, so this MUST match TYPST_VERSION in
@@ -124,26 +128,35 @@ frames-decode log="/tmp/robocar-frames.log" out="/tmp/robocar-frames":
     uv run ../../../tools/decode-frame-dump.py "{{log}}" "{{out}}"
 
 # Send one console line over MQTT, without opening the USB port (which resets
-# the board): `just robocar::cmd "servo pan 20"`. Same grammar as the
-# serial console; see docs/firmware/console-and-mqtt.md. The reply prints on the
-# USB console only. Credentials: ROBOCAR_MQTT_USER / ROBOCAR_MQTT_PASSWORD (from
-# ~/.api_tokens); broker: ROBOCAR_MQTT_URI, else MQTT_BROKER_URI in
-# main/credentials.h.
+# the board): `just robocar::cmd "servo pan 20"`. Same grammar as the serial
+# console; see docs/firmware/console-and-mqtt.md. The reply prints on the USB
+# console only. Credentials: ROBOCAR_MQTT_USER / ROBOCAR_MQTT_PASSWORD from the
+# environment, else fnox (tools/with-secrets.sh). Broker: ROBOCAR_MQTT_URI, else
+# the default below; the robot's own `mqtt` console command prints the one it uses.
 [group: "device"]
 cmd line:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    : "${ROBOCAR_MQTT_USER:?set ROBOCAR_MQTT_USER (see ~/.api_tokens)}"
-    : "${ROBOCAR_MQTT_PASSWORD:?set ROBOCAR_MQTT_PASSWORD (see ~/.api_tokens)}"
-    uri="${ROBOCAR_MQTT_URI:-$(sed -n 's/^#define MQTT_BROKER_URI "\(.*\)"/\1/p' main/credentials.h 2>/dev/null || true)}"
-    [ -n "$uri" ] || { echo "no broker: set ROBOCAR_MQTT_URI or MQTT_BROKER_URI in main/credentials.h" >&2; exit 1; }
-    hostport="${uri#mqtt://}"
-    host="${hostport%%:*}"
-    port="${hostport##*:}"
-    [ "$port" != "$hostport" ] || port=1883
-    mosquitto_pub -h "$host" -p "$port" -u "$ROBOCAR_MQTT_USER" -P "$ROBOCAR_MQTT_PASSWORD" \
-        -q 1 -t robocar/commands -m "{{line}}"
-    echo "sent: {{line}}"
+    @"{{with_secrets}}" ROBOCAR_MQTT_USER ROBOCAR_MQTT_PASSWORD -- bash -c '\
+        set -euo pipefail; \
+        hostport="${1#mqtt://}"; host="${hostport%%:*}"; port="${hostport##*:}"; \
+        [ "$port" != "$hostport" ] || port=1883; \
+        mosquitto_pub -h "$host" -p "$port" -u "$ROBOCAR_MQTT_USER" -P "$ROBOCAR_MQTT_PASSWORD" \
+            -q 1 -t robocar/commands -m "$2"; \
+        echo "sent: $2"' _ "{{mqtt_uri}}" "{{line}}"
+
+# Send console lines over USB and print the replies:
+# `just robocar::console "gemini" "power"`. Reaches the serial-only commands
+# (`mqtt`, `gemini`, `power`) that `cmd` cannot. Opening the port may reset the
+# board; wait for it to boot before sending.
+[group: "device"]
+console +lines: require-port
+    uvx --from pyserial python3 ../../../tools/serial-send.py "{{port}}" {{lines}}
+
+# Store the Gemini key in the robot's NVS over USB, from the environment or
+# fnox, without printing it: `just robocar::gemini-key`. The robot logs the
+# line redacted.
+[group: "device"]
+gemini-key: require-port
+    @"{{with_secrets}}" GEMINI_API_KEY -- bash -c 'uvx --from pyserial python3 ../../../tools/serial-send.py --no-echo "$1" "gemini auth $GEMINI_API_KEY" "gemini"' _ "{{port}}"
 
 ##########
 # Tests
@@ -255,8 +268,8 @@ info:
 # and 01-shipped (the live one, extracted from voice_persona_table.c rather than
 # retyped). Judging candidates without them measures Charon, not the prompt.
 #
-# Costs 7 Gemini TTS calls and needs GEMINI_API_KEY (from ~/.api_tokens via
-# mise). Nothing it writes is committed; the vocabulary is regenerated from the
+# Costs 7 Gemini TTS calls and needs GEMINI_API_KEY (from the environment, else fnox,
+# via tools/with-secrets.sh). Nothing it writes is committed; the vocabulary is regenerated from the
 # persona table on every run so the control cannot go stale.
 [group: "voice"]
 voice-sweep out="../../../tmp/voice-sweep":
@@ -268,7 +281,7 @@ voice-sweep out="../../../tmp/voice-sweep":
     python3 tools/make-style-sweep.py > "$out/styles.teuvo.json"
     cd ../../audio/gamepad-synth/tools/tts
     uv sync --quiet
-    uv run python generate.py "$out" "$out/styles.teuvo.json" --trim --wav
+    "{{with_secrets}}" GEMINI_API_KEY -- uv run python generate.py "$out" "$out/styles.teuvo.json" --trim --wav
     echo
     echo "Listen in order:  open $out"
 
@@ -319,7 +332,7 @@ voice-voices preset="in-the-room" raw="../../../tmp/voice-voices/raw" out="../..
     python3 tools/make-style-sweep.py --voices > "$out/voices.teuvo.json"
     cd ../../audio/gamepad-synth/tools/tts
     uv sync --quiet
-    TTS_CALL_DELAY_S="${TTS_CALL_DELAY_S:-5}" uv run python generate.py \
+    TTS_CALL_DELAY_S="${TTS_CALL_DELAY_S:-5}" "{{with_secrets}}" GEMINI_API_KEY -- uv run python generate.py \
         "$raw" "$out/voices.teuvo.json" --trim --wav
     cd "$proj"
     python3 tools/voice-fx-preview.py "$raw" "$out/{{preset}}" "{{preset}}"
@@ -334,7 +347,7 @@ voice-voices preset="in-the-room" raw="../../../tmp/voice-voices/raw" out="../..
 # `clip` — a `mic dump` capture recovered by tools/decode-mic-dump.py included.
 #
 # Costs one ListModels call, one Live session and at most one TTS call; needs
-# GEMINI_API_KEY (from ~/.api_tokens via mise). Workstation only — no board.
+# GEMINI_API_KEY (from the environment, else fnox). Workstation only — no board.
 #
 # `model` is checked against ListModels before the session opens, so a retired
 # id fails with the list of Live models the key can reach. ListModels offered
@@ -355,7 +368,7 @@ live-probe clip="" out="../../../tmp/live-probe" model="gemini-3.8-live":
         if [ ! -f "$clip" ]; then
             cd ../../audio/gamepad-synth/tools/tts
             uv sync --quiet
-            uv run python generate.py "$out" "$proj/tools/live-probe/question.fi.json" --trim --wav
+            "{{with_secrets}}" GEMINI_API_KEY -- uv run python generate.py "$out" "$proj/tools/live-probe/question.fi.json" --trim --wav
             cd "$proj"
         fi
     else
@@ -363,12 +376,12 @@ live-probe clip="" out="../../../tmp/live-probe" model="gemini-3.8-live":
     fi
     cd tools/live-probe
     uv sync --quiet
-    uv run python live_probe.py "$clip" "$out" --model "{{model}}"
+    "{{with_secrets}}" GEMINI_API_KEY -- uv run python live_probe.py "$clip" "$out" --model "{{model}}"
 
 # List the Live (bidiGenerateContent) models the key can reach. One ListModels call.
 [group: "voice"]
 live-probe-models:
-    cd tools/live-probe && uv sync --quiet && uv run python live_probe.py --list-models
+    cd tools/live-probe && uv sync --quiet && "{{with_secrets}}" GEMINI_API_KEY -- uv run python live_probe.py --list-models
 
 # Play with Teuvo live: webcam + mic in, speaker out, tool calls stubbed and
 # logged (tools/live-probe/README.md § Interactive play). `game` is a file in
@@ -384,7 +397,7 @@ live-play game="building" camera="0" model="gemini-3.8-live" args="":
     out="$(cd ../../../tmp/live-probe/play && pwd)"
     cd tools/live-probe
     uv sync --quiet --extra play
-    uv run --extra play python play.py "$out" --game "games/{{game}}.fi.toml" --camera "{{camera}}" --model "{{model}}" {{args}}
+    "{{with_secrets}}" GEMINI_API_KEY -- uv run --extra play python play.py "$out" --game "games/{{game}}.fi.toml" --camera "{{camera}}" --model "{{model}}" {{args}}
 
 # Cameras and audio devices play.py can use, with the indices its flags take.
 [group: "voice"]

@@ -46,7 +46,7 @@ fetch-deps:
 # Regenerate voicing-announcement TTS clips via Gemini (needs GEMINI_API_KEY)
 [group: "setup"]
 tts-generate:
-    cd tools/tts && uv sync && uv run python generate.py ../../data
+    cd tools/tts && uv sync && ../../../../../tools/with-secrets.sh GEMINI_API_KEY -- uv run python generate.py ../../data
 
 # Offline tests for the TTS generator: request shape and audio decoding, no key
 [group: "test"]
