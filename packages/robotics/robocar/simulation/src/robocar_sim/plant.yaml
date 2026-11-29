@@ -116,17 +116,18 @@ motor:
   # acts only while the sides run at different speeds, so a turn in place
   # needs more duty to start than a straight run.
   #
-  # Off until measured. At 0.02, with the motor figures above, a turn in
-  # place starts only above about 29 % duty, the firmware's rotate at 60 %
-  # turns at about 110 deg/s against the 300 it assumes (us-b1 turns 18
-  # degrees, not 45 or more), and a drive at heading 30 and 40 % runs dead
-  # straight (us-c5): the torque its slower wheel gives up is a tenth of the
-  # scrub. Both rest on a guessed friction and on a motor whose torque
-  # constant (stall_torque_nm / stall_current_a, 0.048) is a fifth of its
-  # back EMF constant, which in a real motor are equal. Measure (bench queue
-  # #1292): the lowest duty that turns the robot in place against the lowest
-  # that drives it straight, then fit this to the difference.
-  turn_scrub_nm: 0.0
+  # With the motor figures above, a turn in place starts only above about
+  # 29 % duty and runs at about 109 deg/s at 60 % (the firmware's
+  # MOTION_ROTATE_DEG_PER_S is set from it), and a drive cannot curve by
+  # slowing one side: at 40 % a 17 % slower side runs dead straight, which is
+  # why the firmware turns in place before a drive with a heading. Both rest
+  # on a guessed friction and on a motor whose torque constant
+  # (stall_torque_nm / stall_current_a, 0.048) is a fifth of its back EMF
+  # constant, which in a real motor are equal; with a larger torque constant
+  # the scrub matters less. Measure (bench queue #1292): the lowest duty that
+  # turns the robot in place against the lowest that drives it straight, then
+  # fit this to the difference.
+  turn_scrub_nm: 0.02
 
 # Two RCWL-1601 rangefinders, each modelled as one ray along its axis. The
 # beam's width is not in the repo and is not modelled.

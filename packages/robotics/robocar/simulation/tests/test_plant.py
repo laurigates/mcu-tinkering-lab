@@ -466,18 +466,17 @@ class TestMotors:
 
     def test_a_timed_quarter_turn_ends_short_of_ninety_degrees(self):
         # The firmware's rotate as the twin traces it: ccw at 60 % duty after
-        # its five-tick ramp, for motion_bound_rotate_ms(90) = 300 ms
-        # (MOTION_ROTATE_DEG_PER_S 300), then coast. The estimate is set high
-        # on purpose (head_aim.h), so the turn ends short, not past. 300 was
-        # the two-wheel plant's rate; the skid factor divides it by 1.5, so
-        # the turn ends at about 55 (with the turn scrub on, at about 18:
-        # plant.yaml, turn_scrub_nm).
+        # its five-tick ramp, for motion_bound_rotate_ms(90) = 819 ms
+        # (MOTION_ROTATE_DEG_PER_S 110, 25 ticks), then coast. The estimate is
+        # set a little above the plant's steady 109 deg/s on purpose
+        # (head_aim.h), and the ramp costs more, so the turn ends short (about
+        # 72), not past.
         plant = Plant(OPEN, 0)
-        for duty in (546, 996, 1446, 1896, 2346, 2457, 2457, 2457, 2457, 2457):
+        for duty in (546, 996, 1446, 1896, 2346) + (2457,) * 20:
             plant.step(TICK_MS, WheelCmd("reverse", duty), WheelCmd("forward", duty))
         heading = hold(plant, COAST, 3000)[-1].pose.heading_deg
 
-        assert 40.0 < heading < 75.0
+        assert 60.0 < heading < 90.0
 
     def test_33_ms_steps_are_stable(self):
         config = CONFIG
@@ -538,7 +537,9 @@ class TestMotors:
         assert readings[-1].pose.y_cm == pytest.approx(0.0, abs=1e-6)
 
     def test_a_slower_right_wheel_curves_to_the_right(self):
-        readings = hold(Plant(OPEN, 0), FULL, 500, right=WheelCmd("forward", 2000))
+        # Slowed by well over the turn scrub (a 17 % difference would not
+        # curve at all: test_with_the_turn_scrub_...).
+        readings = hold(Plant(OPEN, 0), FULL, 500, right=WheelCmd("forward", 1500))
 
         assert -90.0 < readings[-1].pose.heading_deg < -5.0
         assert readings[-1].pose.y_cm < 0.0
@@ -580,7 +581,8 @@ def with_figures(wheels=None, motor=None):
     return config
 
 
-# The turn scrub plant.yaml derives, which it leaves off until it is measured.
+# The turn scrub plant.yaml derives, stated here so the tests below hold
+# whatever the shipped estimate becomes.
 SCRUB_NM = 0.02
 SCRUBBING = {"turn_scrub_nm": SCRUB_NM}
 SPIN_LEFT = WheelCmd("reverse", 3000)
