@@ -292,8 +292,9 @@ _STATE_KINDS: dict[str, _StateKind] = {
         numeric={"pan": ("pan_deg",), "tilt": ("tilt_deg",)},
     ),
     # Written by the runner from the physics plant's readings, the first one
-    # (at 33 ms) included, so there is no initial state. The pose is the axle
-    # midpoint in the arena's frame; heading_deg is within -180..180.
+    # (at 33 ms) included, so there is no initial state. The pose is the
+    # centre of the four wheels in the arena's frame; heading_deg is within
+    # -180..180.
     "pose": _StateKind(
         "pose",
         exact={

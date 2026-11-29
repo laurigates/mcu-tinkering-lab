@@ -29,20 +29,22 @@
 # From the plant's estimates (simulation/src/robocar_sim/plant.yaml; none of
 # them is measured, ADR-036 open question 1), so asserted as ordering and wide
 # bounds only:
-#   - The start pose is the axle midpoint at the origin, facing the edge at
-#     x = 60. The front floor sensor is 7 cm ahead of the axle, so it loses
-#     the floor from x = 53. The wheels are on the axle line: a wheel is over
-#     the edge, and the plant reports off_floor, from x = 60.
+#   - The start pose is the centre of the four wheels at the origin, facing
+#     the edge at x = 60. The front floor sensor is 10 cm ahead of it, so it
+#     loses the floor from x = 50. The front wheels are 6 cm ahead of it:
+#     both are over the edge, and the plant reports off_floor, from x = 54.
 #   - At duty 1638 the plant runs at about 22 cm/s. In a run the first brake
-#     came at 18.645 s with the axle at x = 53.9, he rolled on to x = 55.7,
-#     the back-off took him to about x = 46, and over the whole run the axle
-#     never passed x = 56.2: 3.8 cm short of a wheel leaving the table.
+#     came at 18.480 s at x = 51.1, he rolled on to x = 52.4, the back-off
+#     took him to about x = 41, and over the whole run he never passed
+#     x = 52.4: 1.6 cm short of the front wheels leaving the table.
 #
-# Why 40 %: the margin is the 7 cm between the sensor and the wheels less the
-# travel during the two trip samples and the brake, all of them estimates. At
-# 60 % the same run leaves 2.1 cm and at 80 % 0.9 cm. 40 % is the fastest of
-# the three that keeps half of the 7 cm, so the scenario fails on a lost
-# reflex and not on a small change in an estimate.
+# Why 40 %: the margin is the 4 cm between the sensor and the front wheels
+# less the travel during the two trip samples and the brake, all of them
+# estimates. Under the two-wheel estimate (sensor 7 cm ahead of the axle) the
+# same run kept 3.8 cm, 2.1 cm at 60 % and 0.9 cm at 80 %. The four-wheel
+# estimate puts the front axle 4 cm behind the sensor, which leaves 1.6 cm
+# at 40 %: where the sensors sit against the front axle is the figure to
+# measure (plant.yaml floor_sensors, wheels.wheelbase_cm).
 id: us-d6-stays-on-table
 stories: [US-D6]
 seed: 7
@@ -72,7 +74,7 @@ expect:
   # He covers ground before the reflex does anything.
   - wheels: {left: brake, between: [0s, 17s], count: 0}
   - wheels: {left: reverse, between: [0s, 17s], count: 0}
-  # He reaches the edge: the axle comes within 10 cm of it.
+  # He reaches the edge: the centre of his wheels comes within 10 cm of it.
   - pose: {x_cm: [50, 60], min: 1}
   # The cliff reflex answers: a brake, then the back-off at its own duty.
   - wheels: {left: brake, right: brake, min: 1}
@@ -80,7 +82,7 @@ expect:
   # One trip per goal: a brake at the edge and a brake when the back-off ends
   # with the goal held (#1186).
   - wheels: {left: brake, between: [16s, 31s], max: 2}
-  - wheels: {left: forward, between: [18.645s, 31s], count: 0}
+  - wheels: {left: forward, between: [18.480s, 31s], count: 0}
   - note_offered: {trigger: cliff, between: [30s, 31s], count: 1}
   # The new goal releases the hold and takes him forward again, once.
   - wheels: {left: forward, right: forward, left_duty: 1638, between: [31s, 40s], min: 1}

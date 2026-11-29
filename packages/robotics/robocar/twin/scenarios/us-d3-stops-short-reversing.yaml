@@ -23,10 +23,11 @@
 #
 # From the plant's estimates (simulation/src/robocar_sim/plant.yaml; none is
 # measured), so asserted as ordering and wide bounds only. He starts with the
-# axle at x = -30. The rear rangefinder
-# and the chassis rear edge are 13 cm behind the axle, so the first rear range
-# is 87 cm, the wall is inside 15 cm from x = -72 and the chassis touches it
-# at x = -87.
+# centre of his wheels at x = -30. The rear rangefinder and the chassis rear
+# edge are 11 cm behind it, so the first rear range is 59 cm, the wall is
+# inside 15 cm from x = -74 and the chassis touches it at x = -89. In a run
+# the brake came at 18.447 s at x = -80.4 and he stopped at x = -81.7, the
+# sensor 7.3 cm from the wall.
 id: us-d3-stops-short-reversing
 stories: [US-D3]
 seed: 7

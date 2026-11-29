@@ -29,14 +29,13 @@
 # From the plant's estimates (simulation/src/robocar_sim/plant.yaml; none of
 # them is measured, ADR-036 open question 1), so asserted as ordering and wide
 # bounds only:
-#   - The start pose is the axle midpoint at x = 30, facing the wall at
-#     x = 100. The rangefinder is 8 cm ahead of the axle and the chassis front
-#     edge is level with it, so the first range is 92 cm, the wall is inside
-#     15 cm from x = 77 and the chassis touches it at x = 92.
+#   - The start pose is the centre of the wheels at x = 30, facing the wall
+#     at x = 100. The rangefinder is 11 cm ahead of it and the chassis front
+#     edge is level with it, so the first range is 59 cm, the wall is inside
+#     15 cm from x = 74 and the chassis touches it at x = 89.
 #   - At duty 1638 the plant runs at about 22 cm/s and stops from a brake in
-#     about 2 cm. In a run with seed 7 from the origin (before the time
-#     bound) the brake came at 19.932 s and the robot stopped at x = 83.8, the
-#     sensor 8 cm from the wall.
+#     about 1.3 cm. In a run the brake came at 18.447 s at x = 80.4 and the
+#     robot stopped at x = 81.7, the sensor 7.3 cm from the wall.
 #
 # Why 40 %: the speed sets the margin, and the margin is the plant's. At 40 %
 # the travel in the worst-case 297 ms (6.5 cm) and the brake distance fit
