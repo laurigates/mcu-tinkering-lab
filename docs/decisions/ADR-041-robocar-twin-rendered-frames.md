@@ -5,7 +5,7 @@
 **Confidence**: 7/10 (built and held by the scenarios in §6, whose rendered
 fingerprints clear both gate thresholds; the camera figures and the surface
 lumas are still estimates, not measurements of the robot or the room)
-**Issue**: [#1340](https://github.com/laurigates/mcu-tinkering-lab/issues/1340) (phase 1)
+**Issue**: [#1340](https://github.com/laurigates/mcu-tinkering-lab/issues/1340) (phase 1; phase 2 in §7, 2026-11-29)
 **Amends**: [ADR-036](ADR-036-robocar-twin-plant-port.md) §3 (the plant
 port gains a render exchange; `step` and `plant_request` are unchanged), §2
 (the arena schema gains surfaces, `plant.yaml` gains a camera), and its open
@@ -28,8 +28,8 @@ from the pose and the head angles, after the run and for display only.
 
 Phase 1 of #1340 replaces the scripted thumbnail with a render of the arena
 from the head's pose at capture, for the gates only. Phase 2 (JPEGs for
-recorded model replies) is blocked on extracting `gemini_request.c` and is not
-decided here.
+recorded model replies) was blocked on extracting `gemini_request.c`; it is
+decided in §7, added once that extraction landed.
 
 Facts the decisions rest on:
 
@@ -229,6 +229,49 @@ firmware yaw estimate taken from the plant (300°/s) since bring it to about
 (a first view at L is novel, a frame mid-slew is not compared), but it is not
 the evidence that frames come from the render.
 
+### 7. Phase 2: a planner request carries the rendered JPEG, keyed by its body
+
+Added 2026-11-29, after `gemini_request.c` was extracted (ADR-030 §2).
+
+- **The plant renders the frame the planner sends.** `Plant.render_jpeg()`
+  casts the same rays as the thumbnail at QVGA (320×240, `camera.c`'s
+  `FRAMESIZE_QVGA`) and encodes a baseline grayscale JPEG with
+  `robocar_sim.jpeg`. The stepper's `frame` carries it as `jpeg` beside
+  `luma`, and the harness relays it in `render_response`. The gates still read
+  the 40×30 thumbnail from the same cast.
+- **The encoder is integer-only.** A cassette is keyed by the bytes of the
+  body that carries the frame, so the bytes must not depend on the machine.
+  The encoder follows libjpeg's integer DCT (`jfdctint.c`) and its
+  sign-symmetric quantization with the Annex K tables, so it uses no float
+  and no `cos`; where Pillow is installed its scan is checked byte for byte
+  against libjpeg's at qualities 15 to 95. It is about 170 lines of numpy,
+  where Pillow would be a core dependency of every coupled scenario's plant
+  (ADR-036 §3). The quality, IJG 80, is an estimate: `camera.c`'s
+  `jpeg_quality` 15 is the OV3660's own scale.
+- **The twin builds the body the firmware would send.** It compiles
+  `gemini_request.c`, `gemini_tools_core.c` and the persona table
+  (`voice_persona_table.c`, split from `voice_persona.c` so it needs no NVS),
+  and takes the speech inputs from `planner_cycle_speak_inputs()`, which
+  `gemini_backend.c` now calls too. The rangefinder clause comes from the
+  executor's telemetry, the persona from the scenario's `persona` (default
+  `fi-1950`, the firmware's `VOICE_PERSONA_DEFAULT`), and quests are not
+  modelled. The twin stops the run if the speech inputs disagree with the gate
+  verdict it logs.
+- **The key is the body's sha256.** `model_request` carries `body` and `key`
+  beside the descriptor; the harness checks the key against the body, and
+  `RecordPort` sends the body byte for byte, so a cassette is keyed by what
+  Gemini received. Any change to the prompt, the tools, the persona, the gates
+  or the frame is a new key. The trace keeps the descriptor and `body_bytes`,
+  not the body.
+- **A scripted frame keeps the descriptor key.** It has no image to send, so
+  its requests stay keyed by the descriptor (ADR-030 §5) and cannot be
+  recorded live. No committed cassette was keyed against a rendered frame, so
+  nothing is re-recorded.
+
+The source of the JPEG was put to Lauri with this option recommended
+(alternatives: Pillow in the plant, or stored JPEG fixtures that do not follow
+the pose).
+
 ## Consequences
 
 - `twin_scene_luma()` stays, for scripted scenarios only.
@@ -242,8 +285,9 @@ the evidence that frames come from the render.
   is still a picture of estimates: FOV, mount, surface lumas and shading are
   not the real room. A physics scenario's gate outcome is evidence about the
   firmware's logic, not about its thresholds on the robot.
-- Phase 2 can reuse the same ray-cast geometry for a larger frame, or render
-  elsewhere; nothing here commits it.
+- Phase 2 reuses the ray cast at QVGA (§7). A frame is a picture of the
+  arena's estimates, so a recorded reply is evidence of how the model reads
+  that picture, not the robot's camera.
 
 ## Alternatives considered
 
@@ -258,7 +302,8 @@ the evidence that frames come from the render.
 - **A separate renderer process** (headless three.js like the viewer, or a
   software rasteriser). Another process and dependency, GPU or driver
   variance against the plant's determinism, and more than a 40×30 thumbnail
-  needs. Left open for phase 2's JPEGs.
+  needs. For phase 2's JPEGs too: the ray cast already renders the view at any
+  size (§7).
 - **Render in the C twin.** A second owner of the arena geometry, beside the
   plant's.
 - **A flat luma per surface.** A single surface filling the frame gives a zero
