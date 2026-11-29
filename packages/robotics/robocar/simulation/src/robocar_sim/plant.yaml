@@ -71,6 +71,14 @@ motor:
   # distance the robot coasts from a known speed, or the lowest duty that
   # moves it.
   rolling_resistance_nm: 0.004
+  # ESTIMATE. Torque at the wheel that a coasting gearbox adds: with the
+  # winding open (TB6612FNG coast, motor_stop()) the wheel back-drives the
+  # gears, whose losses under power the low torque constant above already
+  # stands for. Without it a coasting robot rolled 18 cm from 60 % duty and a
+  # timed rotate of 90 degrees spun on to about 250. Measure: the distance
+  # the robot rolls after `stop` from a known speed, against the distance it
+  # rolls after a brake.
+  coast_drag_nm: 0.012
 
 # Two RCWL-1601 rangefinders, each modelled as one ray along its axis. The
 # beam's width is not in the repo and is not modelled.

@@ -63,7 +63,7 @@ def script(plant):
     readings = hold(plant, WheelCmd("forward", 2457), 1000)
     readings += hold(plant, WheelCmd("forward", 3000), 500, right=WheelCmd("forward", 1500))
     readings += hold(plant, COAST, 500)
-    readings += hold(plant, WheelCmd("reverse", 2457), 400, right=WheelCmd("forward", 2457))
+    readings += hold(plant, WheelCmd("reverse", 2457), 300, right=WheelCmd("forward", 2457))
     readings += hold(plant, BRAKE, 300)
     readings += hold(plant, FULL, 4000)
     return readings
@@ -430,7 +430,29 @@ class TestMotors:
             distances[name] = stopping[-1].pose.x_cm - at_speed.pose.x_cm
 
         assert 0.0 < distances["brake"] < distances["coast"]
-        assert distances["coast"] > 3 * distances["brake"]
+
+    def test_a_coasting_gearbox_drags(self):
+        def coasted(config):
+            plant = Plant(OPEN, 0, config=config)
+            at_speed = hold(plant, FULL, 2000)[-1]
+            return hold(plant, COAST, 5000)[-1].pose.x_cm - at_speed.pose.x_cm
+
+        free = copy.deepcopy(CONFIG)
+        free["motor"]["coast_drag_nm"] = 0.0
+
+        assert coasted(CONFIG) < coasted(free) / 2
+
+    def test_a_timed_quarter_turn_ends_short_of_ninety_degrees(self):
+        # The firmware's rotate as the twin traces it: ccw at 60 % duty after
+        # its five-tick ramp, for motion_bound_rotate_ms(90) = 300 ms
+        # (MOTION_ROTATE_DEG_PER_S 300), then coast. The estimate is set high
+        # on purpose (head_aim.h), so the turn ends short, not past.
+        plant = Plant(OPEN, 0)
+        for duty in (546, 996, 1446, 1896, 2346, 2457, 2457, 2457, 2457, 2457):
+            plant.step(TICK_MS, WheelCmd("reverse", duty), WheelCmd("forward", duty))
+        heading = hold(plant, COAST, 3000)[-1].pose.heading_deg
+
+        assert 60.0 < heading < 90.0
 
     def test_33_ms_steps_are_stable(self):
         config = CONFIG
@@ -616,6 +638,7 @@ class TestConfig:
             ("motor", "resistance_ohm", 0),
             ("motor", "inertia_kg_m2", float("inf")),
             ("motor", "rolling_resistance_nm", -0.001),
+            ("motor", "coast_drag_nm", -0.001),
             ("rangefinders", "noise_cm", -1),
             ("rangefinders", "max_cm", 1),
             ("rangefinders", "min_cm", 2.5),

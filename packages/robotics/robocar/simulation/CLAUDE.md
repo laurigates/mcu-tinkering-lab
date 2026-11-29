@@ -86,7 +86,8 @@ Core is numpy, pymunk and pyyaml. `viz` is the one optional runtime extra.
 ## Physics
 
 - **Motors**: `DCMotor` (back EMF, a first-order current lag, friction),
-  integrated in 1 ms sub-steps. `coast` opens the winding, `brake` shorts it,
+  integrated in 1 ms sub-steps. `coast` opens the winding and adds the
+  back-driven gearbox's drag (`coast_drag_nm`), `brake` shorts it,
   `forward`/`reverse` apply `supply_v * duty / 4096`.
 - **Kinematics**: `v = (v_L + v_R) / 2`, `ω = (v_R - v_L) / track`, written to a
   Pymunk body each sub-step.
