@@ -146,6 +146,15 @@ add_executable(test_power_core
 add_test(NAME power_core COMMAND test_power_core)
 
 # -----------------------------------------------------------------------------
+# Attended window on Gemini requests: every request asks it (gemini_gate.c).
+# -----------------------------------------------------------------------------
+add_executable(test_gemini_gate_core
+    "${MAIN_SRC_DIR}/gemini_gate_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_gemini_gate_core.c"
+)
+add_test(NAME gemini_gate_core COMMAND test_gemini_gate_core)
+
+# -----------------------------------------------------------------------------
 # reactive_controller decision logic (Phase 5, gate G2, issue #226)
 # -----------------------------------------------------------------------------
 add_executable(test_reactive_controller

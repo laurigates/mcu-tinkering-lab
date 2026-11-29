@@ -42,6 +42,7 @@
 #include "freertos/event_groups.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
+#include "gemini_gate.h"
 #include "live_proto.h"
 #include "live_session_core.h"
 #include "mic_pdm.h"
@@ -386,6 +387,13 @@ static char *build_setup(void)
 static esp_websocket_client_handle_t connect_client(const char *api_key, char *headers,
                                                     size_t headers_cap)
 {
+    /* A Live session is a Gemini request too, so it is counted by the attended
+     * window here (gemini_gate.h). run_live() refuses earlier, before
+     * live_session_run(), so a refusal never counts as a failed connect; this
+     * check only records the allowed session and backs that one up. */
+    if (!gemini_gate_check("live")) {
+        return NULL;
+    }
     snprintf(headers, headers_cap, "x-goog-api-key: %s\r\n", api_key);
     const esp_websocket_client_config_t cfg = {
         .uri = LIVE_PROTO_URI,
