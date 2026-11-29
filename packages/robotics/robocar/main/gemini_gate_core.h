@@ -1,0 +1,62 @@
+/**
+ * @file gemini_gate_core.h
+ * @brief Whether a Gemini request may go out now: the attended-window rule.
+ *
+ * Every request (planner, narration, TTS, voice turn, Live session) asks this
+ * before it is sent, so the rule runs on the ordinary path rather than in a
+ * mode someone has to remember to switch on. In AUTO mode a request is allowed
+ * only within `window_ms` of the last sign of a person: a serial console line,
+ * an MQTT command from an authenticated client, or the boot itself (someone
+ * powered the robot on). A robot left on the bench stops calling Gemini once
+ * the window lapses. ON and OFF override the window either way.
+ *
+ * Pure C, no ESP-IDF: compiled unmodified by the host tests.
+ */
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+typedef enum {
+    GEMINI_GATE_AUTO = 0, /**< Attended window decides (default). */
+    GEMINI_GATE_ON = 1,   /**< Always allow. */
+    GEMINI_GATE_OFF = 2,  /**< Never allow. */
+} gemini_gate_mode_t;
+
+typedef enum {
+    GEMINI_GATE_ALLOW_ATTENDED, /**< AUTO, within the window. */
+    GEMINI_GATE_ALLOW_FORCED,   /**< Mode ON. */
+    GEMINI_GATE_DENY_IDLE,      /**< AUTO, the window has lapsed. */
+    GEMINI_GATE_DENY_OFF,       /**< Mode OFF. */
+} gemini_gate_verdict_t;
+
+/** Default attended window: 30 minutes. */
+#define GEMINI_GATE_WINDOW_MS_DEFAULT (30u * 60u * 1000u)
+/** Longest window the console accepts: 24 hours. */
+#define GEMINI_GATE_WINDOW_MS_MAX (24u * 60u * 60u * 1000u)
+
+/**
+ * Decide one request.
+ *
+ * @param mode              Configured mode.
+ * @param window_ms         Attended window length.
+ * @param now_ms            Current uptime in ms (uint32, wraps at day 49).
+ * @param last_presence_ms  Uptime of the last sign of a person (boot counts).
+ */
+gemini_gate_verdict_t gemini_gate_decide(gemini_gate_mode_t mode, uint32_t window_ms,
+                                         uint32_t now_ms, uint32_t last_presence_ms);
+
+/** True for the two ALLOW verdicts. */
+bool gemini_gate_allows(gemini_gate_verdict_t verdict);
+
+/** Milliseconds left in the window (0 once lapsed). Meaningful in AUTO. */
+uint32_t gemini_gate_remaining_ms(uint32_t window_ms, uint32_t now_ms, uint32_t last_presence_ms);
+
+/** "attended", "forced", "idle", "off". */
+const char *gemini_gate_verdict_name(gemini_gate_verdict_t verdict);
+
+/** "auto", "on", "off". */
+const char *gemini_gate_mode_name(gemini_gate_mode_t mode);
+
+/** Parse "auto" / "on" / "off". @return false for anything else. */
+bool gemini_gate_mode_parse(const char *text, gemini_gate_mode_t *out);

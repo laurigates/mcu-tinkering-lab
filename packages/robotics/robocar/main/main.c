@@ -46,6 +46,7 @@
 #include "dialogue_style.h"
 #include "event_report.h"
 #include "frame_dump.h"
+#include "gemini_gate.h"
 #include "gemini_key_state.h"
 #include "gemini_tts.h"
 #include "goal_state.h"
@@ -837,6 +838,7 @@ static void mqtt_command_received(const char *line)
      * planner awake — and spending — until the budget fuse trips. */
     if (s_mqtt_access == MQTT_COMMAND_ACCESS_FULL) {
         plan_activity_wake();
+        gemini_gate_note_presence();
     }
 
     const mqtt_command_result_t result = mqtt_command_dispatch(line, &ops);
@@ -937,8 +939,43 @@ static void handle_gemini_cmd(const char *buf)
         printf("gemini: key=%s (source %s, %u chars) last response=%s\n", k ? "present" : "absent",
                get_gemini_api_key_source(), k ? (unsigned)strlen(k) : 0u,
                gemini_key_state_name(gemini_key_state_get()));
+        printf("gemini: gate=%s window=%u min, %u s left, %u allowed / %u refused since boot\n",
+               gemini_gate_mode_name(gemini_gate_mode()),
+               (unsigned)(gemini_gate_window_ms() / 60000u),
+               (unsigned)(gemini_gate_remaining() / 1000u), (unsigned)gemini_gate_allowed_count(),
+               (unsigned)gemini_gate_denied_count());
         printf("  usage: gemini auth <key> | gemini auth clear   (applied now; NVS wins over\n");
         printf("         credentials.h; max %d chars, no spaces)\n", MAX_API_KEY_LENGTH - 1);
+        printf("         gemini gate auto|on|off   (auto: only within the window after a\n");
+        printf("         console line or MQTT command; saved to NVS, applied now)\n");
+        printf("         gemini window <minutes>   (1-%u; saved to NVS, applied now)\n",
+               (unsigned)(GEMINI_GATE_WINDOW_MS_MAX / 60000u));
+        return;
+    }
+    if (strcmp(op, "gate") == 0 && n == 2) {
+        gemini_gate_mode_t mode;
+        if (!gemini_gate_mode_parse(key, &mode)) {
+            printf("gemini: usage: gemini gate auto|on|off\n");
+            return;
+        }
+        const esp_err_t err = gemini_gate_set_mode(mode);
+        printf("gemini: gate %s %s\n", gemini_gate_mode_name(mode),
+               err == ESP_OK ? "saved to NVS — in use now" : esp_err_to_name(err));
+        return;
+    }
+    if (strcmp(op, "window") == 0 && n == 2) {
+        char *end = NULL;
+        const unsigned long minutes = strtoul(key, &end, 10);
+        const esp_err_t err =
+            (end && *end == '\0' && minutes > 0 && minutes <= GEMINI_GATE_WINDOW_MS_MAX / 60000u)
+                ? gemini_gate_set_window_ms((uint32_t)minutes * 60000u)
+                : ESP_ERR_INVALID_ARG;
+        if (err == ESP_OK) {
+            printf("gemini: window %lu min saved to NVS — in use now\n", minutes);
+        } else {
+            printf("gemini: window not set (%s); usage: gemini window <1-%u>\n",
+                   esp_err_to_name(err), (unsigned)(GEMINI_GATE_WINDOW_MS_MAX / 60000u));
+        }
         return;
     }
     if (strcmp(op, "auth") == 0 && n == 2 && strcmp(key, "clear") == 0) {
@@ -953,7 +990,8 @@ static void handle_gemini_cmd(const char *buf)
                                    : "saving the key FAILED (too long, a space, or NVS error)");
         return;
     }
-    printf("gemini: usage: gemini | gemini auth <key> | gemini auth clear\n");
+    printf("gemini: usage: gemini | gemini auth <key> | gemini auth clear | gemini gate "
+           "auto|on|off | gemini window <minutes>\n");
 }
 
 // ========================================
@@ -1033,8 +1071,10 @@ static void command_task(void *pvParameters)
              * instead of being the one that silently does not.
              *
              * Not on every BYTE: Improv provisioning packets are bytes too,
-             * and a board being provisioned has no WiFi to plan over yet. */
+             * and a board being provisioned has no WiFi to plan over yet.
+             * The same point reopens the Gemini attended window. */
             plan_activity_wake();
+            gemini_gate_note_presence();
 
             // Single-letter movement commands (manual override / debug)
             if (buf[0] != '\0' && buf[1] == '\0') {
@@ -1662,6 +1702,7 @@ void app_main(void)
     }
 
     ESP_ERROR_CHECK(init_nvs());
+    gemini_gate_init();
     init_mqtt_access();
     /* Load the Gemini key once here, on one task, before the planner, TTS and
      * voice tasks can race the first load (issue #845). */

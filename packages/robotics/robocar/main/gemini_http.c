@@ -12,6 +12,7 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "gemini_gate.h"
 #include "gemini_key_state.h"
 
 static const char *TAG = "gemini_http";
@@ -25,6 +26,16 @@ esp_err_t gemini_http_post(activity_endpoint_t endpoint, const char *url, const 
     }
     if (!url || !api_key || !body) {
         return ESP_ERR_INVALID_ARG;
+    }
+    /* Every Gemini HTTP request passes the attended window (gemini_gate.h). */
+    static const char *const k_who[ACTIVITY_EP_COUNT] = {
+        [ACTIVITY_EP_PLANNER] = "planner",
+        [ACTIVITY_EP_NARRATE] = "narrate",
+        [ACTIVITY_EP_TTS] = "tts",
+        [ACTIVITY_EP_VOICE_TURN] = "voice turn",
+    };
+    if (!gemini_gate_check((unsigned)endpoint < ACTIVITY_EP_COUNT ? k_who[endpoint] : "?")) {
+        return ESP_ERR_NOT_ALLOWED;
     }
 
     esp_http_client_config_t cfg = {

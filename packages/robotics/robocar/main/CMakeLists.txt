@@ -19,6 +19,8 @@ idf_component_register(
         "base64.c"
         "gemini_backend.c"
         "gemini_http.c"
+        "gemini_gate.c"
+        "gemini_gate_core.c"
         "gemini_key_state.c"
         "gemini_parse.c"
         "gemini_request.c"
