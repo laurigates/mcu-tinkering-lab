@@ -16,8 +16,9 @@ one ``init`` line, then one ``step`` line per executor tick, each answered with
 one line on stdout.
 
 :meth:`Plant.render_luma` renders the head camera's 40x30 luma thumbnail, the
-picture the firmware's scene gates decode a frame to (ADR-041). The stepper
-answers a ``render`` line with it between steps.
+picture the firmware's scene gates decode a frame to, and
+:meth:`Plant.render_jpeg` the QVGA JPEG the planner sends (ADR-041). The
+stepper answers a ``render`` line with both between steps.
 
 The plant reports geometric truth every step. The read cycle, the smoothing
 and the fail-closed rules stay in the firmware's ``ultrasonic_core`` and
@@ -41,6 +42,7 @@ import pymunk
 import yaml
 
 from .arena import Arena, ArenaError, Box, Cylinder, parse_arena
+from .jpeg import encode_gray
 from .robot_model import DCMotor, PhysicsEngine
 
 DRIVES = ("forward", "reverse", "coast", "brake")
@@ -85,6 +87,14 @@ REST_BAND_RAD_S = 0.01
 # frame_stats_log() and scene_fingerprint_from_luma() read (scene_change.h).
 FRAME_W = 40
 FRAME_H = 30
+# The frame the planner sends: QVGA (camera.c FRAMESIZE_QVGA), rendered by the
+# same ray cast at full size and JPEG-encoded by robocar_sim.jpeg. ESTIMATE:
+# the quality is IJG's 80; camera.c's jpeg_quality 15 is the OV3660's own
+# 0..63 scale, which maps to no IJG figure. Measure: the size of a `snap`
+# frame of a known scene against renders of it at several qualities.
+JPEG_W = 320
+JPEG_H = 240
+JPEG_QUALITY = 80
 # Luma where a ray meets nothing: past the floor's edge, over every wall.
 BACKGROUND_LUMA = 40
 # Walls and obstacles darken with distance to this share of their luma, at
@@ -542,9 +552,25 @@ class Plant:
     def render_luma(self, pan_deg: float, tilt_deg: float) -> bytes:
         """The head camera's 40x30 luma thumbnail at the plant's current pose.
 
+        1,200 bytes, row-major, row 0 at the top. See :meth:`render` for the
+        conventions and the guarantees.
+        """
+        return self.render(pan_deg, tilt_deg, FRAME_W, FRAME_H).tobytes()
+
+    def render_jpeg(self, pan_deg: float, tilt_deg: float) -> bytes:
+        """The frame the planner sends: a QVGA grayscale JPEG of :meth:`render`.
+
+        Encoded with integer arithmetic only (robocar_sim.jpeg), so the bytes,
+        and the request body that carries them, are the same on every machine.
+        """
+        return encode_gray(self.render(pan_deg, tilt_deg, JPEG_W, JPEG_H), JPEG_QUALITY)
+
+    def render(self, pan_deg: float, tilt_deg: float, width: int, height: int) -> np.ndarray:
+        """The head camera's view at the plant's current pose, ``width`` x ``height``.
+
         ``pan_deg`` and ``tilt_deg`` are the head's angles in the firmware's
-        convention: pan + = right, tilt + = up. The result is 1,200 bytes,
-        row-major, row 0 at the top and column 0 at the left.
+        convention: pan + = right, tilt + = up. The result is a (height, width)
+        uint8 array, row 0 at the top and column 0 at the left.
 
         Read-only, like :meth:`sense`: time does not advance, no random number
         is drawn and nothing the next :meth:`step` reads changes. One ray per
@@ -559,6 +585,8 @@ class Plant:
         """
         pan = math.radians(_number(pan_deg, "pan_deg"))
         tilt = math.radians(_number(tilt_deg, "tilt_deg"))
+        if not (isinstance(width, int) and isinstance(height, int) and width > 0 and height > 0):
+            raise PlantError(f"render size must be positive integers, got {width!r}x{height!r}")
         cam = self._robot.camera
         arena = self._arena
         surfaces = arena.surfaces
@@ -589,12 +617,8 @@ class Plant:
         right = (sin_y, -cos_y, 0.0)
         up = (-sin_t * cos_y, -sin_t * sin_y, cos_t)
 
-        cols = (
-            (np.arange(FRAME_W, dtype=np.float64) + 0.5) * (2.0 / FRAME_W) - 1.0
-        ) * cam.tan_half_w
-        rows = (
-            1.0 - (np.arange(FRAME_H, dtype=np.float64) + 0.5) * (2.0 / FRAME_H)
-        ) * cam.tan_half_h
+        cols = ((np.arange(width, dtype=np.float64) + 0.5) * (2.0 / width) - 1.0) * cam.tan_half_w
+        rows = (1.0 - (np.arange(height, dtype=np.float64) + 0.5) * (2.0 / height)) * cam.tan_half_h
         u = cols[np.newaxis, :]
         v = rows[:, np.newaxis]
         dx = fwd[0] + u * right[0] + v * up[0]
@@ -602,8 +626,8 @@ class Plant:
         dz = fwd[2] + u * right[2] + v * up[2]
         length = np.sqrt(dx * dx + dy * dy + dz * dz)
 
-        best = np.full((FRAME_H, FRAME_W), np.inf)
-        luma = np.full((FRAME_H, FRAME_W), float(BACKGROUND_LUMA))
+        best = np.full((height, width), np.inf)
+        luma = np.full((height, width), float(BACKGROUND_LUMA))
 
         def take(t: np.ndarray, hit: np.ndarray, value: np.ndarray | float) -> None:
             nearer = hit & (t < best)
@@ -630,7 +654,7 @@ class Plant:
 
         for obstacle in arena.obstacles:
             base = arena.obstacle_luma(obstacle)
-            height = surfaces.obstacle_height_cm
+            obstacle_cm = surfaces.obstacle_height_cm
             if isinstance(obstacle, Box):
                 a = math.radians(obstacle.heading_deg)
                 ca, sa = math.cos(a), math.sin(a)
@@ -643,7 +667,7 @@ class Plant:
                     for px, py in ((hl, hw), (-hl, hw), (-hl, -hw), (hl, -hw))
                 ]
                 for i in range(4):
-                    segment(corners[i], corners[(i + 1) % 4], height, base)
+                    segment(corners[i], corners[(i + 1) % 4], obstacle_cm, base)
             elif isinstance(obstacle, Cylinder):
                 qx, qy = ox - obstacle.center[0], oy - obstacle.center[1]
                 a2 = dx * dx + dy * dy
@@ -653,7 +677,7 @@ class Plant:
                 ok = (disc >= 0.0) & (a2 > 0.0) & (c > 0.0)
                 t = (-b - np.sqrt(np.where(ok, disc, 0.0))) / np.where(ok, 2.0 * a2, 1.0)
                 z = oz + t * dz
-                take(t, ok & (t > RAY_EPS_CM) & (z >= 0.0) & (z <= height), shade(t, base))
+                take(t, ok & (t > RAY_EPS_CM) & (z >= 0.0) & (z <= obstacle_cm), shade(t, base))
 
         # The floor plane, where the floor polygon covers it.
         down = dz < 0.0
@@ -671,7 +695,7 @@ class Plant:
         half = surfaces.tile_contrast / 2.0
         take(t, on, np.where(odd, surfaces.floor_luma + half, surfaces.floor_luma - half))
 
-        return np.clip(np.floor(luma + 0.5), 0.0, 255.0).astype(np.uint8).tobytes()
+        return np.clip(np.floor(luma + 0.5), 0.0, 255.0).astype(np.uint8)
 
     # -- motion --
 
@@ -864,7 +888,12 @@ def _render(plant: Plant, message: Mapping) -> dict[str, Any]:
     for key in ("pan_deg", "tilt_deg"):
         _number(entry[key], f"render.{key}")
     luma = plant.render_luma(entry["pan_deg"], entry["tilt_deg"])
-    return {"t": "frame", "luma": base64.b64encode(luma).decode("ascii")}
+    jpeg = plant.render_jpeg(entry["pan_deg"], entry["tilt_deg"])
+    return {
+        "t": "frame",
+        "luma": base64.b64encode(luma).decode("ascii"),
+        "jpeg": base64.b64encode(jpeg).decode("ascii"),
+    }
 
 
 def run_stepper(lines: Iterable[str], out: TextIO) -> int:

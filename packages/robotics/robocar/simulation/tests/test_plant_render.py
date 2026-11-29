@@ -7,16 +7,21 @@ the robot's lens.
 """
 
 import copy
+import hashlib
+import io
 import math
 import subprocess
 import sys
 
+import numpy as np
 import pytest
 
 from robocar_sim.arena import Surfaces
 from robocar_sim.plant import (
     FRAME_H,
     FRAME_W,
+    JPEG_H,
+    JPEG_W,
     Plant,
     PlantError,
     Pose,
@@ -241,3 +246,49 @@ for pan, tilt in ((0, 0), (-40, 0), (40, 0), (0, -20), (17, 9)):
 print(h.hexdigest())
 """
 GOLDEN_DIGEST = "d77f64d68bad23f038aef5254826573a4d11faa51657ae40883bd7ed278ca20e"
+
+
+class TestPlannerFrame:
+    """``Plant.render_jpeg()``: the QVGA frame the planner sends (ADR-041)."""
+
+    def test_the_thumbnail_is_the_same_cast_at_forty_by_thirty(self):
+        plant = Plant(wall_ahead(80.0), 0)
+        assert plant.render(5, -3, FRAME_W, FRAME_H).tobytes() == plant.render_luma(5, -3)
+
+    def test_the_frame_is_a_qvga_jpeg(self):
+        data = Plant(wall_ahead(80.0), 0).render_jpeg(0, 0)
+        assert data[:2] == b"\xff\xd8" and data[-2:] == b"\xff\xd9"
+        sof = data.index(b"\xff\xc0")
+        assert data[sof + 5 : sof + 9] == JPEG_H.to_bytes(2, "big") + JPEG_W.to_bytes(2, "big")
+
+    def test_bad_sizes_are_refused(self):
+        for width, height in ((0, 30), (40, -1), (40.0, 30)):
+            with pytest.raises(PlantError):
+                Plant(OPEN, 0).render(0, 0, width, height)  # type: ignore[arg-type]
+
+    def test_the_frame_decodes_to_the_render(self):
+        image = pytest.importorskip("PIL.Image")
+        plant = Plant(wall_ahead(80.0), 0)
+        decoded = np.asarray(image.open(io.BytesIO(plant.render_jpeg(10, -10))))
+        rendered = plant.render(10, -10, JPEG_W, JPEG_H)
+        assert decoded.shape == rendered.shape
+        assert np.abs(decoded.astype(int) - rendered).mean() < 3
+
+    def test_rendering_a_frame_changes_nothing_the_plant_reports(self):
+        quiet = Plant(wall_ahead(80.0), 7)
+        watched = Plant(wall_ahead(80.0), 7)
+        for i in range(6):
+            watched.render_jpeg(i, -i)
+            assert watched.step(33, FULL, FULL) == quiet.step(33, FULL, FULL)
+
+    def test_frames_match_the_golden_digest(self):
+        """The bytes a planner request carries; moving them re-keys every
+        cassette recorded against a plant render."""
+        plant = Plant(wall_ahead(120.0), 7, start=Pose(10.0, -5.0, 12.5))
+        h = hashlib.sha256()
+        for pan, tilt in ((0, 0), (-40, 0), (17, 9)):
+            h.update(plant.render_jpeg(pan, tilt))
+        assert h.hexdigest() == FRAME_DIGEST
+
+
+FRAME_DIGEST = "54b2e283cd5c6c2fdad5986450ba42a7182b53690ca19776cd36b480db48fff6"

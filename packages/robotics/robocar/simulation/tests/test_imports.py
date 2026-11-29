@@ -21,6 +21,7 @@ import robocar_sim
 MODULES = {
     "arena": (),
     "error_handling": (),
+    "jpeg": (),
     "motor_controller": (),
     "plant": (),
     "plant_demo": (),
