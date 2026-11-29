@@ -287,6 +287,43 @@ code for no gain over this one. A closer match to the robot's frames is a
 measurement (a `snap` frame against a render of the same scene), not a
 different encoder.
 
+### 8. Surfaces take patterns and grain
+
+Added 2026-11-29, at Lauri's request for colour and texture in the scenarios.
+
+- **The schema.** `surfaces.floor.pattern` is `checker` (the default, §3),
+  `planks` (boards `tile_cm` wide and `plank_cm` long along x, each row offset
+  and each board toned within `tile_contrast`, dark seams) or `tiles`
+  (`tile_cm` squares toned within `tile_contrast`, light grout).
+  `surfaces.wall.pattern` is `plain` (the default) or `brick` (staggered
+  24 × 7.5 cm courses toned within `wall.contrast`, mortar joints), and a wall
+  may set its own `pattern`. Every surface takes a `grain`: noise of that range
+  per 0.5 cm cell, on every channel alike. With none of these keys an arena
+  renders as before, so the phase-1 and phase-2 digests do not move.
+- **Determinism.** `robocar_sim.texture` draws the patterns element-wise with
+  no trigonometry; tones and grain come from an unsigned 32-bit hash of the
+  cell a point falls in (MurmurHash3's finaliser), not from the generator, so
+  a render still draws no random number and its bytes are the same on every
+  machine. A floor pattern is anchored to the arena's origin, a wall's to its
+  `from` end and the floor line, a cylinder's grain to the hit point.
+- **The gates still read the scene, not the texture.** §3 kept the floor
+  low-frequency so that motion would not read as change. Grain and joints are
+  fine detail, but the fingerprint averages 5 × 5 thumbnail pixels per block:
+  on the scenario arenas, at the four dwell poses, removing the grain moves
+  the fingerprint by 0, and a 0.3 cm, 0.3° drift moves it by at most 4
+  (the brick wall at 15 cm), against 7 for the grey checker at the same pose
+  and thresholds of 6 and 8.
+- **The viewer draws the same texels.** `trace_view.surface_textures()`
+  samples the floor and each wall with the render's own functions at texel
+  centres, one texel per grain cell, and the page maps them onto the floor and
+  onto walls as tall as the plant's; obstacles take their colour. The page
+  lights the texels itself, so its shading is not the render's.
+- **The scenario arenas are furnished.** `walled-bay` has oak boards,
+  plaster walls and a sage-green wall on the left; `wall-1m` a brick wall over
+  grey tiles; `wall-behind-1m` a pale blue wall over walnut boards;
+  `table-1m` a birch top. Colours and textures are plausible rooms, not
+  measured ones, and every scenario passes unchanged.
+
 ## Consequences
 
 - `twin_scene_luma()` stays, for scripted scenarios only.
