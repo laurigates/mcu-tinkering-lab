@@ -102,9 +102,9 @@ obstacles:                               # optional
   - {box: {center: [80, 0], size: [20, 30], heading_deg: 0}, luma: 60}
   - {cylinder: {center: [40, 30], radius_cm: 5}}
 surfaces:                                # optional: what the head camera sees; defaults shown
-  floor: {luma: 90, tile_cm: 20, tile_contrast: 24}
-  wall: {luma: 230, height_cm: 100}     # or rgb: [r, g, b] in place of any luma
-  obstacle: {luma: 170, height_cm: 20}
+  floor: {luma: 90, tile_cm: 20, tile_contrast: 24, pattern: checker, plank_cm: 120, grain: 0}
+  wall: {luma: 230, height_cm: 100, pattern: plain, contrast: 24, grain: 0}   # or rgb: [r, g, b] in place of any luma
+  obstacle: {luma: 170, height_cm: 20, grain: 0}
 ```
 
 The floor's edge is not a wall: a table top is a floor with no walls.
@@ -118,6 +118,16 @@ The floor is a world-anchored checker of `tile_cm` squares,
 walls and obstacles are faces up to `height_cm`, shaded darker with distance,
 and anything the ray misses is luma 40. The contacts and the rangefinders
 ignore heights.
+
+Texture is optional (`robocar_sim.texture`, ADR-041 §8). The floor's
+`pattern` is `checker`, `planks` (boards `tile_cm` wide and `plank_cm` long,
+dark seams) or `tiles` (`tile_cm` squares, light grout), each board or tile
+toned within `tile_contrast`. A wall's `pattern` is `plain` or `brick`,
+toned within `contrast`, and a wall may set its own (`{from: ..., to: ...,
+pattern: brick}`). A `grain` adds noise of that range per 0.5 cm cell. The
+patterns and the noise come from an integer hash of the cell, so a render
+draws no random number and its bytes are the same everywhere. The twin's
+arenas (`../twin/arenas/`) use them.
 
 ### The stepper
 
@@ -189,6 +199,10 @@ it can be copied or attached on its own. It shows:
   `plant.yaml`, so the drawing follows any change there; the carrier PCB, the
   motors, the caster and the pan/tilt head are drawn at nominal sizes. The
   head turns with the `head` records. Orbit, chase and top views.
+- **The arena's surfaces as the plant renders them**: the floor and wall
+  textures are baked with `robocar_sim.texture` and walls are as tall as the
+  plant's, so the scene and the inset show what the planner's frames show
+  (the page lights them itself). Obstacles take their colour.
 - **The head camera's view**, an inset rendered from the lens as the pan/tilt
   and the pose place it, at QVGA's 4:3 (`C` toggles it). The lens's field of
   view is not in the repo; the 66° diagonal and the head's offsets are

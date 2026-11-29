@@ -511,11 +511,36 @@ async function build3d(host) {
   const cylZ = (r, len, m, seg = 24) => { const g = new THREE.CylinderGeometry(r, r, len, seg); g.rotateX(Math.PI / 2); const c = new THREE.Mesh(g, m); c.castShadow = true; return c; };
 
   // ---- arena
+  // A physics scenario's surfaces are the plant's own texels (trace_view.surface_textures),
+  // so the floor, the walls and the camera inset show what the planner's frames show.
+  const SURF = V.surfaces;
+  const texture = (t) => {
+    const raw = atob(t.rgb), n = t.w * t.h, data = new Uint8Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      data[4 * i] = raw.charCodeAt(3 * i); data[4 * i + 1] = raw.charCodeAt(3 * i + 1);
+      data[4 * i + 2] = raw.charCodeAt(3 * i + 2); data[4 * i + 3] = 255;
+    }
+    const tx = new THREE.DataTexture(data, t.w, t.h, THREE.RGBAFormat);
+    tx.colorSpace = THREE.SRGBColorSpace;
+    tx.magFilter = THREE.NearestFilter; tx.minFilter = THREE.LinearMipmapLinearFilter;
+    tx.generateMipmaps = true; tx.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    tx.needsUpdate = true; return tx;
+  };
+  const srgb = (c) => new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace);
   const pts = V.arena ? V.arena.floor : [[-60, -60], [60, -60], [60, 60], [-60, 60]];
   const shape = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
   const TABLE_T = 3;
-  const floorMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: TABLE_T, bevelEnabled: false }),
-    mat(dark ? 0x3a4350 : 0xd9cdb8, { roughness: 0.9 }));
+  let floorMat;
+  if (SURF) {
+    // ExtrudeGeometry's top face takes its UVs from the shape's x, y in cm.
+    const f = SURF.floor, map = texture(f);
+    map.repeat.set(1 / (f.w * f.cm), 1 / (f.h * f.cm));
+    map.offset.set(-f.x0 * map.repeat.x, -f.y0 * map.repeat.y);
+    floorMat = mat(0xffffff, { roughness: 0.9, map });
+  } else {
+    floorMat = mat(dark ? 0x3a4350 : 0xd9cdb8, { roughness: 0.9 });
+  }
+  const floorMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: TABLE_T, bevelEnabled: false }), floorMat);
   floorMesh.position.z = -TABLE_T; floorMesh.receiveShadow = true; scene.add(floorMesh);
   const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
   const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
@@ -525,22 +550,31 @@ async function build3d(host) {
   ground.position.set(cx, cy, -70); ground.receiveShadow = true; scene.add(ground);
   const grid = new THREE.GridHelper(extent * 6, Math.round(extent * 6 / 10), dark ? 0x2b333d : 0xb4bcc6, dark ? 0x20262e : 0xbfc6cf);
   grid.rotation.x = Math.PI / 2; grid.position.set(cx, cy, -69.9); scene.add(grid);
-  const floorGrid = new THREE.GridHelper(extent, Math.round(extent / 10), dark ? 0x56606c : 0xb8ab94, dark ? 0x46505c : 0xc9bda7);
-  floorGrid.rotation.x = Math.PI / 2; floorGrid.position.set(cx, cy, 0.05);
-  floorGrid.material.transparent = true; floorGrid.material.opacity = 0.5;
-  // Clip the grid to the floor polygon's bounding box only; good enough for rectangles.
-  scene.add(floorGrid);
-  const wallMat = mat(dark ? 0x8a94a3 : 0xf2f2f0, { roughness: 0.8 });
-  for (const wl of V.arena?.walls ?? []) {
+  if (!SURF) {
+    const floorGrid = new THREE.GridHelper(extent, Math.round(extent / 10), dark ? 0x56606c : 0xb8ab94, dark ? 0x46505c : 0xc9bda7);
+    floorGrid.rotation.x = Math.PI / 2; floorGrid.position.set(cx, cy, 0.05);
+    floorGrid.material.transparent = true; floorGrid.material.opacity = 0.5;
+    // Clip the grid to the floor polygon's bounding box only; good enough for rectangles.
+    scene.add(floorGrid);
+  }
+  // Walls as the plant has them: no thickness, SURF.wall_height_cm tall, the texture
+  // anchored at the wall's from end and the floor line, the same from either side.
+  const wallH = SURF ? SURF.wall_height_cm : 30;
+  (V.arena?.walls ?? []).forEach((wl, i) => {
     const dx = wl.to[0] - wl.from[0], dy = wl.to[1] - wl.from[1], len = Math.hypot(dx, dy);
-    const b = box(len, 2, 30, wallMat, (wl.from[0] + wl.to[0]) / 2, (wl.from[1] + wl.to[1]) / 2, 15);
-    b.rotation.z = Math.atan2(dy, dx); scene.add(b);
-  }
-  const obsMat = mat(0xb45309);
-  for (const o of V.arena?.obstacles ?? []) {
-    if (o.box) { const b = box(o.box.size[0], o.box.size[1], 20, obsMat, o.box.center[0], o.box.center[1], 10); b.rotation.z = (o.box.heading_deg ?? 0) * Math.PI / 180; scene.add(b); }
-    if (o.cylinder) { const g = new THREE.CylinderGeometry(o.cylinder.radius_cm, o.cylinder.radius_cm, 20, 32); g.rotateX(Math.PI / 2); const c = new THREE.Mesh(g, obsMat); c.position.set(o.cylinder.center[0], o.cylinder.center[1], 10); c.castShadow = true; scene.add(c); }
-  }
+    const m = SURF ? mat(0xffffff, { roughness: 0.85, map: texture(SURF.walls[i]), side: THREE.DoubleSide })
+      : mat(dark ? 0x8a94a3 : 0xf2f2f0, { roughness: 0.8, side: THREE.DoubleSide });
+    const g = new THREE.PlaneGeometry(len, wallH); g.rotateX(Math.PI / 2);
+    const w = new THREE.Mesh(g, m);
+    w.position.set((wl.from[0] + wl.to[0]) / 2, (wl.from[1] + wl.to[1]) / 2, wallH / 2);
+    w.rotation.z = Math.atan2(dy, dx); w.castShadow = true; w.receiveShadow = true; scene.add(w);
+  });
+  const obsH = SURF ? SURF.obstacle_height_cm : 20;
+  (V.arena?.obstacles ?? []).forEach((o, i) => {
+    const m = mat(SURF ? srgb(SURF.obstacles[i]) : 0xb45309);
+    if (o.box) { const b = box(o.box.size[0], o.box.size[1], obsH, m, o.box.center[0], o.box.center[1], obsH / 2); b.rotation.z = (o.box.heading_deg ?? 0) * Math.PI / 180; scene.add(b); }
+    if (o.cylinder) { const g = new THREE.CylinderGeometry(o.cylinder.radius_cm, o.cylinder.radius_cm, obsH, 32); g.rotateX(Math.PI / 2); const c = new THREE.Mesh(g, m); c.position.set(o.cylinder.center[0], o.cylinder.center[1], obsH / 2); c.castShadow = true; scene.add(c); }
+  });
   // path: the whole run faint, the part driven so far bright
   const pathPts = FR.map((f) => new THREE.Vector3(f.x_cm, f.y_cm, 0.3));
   const pathGeo = new THREE.BufferGeometry().setFromPoints(pathPts.length > 1 ? pathPts : [pathPts[0], pathPts[0]]);

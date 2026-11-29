@@ -35,6 +35,7 @@ inside it. Tests and scripts import `robocar_sim.<module>`; nothing edits
 | `plant.py` | `Plant`, `WheelCmd`, `Pose`, `Reading`; `Plant.render()` is the head camera's RGB view, `render_luma()` its 40×30 Y thumbnail and `render_jpeg()` the colour QVGA planner frame (ADR-041); `python -m robocar_sim.plant` is the JSONL stepper | core |
 | `jpeg.py` | The baseline JPEG encoder behind `Plant.render_jpeg()` (YCbCr 4:2:0; grayscale too): libjpeg's integer colour conversion, downsampling, DCT and rounding, Annex K tables, so its bytes are platform-independent | core |
 | `arena.py` | The arena schema and its validation (`parse_arena`, `load_arena`) | core |
+| `texture.py` | Surface patterns (checker, planks, tiles, brick) and grain for the render and the viewer's baked textures; element-wise, hash-based, no trigonometry (ADR-041 §8) | core |
 | `plant.yaml` | The plant's robot description, package data. Every chassis, motor and mounting figure is an estimate | — |
 | `trace_view.py` | Twin trace + scenario to a self-contained HTML replay page; templates `trace_view.html`, `trace_index.html` | core (page: a browser, three.js from a CDN) |
 | `plant_demo.py` | Scripted drive, pose trace, plot where matplotlib is installed | core (plot: viz) |
@@ -64,11 +65,15 @@ Core is numpy, pymunk and pyyaml. `viz` is the one optional runtime extra.
   `viz`, so `ty` there checks the legacy camera only against the core.
 - **The trace viewer draws the plant's robot.** Its sensor rays and floor reads
   come from `Plant.sense()` and its mounts from `plant.yaml`; do not give the
-  page its own copy of a figure the plant has, the camera's included.
+  page its own copy of a figure the plant has, the camera's included. Its
+  floor and wall textures are baked from `texture.py`
+  (`trace_view.surface_textures()`), not drawn by the page.
   `sense()` and `render_luma()` draw no random number and do not advance time
   (`tests/test_plant.py`, `tests/test_plant_render.py`).
 - **The render stays bit-identical.** Element-wise float64, no matmul or
   reductions, a fixed tie order and one rounding at the end (ADR-041 §1).
+  Textures (`texture.py`) follow the same rule: no trigonometry, and noise
+  from the integer cell hash, never the generator.
   `tests/test_plant_render.py` pins a golden digest; a change that moves it is
   a plant finding: look at the frames, then re-pin.
 - **The planner frame's bytes are a cassette key.** The twin hashes the request
