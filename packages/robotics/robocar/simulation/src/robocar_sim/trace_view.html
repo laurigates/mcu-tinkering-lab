@@ -546,10 +546,21 @@ async function build3d(host) {
   const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
   const extent = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
   // The ground well below: a floor polygon with an open edge reads as a table top.
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(extent * 6, extent * 6), mat(dark ? 0x161b21 : 0xc9d0d8, { roughness: 1 }));
-  ground.position.set(cx, cy, -70); ground.receiveShadow = true; scene.add(ground);
-  const grid = new THREE.GridHelper(extent * 6, Math.round(extent * 6 / 10), dark ? 0x2b333d : 0xb4bcc6, dark ? 0x20262e : 0xbfc6cf);
-  grid.rotation.x = Math.PI / 2; grid.position.set(cx, cy, -69.9); scene.add(grid);
+  if (SURF?.ground) {
+    // The plant's ground: its texels around the floor, its base colour beyond, just
+    // under the floor slab's top where it runs on at the floor's level.
+    const G = SURF.ground, gz = -G.depth_cm - (G.depth_cm === 0 ? 0.05 : 0);
+    const far = new THREE.Mesh(new THREE.PlaneGeometry(10000, 10000), mat(srgb(G.base), { roughness: 0.9 }));
+    far.position.set(cx, cy, gz - 0.05); far.receiveShadow = true; scene.add(far);
+    const map = texture(G);
+    const near = new THREE.Mesh(new THREE.PlaneGeometry(G.w * G.cm, G.h * G.cm), mat(0xffffff, { roughness: 0.9, map }));
+    near.position.set(G.x0 + G.w * G.cm / 2, G.y0 + G.h * G.cm / 2, gz); near.receiveShadow = true; scene.add(near);
+  } else {
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(extent * 6, extent * 6), mat(dark ? 0x161b21 : 0xc9d0d8, { roughness: 1 }));
+    ground.position.set(cx, cy, -70); ground.receiveShadow = true; scene.add(ground);
+    const grid = new THREE.GridHelper(extent * 6, Math.round(extent * 6 / 10), dark ? 0x2b333d : 0xb4bcc6, dark ? 0x20262e : 0xbfc6cf);
+    grid.rotation.x = Math.PI / 2; grid.position.set(cx, cy, -69.9); scene.add(grid);
+  }
   if (!SURF) {
     const floorGrid = new THREE.GridHelper(extent, Math.round(extent / 10), dark ? 0x56606c : 0xb8ab94, dark ? 0x46505c : 0xc9bda7);
     floorGrid.rotation.x = Math.PI / 2; floorGrid.position.set(cx, cy, 0.05);
