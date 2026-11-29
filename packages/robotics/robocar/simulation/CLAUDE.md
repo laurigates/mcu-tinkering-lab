@@ -105,8 +105,8 @@ Core is numpy, pymunk and pyyaml. `viz` is the one optional runtime extra.
   a Pymunk body each sub-step. One `DCMotor` per side stands for each of its
   `per_channel` motors, which share the side's load; `channel_current_a()`
   multiplies back. The turn scrub (`turn_scrub_nm`) is a load that pulls the
-  two sides toward one speed and holds a turn the motors cannot drive; it is
-  off in `plant.yaml` until measured.
+  two sides toward one speed and holds a turn the motors cannot drive; its
+  0.02 N·m is derived, not measured (bench queue #1292).
 - **off_floor**: once both front, both rear, both left or both right wheels
   are past the floor's edge.
 - **Contacts**: Pymunk resolves them, and the pose is read back from the body.
