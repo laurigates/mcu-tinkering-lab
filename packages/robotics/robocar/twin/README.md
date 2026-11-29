@@ -321,8 +321,8 @@ image, so its requests are keyed by the descriptor and cannot be recorded.
   move the gates, not the room's. Sounds and voice turns are scripted either
   way.
 - **A timed turn is open loop.** The firmware times `rotate` at
-  `MOTION_ROTATE_DEG_PER_S` (300°/s, the plant's in-place rate at 60 %) and
-  then coasts; in the plant a `rotate` of 90 ends near 80°
+  `MOTION_ROTATE_DEG_PER_S` (110°/s, a little above the plant's in-place rate
+  at 60 %) and then coasts; in the plant a `rotate` of 90 ends near 72°
   (`us-b1-wall-turns-into-view`). Both figures are estimates, so a scenario
   asserts a heading after a `rotate` only within a wide margin.
 - **Under 2 cm the plant reports no reading**, and a failed read leaves the
