@@ -14,4 +14,5 @@ walls:
 surfaces:
   floor: {rgb: [150, 148, 140], pattern: tiles, tile_cm: 30, tile_contrast: 14, grain: 8}
   wall: {rgb: [156, 78, 56], height_cm: 250, pattern: brick, contrast: 30, grain: 10}
+  ground: {}                 # the floor runs on past where the robot may drive
   ceiling: {rgb: [238, 236, 232], height_cm: 250}
