@@ -235,16 +235,23 @@ Added 2026-11-29, after `gemini_request.c` was extracted (ADR-030 §2).
 
 - **The plant renders the frame the planner sends.** `Plant.render_jpeg()`
   casts the same rays as the thumbnail at QVGA (320×240, `camera.c`'s
-  `FRAMESIZE_QVGA`) and encodes a baseline grayscale JPEG with
-  `robocar_sim.jpeg`. The stepper's `frame` carries it as `jpeg` beside
-  `luma`, and the harness relays it in `render_response`. The gates still read
-  the 40×30 thumbnail from the same cast.
+  `FRAMESIZE_QVGA`) and encodes a baseline YCbCr 4:2:0 JPEG, the layout the
+  OV3660 sends, with `robocar_sim.jpeg`. The stepper's `frame` carries it as
+  `jpeg` beside `luma`, and the harness relays it in `render_response`.
+- **Colour.** The model is shown a colour frame on the robot, so the render
+  is RGB: every surface takes `rgb: [r, g, b]` where it took `luma`, and a
+  `luma` is the grey triple. The gates read the 40×30 thumbnail as the Y of
+  the same cast through libjpeg's integer conversion, as the firmware's
+  decoder gives them Y; a grey surface's Y is its luma exactly, so every
+  phase-1 frame and digest is unchanged.
 - **The encoder is integer-only.** A cassette is keyed by the bytes of the
   body that carries the frame, so the bytes must not depend on the machine.
-  The encoder follows libjpeg's integer DCT (`jfdctint.c`) and its
-  sign-symmetric quantization with the Annex K tables, so it uses no float
-  and no `cos`; where Pillow is installed its scan is checked byte for byte
-  against libjpeg's at qualities 15 to 95. It is about 170 lines of numpy,
+  The encoder follows libjpeg's integer colour conversion (`jccolor.c`), its
+  2×2 downsampling with alternating bias (`jcsample.c`), its integer DCT
+  (`jfdctint.c`) and its sign-symmetric quantization with the Annex K
+  tables, so it uses no float and no `cos`; where Pillow is installed its
+  scan is checked byte for byte against libjpeg's at qualities 15 to 95, in
+  colour and in grey. It is about 300 lines of numpy,
   where Pillow would be a core dependency of every coupled scenario's plant
   (ADR-036 §3). The quality, IJG 80, is an estimate: `camera.c`'s
   `jpeg_quality` 15 is the OV3660's own scale.
@@ -268,9 +275,17 @@ Added 2026-11-29, after `gemini_request.c` was extracted (ADR-030 §2).
   recorded live. No committed cassette was keyed against a rendered frame, so
   nothing is re-recorded.
 
-The source of the JPEG was put to Lauri with this option recommended
-(alternatives: Pillow in the plant, or stored JPEG fixtures that do not follow
-the pose).
+The source of the JPEG was put to Lauri, who chose this numpy encoder over
+Pillow in the plant or stored JPEG fixtures that do not follow the pose, and
+asked for colour (2026-11-29). Other encoders were weighed and not taken:
+esp32-camera's software encoder (`fmt2jpg`, a jpge port) is not what the
+robot runs, since `camera.c` asks for `PIXFORMAT_JPEG` and the OV3660
+encodes on the sensor, so compiling it would trade one stand-in for another;
+libjpeg-turbo bindings or OpenCV add a native dependency whose bytes can
+move between versions; an encoder compiled into the C twin adds vendored
+code for no gain over this one. A closer match to the robot's frames is a
+measurement (a `snap` frame against a render of the same scene), not a
+different encoder.
 
 ## Consequences
 
