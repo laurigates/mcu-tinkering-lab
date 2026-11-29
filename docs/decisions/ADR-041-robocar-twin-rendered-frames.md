@@ -322,11 +322,20 @@ Added 2026-11-29, at Lauri's request for colour and texture in the scenarios.
   (default 235 at 250 cm) puts a level, unbounded plane over the arena, so a
   rising ray meets the room rather than the luma-40 background. Like the
   floor it is not shaded with distance; the viewer draws it as an unlit plane
-  facing down, invisible from the orbit, chase and top views. Rays that pass
-  below the horizon beyond the floor's edge still meet the background (the
-  viewer shows its own ground there). The scenario arenas take a ceiling at
-  250 cm with walls to it, and `table-1m` one 165 cm over the table top; the
-  gates' readings at the dwell poses are unchanged by it.
+  facing down, invisible from the orbit, chase and top views. The scenario
+  arenas take a ceiling at 250 cm with walls to it, and `table-1m` one 165 cm
+  over the table top; the gates' readings at the dwell poses are unchanged by
+  it.
+- **A ground, optional.** `surfaces.ground` is a level, unbounded plane
+  `depth_cm` below the floor (default 0), drawn with the floor's keys; those
+  it leaves out are the floor's, so `ground: {}` lets the floor run on past
+  where the robot may drive, and a world-anchored pattern continues without a
+  seam. Inside the polygon the floor is met first, so the floor sensors, the
+  cliff reflex and the drivable area are unchanged. The viewer bakes the
+  ground 2 m around the floor and draws its base colour beyond. The room
+  arenas take `ground: {}`; `table-1m` a grey tiled floor 75 cm below the top.
+  With the ceiling, no ray in the scenarios meets the background any more,
+  and the gates' readings at the dwell poses move by at most 1.
 - **The scenario arenas are furnished.** `walled-bay` has oak boards,
   plaster walls and a sage-green wall on the left; `wall-1m` a brick wall over
   grey tiles; `wall-behind-1m` a pale blue wall over walnut boards;
