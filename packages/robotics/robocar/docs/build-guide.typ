@@ -88,14 +88,14 @@ something happened, backing off #(PLANNER_LOOP_PERIOD_MS / 1000) s #sym.arrow
   ([4], [10 kΩ resistor], [I²C pull-ups to 3.3 V on mux ch3 and ch4, see §4.4]),
   ([2], [RGB LED], [Common-anode]),
   ([2], [SG90 micro servo], [Pan / tilt]),
-  ([2], [DC gear motor + wheel], [\~3–6 V hobby motors]),
+  ([4], [DC gear motor + wheel], [\~3–6 V hobby motors, two per driver channel]),
   ([1], [Piezo buzzer], [Passive]),
   ([1], [100 Ω resistor], [In series with buzzer]),
   ([3], [Electrolytic capacitor], [470 µF, 16 V — C1–C3, see §5]),
   ([3], [Ceramic capacitor], [100 nF — C4–C6, optional, see §5]),
   ([2], [18650 Li-ion cell + holder], [Wired in SERIES — 7.4 V nominal]),
   ([1], [LM2596 buck converter module], [Adjustable — set to 5.0 V]),
-  ([—], [Chassis, wiring, headers], [2WD car chassis, jumper wires, standoffs]),
+  ([—], [Chassis, wiring, headers], [4WD car chassis, jumper wires, standoffs]),
   aligns: (center, left, left),
 )
 
@@ -395,8 +395,8 @@ regulator, which cannot output more than the 8.4 V pack it steps down.
 
 = 6 · Assembly Steps
 
-+ *Mount the mechanics.* Fit the two gear motors and wheels to the chassis, add
-  the caster/third wheel, and mount the battery holder low and centered.
++ *Mount the mechanics.* Fit the four gear motors and wheels to the chassis
+  and mount the battery holder low and centered.
 + *Wire power first.* Connect the series 18650 pack to the LM2596 input and,
   with nothing on its output, turn the trimpot until a multimeter reads *5.0 V*.
   The adjustable module spans 1.2–37 V and arrives set to anything; above 5.5 V
@@ -408,7 +408,8 @@ regulator, which cannot output more than the 8.4 V pack it steps down.
   and optionally MCP23017 (ch2); XIAO D2 → TCA9548A RST. Pull-ups on the
   breakouts are usually sufficient.
 + *Wire the motor driver:* PCA9685 ch8–13 → TB6612FNG inputs; STBY → GPIO#MOTOR_STBY_PIN\;
-  motor outputs → the two DC motors; VM → 5 V, VCC → 3V3. The PCA9685 likewise
+  each motor output → the front and rear motor of one side, in parallel and
+  with the same polarity; VM → 5 V, VCC → 3V3. The PCA9685 likewise
   takes V+ from 5 V and VCC from 3V3.
 + *Add servos* (PCA9685 ch6/7) and *RGB LEDs* (ch0–5, common-anode).
 + *Add the buzzer* on GPIO#PIEZO_PIN through the 100 Ω resistor.

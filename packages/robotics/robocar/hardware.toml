@@ -435,15 +435,17 @@ note = "pan, tilt"
 build = "harness"
 
 [parts.motor_left]
-name = "Left motor"
+name = "Left motors"
 kind = "dc-motor"
+note = "front + rear, in parallel"
 part = "dc-motor-jst-xh2"
 ref = "J5"
 value = "Motor left"
 
 [parts.motor_right]
-name = "Right motor"
+name = "Right motors"
 kind = "dc-motor"
+note = "front + rear, in parallel"
 part = "dc-motor-jst-xh2"
 ref = "J6"
 value = "Motor right"
