@@ -95,10 +95,11 @@ extern "C" {
  * UNMEASURED — there is no IMU or odometry, so this is the only thing that says
  * when the heading has "caught up". Chosen high on purpose: an overestimate ends
  * the turn early and leaves a residual the next plan's frame corrects, while an
- * underestimate spins the robot past its target. Measure a timed in-place spin
- * and pin the result.
+ * underestimate spins the robot past its target. 300 is the twin plant's
+ * in-place rate at this speed (motion_bound_core.h, MOTION_ROTATE_DEG_PER_S).
+ * Measure a timed in-place spin and pin the result.
  */
-#define HEAD_BODY_YAW_DEG_PER_S 180
+#define HEAD_BODY_YAW_DEG_PER_S 300
 
 /** Wheel speed (0..255) for the in-place body turn. Fixed, and equal to the
  *  rotate goal's ~60 %, because HEAD_BODY_YAW_DEG_PER_S is only meaningful at

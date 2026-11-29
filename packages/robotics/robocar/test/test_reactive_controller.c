@@ -409,22 +409,22 @@ static void test_rotate_ccw(void)
 }
 
 /* #1057: a rotate goal runs for the time its angle takes at the estimated yaw
- * rate (90 deg at 180 deg/s = 500 ms), then coasts under the same goal. */
+ * rate (90 deg at 300 deg/s = 300 ms), then coasts under the same goal. */
 static void test_rotate_stops_after_its_angle(void)
 {
     setup();
     goal_t rot = {.kind = GOAL_KIND_ROTATE, .params.rotate = {.angle_deg = 90}};
     ASSERT(goal_state_write(&rot, 60000) == ESP_OK);
 
-    /* Tick k runs at k * 33 ms: ticks 0..15 end at 495 ms, tick 16 at 528 ms. */
-    const uint32_t ticks = motion_bound_rotate_ms(90) / REACTIVE_LOOP_PERIOD_MS + 1u; /* 16 */
+    /* Tick k runs at k * 33 ms: ticks 0..9 end at 297 ms, tick 10 at 330 ms. */
+    const uint32_t ticks = motion_bound_rotate_ms(90) / REACTIVE_LOOP_PERIOD_MS + 1u; /* 10 */
     for (uint32_t i = 0; i < ticks; i++) {
         reactive_controller_tick_for_test();
     }
     uint8_t ls, rs, ld, rd;
     get_motor_state(&ls, &rs, &ld, &rd);
-    ASSERT(ls > 0 && rs > 0 && ld == 1 && rd == 0); /* 495 ms: still turning CW */
-    reactive_controller_tick_for_test();            /* 528 ms: past the bound */
+    ASSERT(ls > 0 && rs > 0 && ld == 1 && rd == 0); /* 297 ms: still turning CW */
+    reactive_controller_tick_for_test();            /* 330 ms: past the bound */
     get_motor_state(&ls, &rs, &ld, &rd);
     ASSERT(ls == 0 && rs == 0);
     ASSERT(motor_stub_get_last_call() == MOTOR_CALL_COAST);
