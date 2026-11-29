@@ -9,8 +9,9 @@ floor:
   - [-50, 60]
 walls:
   - {from: [100, -60], to: [100, 60]}
-# Surfaces: a brick wall ahead over grey ceramic tiles. Colours and textures
-# are a plausible room, not a measured one.
+# Surfaces: a brick wall ahead, up to a 2.5 m ceiling, over grey ceramic
+# tiles. Colours and textures are a plausible room, not a measured one.
 surfaces:
   floor: {rgb: [150, 148, 140], pattern: tiles, tile_cm: 30, tile_contrast: 14, grain: 8}
-  wall: {rgb: [156, 78, 56], pattern: brick, contrast: 30, grain: 10}
+  wall: {rgb: [156, 78, 56], height_cm: 250, pattern: brick, contrast: 30, grain: 10}
+  ceiling: {rgb: [238, 236, 232], height_cm: 250}

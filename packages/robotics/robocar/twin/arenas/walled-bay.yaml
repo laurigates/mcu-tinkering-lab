@@ -6,8 +6,9 @@
 # and angles grow counter-clockwise (robocar_sim.arena owns the schema,
 # ADR-036 section 2; surfaces ADR-041).
 #
-# Surfaces: an oak board floor, painted plaster walls, and a sage-green wall on
-# the left. Colours and textures are a plausible room, not a measured one.
+# Surfaces: an oak board floor, painted plaster walls up to a 2.5 m ceiling,
+# and a sage-green wall on the left. Colours and textures are a plausible
+# room, not a measured one.
 floor:
   - [-100, -50]
   - [300, -50]
@@ -19,4 +20,5 @@ walls:
   - {from: [-100, -50], to: [30, -50]}
 surfaces:
   floor: {rgb: [172, 126, 80], pattern: planks, tile_cm: 14, plank_cm: 120, tile_contrast: 28, grain: 10}
-  wall: {rgb: [226, 220, 206], grain: 6}
+  wall: {rgb: [226, 220, 206], height_cm: 250, grain: 6}
+  ceiling: {rgb: [238, 234, 226], height_cm: 250}

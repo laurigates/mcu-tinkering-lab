@@ -9,8 +9,10 @@ floor:
   - [-100, 60]
 walls:
   - {from: [-100, -60], to: [-100, 60]}
-# Surfaces: a pale blue painted wall behind, over a walnut board floor.
-# Colours and textures are a plausible room, not a measured one.
+# Surfaces: a pale blue painted wall behind, up to a 2.5 m ceiling, over a
+# walnut board floor. Colours and textures are a plausible room, not a
+# measured one.
 surfaces:
   floor: {rgb: [120, 82, 54], pattern: planks, tile_cm: 12, plank_cm: 100, tile_contrast: 24, grain: 10}
-  wall: {rgb: [176, 196, 214], grain: 6}
+  wall: {rgb: [176, 196, 214], height_cm: 250, grain: 6}
+  ceiling: {rgb: [238, 236, 232], height_cm: 250}
