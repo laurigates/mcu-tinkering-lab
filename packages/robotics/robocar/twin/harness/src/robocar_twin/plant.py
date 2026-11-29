@@ -11,7 +11,9 @@ section 2). The plant is a separate process so that this project's
 The stepper protocol is the simulation's (its README): one ``init`` answered by
 ``ready``, then one ``step`` answered by one ``reading`` each, with exactly the
 keys below. Between steps, a ``render`` is answered by one ``frame``: the head
-camera's 40x30 luma thumbnail in base64. A bad message is answered by one
+camera's 40x30 luma thumbnail in base64, and the QVGA JPEG the planner request
+carries (``jpeg``; a plant may leave it out, and the twin then keys the request
+by its descriptor). A bad message is answered by one
 ``error`` line and a non-zero exit.
 """
 
@@ -122,6 +124,41 @@ class RenderRequest:
         return {"t": "render", "pan_deg": self.pan_deg, "tilt_deg": self.tilt_deg}
 
 
+@dataclass(frozen=True)
+class Frame:
+    """One rendered frame: the luma thumbnail and, optionally, the JPEG, both base64."""
+
+    luma: str
+    jpeg: str | None = None
+
+    def to_response(self, request_id: int) -> dict[str, Any]:
+        """The twin's ``render_response``."""
+        reply: dict[str, Any] = {
+            "t": "render_response",
+            "id": request_id,
+            "luma": self.luma,
+        }
+        if self.jpeg is not None:
+            reply["jpeg"] = self.jpeg
+        return reply
+
+
+def check_jpeg(jpeg: object) -> str:
+    """A frame's ``jpeg``: standard base64 of a stream that opens with FF D8 FF.
+
+    Raises ValueError otherwise; the twin would send it to the model as the frame.
+    """
+    if not isinstance(jpeg, str):
+        raise ValueError(f"jpeg is {type(jpeg).__name__}, not a base64 string")
+    try:
+        raw = base64.b64decode(jpeg, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError(f"jpeg is not base64 ({exc})") from exc
+    if raw[:3] != b"\xff\xd8\xff":
+        raise ValueError("jpeg does not start with a JPEG SOI marker")
+    return jpeg
+
+
 def check_luma(luma: object) -> str:
     """A frame's ``luma``: standard base64 of exactly FRAME_BYTES bytes.
 
@@ -199,8 +236,8 @@ class PlantPort(Protocol):
         """Advance the world by ``request.dt_ms`` under the request's wheels."""
         ...
 
-    def render(self, request: RenderRequest, timeout_s: float) -> str:
-        """The head camera's frame at the plant's current state, as base64."""
+    def render(self, request: RenderRequest, timeout_s: float) -> Frame:
+        """The head camera's frame at the plant's current state."""
         ...
 
     def close(self) -> None:
@@ -222,7 +259,7 @@ class ScriptedPlant:
             "scenario's plant is scripted and its config never asked for one"
         )
 
-    def render(self, request: RenderRequest, timeout_s: float) -> str:
+    def render(self, request: RenderRequest, timeout_s: float) -> Frame:
         raise PlantError(
             f"the twin sent render_request {request.id} at {request.at_ms} ms, but the "
             "scenario's plant is scripted: its frames are the scenario's frame events"
@@ -394,19 +431,22 @@ class PhysicsPlant:
         self.steps += 1
         return reading
 
-    def render(self, request: RenderRequest, timeout_s: float) -> str:
+    def render(self, request: RenderRequest, timeout_s: float) -> Frame:
         if self._proc is None:
             raise PlantError("plant: render before start")
         self._send(request.to_render())
         msg = self._receive("frame", timeout_s)
-        if set(msg) != {"t", "luma"}:
+        if set(msg) not in ({"t", "luma"}, {"t", "luma", "jpeg"}):
             raise self._fail(f"malformed frame (keys {sorted(msg)}): {str(msg)[:200]}")
         try:
-            luma = check_luma(msg["luma"])
+            frame = Frame(
+                check_luma(msg["luma"]),
+                check_jpeg(msg["jpeg"]) if "jpeg" in msg else None,
+            )
         except ValueError as exc:
             raise self._fail(f"malformed frame: {exc}") from exc
         self.renders += 1
-        return luma
+        return frame
 
     def close(self) -> None:
         """End the child and reap it: end of input first, then a kill of its

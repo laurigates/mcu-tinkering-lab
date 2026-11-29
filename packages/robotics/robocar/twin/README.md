@@ -91,9 +91,9 @@ time order, then `{"t":"run"}`.
 
 | Direction | Records |
 |---|---|
-| harness → twin, before `run` | `config` (`seed`, `duration_ms`, `planner_period_ms`, optional `plan_budget_max_requests`, `plan_budget_max_tokens`, `head`, `cliff`, `plant`); world events `frame`, `range`, `range_fail`, `floor`, `sound`, `voice_turn`, `console`, `link`, each with `at_ms` |
-| twin → harness | `model_request` (`id`, `at_ms`, `kind`, `descriptor`, `key`), after which the twin blocks for one `model_response` (`id`, `status`, `latency_ms`, `body`) |
-| twin → harness, with `"plant":"external"` | `plant_request` (`id`, `at_ms`, `dt_ms`, `left`, `right`) after every executor tick, after which the twin blocks for one `plant_response` (`id`, `range_cm`, `floor`); and `render_request` (`id`, `at_ms`, `pan_deg`, `tilt_deg`) at every planner tick, answered by one `render_response` (`id`, `luma`); see [The plant](#the-plant) |
+| harness → twin, before `run` | `config` (`seed`, `duration_ms`, `planner_period_ms`, optional `plan_budget_max_requests`, `plan_budget_max_tokens`, `head`, `cliff`, `plant`, `persona`); world events `frame`, `range`, `range_fail`, `floor`, `sound`, `voice_turn`, `console`, `link`, each with `at_ms` |
+| twin → harness | `model_request` (`id`, `at_ms`, `kind`, `descriptor`, `key`, and `body` against a rendered frame), after which the twin blocks for one `model_response` (`id`, `status`, `latency_ms`, `body`) |
+| twin → harness, with `"plant":"external"` | `plant_request` (`id`, `at_ms`, `dt_ms`, `left`, `right`) after every executor tick, after which the twin blocks for one `plant_response` (`id`, `range_cm`, `floor`); and `render_request` (`id`, `at_ms`, `pan_deg`, `tilt_deg`) at every planner tick, answered by one `render_response` (`id`, `luma`, optional `jpeg`); see [The plant](#the-plant) |
 | twin → harness, trace | `cycle`, `goal`, `force_stop`, `utterance`, `suppressed`, `announce`, `backoff`, `speak_not_offered`, `note_offered`, `note`, `note_not_offered`, `wheels`, `head`, and a final `done` |
 
 World events whose `at_ms` falls inside a reply's latency window are applied
@@ -187,13 +187,17 @@ blocks for the `render_response`:
 
 ```json
 {"t":"render_request","id":2,"at_ms":30000,"pan_deg":0,"tilt_deg":0}
-{"t":"render_response","id":2,"luma":"<base64 of 1200 bytes>"}
+{"t":"render_response","id":2,"luma":"<base64 of 1200 bytes>","jpeg":"<base64 JPEG>"}
 ```
 
 `luma` is the 40×30 thumbnail `scene_fingerprint_from_luma()` reads, rendered
 from the plant's state after the last `plant_response`. It must decode to
 exactly 1,200 bytes. The frame's scene in the model request's descriptor is
-`r:` and the first 8 hex digits of its SHA-256.
+`r:` and the first 8 hex digits of its SHA-256. `jpeg` is the same view at
+QVGA as a grayscale JPEG (`Plant.render_jpeg()`), the image the planner
+request carries (ADR-041 §7). With it, the twin builds the request body with
+the firmware's `gemini_request.c` and keys the request by the body's SHA-256;
+without it, by the descriptor.
 
 With an external plant the twin refuses `range`, `range_fail`, `floor` and
 `frame` world events. A `plant_response` with another id, a line of another type, or
@@ -263,23 +267,31 @@ scenario, including a shorthand for Gemini `functionCall` parts) or to
 `replay:<dir>`, which reads `<dir>/<key>.json` (`{status, latency_ms, body}`)
 and fails, naming the key and descriptor, when a cassette is missing. Reply
 bodies are raw `generateContent` JSON parsed by the firmware's
-`gemini_parse_response()`. The phase-1 scenarios all use `inline`; there are
-no recorded cassettes yet.
+`gemini_parse_response()`. The scenarios all use `inline`; there are no
+recorded cassettes yet.
 
-Recording (`RecordPort`, behind `GEMINI_API_KEY` and a spend guard) exists in
-the harness but has no request body to send yet. The firmware's request
-builder is now `gemini_request.c` (ADR-030 §2), host-tested and free of
-ESP-IDF; the twin does not build bodies with it until scenarios carry JPEG
-frames for the model (#1340 phase 2).
+Against the physics plant, each planner request carries the body the
+firmware would send: `gemini_request.c` (ADR-030 §2) builds it around the
+plant's JPEG, with the speech inputs from `planner_cycle_speak_inputs()`, the
+rangefinder clause from the executor's telemetry and the scenario's
+`persona` (default `fi-1950`, the firmware's default). Quests are not
+modelled. The key is the body's SHA-256, so a changed prompt, tool, persona,
+gate or frame is a new cassette. Recording (`RecordPort`, behind
+`GEMINI_API_KEY` and a spend guard) sends that body byte for byte. The trace
+keeps the descriptor and `body_bytes`, not the body. A scripted frame has no
+image, so its requests are keyed by the descriptor and cannot be recorded.
 
 ## Limitations
 
-- **The request key is a proxy.** It is the SHA-256 of a canonical
-  descriptor the twin builds (`gate`, `kind`, `pose`, `scene`,
-  `speak_allowed`; sorted keys, no whitespace), not of the request body the
-  firmware would send. It becomes the body hash once the twin builds bodies
-  with `gemini_request.c` (#1340 phase 2), and any cassettes are re-recorded
-  then.
+- **A scripted frame's request key is a proxy.** It is the SHA-256 of a
+  canonical descriptor the twin builds (`gate`, `kind`, `pose`, `scene`,
+  `speak_allowed`; sorted keys, no whitespace), not of a request body, since a
+  scripted frame has no image. Against the physics plant the key is the body
+  hash (ADR-041 §7).
+- **The planner frame is a render of estimates.** The JPEG is the plant's
+  ray cast of the arena at QVGA, grayscale, at an estimated IJG quality; a
+  recorded reply is evidence of how the model reads that picture, not the
+  robot's camera.
 - **Voice turns are scripted world events.** The twin glue mirrors what
   `voice_turn.c` does to the counters the planner reads (turn count, busy flag,
   `speech_budget_notes()`), with line citations in `src/twin_main.c`;

@@ -74,6 +74,11 @@ add_executable(robocar-twin
     "${MAIN_SRC_DIR}/sound_clips_core.c"
     "${MAIN_SRC_DIR}/goal_state.c"
     "${MAIN_SRC_DIR}/gemini_parse.c"
+    # The planner request body, built as gemini_backend.c builds it (ADR-041 §7).
+    "${MAIN_SRC_DIR}/gemini_request.c"
+    "${MAIN_SRC_DIR}/gemini_tools_core.c"
+    "${MAIN_SRC_DIR}/planner_range.c"
+    "${MAIN_SRC_DIR}/voice_persona_table.c"
     # The executor, compiled unmodified (ADR-036 §1). main/ultrasonic.c is left
     # out: src/twin_exec.c supplies ultrasonic.h over ultrasonic_core.c, so a
     # reading takes the firmware's read cycle, and the PCA9685 write and STBY

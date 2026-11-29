@@ -11,7 +11,10 @@ and kept for error messages.
 The per-tick plant exchange is not copied into the trace. The runner appends a
 ``pose`` record from each plant reading whose pose, ``collided`` or
 ``off_floor`` differs from the one before, the first reading included, and a
-``render`` record, with the frame's luma, for each render.
+``render`` record, with the frame's luma, for each render. A ``model_request``
+that carries its request body (a rendered frame's, ADR-041 section 7) is
+copied without the body, which holds the frame's JPEG, and with its length in
+``body_bytes``.
 """
 
 from __future__ import annotations
@@ -35,7 +38,7 @@ from .plant import (
     RenderRequest,
     plant_for,
 )
-from .ports import ModelPort, ModelPortError, ModelRequest, descriptor_key, port_for
+from .ports import ModelPort, ModelPortError, ModelRequest, port_for, request_key
 from .scenario import Scenario
 
 DEFAULT_TIMEOUT_S = 60.0
@@ -266,12 +269,12 @@ def _run(
             except (KeyError, TypeError, ValueError) as exc:
                 raise fail(f"malformed render_request ({exc}): {text[:200]!r}") from exc
             try:
-                luma = plant.render(render, deadline - time.monotonic())
+                frame = plant.render(render, deadline - time.monotonic())
             except PlantTimeout as exc:
                 raise fail(str(exc), TwinTimeout) from exc
             except PlantError as exc:
                 raise fail(str(exc)) from exc
-            send({"t": "render_response", "id": render.id, "luma": luma})
+            send(frame.to_response(render.id))
             # The picture the gates were given, for the trace viewer and for
             # reading a run: one per planner capture.
             trace.append(
@@ -280,28 +283,47 @@ def _run(
                     "at_ms": render.at_ms,
                     "pan_deg": render.pan_deg,
                     "tilt_deg": render.tilt_deg,
-                    "luma": luma,
+                    "luma": frame.luma,
                 }
             )
             continue
-        trace.append(rec)
+        if rec["t"] == "model_request" and "body" in rec:
+            body = rec["body"]
+            trace.append(
+                {k: v for k, v in rec.items() if k != "body"}
+                | {
+                    "body_bytes": len(body.encode("utf-8"))
+                    if isinstance(body, str)
+                    else None
+                }
+            )
+        else:
+            trace.append(rec)
 
         if rec["t"] == "model_request":
             try:
+                body = rec.get("body")
+                if body is not None and not isinstance(body, str):
+                    raise TypeError("body must be a string")
                 req = ModelRequest(
                     id=int(rec["id"]),
                     at_ms=int(rec["at_ms"]),
                     kind=str(rec["kind"]),
                     descriptor=dict(rec["descriptor"]),
                     key=str(rec["key"]),
+                    body=body,
                 )
             except (KeyError, TypeError, ValueError) as exc:
                 raise fail(f"malformed model_request ({exc}): {text[:200]!r}") from exc
-            if strict_keys and descriptor_key(req.descriptor) != req.key:
+            if strict_keys and request_key(req) != req.key:
+                what = (
+                    "request body" if req.body is not None else "canonical descriptor"
+                )
                 raise fail(
-                    f"request {req.id}: key {req.key} is not sha256 of the canonical "
-                    f"descriptor (expected {descriptor_key(req.descriptor)}); the twin and "
-                    "harness disagree on canonical form (sorted keys, no whitespace, UTF-8)"
+                    f"request {req.id}: key {req.key} is not sha256 of the {what} "
+                    f"(expected {request_key(req)}); the twin and harness disagree on "
+                    "the bytes hashed (body as sent; descriptor with sorted keys, no "
+                    "whitespace, UTF-8)"
                 )
             try:
                 resp = port.respond(req)

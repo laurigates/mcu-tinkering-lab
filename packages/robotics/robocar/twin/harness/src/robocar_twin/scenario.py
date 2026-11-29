@@ -156,6 +156,10 @@ class Scenario:
             # The twin then blocks for a plant_response after every executor
             # tick, so the key is sent only when a plant will answer.
             cfg["plant"] = "external"
+        if self.persona is not None:
+            # The persona the request bodies speak in; the twin checks the slug
+            # against voice_persona_table.c.
+            cfg["persona"] = self.persona
         return [cfg, *(e.to_protocol() for e in self.world)]
 
     def resolve_time(self, value: object, *, where: str) -> int:

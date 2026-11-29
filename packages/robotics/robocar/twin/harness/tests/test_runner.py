@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import itertools
 import json
 
@@ -6,6 +7,7 @@ import pytest
 from robocar_twin.assertions import evaluate
 from robocar_twin.cli import main as cli_main
 from robocar_twin.plant import plant_for
+from robocar_twin.ports import port_for
 from robocar_twin.runner import (
     TwinError,
     TwinTimeout,
@@ -529,3 +531,39 @@ def test_cli_scorecard_runs_the_plant_named_by_the_environment(
     by_id = {e["id"]: e for e in json.loads(out.read_text())["scenarios"]}
     assert not by_id["phys"]["passed"] and "plant" in by_id["phys"]["error"]
     assert by_id["a4-like"]["passed"]
+
+
+def test_a_body_carrying_request_is_keyed_by_its_body_and_traced_without_it(
+    write_scenario, write_arena, fake_twin_cmd, fake_plant_cmd
+):
+    scn = _physics(write_scenario, write_arena)
+    plant = plant_for(scn, cmd=[*fake_plant_cmd, "--jpeg"])
+    seen = []
+    inner = port_for(scn)
+
+    class Spy:
+        name = "spy"
+
+        def respond(self, request):
+            seen.append(request)
+            return inner.respond(request)
+
+    result = run_scenario(scn, fake_twin_cmd, port=Spy(), plant=plant, timeout_s=30)
+    traced = [r for r in result.trace if r["t"] == "model_request"]
+    assert seen and len(traced) == len(seen)
+    for request, record in zip(seen, traced, strict=True):
+        assert request.body is not None
+        assert request.key == hashlib.sha256(request.body.encode()).hexdigest()
+        # The trace keeps the key and the descriptor, not the frame.
+        assert "body" not in record
+        assert record["body_bytes"] == len(request.body.encode())
+        assert record["key"] == request.key
+
+
+def test_a_frame_whose_jpeg_is_not_a_jpeg_fails_the_run(
+    write_scenario, write_arena, fake_twin_cmd, fake_plant_cmd
+):
+    scn = _physics(write_scenario, write_arena)
+    plant = plant_for(scn, cmd=[*fake_plant_cmd, "--bad-jpeg"])
+    with pytest.raises(TwinError, match="SOI"):
+        run_scenario(scn, fake_twin_cmd, plant=plant, timeout_s=30)

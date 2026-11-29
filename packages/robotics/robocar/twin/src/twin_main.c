@@ -45,6 +45,7 @@
 #include "esp_err.h"
 #include "esp_timer.h"
 #include "gemini_parse.h"
+#include "gemini_request.h"
 #include "goal_state.h"
 #include "note_gate.h"
 #include "plan_activity.h"
@@ -58,6 +59,7 @@
 #include "twin_exec.h"
 #include "twin_sha256.h"
 #include "twin_signals.h"
+#include "voice_persona.h"
 
 #ifndef ESP_ERR_NOT_ALLOWED
 #define ESP_ERR_NOT_ALLOWED 0x10C /* ESP-IDF's value; the host esp_err.h shim lacks it */
@@ -230,6 +232,8 @@ typedef struct {
     /* "plant":"external": range and floor readings come from a plant_response
      * after each executor tick, not from world events (ADR-036 §3). */
     bool plant_external;
+    /* The persona the request bodies speak in, by voice_persona_at() index. */
+    size_t persona;
 } twin_config_t;
 
 static twin_config_t s_cfg = {
@@ -241,6 +245,9 @@ static twin_config_t s_cfg = {
     .head = false,
     .cliff = false,
     .plant_external = false,
+    /* VOICE_PERSONA_DEFAULT in config.h, which the twin cannot include (it
+     * pulls in credentials.h); a scenario's `persona` names another. */
+    .persona = VOICE_PERSONA_FI_1950,
 };
 
 /* ---- World state, as the robot's sensors and links would report it ---- */
@@ -248,6 +255,10 @@ static twin_config_t s_cfg = {
 static bool s_have_frame;
 static scene_fingerprint_t s_frame_fp; /* .pose: the scripted frame.pose */
 static char s_frame_scene[96];
+/* The rendered frame's JPEG in base64 (malloc'd), the image a planner request
+ * body carries; NULL for a scripted frame, whose requests are keyed by the
+ * descriptor instead (ADR-041 §7). */
+static char *s_frame_jpeg_b64;
 /** The dwell pose of the frame the planner last captured, as the letter the
  *  request descriptor carries: the scripted frame.pose, or with `head` set the
  *  pose sampled from the servos at the planner tick. */
@@ -471,6 +482,18 @@ static void read_setup(void)
                     die(2, "config.plant must be \"external\" when present (got '%s')", plant);
                 }
                 s_cfg.plant_external = true;
+            }
+            if (field(obj, "persona", false, t)) {
+                char slug[24];
+                str_field(obj, "persona", slug, sizeof(slug), t);
+                size_t i = 0;
+                while (voice_persona_at(i) && strcmp(voice_persona_at(i)->slug, slug) != 0) {
+                    i++;
+                }
+                if (!voice_persona_at(i)) {
+                    die(2, "config.persona '%s' is not a persona in voice_persona_table.c", slug);
+                }
+                s_cfg.persona = i;
             }
             have_config = true;
             cJSON_Delete(obj);
@@ -859,6 +882,25 @@ static bool b64_decode_exact(const char *in, uint8_t *out, size_t want)
     return o == want;
 }
 
+/** Standard base64 with padding only at the end, of at least one quantum. */
+static bool b64_is_valid(const char *in)
+{
+    const size_t n = strlen(in);
+    if (n == 0 || n % 4 != 0) {
+        return false;
+    }
+    for (size_t i = 0; i < n; i++) {
+        if (in[i] == '=') {
+            if (i < n - 2 || (i == n - 2 && in[n - 1] != '=')) {
+                return false;
+            }
+        } else if (b64_value(in[i]) < 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
 static uint32_t s_render_id;
 
 /**
@@ -897,6 +939,21 @@ static void render_exchange(int pan_deg, int tilt_deg, uint8_t luma[TWIN_THUMB_W
         !b64_decode_exact(f->valuestring, luma, TWIN_THUMB_W * TWIN_THUMB_H)) {
         die(2, "render_response.luma must be base64 of exactly %d bytes",
             TWIN_THUMB_W * TWIN_THUMB_H);
+    }
+    /* The planner frame, optional: without it the request is keyed by the
+     * descriptor, as for a scripted frame. */
+    free(s_frame_jpeg_b64);
+    s_frame_jpeg_b64 = NULL;
+    const cJSON *jpeg = field(obj, "jpeg", false, t);
+    if (jpeg) {
+        if (!cJSON_IsString(jpeg) || !b64_is_valid(jpeg->valuestring) ||
+            strncmp(jpeg->valuestring, "/9j/", 4) != 0) {
+            die(2, "render_response.jpeg must be base64 of a JPEG (starting FF D8 FF)");
+        }
+        s_frame_jpeg_b64 = strdup(jpeg->valuestring);
+        if (!s_frame_jpeg_b64) {
+            die(5, "out of memory");
+        }
     }
     cJSON_Delete(obj);
 }
@@ -1080,6 +1137,69 @@ static void build_descriptor(char *out, size_t cap, const char *gate, bool speak
 }
 
 /**
+ * The body gemini_backend.c's build_request_json() would send for this frame,
+ * built by the firmware's own gemini_request.c from the same inputs: the
+ * speech gates through planner_cycle_speak_inputs(), the rangefinders from the
+ * executor's telemetry, the scenario's persona and the planner period. Quests
+ * are not modelled, so no quest clause is offered. The firmware decides
+ * may_speak from the same gates the verdict string encodes, so a disagreement
+ * is a twin defect and stops the run.
+ */
+static char *build_plan_body(uint64_t request_ms, bool speak_allowed, note_trigger_t note_offer)
+{
+    const planner_speak_inputs_t speak = planner_cycle_speak_inputs((uint32_t)request_ms);
+    if (speak.may_speak != speak_allowed) {
+        die(4, "speak inputs (may_speak %d) disagree with the gate verdict at %llu ms",
+            (int)speak.may_speak, (unsigned long long)request_ms);
+    }
+    reactive_telemetry_t tele = {0};
+    const bool have_range = reactive_controller_get_telemetry(&tele) == ESP_OK;
+    const planner_range_t range = {
+        .front_cm = tele.distance_cm,
+        .front_failed = tele.sensor_failed,
+        .reflex_active = tele.reflex_active,
+        .rear_cm = tele.distance_rear_cm,
+        .rear_failed = tele.rear_failed,
+    };
+    const gemini_plan_request_t req = {
+        .b64_image = s_frame_jpeg_b64,
+        .persona = voice_persona_at(s_cfg.persona),
+        .range = have_range ? &range : NULL,
+        .note_offer = note_offer,
+        .quest = NULL,
+        .may_speak = speak.may_speak,
+        .view = speak.view,
+        .sound = speak.sound,
+        .period_s = s_cfg.period_ms / 1000U,
+    };
+    char *body = gemini_request_plan_json(&req);
+    if (!body) {
+        die(5, "gemini_request_plan_json failed at %llu ms", (unsigned long long)request_ms);
+    }
+    return body;
+}
+
+/**
+ * A model_request carrying the request body, keyed by its digest. The body
+ * holds the frame's base64, so it is written with a buffer sized for it
+ * rather than through emit()'s callers' fixed buffers.
+ */
+static void emit_body_request(uint32_t id, uint64_t request_ms, const char *descriptor,
+                              const char *key, const char *body)
+{
+    const size_t cap = 6 * strlen(body) + 3; /* worst case: every byte as \u00XX */
+    char *escaped = malloc(cap);
+    if (!escaped) {
+        die(5, "out of memory");
+    }
+    json_escape(escaped, cap, 0, body);
+    emit("{\"t\":\"model_request\",\"id\":%u,\"at_ms\":%llu,\"kind\":\"plan\",\"descriptor\":%s,"
+         "\"key\":\"%s\",\"body\":%s}",
+         id, (unsigned long long)request_ms, descriptor, key, escaped);
+    free(escaped);
+}
+
+/**
  * gemini_backend_plan() on the twin. The guard order is that function's
  * (fuse, then WiFi, then key), and so is the result handling,
  * with gemini_http.c:95 turning any status other than 200 into an error:
@@ -1116,12 +1236,22 @@ static esp_err_t backend_plan(uint64_t request_ms, goal_t *goal, char *speech, s
     char descriptor[512];
     build_descriptor(descriptor, sizeof(descriptor), gate, speak_allowed, note_offer);
     char key[65];
-    twin_sha256_hex(descriptor, strlen(descriptor), key);
+    char *body = s_frame_jpeg_b64 ? build_plan_body(request_ms, speak_allowed, note_offer) : NULL;
+    if (body) {
+        twin_sha256_hex(body, strlen(body), key);
+    } else {
+        twin_sha256_hex(descriptor, strlen(descriptor), key);
+    }
 
     const uint32_t id = ++s_request_id;
-    emit("{\"t\":\"model_request\",\"id\":%u,\"at_ms\":%llu,\"kind\":\"plan\",\"descriptor\":%s,"
-         "\"key\":\"%s\"}",
-         id, (unsigned long long)request_ms, descriptor, key);
+    if (body) {
+        emit_body_request(id, request_ms, descriptor, key, body);
+        free(body);
+    } else {
+        emit("{\"t\":\"model_request\",\"id\":%u,\"at_ms\":%llu,\"kind\":\"plan\","
+             "\"descriptor\":%s,\"key\":\"%s\"}",
+             id, (unsigned long long)request_ms, descriptor, key);
+    }
     model_reply_t reply = await_response(id);
 
     advance_to(request_ms + reply.latency_ms);
