@@ -32,8 +32,6 @@
  *  decides if the sentence survives. */
 #define NARRATE_MAX_OUTPUT_TOKENS 2048
 
-#define GEMINI_THINKING_BUDGET 0
-
 /** Cap on the rendered "you already said these" list.
  *
  *  Bounds prompt cost, not correctness: dialogue_style_recent_lines() drops

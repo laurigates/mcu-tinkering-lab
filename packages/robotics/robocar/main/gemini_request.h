@@ -42,6 +42,9 @@ extern "C" {
  */
 #define GEMINI_SYSTEM_PROMPT_MAX (3072 + PLANNER_RANGE_CLAUSE_MAX + QUEST_CLAUSE_MAX)
 
+/** The planner body's thinkingConfig.thinkingBudget (Robotics-ER honours 0). */
+#define GEMINI_THINKING_BUDGET 0
+
 /** What one planner request says, decided before it is built. */
 typedef struct {
     const char *b64_image;          /**< the frame, base64; required             */
