@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.30](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.29...robocar-v0.2.30) (2026-11-29)
+
+
+### Bug Fixes
+
+* **robocar:** allocate WiFi and lwIP buffers in PSRAM ([#1337](https://github.com/laurigates/mcu-tinkering-lab/issues/1337)) ([41e24b0](https://github.com/laurigates/mcu-tinkering-lab/commit/41e24b00781a56f6df1221cbf652dc4b78c764ac)), closes [#1312](https://github.com/laurigates/mcu-tinkering-lab/issues/1312)
+* **robocar:** end a timed rotate short of its angle; extract gemini_request.c ([#1344](https://github.com/laurigates/mcu-tinkering-lab/issues/1344)) ([7b80635](https://github.com/laurigates/mcu-tinkering-lab/commit/7b80635d717826c140343252440dfaab0b03a2b0))
+
+
+### Documentation
+
+* **adr:** record phase 2 of the twin's rendered frames ([0961d6a](https://github.com/laurigates/mcu-tinkering-lab/commit/0961d6a6d8f1d1c576741d08a9f8ffb06b1ac986))
+
 ## [0.2.29](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.28...robocar-v0.2.29) (2026-11-28)
 
 

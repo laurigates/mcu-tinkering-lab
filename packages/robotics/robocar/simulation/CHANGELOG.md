@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.4](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-simulation-v0.2.3...robocar-simulation-v0.2.4) (2026-11-29)
+
+
+### Features
+
+* **sim:** render the head camera's luma thumbnail from the plant ([154151d](https://github.com/laurigates/mcu-tinkering-lab/commit/154151df4b2d710eabe9b8e81986103c1c08fd2e))
+* **sim:** render the planner frame in colour ([2ccbd72](https://github.com/laurigates/mcu-tinkering-lab/commit/2ccbd72f808a2a81eb7ec1e6d91ff6582690c7fc))
+* **sim:** render the planner's QVGA frame as a JPEG ([89a0a95](https://github.com/laurigates/mcu-tinkering-lab/commit/89a0a9552d856a11ca0cf63d55c1b1b97c4011f0))
+
+
+### Bug Fixes
+
+* **robocar:** end a timed rotate short of its angle; extract gemini_request.c ([#1344](https://github.com/laurigates/mcu-tinkering-lab/issues/1344)) ([7b80635](https://github.com/laurigates/mcu-tinkering-lab/commit/7b80635d717826c140343252440dfaab0b03a2b0))
+
 ## [0.2.3](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-simulation-v0.2.2...robocar-simulation-v0.2.3) (2026-11-28)
 
 
