@@ -258,8 +258,9 @@ probe: a 400 names no field, so log the response body at ERROR (see
 ## Probing recipe
 
 Write a script rather than inlining the key — the secret-protection hook blocks
-`$GEMINI_API_KEY` in a Bash command line. Source `~/.api_tokens`, POST, and print
-only status plus payload size:
+`$GEMINI_API_KEY` in a Bash command line. Run the script under
+`tools/with-secrets.sh GEMINI_API_KEY -- bash probe.sh` (environment, else
+fnox), POST, and print only status plus payload size:
 
 ```
 code=$(curl -s -o /tmp/p.json -w '%{http_code}' -H "x-goog-api-key: ${GEMINI_API_KEY}" \

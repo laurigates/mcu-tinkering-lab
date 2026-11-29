@@ -16,8 +16,9 @@ uv sync
 GEMINI_API_KEY=... uv run python generate.py ../../data
 ```
 
-The API key is read from `GEMINI_API_KEY` in the environment; per repo
-convention it lives in `~/.api_tokens` (sourced by mise).
+The API key is read from `GEMINI_API_KEY` in the environment. `just
+synth::tts-generate` runs the script under `tools/with-secrets.sh`, which
+takes it from the environment, else from fnox.
 
 Edit `voices.json` to change wording or the prebuilt voice. Clips are committed
 to git under `../../data/tts_<clip>.pcm`; regeneration is an explicit developer

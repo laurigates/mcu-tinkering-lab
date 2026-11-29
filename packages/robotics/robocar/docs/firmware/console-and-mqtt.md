@@ -79,9 +79,12 @@ attached. Publish a plain-text line — the exact same grammar as the console,
 not JSON — to `MQTT_COMMAND_TOPIC` (`robocar/commands`, QoS 1):
 
 ```bash
-mosquitto_pub -h <broker> -t robocar/commands -m "plan resume"
-mosquitto_pub -h <broker> -t robocar/commands -m "F"
+just robocar::cmd "plan resume"   # credentials from the environment, else fnox
+mosquitto_pub -h <host> -p <port> -u <user> -P <password> -q 1 -t robocar/commands -m "F"
 ```
+
+`cmd` publishes to `ROBOCAR_MQTT_URI` or its default; the robot's own `mqtt`
+command prints the broker it uses.
 
 `mqtt_command.c` (pure C, host-tested in `test/test_mqtt_command.c`) validates
 and classifies the payload before anything acts on it:

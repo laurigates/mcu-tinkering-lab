@@ -24,8 +24,8 @@ Moving GlitchTip to another host only changes the bridge's DSN.
 1. Start GlitchTip and the bridge: follow
    [`tools/glitchtip/README.md`](../../../../../tools/glitchtip/README.md)
    (`just glitchtip::up`, `just glitchtip::bootstrap`, then the bridge). Point
-   `MQTT_URL` at the broker the robot uses (`MQTT_BROKER_URI` in
-   `main/config.h` or `credentials.h`).
+   `MQTT_URL` at the broker the robot uses: `mqtt` on the serial console
+   prints it (`just robocar::console mqtt`).
 2. Check the whole path from the robot:
    `just robocar::cmd "report test"` (needs MQTT full access; or type
    `report test` on the serial console). An `info` issue named
