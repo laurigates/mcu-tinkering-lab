@@ -12,7 +12,7 @@ Two of the arms are controls rather than candidates:
                 what the model does unprompted. Without this the sweep cannot
                 tell "this directive is good" from "Charon sounds like that".
   01-shipped    the directive the firmware actually sends, EXTRACTED from
-                voice_persona.c rather than retyped. A retyped control is not a
+                voice_persona_table.c rather than retyped. A retyped control is not a
                 control: a transcription slip reads exactly like a real finding,
                 and this text is six concatenated C literals.
   02-era-only   reproduces a known-negative from the gemini-tts-voice skill
@@ -31,7 +31,7 @@ import re
 import sys
 from pathlib import Path
 
-PERSONA_C = Path(__file__).resolve().parent.parent / "main" / "voice_persona.c"
+PERSONA_C = Path(__file__).resolve().parent.parent / "main" / "voice_persona_table.c"
 
 # The table holds one .tts_style per persona and Robocar's comes first, so an
 # unscoped search for ".tts_style =" silently returns "Say in a friendly,

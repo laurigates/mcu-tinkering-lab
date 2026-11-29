@@ -47,7 +47,7 @@ The session ends on Ctrl-C, on `--max-minutes` (default 10), or on the server's
 
 ### How a session works
 
-- **Instruction**: the persona from `main/voice_persona.c` (as in the latency
+- **Instruction**: the persona from `main/voice_persona_table.c` (as in the latency
   probe), then `games/register.fi.txt`, then the game's `prompt`. The register
   covers how Teuvo plays in every game: short lines, the child leads, he
   comments only on what is visible, and he calls `wait` when nothing is new.
@@ -114,7 +114,7 @@ model remains. Seven remained on 2026-11-07, so the recipe passes
 connect error. Rule: `.claude/rules/gemini-api.md` §1.
 
 **The persona is extracted, not retyped**: name, voice, `text_brief` and
-`tts_style` of `[VOICE_PERSONA_FI_1950]` come out of `main/voice_persona.c`
+`tts_style` of `[VOICE_PERSONA_FI_1950]` come out of `main/voice_persona_table.c`
 with the style sweep's C-literal reader, and become the session's system
 instruction. Native-audio Live models pick the output language themselves and
 take no `language_code`, so the instruction also says to answer in Finnish.

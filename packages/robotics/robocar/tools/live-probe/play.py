@@ -20,7 +20,7 @@ Choices that are deliberate rather than incidental:
     robot faces the same choice (issue #619, "Echo").
   * Context-window compression is on: without it an audio+video session ends
     after 2 minutes.
-  * The persona comes from `main/voice_persona.c` and the sound names from
+  * The persona comes from `main/voice_persona_table.c` and the sound names from
     `main/sound_clips_core.c`, extracted, not retyped, so what is tuned here is
     what the robot would send.
 
