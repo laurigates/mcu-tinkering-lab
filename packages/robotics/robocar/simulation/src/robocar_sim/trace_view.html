@@ -132,8 +132,9 @@ const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n
 
 // ---- data derived once ------------------------------------------------------
 // Wheel rotation for the drawing: integrate each side's arc from the poses.
+// A skid-steer side turns as if the track were skid_factor times as wide.
 (function wheelAngles() {
-  const r = R.wheels.diameter_cm / 2, half = R.wheels.track_cm / 2;
+  const r = R.wheels.diameter_cm / 2, half = R.wheels.skid_factor * R.wheels.track_cm / 2;
   let l = 0, rr = 0;
   FR[0].wl = 0; FR[0].wr = 0;
   for (let i = 1; i < FR.length; i++) {
@@ -600,33 +601,34 @@ async function build3d(host) {
   const doneGeo = pathGeo.clone();
   scene.add(new THREE.Line(doneGeo, new THREE.LineBasicMaterial({ color: css("--accent") })));
 
-  // ---- robot (x forward, y left, z up; origin at the axle midpoint on the floor)
+  // ---- robot (x forward, y left, z up; origin at the centre of the wheels on the floor)
   const ch = R.chassis, wh = R.wheels, rad = wh.diameter_cm / 2;
   const wheelW = Math.max(1.5, Math.min(3, ch.width_cm - wh.track_cm));
   const plateW = wh.track_cm - wheelW - 0.6, plateL = ch.front_overhang_cm + ch.rear_overhang_cm;
   const plateZ = rad + 0.4;
   const robot = new THREE.Group(); scene.add(robot);
-  // Chassis plate (the 2WD kit's acrylic), the parts the plant models outline it.
+  // Chassis plate (the 4WD kit's acrylic), the parts the plant models outline it.
   const plate = box(plateL, plateW, 0.3, mat(0xc7e3ff, { transparent: true, opacity: 0.55, roughness: 0.2 }),
     (ch.front_overhang_cm - ch.rear_overhang_cm) / 2, 0, plateZ);
   robot.add(plate);
-  // TT gear motors under the plate, on the axle line
-  for (const s of [1, -1]) {
-    robot.add(box(7, 2.2, 1.9, mat(0xf5c518), -1.5, s * (plateW / 2 - 1.3), rad));
+  // Four TT gear motors under the plate, one per wheel, each reaching in
+  // from its wheel toward the centre line
+  const halfBase = wh.wheelbase_cm / 2;
+  const corners = [[1, 1], [1, -1], [-1, 1], [-1, -1]];  // [front/rear, left/right]
+  for (const [f, s] of corners) {
+    robot.add(box(7, 2.2, 1.9, mat(0xf5c518), f * (halfBase - 1.5), s * (plateW / 2 - 1.3), rad));
   }
-  // Wheels: rotate about the axle (y)
+  // Wheels: rotate about their axles (y). Left front, right front, left rear,
+  // right rear; the two on a side share a channel and turn alike.
   const wheelMat = mat(0x22262b, { roughness: 0.95 }), hubMat = mat(0xf5c518);
-  const wheels = [1, -1].map((s) => {
-    const g = new THREE.Group(); g.position.set(0, s * wh.track_cm / 2, rad);
+  const wheels = corners.map(([f, s]) => {
+    const g = new THREE.Group(); g.position.set(f * halfBase, s * wh.track_cm / 2, rad);
+    g.userData.left = s > 0;
     const tyre = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, wheelW, 32), wheelMat); tyre.castShadow = true;
     const hub = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.55, rad * 0.55, wheelW + 0.1, 6), hubMat);
     const spoke = box(rad * 1.6, wheelW + 0.15, 0.5, mat(0xffffff));
     g.add(tyre, hub, spoke); robot.add(g); return g;
   });
-  // Caster at the rear
-  const caster = new THREE.Mesh(new THREE.SphereGeometry(1.2, 20, 12), mat(0xbfc5cc, { metalness: 0.8, roughness: 0.3 }));
-  caster.position.set(-ch.rear_overhang_cm + 3, 0, 1.2); robot.add(caster);
-  robot.add(box(1.6, 1.6, plateZ - 2.4, mat(0x9aa1a9), -ch.rear_overhang_cm + 3, 0, 2.4 + (plateZ - 2.4) / 2));
   // Carrier PCB r2: 100 x 100 mm on standoffs, its top edge at the robot's front (board.toml)
   const pcbZ = plateZ + 1.5, pcbX = ch.front_overhang_cm - 5 - 0.5;
   const pcb = new THREE.Group(); pcb.position.set(pcbX, 0, pcbZ); robot.add(pcb);
@@ -723,7 +725,7 @@ async function build3d(host) {
     draw(p) {
       const h = p.heading_deg * Math.PI / 180;
       robot.position.set(p.x_cm, p.y_cm, 0); robot.rotation.z = h;
-      wheels[0].rotation.y = p.wr ?? 0; wheels[1].rotation.y = p.wl ?? 0;
+      for (const w of wheels) w.rotation.y = (w.userData.left ? p.wl : p.wr) ?? 0;
       const hs = HEAD[lastAt(HEAD, t)];
       pan.rotation.z = -(hs?.pan ?? 0) * Math.PI / 180;  // pan + = right: clockwise from above
       tilt.rotation.y = -(hs?.tilt ?? 0) * Math.PI / 180;

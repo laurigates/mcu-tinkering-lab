@@ -3,8 +3,9 @@
 Three things live in this project, in one import package, `robocar_sim`:
 
 - **The plant** (`robocar_sim.plant`): a deterministic model of the robocar's
-  wheels, contacts, two rangefinders and two floor sensors. It is stepped with
-  one wheel command per side and returns what the sensors would see. It runs
+  four-wheel skid-steer chassis (two motors in parallel per driver channel),
+  contacts, two rangefinders and two floor sensors. It is stepped with one
+  wheel command per side and returns what the sensors would see. It runs
   alone for work on the motor model, an arena or the sensor geometry. Design:
   [ADR-036](../../../../docs/decisions/ADR-036-robocar-twin-plant-port.md),
   whose section 3 has the behaviour twin's harness ([`../twin`](../twin))
@@ -54,15 +55,20 @@ reading = plant.step(33, left=WheelCmd("forward", 2409), right=WheelCmd("forward
 - `WheelCmd.drive` is what the TB6612FNG does: `forward`, `reverse`, `coast`
   (winding open) or `brake` (winding shorted). `duty` is the PCA9685 count,
   0..4095.
-- The pose is the midpoint between the drive wheels, in centimetres, with the
-  heading in degrees: 0 along +x, growing counter-clockwise.
+- The pose is the centre of the four wheels, in centimetres, with the heading
+  in degrees: 0 along +x, growing counter-clockwise. A turn is slower than the
+  wheel speeds would turn a two-wheel robot, by `wheels.skid_factor`.
 - A range is whole centimetres, or `None` when nothing is within 2..400 cm of
   that sensor. The ray ignores the robot's own chassis.
 - A floor sensor reads floor while its point is inside the arena's floor
-  polygon. `off_floor` is true while a drive wheel's contact point is outside
-  it. The plant does not model the fall.
+  polygon. `off_floor` is true once both front, both rear, both left or both
+  right wheels' contact points are outside it. The plant does not model the
+  fall.
 - `collided` is true when the chassis touched a wall or an obstacle during the
   step. The chassis stops at the face: blocked wheels stall.
+- `Plant.channel_current_a()` is each driver channel's current, both of its
+  motors together, for checking the TB6612FNG and the 5 V rail against
+  (WIRING.md, "The 5 V current budget"). It is not in the stepper protocol.
 - Two plants built with the same arguments give identical readings. The seed
   feeds the rangefinder noise and nothing else. There is no wall clock, no
   thread and no file written.
@@ -143,7 +149,7 @@ and answers each with one line on stdout. Nothing else is written to stdout.
 {"t":"init","seed":7,"arena":{"floor":[[-50,-60],[150,-60],[150,60],[-50,60]]},"start":{"x_cm":0,"y_cm":0,"heading_deg":0}}
 {"t":"ready"}
 {"t":"step","dt_ms":33,"left":{"drive":"forward","duty":2409},"right":{"drive":"forward","duty":2409}}
-{"t":"reading","at_ms":33,"pose":{"x_cm":0.086,"y_cm":0.0,"heading_deg":0.0},"range_cm":{"front":null,"rear":null},"floor":{"front":true,"rear":true},"collided":false,"off_floor":false}
+{"t":"reading","at_ms":33,"pose":{"x_cm":0.124,"y_cm":0.0,"heading_deg":0.0},"range_cm":{"front":null,"rear":null},"floor":{"front":true,"rear":true},"collided":false,"off_floor":false}
 ```
 
 - The first line must be `init`; every later line is a `step` or a
@@ -194,7 +200,7 @@ uv run python -m robocar_sim.trace_view --traces ../twin/build/traces \
     --out ../twin/build/view ../twin/scenarios/*.yaml
 ```
 
-![us-d5-stops-short-of-wall at 18 s: 23 cm from the wall and closing, the head camera inset top right](docs/trace-view/us-d5-stops-short-of-wall.png)
+![us-d5-stops-short-of-wall at 18 s: 19 cm from the wall and closing, the head camera inset top right](docs/trace-view/us-d5-stops-short-of-wall.png)
 
 Each page embeds the trace, the scenario's arena and the robot description, so
 it can be copied or attached on its own. It shows:
@@ -202,7 +208,7 @@ it can be copied or attached on its own. It shows:
 - **The robot in 3D** on the arena, posed from the trace's `pose` records.
   The chassis, wheels, rangefinder and floor-sensor mounts come from
   `plant.yaml`, so the drawing follows any change there; the carrier PCB, the
-  motors, the caster and the pan/tilt head are drawn at nominal sizes. The
+  motors and the pan/tilt head are drawn at nominal sizes. The
   head turns with the `head` records. Orbit, chase and top views.
 - **The arena's surfaces as the plant renders them**: the floor and wall
   textures are baked with `robocar_sim.texture` and walls are as tall as the

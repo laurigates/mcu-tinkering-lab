@@ -100,8 +100,15 @@ Core is numpy, pymunk and pyyaml. `viz` is the one optional runtime extra.
   integrated in 1 ms sub-steps. `coast` opens the winding and adds the
   back-driven gearbox's drag (`coast_drag_nm`), `brake` shorts it,
   `forward`/`reverse` apply `supply_v * duty / 4096`.
-- **Kinematics**: `v = (v_L + v_R) / 2`, `ω = (v_R - v_L) / track`, written to a
-  Pymunk body each sub-step.
+- **Kinematics**: four-wheel skid-steer, two motors per driver channel.
+  `v = (v_L + v_R) / 2`, `ω = (v_R - v_L) / (skid_factor * track)`, written to
+  a Pymunk body each sub-step. One `DCMotor` per side stands for each of its
+  `per_channel` motors, which share the side's load; `channel_current_a()`
+  multiplies back. The turn scrub (`turn_scrub_nm`) is a load that pulls the
+  two sides toward one speed and holds a turn the motors cannot drive; it is
+  off in `plant.yaml` until measured.
+- **off_floor**: once both front, both rear, both left or both right wheels
+  are past the floor's edge.
 - **Contacts**: Pymunk resolves them, and the pose is read back from the body.
   While the chassis is in contact the wheel speeds are taken from the resolved
   body velocity (blocked wheels stall), which is what keeps the chassis at the

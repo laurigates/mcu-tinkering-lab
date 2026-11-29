@@ -3,38 +3,59 @@
 # Loaded from the package, never from the working directory. Every key is
 # required and an unknown key is an error.
 #
-# The repo holds no measured track width, wheel diameter, mass, motor speed or
-# sensor position for the current chassis ("2WD car chassis" with two "~3-6 V
-# hobby" DC gear motors, docs/build-guide.typ). Every figure marked ESTIMATE
-# below is a guess at such a kit, with the measurement that replaces it. A
-# scenario that asserts a distance or a time from this plant asserts these
-# guesses until they are measured (ADR-036 open question 1).
+# The robot (Teuvo) is a four-wheel skid-steer chassis: four "~3-6 V hobby" DC
+# gear motors, one per wheel, wired two in parallel on each TB6612FNG channel,
+# so the driver sees a left side and a right side (WIRING.md). The repo holds
+# no measured track width, wheelbase, wheel diameter, mass, motor speed or
+# sensor position for it. Every figure marked ESTIMATE below is a guess at
+# such a kit, with the measurement that replaces it. A scenario that asserts a
+# distance or a time from this plant asserts these guesses until they are
+# measured (ADR-036 open question 1).
 
 # Motor supply: the LM2596 buck's 5 V output feeds the TB6612FNG's VM
-# (WIRING.md). This is the regulator's set point. Under two stalled motors the
+# (WIRING.md). This is the regulator's set point. Under stalled motors the
 # rail sags (WIRING.md, "The 5 V current budget"), which is not modelled.
 supply_v: 5.0
 
-# The pose is the point midway between the two drive wheels; the robot turns
-# about it. x is forward, y is left.
+# The pose is the centre of the four wheels' contact points; a turn in place
+# turns about it. x is forward, y is left. Until 2026-11-29 the plant modelled a
+# two-wheel chassis with a caster and the pose on its axle; the outline and the
+# sensor mounts moved to the centre of the wheels with the four-wheel model.
 chassis:
-  # ESTIMATE. Measure: axle line to the front edge of the chassis plate, with
-  # anything that sticks out past it (a sensor bracket, the head).
-  front_overhang_cm: 8.0
-  # ESTIMATE. Measure: axle line to the rearmost edge.
-  rear_overhang_cm: 13.0
+  # ESTIMATE, about the 21 cm the two-wheel estimate had, placed evenly about
+  # the centre of the wheels. Measure: the midpoint between the front and rear
+  # axles to the front edge of the chassis plate, with anything that sticks
+  # out past it (a sensor bracket, the head).
+  front_overhang_cm: 11.0
+  # ESTIMATE. Measure: the midpoint between the axles to the rearmost edge.
+  rear_overhang_cm: 11.0
   # ESTIMATE. Measure: the widest point across the chassis, wheels included.
   width_cm: 15.0
 
 wheels:
-  # ESTIMATE. Measure: centre of the left tyre's tread to the centre of the
-  # right one. It sets the yaw rate for a given wheel speed difference.
+  # ESTIMATE. Measure: centre of the left tyres' tread to the centre of the
+  # right ones. With skid_factor it sets the yaw rate for a given wheel speed
+  # difference.
   track_cm: 13.0
+  # ESTIMATE. Measure: front axle to rear axle. It places the wheels for
+  # off_floor (the robot tips once both front, both rear, both left or both
+  # right wheels are past an edge), and with the track it sets the turn scrub.
+  wheelbase_cm: 12.0
   # ESTIMATE. Measure: tyre diameter under the robot's weight, or the distance
   # rolled in ten wheel turns divided by ten pi.
   diameter_cm: 6.5
+  # ESTIMATE. A skid-steer chassis turns slower than its wheel speeds would
+  # turn a two-wheel one: the tyres slip sideways, and it turns as if the
+  # track were this many times as wide. Published fits for small four-wheel
+  # robots on hard floors run from about 1.3 to 2 and grow with the wheelbase
+  # over the track. Measure: turn in place at a fixed duty, then divide the
+  # wheel speed difference (wheel rpm off the ground at that duty, times the
+  # wheel circumference, times two) by the track times the yaw rate measured
+  # over several turns.
+  skid_factor: 1.5
 
-# One description for both motors, as seen at the wheel (after the gearbox).
+# One description for all four motors, each as seen at its wheel (after the
+# gearbox).
 motor:
   # ESTIMATE, the legacy robot_config.yaml winding (3 ohm); WIRING.md's 5 V
   # current budget quotes the 1.7 A stall current it gives at 5 V.
@@ -53,7 +74,9 @@ motor:
   # radius, at full duty.
   stall_torque_nm: 0.08
   # ESTIMATE, supply_v / resistance_ohm (the "about 1.7 A" in WIRING.md).
-  # Measure: current through one motor with its wheel held at full duty.
+  # A channel carries per_channel times this. Measure: current through one
+  # channel with both its wheels held at full duty (bench queue #1292),
+  # divided by per_channel.
   # stall_torque_nm / stall_current_a is the torque constant, and the model
   # clips the winding current here.
   stall_current_a: 1.67
@@ -61,11 +84,16 @@ motor:
   # the no-load speed so the clip never acts.
   speed_limit_rpm: 300.0
   # ESTIMATE. The inertia each motor accelerates, at the wheel: the rotor and
-  # gearbox reflected through the gear ratio, plus half the robot's mass times
-  # the wheel radius squared (0.6 kg assumed). Measure: fit it to the time the
-  # robot takes to reach speed, or to the distance it rolls after a brake.
-  inertia_kg_m2: 0.0005
-  # ESTIMATE. Torque at the wheel that opposes rolling (tyre, bearing, caster).
+  # gearbox reflected through the gear ratio (about 0.00018), plus a quarter
+  # of the robot's mass times the wheel radius squared (0.6 kg assumed).
+  # Measure: fit it to the time the robot takes to reach speed, or to the
+  # distance it rolls after a brake.
+  inertia_kg_m2: 0.00034
+  # Motors in parallel on each TB6612FNG channel: the left pair on one, the
+  # right pair on the other (Lauri, 2026-11-29). They share the channel's
+  # drive and, through the ground, one speed.
+  per_channel: 2
+  # ESTIMATE. Torque at each wheel that opposes rolling (tyre, bearing).
   # With the motor model's own friction it sets how far the robot coasts and
   # the duty below which it does not start (about 6 % here). Measure: the
   # distance the robot coasts from a known speed, or the lowest duty that
@@ -79,6 +107,26 @@ motor:
   # the robot rolls after `stop` from a known speed, against the distance it
   # rolls after a brake.
   coast_drag_nm: 0.012
+  # Torque at each wheel from dragging the tyres sideways in a turn
+  # (Plant._turn_scrub): the floor's sideways friction on the four tyres,
+  # mu * m * g / 4 each at wheelbase/2 from the centre, balanced by the two
+  # sides' tractive forces across the track and shared by the four motors,
+  # mu * m * g * wheelbase * r / (4 * track). With mu 0.5 (rubber on a hard
+  # floor) and 0.6 kg that is 0.022, about a quarter of stall_torque_nm. It
+  # acts only while the sides run at different speeds, so a turn in place
+  # needs more duty to start than a straight run.
+  #
+  # Off until measured. At 0.02, with the motor figures above, a turn in
+  # place starts only above about 29 % duty, the firmware's rotate at 60 %
+  # turns at about 110 deg/s against the 300 it assumes (us-b1 turns 18
+  # degrees, not 45 or more), and a drive at heading 30 and 40 % runs dead
+  # straight (us-c5): the torque its slower wheel gives up is a tenth of the
+  # scrub. Both rest on a guessed friction and on a motor whose torque
+  # constant (stall_torque_nm / stall_current_a, 0.048) is a fifth of its
+  # back EMF constant, which in a real motor are equal. Measure (bench queue
+  # #1292): the lowest duty that turns the robot in place against the lowest
+  # that drives it straight, then fit this to the difference.
+  turn_scrub_nm: 0.0
 
 # Two RCWL-1601 rangefinders, each modelled as one ray along its axis. The
 # beam's width is not in the repo and is not modelled.
@@ -98,10 +146,11 @@ rangefinders:
   # Measure: the spread of logged readings against a fixed wall.
   noise_cm: 0.3
   # ESTIMATE: at the front edge, on the centre line, facing forward. Measure:
-  # the transducer face's position from the axle midpoint and its direction.
-  front: {x_cm: 8.0, y_cm: 0.0, heading_deg: 0.0}
+  # the transducer face's position from the centre of the wheels and its
+  # direction.
+  front: {x_cm: 11.0, y_cm: 0.0, heading_deg: 0.0}
   # ESTIMATE: at the rear edge, on the centre line, facing backward.
-  rear: {x_cm: -13.0, y_cm: 0.0, heading_deg: 180.0}
+  rear: {x_cm: -11.0, y_cm: 0.0, heading_deg: 180.0}
 
 # Two floor sensors. Each reads floor when its point is inside the arena's
 # floor polygon. docs/firmware/cliff-sensors.md places them at the front and
@@ -109,10 +158,10 @@ rangefinders:
 floor_sensors:
   # ESTIMATE: 1 cm inside the front edge, so a chassis resting against a wall
   # that stands on the floor's boundary still reads floor. Measure: the
-  # sensor's position from the axle midpoint.
-  front: {x_cm: 7.0, y_cm: 0.0}
+  # sensor's position from the centre of the wheels.
+  front: {x_cm: 10.0, y_cm: 0.0}
   # ESTIMATE: 1 cm inside the rear edge.
-  rear: {x_cm: -12.0, y_cm: 0.0}
+  rear: {x_cm: -10.0, y_cm: 0.0}
 
 # The head camera (ADR-041 section 4): an OV3660 on the XIAO ESP32-S3 Sense,
 # on the pan/tilt head. Plant.render_luma() renders the 40x30 luma thumbnail
@@ -132,8 +181,8 @@ camera:
   fov_diag_deg: 66.0
   # QVGA (camera.c FRAMESIZE_QVGA), the frame the planner captures.
   aspect: [4, 3]
-  # ESTIMATE, from the viewer's nominal head: the pan axis, from the axle
-  # midpoint, with z above the floor. Measure: the pan servo's shaft position.
+  # ESTIMATE, from the viewer's nominal head: the pan axis, from the centre
+  # of the wheels, with z above the floor. Measure: the pan servo's shaft position.
   pan_axis: {x_cm: 1.5, y_cm: 0.0, z_cm: 5.25}
   # ESTIMATE: the tilt axis, from the pan axis, with the head at pan 0.
   # Measure: the tilt servo's shaft above the pan servo's.
