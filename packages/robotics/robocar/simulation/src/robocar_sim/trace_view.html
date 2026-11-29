@@ -569,6 +569,13 @@ async function build3d(host) {
     w.position.set((wl.from[0] + wl.to[0]) / 2, (wl.from[1] + wl.to[1]) / 2, wallH / 2);
     w.rotation.z = Math.atan2(dy, dx); w.castShadow = true; w.receiveShadow = true; scene.add(w);
   });
+  // The ceiling: the plant's level plane, facing down only, so the orbit, chase and
+  // top views look through it from above and the head camera sees it from below.
+  if (SURF?.ceiling) {
+    const g = new THREE.PlaneGeometry(10000, 10000); g.rotateX(Math.PI);
+    const c = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: srgb(SURF.ceiling.rgb) }));
+    c.position.set(cx, cy, SURF.ceiling.height_cm); scene.add(c);
+  }
   const obsH = SURF ? SURF.obstacle_height_cm : 20;
   (V.arena?.obstacles ?? []).forEach((o, i) => {
     const m = mat(SURF ? srgb(SURF.obstacles[i]) : 0xb45309);

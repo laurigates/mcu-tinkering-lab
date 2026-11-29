@@ -45,6 +45,10 @@ Texture is optional too (robocar_sim.texture), off by default:
       wall: {pattern: plain, contrast: 24, grain: 0}      # plain (default), brick
       obstacle: {grain: 0}
 
+A ceiling is optional: ``ceiling: {luma: 235, height_cm: 250}`` (defaults
+shown; ``rgb`` may stand for ``luma``) puts a level plane at that height over
+the whole arena, so a rising ray meets it rather than the background.
+
 ``tile_cm`` is a plank's width or a tile's side, and ``tile_contrast`` the
 range of the boards' or tiles' tones. A wall may set its own ``pattern``. A
 ``grain`` is the range of noise per half-centimetre cell added to every channel.
@@ -73,6 +77,8 @@ Rgb = tuple[int, int, int]
 # What robocar_sim.texture can draw: the floor, and a wall's or a box's face.
 FLOOR_PATTERNS = ("checker", "planks", "tiles")
 FACE_PATTERNS = ("plain", "brick")
+# A ceiling given without a height: a room's 2.5 m.
+CEILING_HEIGHT_CM = 250.0
 
 
 class ArenaError(ValueError):
@@ -123,7 +129,9 @@ class Surfaces:
     ``floor_pattern`` is the checker, ``planks`` (``tile_cm`` wide,
     ``plank_cm`` long) or ``tiles``; ``wall_pattern`` is ``plain`` or
     ``brick``, toned within ``wall_contrast``; a ``*_grain`` adds noise of
-    that range per half-centimetre cell (robocar_sim.texture). Every value is a
+    that range per half-centimetre cell (robocar_sim.texture).
+    ``ceiling_height_cm`` set puts a level, unbounded ceiling at that height;
+    without it a ray that rises meets nothing. Every value is a
     starting point, not a measurement of a room.
     """
 
@@ -144,6 +152,9 @@ class Surfaces:
     wall_contrast: int = 24
     wall_grain: int = 0
     obstacle_grain: int = 0
+    ceiling_height_cm: float | None = None
+    ceiling_luma: int = 235
+    ceiling_rgb: Rgb | None = None
 
 
 @dataclass(frozen=True)
@@ -164,6 +175,10 @@ class Arena:
         if wall.rgb is not None or wall.luma is not None:
             return _colour(wall.rgb, wall.luma)
         return _colour(self.surfaces.wall_rgb, self.surfaces.wall_luma)
+
+    def ceiling_rgb(self) -> Rgb:
+        """The ceiling's colour: its ``rgb``, else its grey ``luma``."""
+        return _colour(self.surfaces.ceiling_rgb, self.surfaces.ceiling_luma)
 
     def wall_pattern(self, wall: Wall) -> str:
         """The wall's own pattern, else the arena's wall default."""
@@ -328,7 +343,7 @@ def _obstacle(value: Any, where: str) -> Box | Cylinder:
 
 
 def _surfaces(value: Any) -> Surfaces:
-    top = _mapping(value, "arena.surfaces", set(), {"floor", "wall", "obstacle"})
+    top = _mapping(value, "arena.surfaces", set(), {"floor", "wall", "obstacle", "ceiling"})
     where = "arena.surfaces"
     floor = _mapping(
         top.get("floor", {}),
@@ -345,7 +360,17 @@ def _surfaces(value: Any) -> Surfaces:
     obstacle = _mapping(
         top.get("obstacle", {}), f"{where}.obstacle", set(), {"luma", "rgb", "height_cm", "grain"}
     )
-    for part, entry in (("floor", floor), ("wall", wall), ("obstacle", obstacle)):
+    ceiling = (
+        _mapping(top["ceiling"], f"{where}.ceiling", set(), {"luma", "rgb", "height_cm"})
+        if "ceiling" in top
+        else None
+    )
+    for part, entry in (
+        ("floor", floor),
+        ("wall", wall),
+        ("obstacle", obstacle),
+        ("ceiling", ceiling or {}),
+    ):
         _shade(entry, f"{where}.{part}")
     d = Surfaces()
 
@@ -376,6 +401,13 @@ def _surfaces(value: Any) -> Surfaces:
         wall_contrast=pick(wall, "contrast", "wall", _luma, d.wall_contrast),
         wall_grain=pick(wall, "grain", "wall", _luma, d.wall_grain),
         obstacle_grain=pick(obstacle, "grain", "obstacle", _luma, d.obstacle_grain),
+        ceiling_height_cm=(
+            None
+            if ceiling is None
+            else pick(ceiling, "height_cm", "ceiling", _positive, CEILING_HEIGHT_CM)
+        ),
+        ceiling_luma=pick(ceiling or {}, "luma", "ceiling", _luma, d.ceiling_luma),
+        ceiling_rgb=pick(ceiling or {}, "rgb", "ceiling", _rgb, None),
     )
 
 

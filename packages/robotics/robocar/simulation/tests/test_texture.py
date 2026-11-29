@@ -251,3 +251,54 @@ for pan, tilt in ((0, 0), (-40, 0), (40, 0), (0, -20), (17, 9)):
 print(h.hexdigest())
 """
 TEXTURED_DIGEST = "6b195082822668c025f0403049c6d68a4c1fa84f64683880995bb6894ba4d3f6"
+
+
+class TestCeiling:
+    def test_absent_by_default_and_parsed_with_a_room_height(self):
+        floor = [[0, 0], [1, 0], [1, 1]]
+        assert parse_arena({"floor": floor}).surfaces.ceiling_height_cm is None
+        arena = parse_arena({"floor": floor, "surfaces": {"ceiling": {}}})
+        assert arena.surfaces.ceiling_height_cm == 250.0
+        assert arena.ceiling_rgb() == (235, 235, 235)
+        arena = parse_arena(
+            {"floor": floor, "surfaces": {"ceiling": {"rgb": [240, 236, 228], "height_cm": 180}}}
+        )
+        assert (arena.surfaces.ceiling_height_cm, arena.ceiling_rgb()) == (180.0, (240, 236, 228))
+
+    @pytest.mark.parametrize(
+        ("ceiling", "message"),
+        [
+            ({"height_cm": 0}, "arena.surfaces.ceiling.height_cm: expected a size"),
+            ({"luma": 1, "rgb": [1, 1, 1]}, "arena.surfaces.ceiling: give luma or rgb, not both"),
+            ({"pattern": "brick"}, "arena.surfaces.ceiling: unknown key(s) pattern"),
+            ([], "arena.surfaces.ceiling: expected a mapping"),
+        ],
+    )
+    def test_bad_ceilings_are_refused(self, ceiling, message):
+        from robocar_sim.arena import ArenaError
+
+        with pytest.raises(ArenaError, match=re.escape(message)):
+            parse_arena({"floor": [[0, 0], [1, 0], [1, 1]], "surfaces": {"ceiling": ceiling}})
+
+    def test_a_rising_ray_meets_the_ceiling(self):
+        big = [[-2000, -2000], [2000, -2000], [2000, 2000], [-2000, 2000]]
+        open_room = Plant({"floor": big}, 7)
+        roofed = Plant(
+            {"floor": big, "surfaces": {"ceiling": {"rgb": [240, 230, 200], "height_cm": 100}}}, 7
+        )
+        sky = open_room.render(0, 0, 40, 30)
+        top = roofed.render(0, 0, 40, 30)
+        assert np.all(sky[0] == 40)  # nothing above without a ceiling
+        # The ceiling's colour, unshaded like the floor.
+        assert top[0, 20].tolist() == [240, 230, 200]
+        # Below the horizon nothing changes.
+        assert np.array_equal(sky[-5:], top[-5:])
+
+    def test_the_viewer_carries_the_ceiling(self):
+        from robocar_sim.trace_view import surface_textures
+
+        arena = parse_arena(
+            {"floor": [[0, 0], [10, 0], [10, 10]], "surfaces": {"ceiling": {"height_cm": 200}}}
+        )
+        assert surface_textures(arena)["ceiling"] == {"height_cm": 200.0, "rgb": [235, 235, 235]}
+        assert surface_textures(parse_arena({"floor": [[0, 0], [1, 0], [1, 1]]}))["ceiling"] is None

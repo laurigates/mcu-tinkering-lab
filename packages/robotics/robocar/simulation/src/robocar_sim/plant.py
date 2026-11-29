@@ -96,7 +96,8 @@ FRAME_H = 30
 JPEG_W = 320
 JPEG_H = 240
 JPEG_QUALITY = 80
-# Luma where a ray meets nothing: past the floor's edge, over every wall.
+# Luma where a ray meets nothing: past the floor's edge, over every wall
+# where the arena has no ceiling.
 BACKGROUND_LUMA = 40
 # Walls and obstacles darken with distance to this share of their luma, at
 # SHADE_RANGE_CM and beyond (ADR-041 section 3).
@@ -725,6 +726,18 @@ class Plant:
             surfaces, arena.floor_rgb(), np.where(on, fx, 0.0), np.where(on, fy, 0.0)
         )
         take(t, on, floor)
+
+        # The ceiling: a level plane at its height, unbounded, so a table top
+        # or an open bay still has a room over it. Like the floor, and unlike
+        # the vertical faces, it is not shaded with distance.
+        ceiling_cm = surfaces.ceiling_height_cm
+        if ceiling_cm is not None:
+            up = dz > 0.0
+            t = np.where(up, (ceiling_cm - oz) / np.where(up, dz, 1.0), np.inf)
+            colour = np.broadcast_to(
+                np.array(arena.ceiling_rgb(), dtype=np.float64), (height, width, 3)
+            )
+            take(t, up & (t > RAY_EPS_CM), colour)
 
         return np.clip(np.floor(rgb + 0.5), 0.0, 255.0).astype(np.uint8)
 
