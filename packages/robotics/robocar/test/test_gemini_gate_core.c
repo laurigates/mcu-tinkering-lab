@@ -56,6 +56,34 @@ static void test_the_day_49_wrap_neither_opens_nor_shuts_the_window(void)
               GEMINI_GATE_DENY_IDLE);
 }
 
+static void test_no_presence_since_boot_keeps_the_window_shut(void)
+{
+    /* A reset nobody caused (panic, watchdog, OTA) leaves presence unset. */
+    const uint32_t elapsed = gemini_gate_elapsed_ms(5000u, GEMINI_GATE_NO_PRESENCE);
+    ASSERT_EQ(elapsed, 0xFFFFFFFFu);
+    ASSERT_EQ(gemini_gate_decide(GEMINI_GATE_AUTO, WINDOW, elapsed, 0u), GEMINI_GATE_DENY_IDLE);
+    /* ON still overrides it. */
+    ASSERT_EQ(gemini_gate_decide(GEMINI_GATE_ON, WINDOW, elapsed, 0u), GEMINI_GATE_ALLOW_FORCED);
+}
+
+static void test_elapsed_time_does_not_wrap_past_day_49(void)
+{
+    const uint64_t day_ms = 24ull * 60u * 60u * 1000u;
+    /* Presence at boot, asked on day 60: a uint32 ms clock would have wrapped
+     * at day 49.7 and reopened the window; the elapsed time saturates instead. */
+    const uint32_t elapsed = gemini_gate_elapsed_ms(60u * day_ms, 0u);
+    ASSERT_EQ(elapsed, 0xFFFFFFFFu);
+    ASSERT_EQ(gemini_gate_decide(GEMINI_GATE_AUTO, WINDOW, elapsed, 0u), GEMINI_GATE_DENY_IDLE);
+    /* Presence on day 60, asked 2 s later: well inside the window. */
+    const uint32_t seen_s = (uint32_t)(60u * day_ms / 1000u);
+    ASSERT_EQ(gemini_gate_elapsed_ms(60u * day_ms + 2000u, seen_s), 2000u);
+    ASSERT_EQ(gemini_gate_decide(GEMINI_GATE_AUTO, WINDOW,
+                                 gemini_gate_elapsed_ms(60u * day_ms + 2000u, seen_s), 0u),
+              GEMINI_GATE_ALLOW_ATTENDED);
+    /* A clock reading before the presence (cannot happen, but must not wrap). */
+    ASSERT_EQ(gemini_gate_elapsed_ms(1000u, 5u), 0u);
+}
+
 static void test_overrides_ignore_the_window(void)
 {
     ASSERT_EQ(gemini_gate_decide(GEMINI_GATE_ON, WINDOW, 9u * WINDOW, 0u),
@@ -92,6 +120,8 @@ int main(void)
     test_auto_allows_inside_the_window_and_denies_after();
     test_new_presence_reopens_the_window();
     test_the_day_49_wrap_neither_opens_nor_shuts_the_window();
+    test_no_presence_since_boot_keeps_the_window_shut();
+    test_elapsed_time_does_not_wrap_past_day_49();
     test_overrides_ignore_the_window();
     test_a_zero_window_denies_in_auto();
     test_verdicts_and_modes_round_trip();

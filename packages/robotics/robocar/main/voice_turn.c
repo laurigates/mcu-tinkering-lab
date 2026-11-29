@@ -31,6 +31,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
+#include "gemini_gate.h"
 #include "gemini_http.h"
 #include "gemini_parse.h"
 #include "http_timing.h"
@@ -351,6 +352,11 @@ static void run_turn(uint32_t window_ms, bool vad)
         ESP_LOGW(TAG, "listen: no WiFi link — turn skipped");
         return;
     }
+    /* Outside the attended window (gemini_gate.h): skipped like no link, before
+     * the beep, the recording and the voice-budget charge. */
+    if (gemini_gate_refuse_early("voice turn")) {
+        return;
+    }
     const voice_budget_verdict_t verdict = voice_budget_check(t_start, vad);
     if (verdict != VOICE_BUDGET_OK) {
         ESP_LOGW(TAG, "listen: %s turn refused at start — %s", vad ? "hands-free" : "listen",
@@ -646,6 +652,12 @@ static void run_live(void)
         ESP_LOGW(TAG, "live: no WiFi link — session skipped");
         return;
     }
+    /* Outside the attended window: skipped like no link. A refusal must not
+     * reach live_session_run(), where a failed connect counts toward the
+     * limit that switches Live mode off. */
+    if (gemini_gate_refuse_early("live")) {
+        return;
+    }
     const voice_budget_verdict_t verdict =
         voice_budget_check((uint32_t)(esp_timer_get_time() / 1000), true);
     if (verdict != VOICE_BUDGET_OK) {
@@ -730,6 +742,11 @@ static esp_err_t enqueue(const voice_turn_req_t *req)
      * per-boot ceiling would still be charged. Before the budget check, so an
      * offline room is not counted as rationed either. */
     if (!wifi_is_connected()) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    /* Outside the attended window: refused like no link, and not counted as
+     * rationed. */
+    if (gemini_gate_refuse_early("voice turn")) {
         return ESP_ERR_INVALID_STATE;
     }
     const voice_budget_verdict_t verdict =

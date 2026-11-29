@@ -387,8 +387,10 @@ static char *build_setup(void)
 static esp_websocket_client_handle_t connect_client(const char *api_key, char *headers,
                                                     size_t headers_cap)
 {
-    /* A Live session is a Gemini request too: it passes the attended window
-     * (gemini_gate.h), and a refusal reads as a failed connect. */
+    /* A Live session is a Gemini request too, so it is counted by the attended
+     * window here (gemini_gate.h). run_live() refuses earlier, before
+     * live_session_run(), so a refusal never counts as a failed connect; this
+     * check only records the allowed session and backs that one up. */
     if (!gemini_gate_check("live")) {
         return NULL;
     }

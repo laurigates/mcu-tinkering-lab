@@ -52,6 +52,18 @@ bool gemini_gate_allows(gemini_gate_verdict_t verdict);
 /** Milliseconds left in the window (0 once lapsed). Meaningful in AUTO. */
 uint32_t gemini_gate_remaining_ms(uint32_t window_ms, uint32_t now_ms, uint32_t last_presence_ms);
 
+/** Presence timestamp meaning "nobody seen since boot". */
+#define GEMINI_GATE_NO_PRESENCE UINT32_MAX
+
+/**
+ * Milliseconds since the last presence, for gemini_gate_decide()'s
+ * `now_ms - last_presence_ms` with last_presence_ms = 0. Presence is kept in
+ * whole seconds of uptime, so the clock does not wrap for 136 years (a uint32
+ * millisecond clock wraps at 49.7 days and would reopen the window). Saturates
+ * at UINT32_MAX, which is also what GEMINI_GATE_NO_PRESENCE returns.
+ */
+uint32_t gemini_gate_elapsed_ms(uint64_t now_ms, uint32_t last_presence_s);
+
 /** "attended", "forced", "idle", "off". */
 const char *gemini_gate_verdict_name(gemini_gate_verdict_t verdict);
 

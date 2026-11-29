@@ -13,6 +13,19 @@ uint32_t gemini_gate_remaining_ms(uint32_t window_ms, uint32_t now_ms, uint32_t 
     return elapsed < window_ms ? window_ms - elapsed : 0u;
 }
 
+uint32_t gemini_gate_elapsed_ms(uint64_t now_ms, uint32_t last_presence_s)
+{
+    if (last_presence_s == GEMINI_GATE_NO_PRESENCE) {
+        return UINT32_MAX;
+    }
+    const uint64_t last_ms = (uint64_t)last_presence_s * 1000u;
+    if (now_ms <= last_ms) {
+        return 0u;
+    }
+    const uint64_t elapsed = now_ms - last_ms;
+    return elapsed > UINT32_MAX ? UINT32_MAX : (uint32_t)elapsed;
+}
+
 gemini_gate_verdict_t gemini_gate_decide(gemini_gate_mode_t mode, uint32_t window_ms,
                                          uint32_t now_ms, uint32_t last_presence_ms)
 {

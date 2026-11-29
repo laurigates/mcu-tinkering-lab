@@ -30,6 +30,16 @@ void gemini_gate_note_presence(void);
  */
 bool gemini_gate_check(const char *who);
 
+/**
+ * Ask before spending anything on a request: a capture, a recording, a budget
+ * charge, a connect. Records a refusal (count, log on change) exactly as
+ * gemini_gate_check() would; records nothing when the request may go, so the
+ * check in gemini_http_post() still counts it once.
+ * @return true when the caller must stop here, treating it like "no WiFi link":
+ *         nothing sent, nothing charged, no backoff.
+ */
+bool gemini_gate_refuse_early(const char *who);
+
 gemini_gate_mode_t gemini_gate_mode(void);
 uint32_t gemini_gate_window_ms(void);
 /** Milliseconds left in the attended window (0 once lapsed). */

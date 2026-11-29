@@ -7,6 +7,7 @@
 #include <stdatomic.h>
 
 #include "esp_log.h"
+#include "esp_system.h"
 #include "esp_timer.h"
 #include "nvs.h"
 
@@ -18,15 +19,24 @@ static const char *TAG = "gemini_gate";
 
 static _Atomic int s_mode = GEMINI_GATE_AUTO;
 static _Atomic uint32_t s_window_ms = GEMINI_GATE_WINDOW_MS_DEFAULT;
-/* Boot is presence: someone powered the robot on, so uptime 0 opens the window. */
-static _Atomic uint32_t s_last_presence_ms = 0;
+/* Seconds of uptime at the last sign of a person. gemini_gate_init() sets it
+ * to 0 (boot is presence) only for a reset a person causes; otherwise nobody
+ * has been seen. */
+static _Atomic uint32_t s_last_presence_s = GEMINI_GATE_NO_PRESENCE;
 static _Atomic int s_last_verdict = -1;
 static _Atomic uint32_t s_allowed = 0;
 static _Atomic uint32_t s_denied = 0;
 
-static uint32_t now_ms(void)
+static uint64_t now_ms(void)
 {
-    return (uint32_t)(esp_timer_get_time() / 1000);
+    return (uint64_t)(esp_timer_get_time() / 1000);
+}
+
+/** Ask the rule with the wrap-free elapsed time (gemini_gate_elapsed_ms()). */
+static gemini_gate_verdict_t decide_now(void)
+{
+    const uint32_t elapsed = gemini_gate_elapsed_ms(now_ms(), atomic_load(&s_last_presence_s));
+    return gemini_gate_decide(gemini_gate_mode(), atomic_load(&s_window_ms), elapsed, 0u);
 }
 
 void gemini_gate_init(void)
@@ -44,14 +54,24 @@ void gemini_gate_init(void)
         }
         nvs_close(handle);
     }
-    ESP_LOGI(TAG, "Gemini gate: mode %s, window %u min",
+    /* Power-on, the reset button or a USB reset (a flash) means a person is at
+     * the robot. A panic, a watchdog or an OTA reboot does not: counting those
+     * would give an unattended crash loop a fresh paid window every boot. */
+    const esp_reset_reason_t reason = esp_reset_reason();
+    const bool attended_boot =
+        reason == ESP_RST_POWERON || reason == ESP_RST_EXT || reason == ESP_RST_USB;
+    if (attended_boot) {
+        atomic_store(&s_last_presence_s, 0u);
+    }
+    ESP_LOGI(TAG, "Gemini gate: mode %s, window %u min, boot %s",
              gemini_gate_mode_name((gemini_gate_mode_t)atomic_load(&s_mode)),
-             (unsigned)(atomic_load(&s_window_ms) / 60000u));
+             (unsigned)(atomic_load(&s_window_ms) / 60000u),
+             attended_boot ? "opens the window" : "leaves it closed (reset not by a person)");
 }
 
 void gemini_gate_note_presence(void)
 {
-    atomic_store(&s_last_presence_ms, now_ms());
+    atomic_store(&s_last_presence_s, (uint32_t)(now_ms() / 1000u));
 }
 
 gemini_gate_mode_t gemini_gate_mode(void)
@@ -66,8 +86,8 @@ uint32_t gemini_gate_window_ms(void)
 
 uint32_t gemini_gate_remaining(void)
 {
-    return gemini_gate_remaining_ms(atomic_load(&s_window_ms), now_ms(),
-                                    atomic_load(&s_last_presence_ms));
+    const uint32_t elapsed = gemini_gate_elapsed_ms(now_ms(), atomic_load(&s_last_presence_s));
+    return gemini_gate_remaining_ms(atomic_load(&s_window_ms), elapsed, 0u);
 }
 
 uint32_t gemini_gate_allowed_count(void)
@@ -82,8 +102,7 @@ uint32_t gemini_gate_denied_count(void)
 
 bool gemini_gate_check(const char *who)
 {
-    const gemini_gate_verdict_t verdict = gemini_gate_decide(
-        gemini_gate_mode(), atomic_load(&s_window_ms), now_ms(), atomic_load(&s_last_presence_ms));
+    const gemini_gate_verdict_t verdict = decide_now();
     const bool allow = gemini_gate_allows(verdict);
     atomic_fetch_add(allow ? &s_allowed : &s_denied, 1u);
 
@@ -103,6 +122,14 @@ bool gemini_gate_check(const char *who)
         }
     }
     return allow;
+}
+
+bool gemini_gate_refuse_early(const char *who)
+{
+    if (gemini_gate_allows(decide_now())) {
+        return false;
+    }
+    return !gemini_gate_check(who);
 }
 
 static esp_err_t store(const char *key, bool is_u8, uint32_t value)

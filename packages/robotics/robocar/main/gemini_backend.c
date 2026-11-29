@@ -26,6 +26,7 @@
 #include "esp_http_client.h"
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "gemini_gate.h"
 #include "gemini_http.h"
 #include "gemini_parse.h"
 #include "gemini_request.h"
@@ -263,6 +264,13 @@ esp_err_t gemini_backend_plan(const uint8_t *jpeg, size_t jpeg_len, goal_t *out_
      * spent it. Checked after the fuse so `plan` still reports a tripped one. */
     if (!wifi_is_connected()) {
         ESP_LOGD(TAG, "no WiFi link — skipping planner request");
+        out_goal->kind = GOAL_KIND_STOP;
+        return ESP_ERR_INVALID_STATE;
+    }
+    /* Outside the attended window (gemini_gate.h): the same quiet path as no
+     * link, so a refusal is not charged to the request fuse and does not back
+     * the planner off; the first cycle after someone returns plans at once. */
+    if (gemini_gate_refuse_early("planner")) {
         out_goal->kind = GOAL_KIND_STOP;
         return ESP_ERR_INVALID_STATE;
     }
