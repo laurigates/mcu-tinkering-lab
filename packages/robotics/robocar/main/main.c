@@ -75,6 +75,7 @@
 #include "planner_task.h"
 #include "power_latch.h"
 #include "power_manager.h"
+#include "power_setting.h"
 #include "quest_log_core.h"
 #include "quest_store.h"
 #include "reactive_controller.h"
@@ -956,6 +957,42 @@ static void handle_gemini_cmd(const char *buf)
     printf("gemini: usage: gemini | gemini auth <key> | gemini auth clear\n");
 }
 
+/**
+ * @brief `power` — whether this robot runs the carrier's pack monitor and
+ *        power button (power_setting.h), stored in NVS.
+ *
+ * Serial console ONLY, like `mqtt`: switching the monitor on for a robot whose
+ * divider pin floats invites a false shutdown, so no MQTT publisher reaches
+ * it. Applied at the next boot.
+ */
+static void handle_power_cmd(const char *buf)
+{
+    char op[8] = {0};
+    char arg[4] = {0};
+    char extra[2] = {0};
+    const int n = sscanf(buf, "power %7s %3s %1s", op, arg, extra);
+
+    if (n <= 0) {
+        printf("power: monitor=%s in NVS (pack %u mV; 0 while the monitor is not running)\n",
+               power_setting_monitor_enabled() ? "on" : "off", (unsigned)power_manager_pack_mv());
+        printf("  usage: power monitor on | power monitor off   (applied at next boot;\n");
+        printf("         on only for a robot on the carrier: a floating D3 can shut it down)\n");
+        return;
+    }
+    if (strcmp(op, "monitor") == 0 && n == 2 &&
+        (strcmp(arg, "on") == 0 || strcmp(arg, "off") == 0)) {
+        const bool on = strcmp(arg, "on") == 0;
+        const esp_err_t err = power_setting_set_monitor(on);
+        if (err == ESP_OK) {
+            printf("power: monitor %s saved to NVS — reboot to apply\n", on ? "on" : "off");
+        } else {
+            printf("power: saving FAILED (%s)\n", esp_err_to_name(err));
+        }
+        return;
+    }
+    printf("power: usage: power | power monitor on | power monitor off\n");
+}
+
 // ========================================
 // Serial command task (Core 0, priority 5)
 // ========================================
@@ -1075,6 +1112,9 @@ static void command_task(void *pvParameters)
             } else if (is_gemini_cmd) {
                 /* Serial-only, like `mqtt`: the key is a credential. */
                 handle_gemini_cmd(buf);
+            } else if (strncmp(buf, "power", 5) == 0) {
+                /* Serial-only, like `mqtt`: see handle_power_cmd(). */
+                handle_power_cmd(buf);
             } else {
                 execute_console_line(buf);
             }

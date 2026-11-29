@@ -9,7 +9,8 @@
  * so, release HOLD. The pack voltage is published for the OLED, MQTT
  * (POWER_MQTT_TOPIC) and GlitchTip events (a `pack_mv` extra).
  *
- * Everything here is inert unless FEATURE_POWER_LATCH_ENABLED is set.
+ * Everything here is inert unless FEATURE_POWER_LATCH_ENABLED is set and NVS
+ * has the pack monitor on (power_setting.h).
  */
 
 #pragma once

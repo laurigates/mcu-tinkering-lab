@@ -21,6 +21,7 @@
 #include "pin_config.h"
 #include "power_core.h"
 #include "power_latch.h"
+#include "power_setting.h"
 #include "reactive_controller.h"
 #include "servo_controller.h"
 #include "speech_queue.h"
@@ -187,6 +188,12 @@ static void power_task(void *arg)
 esp_err_t power_manager_start(void)
 {
     if (!FEATURE_POWER_LATCH_ENABLED) {
+        return ESP_ERR_NOT_SUPPORTED;
+    }
+    /* A hand-wired robot's divider pin floats; only a robot set up as a
+     * carrier in NVS reads it (power_setting.h). */
+    if (!power_setting_monitor_enabled()) {
+        ESP_LOGI(TAG, "pack monitor and power button off (`power monitor on` for a carrier)");
         return ESP_ERR_NOT_SUPPORTED;
     }
     if (xTaskCreatePinnedToCore(power_task, "power", POWER_TASK_STACK_SIZE, NULL,

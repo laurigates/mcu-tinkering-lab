@@ -232,14 +232,16 @@
 #define FEATURE_OTA_ENABLED 1
 #define FEATURE_AI_ENABLED 1
 
-// Carrier power switch and pack monitor (ADR-038, #1271). Off by default: it
-// drives GPIO44 (D7) high at boot, reads the pack divider on GPIO4 (D3) and
-// shuts the robot down on a long press or a low pack. All of that is the
-// socketed carrier's power latch. A hand-wired robot leaves D7 open and D3
-// floating, where the pack reading is noise that could end in a false
-// shutdown. Set to 1 for a robot built on the carrier.
+// Carrier power switch and pack monitor (ADR-038, #1271). Compiled in: every
+// build drives GPIO44 (D7, HOLD) high at boot, which does nothing on a
+// hand-wired robot where D7 is open. Reading the pack divider on GPIO4 (D3)
+// and shutting down on a long press or a low pack run only when NVS says the
+// robot is on the carrier (`power monitor on`, power_setting.h): on a
+// hand-wired robot D3 floats and the noise could end in a false shutdown. The
+// setting is in NVS rather than here so that an OTA to a release, built for
+// every robot, keeps it. Define this to 0 only to compile the latch out.
 #ifndef FEATURE_POWER_LATCH_ENABLED
-#define FEATURE_POWER_LATCH_ENABLED 0
+#define FEATURE_POWER_LATCH_ENABLED 1
 #endif
 
 // Status LED is not available on XIAO Sense (no user-accessible LED)
