@@ -344,7 +344,7 @@ process and relays JSONL, so the two `uv.lock` files stay independent:
 {"t":"init","seed":7,"arena":{"floor":[[-50,-60],[150,-60],[150,60],[-50,60]]},"start":{"x_cm":0,"y_cm":0,"heading_deg":0}}
 {"t":"ready"}
 {"t":"step","dt_ms":33,"left":{"drive":"forward","duty":2409},"right":{"drive":"forward","duty":2409}}
-{"t":"reading","at_ms":33,"pose":{"x_cm":0.086,"y_cm":0.0,"heading_deg":0.0},
+{"t":"reading","at_ms":33,"pose":{"x_cm":0.124,"y_cm":0.0,"heading_deg":0.0},
  "range_cm":{"front":null,"rear":null},"floor":{"front":true,"rear":true},
  "collided":false,"off_floor":false}
 ```

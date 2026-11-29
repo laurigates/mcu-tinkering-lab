@@ -45,11 +45,12 @@ typical, 4.94–5.19 V), inside the operating range and, under the 2026-05-13
 revision's 4.5 V breakpoint, in its 1.0 A row. Under the 2007-06-30 revision's
 5 V breakpoint the integrated carrier's 4.94 V low end falls in the 0.4 A row,
 which is what `.claude/rules/power-stage-checklist.md` (row 9), the integrated
-carrier's README and its `hardware.toml` reason from. The motors' stall
-current is an unmeasured assumption of about 1.7 A each
-([WIRING.md](../../../packages/robotics/robocar/WIRING.md), "The 5 V current
-budget"), above both the 1.0 A operating maximum and the 1.2 A absolute
-maximum average.
+carrier's README and its `hardware.toml` reason from. The robocar runs two
+motors in parallel on each channel (front and rear of one side), and their
+stall current is an unmeasured assumption of about 1.7 A each, 3.4 A per
+channel ([WIRING.md](../../../packages/robotics/robocar/WIRING.md), "The 5 V
+current budget"): above both the 1.0 A operating maximum and the 1.2 A
+absolute maximum average, and above the 3.2 A single pulse.
 
 ## Datasheets & References
 
