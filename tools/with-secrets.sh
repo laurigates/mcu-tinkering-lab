@@ -13,7 +13,8 @@ while [ $# -gt 0 ] && [ "$1" != "--" ]; do
     names+=("$1")
     shift
 done
-[ "${1:-}" = "--" ] && [ $# -ge 2 ] || {
+# At least one name: an empty array under `set -u` is an error in bash 3.2.
+[ ${#names[@]} -gt 0 ] && [ "${1:-}" = "--" ] && [ $# -ge 2 ] || {
     echo "usage: with-secrets.sh NAME [NAME ...] -- command [args ...]" >&2
     exit 2
 }

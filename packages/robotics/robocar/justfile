@@ -134,6 +134,7 @@ frames-decode log="/tmp/robocar-frames.log" out="/tmp/robocar-frames":
 # environment, else fnox (tools/with-secrets.sh). Broker: ROBOCAR_MQTT_URI, else
 # the default below; the robot's own `mqtt` console command prints the one it uses.
 [group: "device"]
+[positional-arguments]
 cmd line:
     @"{{with_secrets}}" ROBOCAR_MQTT_USER ROBOCAR_MQTT_PASSWORD -- bash -c '\
         set -euo pipefail; \
@@ -141,15 +142,16 @@ cmd line:
         [ "$port" != "$hostport" ] || port=1883; \
         mosquitto_pub -h "$host" -p "$port" -u "$ROBOCAR_MQTT_USER" -P "$ROBOCAR_MQTT_PASSWORD" \
             -q 1 -t robocar/commands -m "$2"; \
-        echo "sent: $2"' _ "{{mqtt_uri}}" "{{line}}"
+        echo "sent: $2"' _ "{{mqtt_uri}}" "$1"
 
 # Send console lines over USB and print the replies:
 # `just robocar::console "gemini" "power"`. Reaches the serial-only commands
 # (`mqtt`, `gemini`, `power`) that `cmd` cannot. Opening the port may reset the
 # board; wait for it to boot before sending.
 [group: "device"]
+[positional-arguments]
 console +lines: require-port
-    uvx --from pyserial python3 ../../../tools/serial-send.py "{{port}}" {{lines}}
+    uvx --from pyserial python3 ../../../tools/serial-send.py "{{port}}" "$@"
 
 # Store the Gemini key in the robot's NVS over USB, from the environment or
 # fnox, without printing it: `just robocar::gemini-key`. The robot logs the
