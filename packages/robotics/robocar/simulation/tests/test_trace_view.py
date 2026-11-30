@@ -302,6 +302,62 @@ def test_the_index_links_each_page_and_escapes_its_text():
     assert "<i>" not in html
 
 
+PAGES = [
+    {"id": "us-a1", "stories": ["US-A1"], "physics": False},
+    {"id": "us-b2", "stories": ["US-B2", "US-B3"], "physics": True},
+    {"id": "us-c3", "stories": ["US-C3"], "physics": False},
+]
+
+
+def _nav(html: str) -> str:
+    match = re.search(r'<nav id="pages".*?</nav>', html, re.S)
+    assert match, "no scenario selector"
+    return match.group(0)
+
+
+def test_the_scenario_selector_lists_every_page_and_marks_this_one():
+    nav = _nav(render_html({"meta": {"id": "us-b2"}}, PAGES))
+
+    options = re.findall(r'<option value="([^"]+)"( selected)?>([^<]*)</option>', nav)
+    assert options == [
+        ("us-a1", "", "us-a1 · US-A1"),
+        ("us-b2", " selected", "us-b2 · US-B2, US-B3 · physics"),
+        ("us-c3", "", "us-c3 · US-C3"),
+    ]
+    assert re.search(r'<button id="prev"[^>]* data-page="us-a1"', nav)
+    assert re.search(r'<button id="next"[^>]* data-page="us-c3"', nav)
+
+
+def test_the_selector_disables_the_button_past_each_end():
+    first = _nav(render_html({"meta": {"id": "us-a1"}}, PAGES))
+    last = _nav(render_html({"meta": {"id": "us-c3"}}, PAGES))
+
+    assert re.search(r'<button id="prev"[^>]* disabled>', first)
+    assert re.search(r'<button id="next"[^>]* data-page="us-b2"', first)
+    assert re.search(r'<button id="next"[^>]* disabled>', last)
+
+
+def test_a_page_written_alone_has_no_selector():
+    for pages in ([], PAGES[:1]):
+        html = render_html({"meta": {"id": "us-a1"}}, pages)
+        assert 'id="pages"' not in html
+        assert "[/] scenario" not in html
+
+
+def test_a_page_missing_from_its_pages_is_an_error():
+    with pytest.raises(ValueError, match="us-x9: not among the pages"):
+        render_html({"meta": {"id": "us-x9"}}, PAGES)
+
+
+def test_the_index_forwards_to_the_first_page_without_a_history_entry():
+    html = render_index(PAGES)
+
+    assert '<script>location.replace("us-a1.html");</script>' in html
+    # Without script it still lists every page.
+    assert html.count("<li>") == 3
+    assert "location.replace" not in render_index([])
+
+
 def test_the_page_pins_its_script_versions():
     html = render_html({"meta": {"id": "x"}})
 
@@ -324,6 +380,23 @@ def test_main_writes_a_page_per_scenario_and_an_index(tmp_path):
     assert embedded_view(page.read_text())["meta"]["id"] == "us-x1-drive-at-wall"
     index = (out / "index.html").read_text()
     assert 'href="us-x1-drive-at-wall.html"' in index
+
+
+def test_main_links_every_page_it_writes_to_the_others(tmp_path):
+    scenario, traces = write_twin(tmp_path)
+    scripted = tmp_path / "scenarios" / "us-x2-scripted.yaml"
+    scripted.write_text(SCRIPTED)
+    (traces / "us-x2-scripted.jsonl").write_text(json.dumps({"t": "done", "at_ms": 1000}) + "\n")
+    out = tmp_path / "view"
+
+    assert main(["--traces", str(traces), "--out", str(out), str(scenario), str(scripted)]) == 0
+
+    for name, selected in (("us-x1-drive-at-wall", 0), ("us-x2-scripted", 1)):
+        nav = _nav((out / f"{name}.html").read_text())
+        values = re.findall(r'<option value="([^"]+)"', nav)
+        assert values == ["us-x1-drive-at-wall", "us-x2-scripted"], name
+        assert f'<option value="{values[selected]}" selected>' in nav
+    assert 'location.replace("us-x1-drive-at-wall.html")' in (out / "index.html").read_text()
 
 
 def test_main_skips_a_scenario_with_no_trace_and_says_so(tmp_path, capsys):

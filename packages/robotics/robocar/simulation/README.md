@@ -193,8 +193,10 @@ just robocar-twin::view scenarios/us-d5-stops-short-of-wall.yaml
 ```
 
 runs the scenarios with the harness's `--traces`, then writes
-`../twin/build/view/<scenario id>.html` for each and an `index.html` linking
-them. Open the index in a browser. Directly, on traces already written:
+`../twin/build/view/<scenario id>.html` for each and an `index.html` that
+forwards to the first page. Each page's header has a scenario selector and
+previous/next buttons (`[` and `]`) that move between the pages written
+together, keeping the camera view. Directly, on traces already written:
 
 ```bash
 uv run --extra view python -m robocar_sim.trace_view --traces ../twin/build/traces \

@@ -36,4 +36,12 @@ addEventListener("keydown", (e) => {
   else if (e.key === "End") seek(DUR);
   else if (e.key === "c" || e.key === "C") $("cam").click();
   else if (e.key === "1") setView("orbit"); else if (e.key === "2") setView("chase"); else if (e.key === "3") setView("top");
+  else if (e.key === "[") $("prev")?.click(); else if (e.key === "]") $("next")?.click();
 });
+// Scenario selector, present when the page was written with others: go to
+// another page in the same camera view. A disabled end button ignores click().
+const goPage = (id) => { if (id) location.href = `${encodeURIComponent(id)}.html#view=${view}`; };
+if ($("pages")) {
+  $("page").onchange = (e) => goPage(e.target.value);
+  for (const b of $("pages").querySelectorAll("button[data-page]")) b.onclick = () => goPage(b.dataset.page);
+}
