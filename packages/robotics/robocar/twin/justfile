@@ -39,7 +39,7 @@ unit:
 run out="build/scorecard.json": build _plant
     {{_harness}} python -m robocar_twin run --scenarios {{_dir}}/scenarios/*.yaml --out {{ absolute_path(_dir / out) }}
 
-# Run scenarios (default: all) with their traces kept, then write a replay page per trace to build/view/ (index.html links them)
+# Run scenarios (default: all) with their traces kept, then write a replay page per trace to build/view/ and open index.html (VIEW_OPEN=0: print its path only)
 view *scenarios: build _plant
     #!/usr/bin/env bash
     set -uo pipefail
@@ -53,7 +53,17 @@ view *scenarios: build _plant
         || echo "some scenarios failed; writing their pages anyway" >&2
     uv run --project {{_sim}} --extra view --locked --quiet python -m robocar_sim.trace_view \
         --traces {{_build}}/traces --out {{_build}}/view "${paths[@]}"
-    echo "open {{_build}}/view/index.html"
+    index="{{_build}}/view/index.html"
+    # Open the index in the browser from an interactive terminal; elsewhere
+    # (VIEW_OPEN=0, a pipe, no opener on PATH) print the path to open.
+    opener=""
+    if command -v open >/dev/null; then opener=open
+    elif command -v xdg-open >/dev/null; then opener=xdg-open; fi
+    if [[ "${VIEW_OPEN:-1}" != 0 && -t 1 && -n "$opener" ]] && "$opener" "$index"; then
+        echo "opened $index"
+    else
+        echo "open $index"
+    fi
 
 # Remove the CMake build directory
 clean:
