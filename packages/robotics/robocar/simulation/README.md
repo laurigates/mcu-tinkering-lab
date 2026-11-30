@@ -19,8 +19,9 @@ Three things live in this project, in one import package, `robocar_sim`:
   dual-ESP32 car, read from `config/robot_config.yaml`. Its Genesis viewer and
   demo loop were replaced by the trace viewer; deleting the rest is #1189.
 
-The plant and the trace viewer need numpy, pymunk and pyyaml. The legacy camera
-and the plant demo's plot need the `viz` extra (OpenCV, matplotlib).
+The plant needs numpy, pymunk and pyyaml. The trace viewer also needs the
+`view` extra (Jinja2). The legacy camera and the plant demo's plot need the
+`viz` extra (OpenCV, matplotlib).
 
 The firmware is [`robocar`](../) (XIAO ESP32-S3 Sense). Nothing here talks to
 hardware: the WebSocket and serial bridge, the WiFi and OTA models and the
@@ -30,7 +31,7 @@ Claude/Ollama client were removed with ADR-036.
 
 ```bash
 cd packages/robotics/robocar/simulation
-uv sync --extra dev        # the plant, the robot model and the test tools
+uv sync --extra dev        # the plant, the robot model, the trace viewer and the test tools
 uv sync --extra dev --extra viz   # also the legacy camera and the plant demo's plot
 ```
 
@@ -196,7 +197,7 @@ runs the scenarios with the harness's `--traces`, then writes
 them. Open the index in a browser. Directly, on traces already written:
 
 ```bash
-uv run python -m robocar_sim.trace_view --traces ../twin/build/traces \
+uv run --extra view python -m robocar_sim.trace_view --traces ../twin/build/traces \
     --out ../twin/build/view ../twin/scenarios/*.yaml
 ```
 

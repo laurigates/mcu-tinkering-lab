@@ -34,15 +34,21 @@ requires-python = ">=3.12"
 dependencies = [
     # The plant (robocar_sim.plant) and the robot model need only these.
     # ADR-036 section 3 has the behaviour twin start the plant in this
-    # environment, so anything heavier belongs in the viz extra.
+    # environment, so anything heavier belongs in an extra.
     "numpy==2.5.5",
     "pymunk==7.4.0",
     "pyyaml==6.0.4",
 ]
 
 [project.optional-dependencies]
-# The legacy camera model and the plant demo's plot. The only optional
-# runtime extra. The trace viewer (robocar_sim.trace_view) needs none of it.
+# The trace viewer's templates (robocar_sim.trace_view). Kept out of the core
+# so the plant's environment does not install them.
+view = [
+    "jinja2==3.1.6",
+    "markupsafe==3.0.4",
+]
+# The legacy camera model and the plant demo's plot. The trace viewer needs
+# none of it.
 viz = [
     "opencv-python==5.1.0.95",
     "matplotlib==3.11.2",
@@ -52,6 +58,9 @@ viz = [
     "Pillow==13.0.0",
 ]
 dev = [
+    # The trace viewer's tests render its templates.
+    "esp32-robot-simulation[view]",
+
     # Testing framework
     "pytest==9.2.0",
     "pytest-asyncio==1.5.0",

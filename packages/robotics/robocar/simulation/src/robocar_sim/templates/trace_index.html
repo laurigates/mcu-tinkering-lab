@@ -1,10 +1,11 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Twin traces</title>
-<style>
+{#
+  The index of the pages written (robocar_sim.trace_view.render_index).
+  Context: `entries`, each a page's meta (id, stories, physics).
+#}
+{% extends "base.html" %}
+{% from "components.html" import page_row %}
+{% block title %}Twin traces{% endblock %}
+{% block style %}
   :root { --bg: #f6f7f9; --fg: #1d232b; --muted: #5c6773; --link: #1f5fbf; --line: #d9dee4; }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #14181d; --fg: #e3e8ee; --muted: #8b96a3; --link: #7fb0ff; --line: #2a3139; }
@@ -20,15 +21,15 @@
   a { color: var(--link); text-decoration: none; font-family: ui-monospace, monospace; }
   a:hover { text-decoration: underline; }
   span { color: var(--muted); }
-</style>
-</head>
-<body>
+{% endblock %}
+{% block body %}
 <main>
 <h1>Behaviour-twin traces</h1>
 <p>One replay page per scenario. Written by <code>python -m robocar_sim.trace_view</code>.</p>
 <ul>
-__ROWS__
+{% for e in entries %}
+{{ page_row(e.id, e.stories, e.physics) }}
+{% endfor %}
 </ul>
 </main>
-</body>
-</html>
+{% endblock %}

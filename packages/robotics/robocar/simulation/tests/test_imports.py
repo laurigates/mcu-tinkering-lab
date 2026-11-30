@@ -3,7 +3,8 @@
 ``ty`` does not report an import of a module that no longer exists
 (``import-not-found`` is ignored in pyproject.toml), so this is the check that
 nothing kept imports something removed. The plant and the robot model must
-import on the core dependencies. The legacy camera needs third-party packages from the ``viz`` extra and are skipped where
+import on the core dependencies. The trace viewer needs the ``view`` extra,
+which ``dev`` installs, so it is imported and never skipped. The legacy camera needs third-party packages from the ``viz`` extra and are skipped where
 those are not installed, which is everywhere CI runs. For it, and for
 imports inside functions, ``test_imports_within_the_package_resolve`` reads
 the source instead of running it.

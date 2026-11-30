@@ -51,7 +51,7 @@ view *scenarios: build _plant
     (cd harness && uv run --locked --quiet python -m robocar_twin run --scenarios "${paths[@]}" \
         --traces {{_build}}/traces --out {{_build}}/scorecard.json) \
         || echo "some scenarios failed; writing their pages anyway" >&2
-    uv run --project {{_sim}} --locked --quiet python -m robocar_sim.trace_view \
+    uv run --project {{_sim}} --extra view --locked --quiet python -m robocar_sim.trace_view \
         --traces {{_build}}/traces --out {{_build}}/view "${paths[@]}"
     echo "open {{_build}}/view/index.html"
 
