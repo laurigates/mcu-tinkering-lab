@@ -1,10 +1,19 @@
 {#
   The index of the pages written (robocar_sim.trace_view.render_index).
-  Context: `entries`, each a page's meta (id, stories, physics).
+  Context: `entries`, each a page entry (trace_view.page_entry).
+
+  With script it forwards to the first page, whose scenario selector reaches
+  the rest; location.replace leaves the index out of the history, so Back
+  does not return to it and forward again. Without script it is the list.
 #}
 {% extends "base.html" %}
 {% from "components.html" import page_row %}
 {% block title %}Twin traces{% endblock %}
+{% block head %}
+{% if entries %}
+<script>location.replace({{ (entries[0].id ~ ".html") | script_json }});</script>
+{% endif %}
+{% endblock %}
 {% block style %}
 {% include "theme.css" %}
   body { margin: 0; padding: 24px 16px; background: var(--bg); color: var(--fg);

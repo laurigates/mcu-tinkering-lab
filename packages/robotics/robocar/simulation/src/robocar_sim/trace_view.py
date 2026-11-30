@@ -330,14 +330,32 @@ def environment() -> Environment:
     return env
 
 
-def render_html(view: Mapping[str, Any]) -> str:
-    """The page for one view, with the view embedded as JSON."""
+def page_entry(scenario: Mapping[str, Any]) -> dict[str, Any]:
+    """What the scenario selector and the index show for a scenario's page."""
+    return {
+        "id": scenario["id"],
+        "stories": list(scenario["stories"]),
+        "physics": scenario["arena"] is not None,
+    }
+
+
+def render_html(view: Mapping[str, Any], pages: Sequence[Mapping[str, Any]] = ()) -> str:
+    """The page for one view, with the view embedded as JSON.
+
+    ``pages`` are the pages written alongside it (:func:`page_entry`, this
+    one included); with two or more the header links them with a selector
+    and previous/next buttons.
+    """
     title = str(view.get("meta", {}).get("id", "trace"))
-    return environment().get_template("trace_view.html").render(title=title, view=view)
+    ids = [p["id"] for p in pages]
+    if pages and title not in ids:
+        raise ValueError(f"{title}: not among the pages {ids}")
+    template = environment().get_template("trace_view.html")
+    return template.render(title=title, view=view, pages=list(pages))
 
 
 def render_index(entries: Sequence[Mapping[str, Any]]) -> str:
-    """A list of the pages written, linking each."""
+    """The index: forwards to the first page, and lists them all without script."""
     return environment().get_template("trace_index.html").render(entries=entries)
 
 
@@ -357,7 +375,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     args.out.mkdir(parents=True, exist_ok=True)
-    written = []
+    # Find every scenario's trace first, so each page can link all the others.
+    found = []
     missing = False
     for path in args.scenarios:
         scenario = load_scenario(path)
@@ -366,11 +385,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"{scenario['id']}: no trace at {trace_path}", file=sys.stderr)
             missing = True
             continue
+        found.append((scenario, trace_path))
+    pages = [page_entry(scenario) for scenario, _ in found]
+    for scenario, trace_path in found:
         view = build_view(scenario, load_trace(trace_path))
-        (args.out / f"{scenario['id']}.html").write_text(render_html(view), encoding="utf-8")
-        written.append(view["meta"])
-    (args.out / "index.html").write_text(render_index(written), encoding="utf-8")
-    print(f"{len(written)} page(s) in {args.out / 'index.html'}", file=sys.stderr)
+        page = render_html(view, pages)
+        (args.out / f"{scenario['id']}.html").write_text(page, encoding="utf-8")
+    (args.out / "index.html").write_text(render_index(pages), encoding="utf-8")
+    print(f"{len(pages)} page(s) in {args.out / 'index.html'}", file=sys.stderr)
     return 1 if missing else 0
 
 

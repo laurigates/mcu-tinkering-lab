@@ -9,6 +9,8 @@
   header h1 { font: 600 15px var(--mono); margin: 0; }
   header .meta { color: var(--muted); }
   header .badge { font-size: 11px; padding: 1px 8px; border-radius: 99px; background: var(--chip); }
+  #pages { margin-left: auto; display: flex; gap: 4px; align-self: center; }
+  #page { font-family: var(--mono); max-width: min(60ch, 50vw); }
   #scene { position: relative; min-height: 240px; background: var(--scene-bg); overflow: hidden; }
   #scene canvas { display: block; width: 100%; height: 100%; }
   #scene .note { position: absolute; left: 10px; bottom: 8px; color: var(--muted); font-size: 11px;
@@ -42,6 +44,7 @@
   button, select { font: inherit; color: var(--fg); background: var(--chip); border: 1px solid var(--line);
                    border-radius: 6px; padding: 3px 10px; cursor: pointer; }
   button.on { border-color: var(--accent); color: var(--accent); }
+  button:disabled { opacity: 0.4; cursor: default; }
   #time { font-family: var(--mono); min-width: 150px; }
   #scrub { flex: 1; min-width: 120px; accent-color: var(--accent); }
   .ok { color: var(--ok); } .bad { color: var(--bad); } .warn { color: var(--warn); }

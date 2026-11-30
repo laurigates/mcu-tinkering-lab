@@ -1,6 +1,6 @@
 {#
-  Markup the viewer pages repeat. Each macro renders one element on one
-  line, without a trailing newline.
+  Markup the viewer pages repeat. Each macro renders one element without a
+  trailing newline; all but page_nav fit on one line.
 #}
 
 {# A toggle button; `on` marks it active. `view` makes it one of the scene's
@@ -12,6 +12,24 @@
 {# A <select> option; `selected` marks the default. #}
 {% macro option(value, label, selected=false) -%}
 <option value="{{ value }}"{% if selected %} selected{% endif %}>{{ label }}</option>
+{%- endmacro %}
+
+{# The scenario selector: previous, a <select> of every page, next. `pages`
+   are page entries (trace_view.page_entry) and `current` the id of the page
+   it is on. The page script navigates on change; a button at an end is
+   disabled. #}
+{% macro page_nav(pages, current) -%}
+{% set ids = pages | map(attribute="id") | list %}
+{% set i = ids.index(current) %}
+<nav id="pages" aria-label="Scenario">
+  <button id="prev" title="Previous scenario ([)"{% if i > 0 %} data-page="{{ ids[i - 1] }}"{% else %} disabled{% endif %}>‹</button>
+  <select id="page" title="Scenario">
+    {% for p in pages %}
+    {{ option(p.id, p.id ~ " · " ~ (p.stories | join(", ")) ~ (" · physics" if p.physics else ""), selected=(p.id == current)) }}
+    {% endfor %}
+  </select>
+  <button id="next" title="Next scenario (])"{% if i + 1 < ids | length %} data-page="{{ ids[i + 1] }}"{% else %} disabled{% endif %}>›</button>
+</nav>
 {%- endmacro %}
 
 {# One row of the index: a link to a page and what it covers. #}

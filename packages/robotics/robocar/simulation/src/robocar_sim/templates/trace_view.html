@@ -1,6 +1,7 @@
 {#
   One trace's replay page (robocar_sim.trace_view.render_html). Context:
-  `title` (the scenario id) and `view` (build_view's data, embedded as JSON).
+  `title` (the scenario id), `view` (build_view's data, embedded as JSON) and
+  `pages` (the pages written with it; two or more add the scenario selector).
 
   The page script is one module whose parts are concatenated in the order
   below and share its top-level names: data.js defines the trace data (V, R,
@@ -9,7 +10,7 @@
   what an earlier part defines.
 #}
 {% extends "base.html" %}
-{% from "components.html" import option, toggle %}
+{% from "components.html" import option, page_nav, toggle %}
 {% set views = [("orbit", "Orbit", "1"), ("chase", "Chase", "2"), ("top", "Top", "3")] %}
 {% set speeds = [0.25, 0.5, 1, 2, 4, 10, 60, 600] %}
 {% set scripts = ["data", "controls", "log", "readout", "timeline", "topview", "scene3d", "main"] %}
@@ -35,6 +36,9 @@
     <h1 id="title"></h1>
     <span class="meta" id="meta"></span>
     <span class="badge" id="kind"></span>
+    {% if pages | length > 1 %}
+    {{ page_nav(pages, title) | indent(4) }}
+    {% endif %}
   </header>
   <div id="scene">
     <div id="views">
@@ -60,7 +64,7 @@
     </select>
     <span id="time"></span>
     <input id="scrub" type="range" min="0" max="1000" value="0" step="1">
-    <span class="hint">Space play · ←/→ 33 ms (Shift 1 s) · 1/2/3 view · C camera · wheel on timeline zooms, double-click resets</span>
+    <span class="hint">Space play · ←/→ 33 ms (Shift 1 s) · 1/2/3 view · C camera{% if pages | length > 1 %} · [/] scenario{% endif %} · wheel on timeline zooms, double-click resets</span>
   </div>
 </div>
 <script id="view" type="application/json">{{ view | script_json }}</script>
