@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.6](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-simulation-v0.2.5...robocar-simulation-v0.2.6) (2026-11-30)
+
+
+### Features
+
+* **sim:** move between scenarios from the trace viewer's header ([#1362](https://github.com/laurigates/mcu-tinkering-lab/issues/1362)) ([7e42c33](https://github.com/laurigates/mcu-tinkering-lab/commit/7e42c331b390ad716067b6af8f682fdb791f8e4a))
+
 ## [0.2.5](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-simulation-v0.2.4...robocar-simulation-v0.2.5) (2026-11-29)
 
 
