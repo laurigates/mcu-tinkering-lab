@@ -1,0 +1,55 @@
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 13px/1.4 system-ui, -apple-system, sans-serif; }
+  #app { display: grid; height: 100vh; grid-template-columns: 1fr 300px;
+         grid-template-rows: auto 1fr auto auto; }
+  header { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 12px;
+           padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font: 600 15px var(--mono); margin: 0; }
+  header .meta { color: var(--muted); }
+  header .badge { font-size: 11px; padding: 1px 8px; border-radius: 99px; background: var(--chip); }
+  #scene { position: relative; min-height: 240px; background: var(--scene-bg); overflow: hidden; }
+  #scene canvas { display: block; width: 100%; height: 100%; }
+  #scene .note { position: absolute; left: 10px; bottom: 8px; color: var(--muted); font-size: 11px;
+                 pointer-events: none; }
+  #views { position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; }
+  #headcam { position: absolute; top: 10px; right: 10px; border: 1px solid var(--line);
+             border-radius: 4px; pointer-events: none; display: none; }
+  #headcam span { position: absolute; left: 6px; bottom: 4px; font: 10.5px var(--mono); color: #fff;
+                  text-shadow: 0 0 3px #000; }
+  #side { grid-row: 2 / 4; grid-column: 2; border-left: 1px solid var(--line); background: var(--panel);
+          display: flex; flex-direction: column; min-height: 0; }
+  #readout { padding: 10px 12px; border-bottom: 1px solid var(--line);
+             display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-family: var(--mono);
+             font-size: 12px; }
+  #readout dt { color: var(--muted); }
+  #readout dd { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #log { flex: 1; overflow-y: auto; font-family: var(--mono); font-size: 11.5px; min-height: 0; }
+  #log div { padding: 3px 12px; border-bottom: 1px solid var(--line); cursor: pointer;
+             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+  #log div.past { color: var(--fg); }
+  #log div.now { background: var(--chip); color: var(--fg); }
+  #log b { font-weight: 600; display: inline-block; min-width: 82px; }
+  #timeline { grid-column: 1; border-top: 1px solid var(--line); background: var(--panel);
+              height: 230px; position: relative; }
+  #timeline canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+  #tip { position: absolute; pointer-events: none; background: var(--fg); color: var(--bg);
+         font: 11px var(--mono); padding: 3px 6px; border-radius: 4px; display: none;
+         max-width: 420px; white-space: pre; }
+  #controls { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 8px 16px;
+              border-top: 1px solid var(--line); flex-wrap: wrap; }
+  button, select { font: inherit; color: var(--fg); background: var(--chip); border: 1px solid var(--line);
+                   border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+  button.on { border-color: var(--accent); color: var(--accent); }
+  #time { font-family: var(--mono); min-width: 150px; }
+  #scrub { flex: 1; min-width: 120px; accent-color: var(--accent); }
+  .ok { color: var(--ok); } .bad { color: var(--bad); } .warn { color: var(--warn); }
+  .hint { color: var(--muted); font-size: 11px; }
+  @media (max-width: 760px) {
+    #app { grid-template-columns: 1fr; grid-template-rows: auto 50vh auto auto auto; height: auto; }
+    #side { grid-row: auto; grid-column: 1; border-left: 0; border-top: 1px solid var(--line);
+            max-height: 40vh; }
+    #timeline { height: 200px; }
+    .hint { display: none; }
+  }

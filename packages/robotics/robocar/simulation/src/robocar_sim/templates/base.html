@@ -1,0 +1,20 @@
+{#
+  The layout every viewer page extends. A child fills `title`, and
+  optionally `head` (between the title and the stylesheet), `style` and
+  `body`; a block that is not empty ends with a newline.
+#}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %}</title>
+{% block head %}{% endblock %}
+<style>
+{% block style %}{% endblock %}
+</style>
+</head>
+<body>
+{% block body %}{% endblock %}
+</body>
+</html>

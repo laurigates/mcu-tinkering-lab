@@ -37,14 +37,17 @@ inside it. Tests and scripts import `robocar_sim.<module>`; nothing edits
 | `arena.py` | The arena schema and its validation (`parse_arena`, `load_arena`) | core |
 | `texture.py` | Surface patterns (checker, planks, tiles, brick) and grain for the render and the viewer's baked textures; element-wise, hash-based, no trigonometry (ADR-041 §8) | core |
 | `plant.yaml` | The plant's robot description, package data. Every chassis, motor and mounting figure is an estimate | — |
-| `trace_view.py` | Twin trace + scenario to a self-contained HTML replay page; templates `trace_view.html`, `trace_index.html` | core (page: a browser, three.js from a CDN) |
+| `trace_view.py` | Twin trace + scenario to a self-contained HTML replay page; Jinja2 templates in `templates/` | core + view (page: a browser, three.js from a CDN) |
+| `templates/` | The viewer's pages: `base.html` (layout), `components.html` (macros), `theme.css` (the colour tokens both pages include), `trace_view.html`, `trace_index.html`; `assets/` holds the stylesheet and the page script's parts, inlined verbatim | — |
 | `plant_demo.py` | Scripted drive, pose trace, plot where matplotlib is installed | core (plot: viz) |
 | `robot_model.py` | `DCMotor` and `PhysicsEngine` (used by the plant), `DifferentialDriveRobot` (legacy) | core |
 | `motor_controller.py` | Legacy PID control and encoder model | core |
 | `error_handling.py` | Legacy error handler; a process singleton that writes `simulation_errors.log` | core |
 | `camera_simulation.py` | Legacy synthetic camera feed | viz (OpenCV, spatialmath) |
 
-Core is numpy, pymunk and pyyaml. `viz` is the one optional runtime extra.
+Core is numpy, pymunk and pyyaml. The optional runtime extras are `view`
+(Jinja2, for the trace viewer; `dev` includes it) and `viz` (the legacy camera
+and the plant demo's plot).
 
 ## Rules
 
@@ -57,7 +60,14 @@ Core is numpy, pymunk and pyyaml. `viz` is the one optional runtime extra.
 - **Keep the core light.** ADR-036 section 3 has the twin harness start the
   plant with `uv run --project <this directory> --locked`, so a dependency
   added to `[project] dependencies` is installed for every coupled scenario. Anything
-  the viewer needs goes in the `viz` extra.
+  the trace viewer needs goes in the `view` extra, and the viewer recipes pass
+  `--extra view`.
+- **Viewer markup goes in the templates, not in Python.** A page extends
+  `base.html`, repeated markup is a macro in `components.html`, and CSS and
+  JavaScript are files under `templates/assets/` inlined with `asset()`, which
+  does not parse them. The page script's parts share one module scope, in the
+  order `trace_view.html` lists them. Templates autoescape; data for a script
+  goes through the `script_json` filter.
 - **A module that imports a `viz` package at module level** is listed with
   that package in `tests/test_imports.py`, which imports every module in the
   package. `ty` ignores unresolved imports (`import-not-found = "ignore"`), so

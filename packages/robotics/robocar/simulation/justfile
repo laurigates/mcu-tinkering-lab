@@ -49,7 +49,7 @@ plant-demo *args:
 # Write a replay page per twin trace (`just robocar-twin::view` runs the scenarios first): view <traces dir> <out dir> <scenario.yaml>...
 [group: "view"]
 trace-view traces out +scenarios:
-    uv run --locked --quiet python -m robocar_sim.trace_view --traces {{traces}} --out {{out}} {{scenarios}}
+    uv run --extra view --locked --quiet python -m robocar_sim.trace_view --traces {{traces}} --out {{out}} {{scenarios}}
 
 ##########
 # test
@@ -162,6 +162,6 @@ status:
     printf "Robot model (legacy): "
     uv run python -c "from robocar_sim.robot_model import DifferentialDriveRobot; print('OK')" 2>/dev/null || echo "Error"
     printf "Trace viewer:         "
-    uv run python -c "import robocar_sim.trace_view; print('OK')" 2>/dev/null || echo "Error"
+    uv run --extra view python -c "import robocar_sim.trace_view; print('OK')" 2>/dev/null || echo "Error"
     printf "Configuration:        "
     uv run python -c "import yaml; yaml.safe_load(open('config/robot_config.yaml')); print('Valid')" 2>/dev/null || echo "Invalid"

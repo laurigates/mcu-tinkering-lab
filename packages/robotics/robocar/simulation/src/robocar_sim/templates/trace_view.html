@@ -1,0 +1,72 @@
+{#
+  One trace's replay page (robocar_sim.trace_view.render_html). Context:
+  `title` (the scenario id) and `view` (build_view's data, embedded as JSON).
+
+  The page script is one module whose parts are concatenated in the order
+  below and share its top-level names: data.js defines the trace data (V, R,
+  FR, EV, DUR) and the lookups the rest use, controls.js the playback state
+  (t, playing, view) and $(), and main.js starts the loop. A part may use
+  what an earlier part defines.
+#}
+{% extends "base.html" %}
+{% from "components.html" import option, toggle %}
+{% set views = [("orbit", "Orbit", "1"), ("chase", "Chase", "2"), ("top", "Top", "3")] %}
+{% set speeds = [0.25, 0.5, 1, 2, 4, 10, 60, 600] %}
+{% set scripts = ["data", "controls", "log", "readout", "timeline", "topview", "scene3d", "main"] %}
+{% block title %}{{ title }} · twin trace{% endblock %}
+{% block head %}
+<!-- Written by robocar_sim.trace_view: a behaviour-twin trace, its arena and
+     the plant's robot geometry, embedded below as JSON. three.js is the only
+     script fetched; without it the scene falls back to a 2D top view. -->
+<script type="importmap">
+{"imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+}}
+</script>
+{% endblock %}
+{% block style %}
+{% include "theme.css" %}
+{{ asset("trace_view.css") -}}
+{% endblock %}
+{% block body %}
+<div id="app">
+  <header>
+    <h1 id="title"></h1>
+    <span class="meta" id="meta"></span>
+    <span class="badge" id="kind"></span>
+  </header>
+  <div id="scene">
+    <div id="views">
+      {% for name, label, key in views %}
+      {{ toggle(label, key, view=name, on=loop.first) }}
+      {% endfor %}
+      {{ toggle("Camera", "C", id="cam", on=true) }}
+    </div>
+    <div id="headcam"><span>head camera · QVGA 4:3 · FOV estimated</span></div>
+    <div class="note" id="scene-note">Geometry from plant.yaml (estimates). Rays and floor reads are the plant's, without noise.</div>
+  </div>
+  <aside id="side">
+    <dl id="readout"></dl>
+    <div id="log"></div>
+  </aside>
+  <div id="timeline"><canvas id="lanes"></canvas><div id="tip"></div></div>
+  <div id="controls">
+    <button id="play" title="Space">Play</button>
+    <select id="speed" title="Playback speed">
+      {% for s in speeds %}
+      {{ option(s, s ~ "×", selected=(s == 1)) }}
+      {% endfor %}
+    </select>
+    <span id="time"></span>
+    <input id="scrub" type="range" min="0" max="1000" value="0" step="1">
+    <span class="hint">Space play · ←/→ 33 ms (Shift 1 s) · 1/2/3 view · C camera · wheel on timeline zooms, double-click resets</span>
+  </div>
+</div>
+<script id="view" type="application/json">{{ view | script_json }}</script>
+<script type="module">
+{% for name in scripts %}
+{{ asset("trace_view/" ~ name ~ ".js") }}{% if not loop.last %}{{ "\n" }}{% endif %}
+{% endfor %}
+</script>
+{% endblock %}

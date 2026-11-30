@@ -16,10 +16,12 @@ from robocar_sim.plant import default_config
 from robocar_sim.trace_view import (
     ViewError,
     build_view,
+    environment,
     load_scenario,
     load_trace,
     main,
     render_html,
+    render_index,
     robot_model,
 )
 
@@ -252,6 +254,52 @@ def test_render_html_cannot_be_closed_early_by_trace_text(tmp_path):
 
     assert "</script><b>" not in html
     assert embedded_view(html)["events"][-2]["text"] == "</script><b>hi"
+
+
+def test_render_html_escapes_the_title():
+    html = render_html({"meta": {"id": "<b>x</b>&"}})
+
+    assert "<title>&lt;b&gt;x&lt;/b&gt;&amp; · twin trace</title>" in html
+
+
+def test_render_html_inlines_every_part_of_the_page_script():
+    html = render_html({"meta": {"id": "x"}})
+
+    script = html.split('<script type="module">', 1)[1].split("</script>", 1)[0]
+    parts = sorted(
+        environment().list_templates(filter_func=lambda n: n.startswith("assets/trace_view/"))
+    )
+    assert parts, "the page script has parts"
+    for name in parts:
+        source = environment().loader.get_source(environment(), name)[0]
+        assert source in script, name
+    # Each part is inlined once, and the stylesheet with them.
+    assert script.count("const V = JSON.parse(") == 1
+    assert "#app { display: grid;" in html
+
+
+def test_a_template_with_an_undefined_name_fails():
+    import jinja2
+
+    template = environment().from_string("{{ missing }}")
+    with pytest.raises(jinja2.UndefinedError):
+        template.render()
+
+
+def test_the_index_links_each_page_and_escapes_its_text():
+    html = render_index(
+        [
+            {"id": "us-x1-drive-at-wall", "stories": ["US-X1", "US-X2"], "physics": True},
+            {"id": "us-x2-<i>", "stories": ["A&B"], "physics": False},
+        ]
+    )
+
+    assert (
+        '<li><a href="us-x1-drive-at-wall.html">us-x1-drive-at-wall</a>'
+        "<span>US-X1, US-X2 · physics</span></li>"
+    ) in html
+    assert '<a href="us-x2-&lt;i&gt;.html">us-x2-&lt;i&gt;</a><span>A&amp;B</span>' in html
+    assert "<i>" not in html
 
 
 def test_the_page_pins_its_script_versions():

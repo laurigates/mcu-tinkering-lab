@@ -7,7 +7,11 @@ geometry (:meth:`~robocar_sim.plant.Plant.sense`), and writes a page that
 shows the robot in 3D (three.js, loaded from a CDN) above a timeline of the
 wheels, the sensors and the planner's records.
 
-It needs only the core dependencies; the page needs a browser.
+The pages are Jinja2 templates in ``templates/``: a shared layout
+(``base.html``), macros (``components.html``) and one template per page. The
+stylesheet and the page script are plain files under ``templates/assets/``,
+inlined verbatim, so each page stays one self-contained file. It needs the
+core dependencies and the ``view`` extra (Jinja2); the page needs a browser.
 
 .. code-block:: sh
 
@@ -19,24 +23,23 @@ from __future__ import annotations
 
 import argparse
 import base64
-import html
+import functools
 import json
 import math
 import sys
 from collections.abc import Mapping, Sequence
-from importlib import resources
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import yaml
+from jinja2 import Environment, PackageLoader, StrictUndefined, select_autoescape
+from markupsafe import Markup
 
 from .arena import Arena, parse_arena
 from .plant import Plant, Pose, default_config
 from .texture import GRAIN_CM, face_colour, floor_colour
 
-PLACEHOLDER = "__VIEW_JSON__"
-TITLE_PLACEHOLDER = "__TITLE__"
 ORIGIN = {"x_cm": 0, "y_cm": 0, "heading_deg": 0}
 # Baked textures: one texel per grain cell, coarser where a side would pass MAX_TEXELS.
 MAX_TEXELS = 1024
@@ -292,28 +295,50 @@ def build_view(
 # --- the page -------------------------------------------------------------------
 
 
-def _template(name: str) -> str:
-    return resources.files(__package__).joinpath(name).read_text(encoding="utf-8")
+def script_json(value: Any) -> Markup:
+    """``value`` as compact JSON that is safe inside a ``<script>`` element."""
+    # "</" inside a <script> element ends it whatever its type; JSON allows
+    # the escaped slash, so the data reads back unchanged.
+    return Markup(json.dumps(value, separators=(",", ":")).replace("</", "<\\/"))
+
+
+@functools.cache
+def environment() -> Environment:
+    """The templates, autoescaped, with ``asset()`` and the ``script_json`` filter.
+
+    ``asset(name)`` inlines a file under ``templates/assets/`` as it is, not
+    parsed as a template, so a stylesheet or script needs no Jinja escaping.
+    An undefined name in a template is an error, not an empty string.
+    """
+    loader = PackageLoader("robocar_sim", "templates")
+    env = Environment(
+        loader=loader,
+        autoescape=select_autoescape(["html"]),
+        undefined=StrictUndefined,
+        trim_blocks=True,
+        lstrip_blocks=True,
+        keep_trailing_newline=True,
+    )
+
+    def asset(name: str) -> Markup:
+        source, _, _ = loader.get_source(env, f"assets/{name}")
+        return Markup(source)
+
+    # ty infers env.globals from Jinja's default entries alone; it takes any callable.
+    cast("dict[str, Any]", env.globals)["asset"] = asset
+    env.filters["script_json"] = script_json
+    return env
 
 
 def render_html(view: Mapping[str, Any]) -> str:
     """The page for one view, with the view embedded as JSON."""
-    # "</" inside a <script> element ends it whatever its type; JSON allows
-    # the escaped slash, so the data reads back unchanged.
-    data = json.dumps(view, separators=(",", ":")).replace("</", "<\\/")
-    title = html.escape(str(view.get("meta", {}).get("id", "trace")))
-    return _template("trace_view.html").replace(TITLE_PLACEHOLDER, title).replace(PLACEHOLDER, data)
+    title = str(view.get("meta", {}).get("id", "trace"))
+    return environment().get_template("trace_view.html").render(title=title, view=view)
 
 
 def render_index(entries: Sequence[Mapping[str, Any]]) -> str:
     """A list of the pages written, linking each."""
-    rows = "\n".join(
-        f'<li><a href="{html.escape(e["id"])}.html">{html.escape(e["id"])}</a>'
-        f"<span>{html.escape(', '.join(e['stories']))}"
-        f"{' · physics' if e['physics'] else ''}</span></li>"
-        for e in entries
-    )
-    return _template("trace_index.html").replace("__ROWS__", rows)
+    return environment().get_template("trace_index.html").render(entries=entries)
 
 
 # --- the command ----------------------------------------------------------------

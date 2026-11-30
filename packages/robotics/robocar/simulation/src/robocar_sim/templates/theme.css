@@ -1,0 +1,23 @@
+{#
+  The colour tokens every viewer page uses, included at the top of its style
+  block. Dark applies with the system setting unless the page sets
+  data-theme="light", and always under data-theme="dark".
+#}
+{% set dark -%}
+--bg: #101418; --panel: #171c22; --fg: #e3e8ee; --muted: #8d98a5; --line: #29313a;
+--accent: #6ea8ff; --ok: #4ade80; --warn: #fb923c; --bad: #f87171; --chip: #222a33;
+--scene-bg: #0c1014;
+{%- endset %}
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --fg: #1d232b; --muted: #5f6b78; --line: #dde2e8;
+    --accent: #2563eb; --ok: #15803d; --warn: #c2410c; --bad: #dc2626; --chip: #eef1f5;
+    --scene-bg: #e9edf2; --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      {{ dark | indent(6) }}
+    }
+  }
+  :root[data-theme="dark"] {
+    {{ dark | indent(4) }}
+  }

@@ -1,0 +1,20 @@
+{#
+  Markup the viewer pages repeat. Each macro renders one element on one
+  line, without a trailing newline.
+#}
+
+{# A toggle button; `on` marks it active. `view` makes it one of the scene's
+   view switches, which the page script finds by `data-view`. #}
+{% macro toggle(label, key, id=none, view=none, on=false) -%}
+<button{% if id %} id="{{ id }}"{% endif %}{% if view %} data-view="{{ view }}"{% endif %}{% if on %} class="on"{% endif %} title="{{ key }}">{{ label }}</button>
+{%- endmacro %}
+
+{# A <select> option; `selected` marks the default. #}
+{% macro option(value, label, selected=false) -%}
+<option value="{{ value }}"{% if selected %} selected{% endif %}>{{ label }}</option>
+{%- endmacro %}
+
+{# One row of the index: a link to a page and what it covers. #}
+{% macro page_row(id, stories, physics) -%}
+<li><a href="{{ id }}.html">{{ id }}</a><span>{{ stories | join(", ") }}{% if physics %} · physics{% endif %}</span></li>
+{%- endmacro %}

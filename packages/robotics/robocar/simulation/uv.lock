@@ -504,6 +504,8 @@ dependencies = [
 
 [package.optional-dependencies]
 dev = [
+    { name = "jinja2" },
+    { name = "markupsafe" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "pytest-cov" },
@@ -514,6 +516,10 @@ dev = [
     { name = "types-pyyaml" },
     { name = "types-toml" },
 ]
+view = [
+    { name = "jinja2" },
+    { name = "markupsafe" },
+]
 viz = [
     { name = "matplotlib" },
     { name = "opencv-python" },
@@ -523,6 +529,9 @@ viz = [
 
 [package.metadata]
 requires-dist = [
+    { name = "esp32-robot-simulation", extras = ["view"], marker = "extra == 'dev'" },
+    { name = "jinja2", marker = "extra == 'view'", specifier = "==3.1.6" },
+    { name = "markupsafe", marker = "extra == 'view'", specifier = "==3.0.4" },
     { name = "matplotlib", marker = "extra == 'viz'", specifier = "==3.11.2" },
     { name = "numpy", specifier = "==2.5.5" },
     { name = "opencv-python", marker = "extra == 'viz'", specifier = "==5.1.0.95" },
@@ -540,7 +549,7 @@ requires-dist = [
     { name = "types-pyyaml", marker = "extra == 'dev'" },
     { name = "types-toml", marker = "extra == 'dev'" },
 ]
-provides-extras = ["viz", "dev"]
+provides-extras = ["view", "viz", "dev"]
 
 [[package]]
 name = "fonttools"
