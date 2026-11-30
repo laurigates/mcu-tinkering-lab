@@ -191,7 +191,9 @@ source already states, written so a scenario can test it.
    `just robocar-twin::test` (CI: `robocar-twin.yml`) with inline replies.
    The voice fuse half of US-E3, and `plan resume` / `voice resume`, wait for
    voice_turn_core (phase 2): `voice_budget` is not in the twin yet.
-   The request key is a proxy until `gemini_request.c` is extracted.
+   *Progress (2026-11-29):* `gemini_request.c` is extracted (#1344), and
+   against the physics plant the request key is the hash of the
+   firmware-built body (#1347); scripted frames keep the proxy descriptor.
 2. **Voice path**: voice-turn core and listener trigger driven by scripted
    speech events; US-A1–A6, US-B*.
 3. **Live and judged**: live Gemini adapter with spend guard, rubric judge,
