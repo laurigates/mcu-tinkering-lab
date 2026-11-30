@@ -38,7 +38,7 @@ inside it. Tests and scripts import `robocar_sim.<module>`; nothing edits
 | `texture.py` | Surface patterns (checker, planks, tiles, brick) and grain for the render and the viewer's baked textures; element-wise, hash-based, no trigonometry (ADR-041 §8) | core |
 | `plant.yaml` | The plant's robot description, package data. Every chassis, motor and mounting figure is an estimate | — |
 | `trace_view.py` | Twin trace + scenario to a self-contained HTML replay page; Jinja2 templates in `templates/` | core + view (page: a browser, three.js from a CDN) |
-| `templates/` | The viewer's pages: `base.html` (layout), `components.html` (macros), `trace_view.html`, `trace_index.html`; `assets/` holds the stylesheet and the page script's parts, inlined verbatim | — |
+| `templates/` | The viewer's pages: `base.html` (layout), `components.html` (macros), `theme.css` (the colour tokens both pages include), `trace_view.html`, `trace_index.html`; `assets/` holds the stylesheet and the page script's parts, inlined verbatim | — |
 | `plant_demo.py` | Scripted drive, pose trace, plot where matplotlib is installed | core (plot: viz) |
 | `robot_model.py` | `DCMotor` and `PhysicsEngine` (used by the plant), `DifferentialDriveRobot` (legacy) | core |
 | `motor_controller.py` | Legacy PID control and encoder model | core |
