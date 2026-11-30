@@ -28,11 +28,14 @@ recipes that use the marker are `just robocar-twin::test` and `::test-physics`.
 | `inline` | `InlinePort` | the scenario's `responses:` in order, then `default:` |
 | (programmatic) | `RecordPort` | live Gemini behind `GEMINI_API_KEY`, writes cassettes |
 
-**The cassette key is a proxy in phase 1.** It is `sha256` of the canonical
-request descriptor the twin builds (kind, frame scene, pose, gate verdict,
-`speak_allowed`), serialised with sorted keys, no whitespace, UTF-8. It becomes
-the hash of the real request body once `gemini_request.c` is extracted
-(ADR-030 §2), and every cassette will be re-recorded then.
+**The cassette key depends on the plant.** Against the physics plant it is the
+`sha256` of the request body the firmware's `gemini_request.c` builds around
+the plant's JPEG (ADR-041 §7), so a changed prompt, tool, persona, gate or
+frame is a new cassette. A scripted frame has no image, so there the key is
+the `sha256` of the canonical request descriptor the twin builds (kind, frame
+scene, pose, gate verdict, `speak_allowed`), serialised with sorted keys, no
+whitespace, UTF-8. Voice turns are scripted events until `voice_turn_core`
+(#981).
 
 ## The plant port
 
