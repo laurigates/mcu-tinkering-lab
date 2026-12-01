@@ -1,6 +1,6 @@
 # PRP: WiFi Connectivity (Phase 2)
 
-**Source**: [IT Troubleshooter PRD — Phase 2](../prds/it-troubleshooter.md#phase-2--wifi--command-execution-planned)
+**Source**: [IT Troubleshooter PRD — Phase 2](../prds/it-troubleshooter.md#phase-2--wifi--command-execution-complete)
 **Confidence**: 7/10
 **Status**: Planned
 
