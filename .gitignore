@@ -6,6 +6,11 @@ build-host/
 !.claude/skills/build/
 # Per-machine Claude Code agent worktrees (created by /worktree-* skills)
 .claude/worktrees/
+/worktrees/
+# Per-machine Claude Code state: local permission allowlists (root and the
+# per-package .claude/ directories) and the scheduled-task lock
+**/.claude/settings.local.json
+.claude/scheduled_tasks.lock
 # Host test binaries (produced by make test in test/ directories)
 test_runner
 *_test_runner
