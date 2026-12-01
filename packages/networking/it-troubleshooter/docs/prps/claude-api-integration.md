@@ -1,6 +1,6 @@
 # PRP: Claude API Integration (Phase 3)
 
-**Source**: [IT Troubleshooter PRD — Phase 3](../prds/it-troubleshooter.md#phase-3--claude-api-integration-planned)
+**Source**: [IT Troubleshooter PRD — Phase 3](../prds/it-troubleshooter.md#phase-3--claude-api-integration-complete)
 **Confidence**: 6/10
 **Status**: Planned
 

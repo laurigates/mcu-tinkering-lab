@@ -1,6 +1,6 @@
 # PRP: CDC-NCM USB Ethernet (Phase 4)
 
-**Source**: [IT Troubleshooter PRD — Phase 4](../prds/it-troubleshooter.md#phase-4--cdc-ncm-usb-ethernet-planned)
+**Source**: [IT Troubleshooter PRD — Phase 4](../prds/it-troubleshooter.md#phase-4--cdc-ncm-usb-ethernet-planning)
 **Confidence**: 8/10 (upgraded from 6/10 after research 2026-03-11)
 **Status**: Planning
 

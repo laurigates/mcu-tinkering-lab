@@ -22,7 +22,7 @@ boards are robocar's, unchanged. There is no firmware here.
 | A5 CJMCU-2317 (MCP23017) module | U9 MCP23017-E/SS (SSOP-28), C6 |
 | J4 lead to an LM2596 module | U10 TPS563208 (SOT-23-6, 3 A), L1 4.7 µH, C9-C14 and C20, feedback R12/R13, EN cutoff divider R25/R26, input bulk C19 |
 | (no fuse) | Q1 reverse-polarity P-FET and F1 3 A PTC between the XT30 and VBAT, [below](#design-notes) |
-| C1-C3 470 µF electrolytics (8 x 10.5 mm) | C1-C3 22 µF tantalums (3528), [below](#bulk-capacitors) |
+| C1-C3 470 µF electrolytics (8 x 10.5 mm) | C1-C3 22 µF tantalums (3528), [below](#design-notes) |
 | Servos and LEDs on the PCA9685 breakout's 3-pin columns | J20/J21 servo headers, J22/J23 RGB LED headers |
 | Speaker on the MAX98357A breakout's screw terminal | J19 JST-XH 2 |
 
