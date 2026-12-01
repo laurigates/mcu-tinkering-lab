@@ -1,27 +1,42 @@
 # Infrastructure standards tracking — written by /configure:all audits.
 # See laurigates/claude-plugins configure-plugin for the component checks.
-standards_version: "1.0"
+standards_version: "2025.1"
+# Not in configure-plugin's project-type enum, so its detector ranks only the
+# components that apply to every type (TYPES=all).
 project_type: embedded-monorepo  # ESP-IDF C/C++ + Python subprojects
-last_audit: "2026-07-02"
+last_audit: "2026-12-01"
 components:
-  justfile: pass
-  pre-commit: pass
-  linting: pass        # ruff + cppcheck + ty
-  formatting: pass     # clang-format + ruff format + editorconfig
+  justfile: pass         # root help/test/build/clean recipes
+  makefile: pass         # thin wrapper over just
+  pre-commit: warn       # clang-format v18 and ruff v0.16 behind upstream (Renovate dashboard)
+  linting: warn          # ruff pinned at three versions; two pyprojects don't extend ruff.toml; cppcheck advisory in CI
+  formatting: warn       # two pyprojects override the root ruff format settings
   editor: pass
-  docs: pass
-  tests: pass          # pytest (simulation, melody-train), cppcheck for firmware
-  coverage: pass       # --cov-fail-under=25 on simulation suite
-  security: pass       # gitleaks, security-secrets workflow, renovate, SECURITY.md
-  release-please: pass # App-token pattern; credentials via gitops release_please flag
-  workflows: pass
-  github-pages: pass   # web flasher deploys on release publish
-  dead-code: skipped   # no vulture config yet — candidate for a future pass
+  gitattributes: pass
+  gitignore: pass
+  worktreeinclude: pass
+  mcp: pass              # tokens read from fnox
+  tests: warn            # five pytest projects lack strict options
+  coverage: warn         # only the simulation suite has a threshold (25%)
+  integration-tests: pass  # robocar twin physics scenarios
+  security: warn         # no SAST, no dependency audit on PRs
+  release-please: pass   # inline caller; no missed-release guard
+  workflows: warn        # actions/* pinned by tag, not SHA
+  reusable-workflows: warn  # no dependency-audit caller
+  github-pages: pass     # web flasher deploys on release publish
+  claude-plugins: pass
+  web-session: pass
+  readme: pass
+  mise: not-adopted      # ESP-IDF pinned in Docker; host tools unpinned
+  dead-code: skipped
   container-registry: not-applicable  # dev-only images, nothing published
   skaffold: not-applicable
   sentry: not-applicable
   cache-busting: not-applicable
   memory-profiling: not-applicable
+deviations:
+  - "Formatting script reports no_formatter: it looks only for a root pyproject.toml, Biome or rustfmt; clang-format and ruff format are configured."
+  - "claude-code-review.yml removed on purpose (#863); gitleaks replaced the Claude secrets scan (#860)."
 notes:
   - "Physics calibration tests in robocar simulation are xfail-marked known issues."
   - "sync-ai-rules schedule disabled pending laurigates/.github#10."
