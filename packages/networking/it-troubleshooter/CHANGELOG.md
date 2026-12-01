@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.13](https://github.com/laurigates/mcu-tinkering-lab/compare/it-troubleshooter-v0.1.12...it-troubleshooter-v0.1.13) (2026-12-01)
+
+
+### Documentation
+
+* correct the release-please inventory row and stale anchors ([1d00947](https://github.com/laurigates/mcu-tinkering-lab/commit/1d00947193d675f3ce1dfb9eafedf3dae2ee2d4a))
+
 ## [0.1.12](https://github.com/laurigates/mcu-tinkering-lab/compare/it-troubleshooter-v0.1.11...it-troubleshooter-v0.1.12) (2026-11-28)
 
 
