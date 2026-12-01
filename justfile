@@ -53,8 +53,24 @@ port := env("PORT", "/dev/cu.usbserial-0001")
 
 robocar_sim_dir := "packages/robotics/robocar/simulation"
 
+# List all recipes
 default:
     @just --list
+
+# List all recipes (same as `just`)
+[group: "info"]
+help:
+    @just --list
+
+# Run the host test suites listed in .github/python-suites.json (CI's Python Suites job)
+[group: "quality"]
+test:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    jq -r '.[] | "\(.name)\t\(.run)"' .github/python-suites.json | while IFS=$'\t' read -r name cmd; do
+        echo "▶ ${name}: ${cmd}"
+        bash -c "${cmd}" </dev/null
+    done
 
 # Verify development environment setup
 [group: "environment"]
@@ -243,6 +259,14 @@ format-check-python:
 build-all:
     just robocar::build
     @echo "Robocar built. Other projects: just <module>::build"
+
+# Alias for build-all
+[group: "build"]
+build: build-all
+
+# Alias for clean-all
+[group: "clean"]
+clean: clean-all
 
 # Clean all project builds
 [confirm("Clean all build directories?")]
