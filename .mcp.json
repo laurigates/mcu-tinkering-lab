@@ -15,16 +15,20 @@
       ]
     },
     "pal": {
-      "command": "uvx",
+      "command": "fnox",
       "args": [
+        "exec",
+        "--only",
+        "GEMINI_API_KEY,OPENAI_API_KEY",
+        "--replace",
+        "--",
+        "uvx",
         "palaver-mcp-server@latest"
       ],
       "env": {
         "CUSTOM_API_URL": "http://localhost:11434/v1",
         "CUSTOM_API_KEY": "",
-        "DEFAULT_MODEL": "auto",
-        "GEMINI_API_KEY": "${GEMINI_API_KEY}",
-        "OPENAI_API_KEY": "${OPENAI_API_KEY}"
+        "DEFAULT_MODEL": "auto"
       }
     },
     "context7": {
@@ -44,9 +48,7 @@
     "glitchtip": {
       "type": "http",
       "url": "${GLITCHTIP_MCP_URL:-http://localhost:8000/mcp}",
-      "headers": {
-        "Authorization": "Bearer ${GLITCHTIP_API_TOKEN:-}"
-      }
+      "headersHelper": "fnox get GLITCHTIP_API_TOKEN | jq -Rc '{Authorization: (\"Bearer \" + .)}'"
     }
   }
 }

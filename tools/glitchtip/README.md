@@ -137,14 +137,18 @@ on `/mcp` (Streamable HTTP), turned on in `compose.yml` with
 `GLITCHTIP_ENABLE_MCP`. The repo's `.mcp.json` registers it as `glitchtip`, so
 Claude Code in this repo gets its tools (`list_issues`, `get_issue`,
 `get_latest_event`, `get_event`, `list_projects`, and the rest) once the
-server is reachable and a token is in Claude Code's environment:
+server is reachable and the token is in fnox (the OS keychain). The server
+entry's `headersHelper` reads it with `fnox get GLITCHTIP_API_TOKEN` when
+Claude Code connects; nothing is exported. Store the token once:
 
 ```sh
 just glitchtip::mcp-env   # prints export GLITCHTIP_API_TOKEN=... and GLITCHTIP_MCP_URL=...
+fnox -c ~/.config/fnox/local.toml set GLITCHTIP_API_TOKEN   # paste the token at the hidden prompt
 ```
 
-Add those two lines to your shell profile (or wherever you keep tokens) and
-restart Claude Code; `/mcp` should list `glitchtip` as connected. The token is
+The URL defaults to `http://localhost:8000/mcp`; export `GLITCHTIP_MCP_URL`
+only for another host. Restart Claude Code; `/mcp` should list `glitchtip` as
+connected. The token is
 the read-only one `bootstrap` creates, so an agent can read issues but
 `update_issue` is refused (`Token lacks required scope`); resolve issues in
 the UI. Without the token, or with the stack down, `/mcp` shows `glitchtip`
