@@ -1,6 +1,6 @@
 dependencies:
   espressif/esp_tinyusb:
-    component_hash: 0ff29f6113c4922691b3d7eee2f29af5fb98b799ef8b198a2956328f7c2296a9
+    component_hash: 0bd9c57b7d17a45336a54949fe49f728c405b6775239dacebed818231d474929
     dependencies:
     - name: idf
       require: private
@@ -14,7 +14,7 @@ dependencies:
     - esp32p4
     - esp32h4
     - esp32s31
-    version: 3.0.0
+    version: 3.0.1
   idf:
     source:
       type: idf
