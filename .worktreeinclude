@@ -12,6 +12,10 @@
 # ESPHome secrets (packages/home/ceiling-fan-ir/secrets.yaml).
 **/secrets.yaml
 
+# The self-hosted GlitchTip stack's environment (tools/glitchtip/.env), which
+# `just glitchtip::*` recipes and the MQTT bridge read.
+tools/glitchtip/.env
+
 # Local Claude Code permission allowlists: the repo root and the per-package
 # .claude/ directories (audiobook-player, gamepad-synth, kids-audio-toy,
 # balancebot), so a worktree session prompts as little as the main checkout.
