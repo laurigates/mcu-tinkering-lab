@@ -41,8 +41,9 @@ No robot: `just glitchtip::send reset-brownout` (also `crash`, `planner-note`).
 ## 2. List, then read
 
 **With the `glitchtip` MCP server** (registered in the repo `.mcp.json`; needs
-`GLITCHTIP_API_TOKEN` in Claude Code's environment, printed by
-`just glitchtip::mcp-env`). Arguments as GlitchTip 6.2.6 declares them:
+`GLITCHTIP_API_TOKEN` in fnox, which the server's `headersHelper` reads at
+connect time; `just glitchtip::mcp-env` prints the token to store,
+`tools/glitchtip/README.md` has the steps). Arguments as GlitchTip 6.2.6 declares them:
 
 | Tool | Arguments |
 |---|---|
