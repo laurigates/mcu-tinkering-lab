@@ -59,9 +59,9 @@ idf.py build
 # Flash (ESP32-S3-Zero uses /dev/ttyACM0, hold BOOT+RESET first)
 idf.py -p /dev/ttyACM0 flash monitor
 
-# Or use the Makefile
-make build
-make flash-monitor PORT=/dev/ttyACM0
+# Or use the justfile (containerized build, native flash)
+just build
+just flash PORT=/dev/ttyACM0
 ```
 
 ## Usage

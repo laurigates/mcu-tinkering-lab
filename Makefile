@@ -4,5 +4,8 @@
 
 .DEFAULT_GOAL := help
 
-%:
+# Every requested goal is phony and forwarded to just, so a goal that shares a
+# name with a directory (docs, tools) still runs instead of reporting "up to date".
+.PHONY: help $(MAKECMDGOALS)
+help $(MAKECMDGOALS):
 	@just $@
