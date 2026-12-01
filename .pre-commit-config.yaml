@@ -7,6 +7,11 @@
 # port's own local changes. tinyusb_port/ is a vendored TinyUSB DCD port.
 exclude: 'components/esp-idf-lib/|managed_components/|tinyusb_port/'
 
+# `pre-commit install` installs both hook types; hooks run at the pre-commit
+# stage unless they name another (conventional-pre-commit runs at commit-msg).
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
+
 repos:
   # General file checks
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -18,6 +23,7 @@ repos:
         exclude: '\.bin$|\.hex$|\.elf$'
       - id: check-yaml
         args: ['--unsafe']  # Allow custom YAML tags
+      - id: check-json
       - id: check-added-large-files
         args: ['--maxkb=500']
         # A routed carrier board with its copper pour filled is about 1 MB
@@ -34,6 +40,14 @@ repos:
         args: ['--fix=lf']
       - id: detect-private-key
         exclude: 'test_fixtures/'
+
+  # Commit messages follow Conventional Commits (release-please parses them).
+  # Without --strict, merge and fixup! commits pass.
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.5.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
 
   # C/C++ formatting with clang-format
   - repo: https://github.com/pre-commit/mirrors-clang-format
