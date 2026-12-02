@@ -152,7 +152,10 @@ answer itself.
 Implemented behind `voice live on` (`live_proto.c`, `live_session_core.c`,
 `live_session.c`; [voice.md](../../packages/robotics/robocar/docs/firmware/voice.md)
 § Real-time conversation). Not yet run on the robot: the phase-1 exit check
-is on the robocar bench queue. Where it differs from the decision above:
+is on the robocar bench queue. Live mode has been on at boot since
+2026-12-02 (`CONFIG_ROBOCAR_VOICE_LIVE_AT_BOOT`, default `y`); `voice live
+off` and the three-failed-opens fallback keep the old voice turn reachable.
+Where it differs from the decision above:
 
 - **One tool, `wait`** (§6 said none), framed as "no reaction needed": no
   filling silences, no chiming in on every remark. It is not addressee
