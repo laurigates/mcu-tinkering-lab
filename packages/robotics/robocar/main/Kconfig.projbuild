@@ -13,3 +13,18 @@ menu "OTA Update Configuration"
             The GitHub repository name where firmware releases are published.
 
 endmenu
+
+menu "Robocar Voice"
+
+    config ROBOCAR_VOICE_LIVE_AT_BOOT
+        bool "Hands-free turns open Gemini Live sessions at boot"
+        default y
+        help
+            Each hands-free (VAD) trigger opens one Gemini Live session
+            (ADR-032) instead of the record -> generateContent -> TTS voice
+            turn. `voice live off` switches back at runtime, and three failed
+            opens in a row switch it off until `voice live on` or a reboot.
+            `listen` always uses the old voice turn. Say n to boot with the
+            old path.
+
+endmenu
