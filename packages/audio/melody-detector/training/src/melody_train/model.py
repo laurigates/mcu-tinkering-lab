@@ -42,7 +42,9 @@ class _DepthwiseSeparable(nn.Module):
 
     def __init__(self, in_ch: int, out_ch: int) -> None:
         super().__init__()
-        self.depthwise = nn.Conv2d(in_ch, in_ch, kernel_size=3, padding=1, groups=in_ch, bias=False)
+        self.depthwise = nn.Conv2d(
+            in_ch, in_ch, kernel_size=3, padding=1, groups=in_ch, bias=False
+        )
         self.bn1 = nn.BatchNorm2d(in_ch)
         self.relu1 = nn.ReLU(inplace=True)
         self.pointwise = nn.Conv2d(in_ch, out_ch, kernel_size=1, bias=False)

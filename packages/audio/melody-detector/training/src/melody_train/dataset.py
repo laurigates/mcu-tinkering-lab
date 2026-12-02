@@ -80,7 +80,9 @@ def make_split(
     val_fraction: float = 0.1,
     seed: int = 0,
     image_size: int = 32,
-) -> tuple[MelodyROIDataset, Subset[tuple[torch.Tensor, int]], Subset[tuple[torch.Tensor, int]]]:
+) -> tuple[
+    MelodyROIDataset, Subset[tuple[torch.Tensor, int]], Subset[tuple[torch.Tensor, int]]
+]:
     """Build a stratified train/val split.
 
     Each class contributes ``val_fraction`` of its samples to val, the
@@ -110,7 +112,7 @@ def make_split(
         else:
             # At least one sample to each side so neither split is empty
             # for a class that has any samples.
-            n_val = max(1, min(n_total - 1, int(round(n_total * val_fraction))))
+            n_val = max(1, min(n_total - 1, round(n_total * val_fraction)))
         val_idx.extend(cls_indices[:n_val].tolist())
         train_idx.extend(cls_indices[n_val:].tolist())
 

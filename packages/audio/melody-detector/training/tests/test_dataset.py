@@ -80,7 +80,7 @@ class TestMelodyROIDatasetGetItem:
         from melody_train.dataset import MelodyROIDataset
 
         dataset = MelodyROIDataset(synth_data_dir)
-        image, label = dataset[0]
+        image, _label = dataset[0]
 
         assert image.dtype == torch.uint8
 
@@ -91,7 +91,7 @@ class TestMelodyROIDatasetGetItem:
         dataset = MelodyROIDataset(synth_data_dir)
 
         for idx in range(len(dataset)):
-            image, label = dataset[idx]
+            _image, label = dataset[idx]
             assert isinstance(label, int)
             assert 0 <= label < 5
 
@@ -130,7 +130,9 @@ class TestMakeSplit:
         """Train + val sizes sum to total; val ≈ val_fraction × total."""
         from melody_train.dataset import make_split
 
-        full_dataset, train_subset, val_subset = make_split(synth_data_dir, val_fraction=0.1)
+        full_dataset, train_subset, val_subset = make_split(
+            synth_data_dir, val_fraction=0.1
+        )
 
         total_size = len(full_dataset)
         train_size = len(train_subset)
@@ -216,7 +218,9 @@ class TestMakeSplitEdgeCases:
         """val_fraction=0 produces empty val set and full train set."""
         from melody_train.dataset import make_split
 
-        full_dataset, train_subset, val_subset = make_split(synth_data_dir, val_fraction=0.0)
+        full_dataset, train_subset, val_subset = make_split(
+            synth_data_dir, val_fraction=0.0
+        )
 
         assert len(train_subset) == len(full_dataset)
         assert len(val_subset) == 0
@@ -225,7 +229,9 @@ class TestMakeSplitEdgeCases:
         """val_fraction=1.0 produces empty train set and full val set."""
         from melody_train.dataset import make_split
 
-        full_dataset, train_subset, val_subset = make_split(synth_data_dir, val_fraction=1.0)
+        full_dataset, train_subset, val_subset = make_split(
+            synth_data_dir, val_fraction=1.0
+        )
 
         assert len(train_subset) == 0
         assert len(val_subset) == len(full_dataset)
@@ -278,7 +284,7 @@ class TestMakeDataloaders:
         """Last batch can be smaller than batch_size if not evenly divisible."""
         from melody_train.dataset import make_dataloaders, make_split
 
-        full_dataset, train_subset, val_subset = make_split(synth_data_dir)
+        _full_dataset, train_subset, val_subset = make_split(synth_data_dir)
         # With 36 train samples and batch_size=7, last batch should be 1
         train_loader, _ = make_dataloaders(train_subset, val_subset, batch_size=7)
 
@@ -296,10 +302,14 @@ class TestDataloaderDeterminism:
         from melody_train.dataset import make_dataloaders, make_split
 
         _, train_subset_1, val_subset_1 = make_split(synth_data_dir, seed=0)
-        train_loader_1, _ = make_dataloaders(train_subset_1, val_subset_1, seed=0, batch_size=4)
+        train_loader_1, _ = make_dataloaders(
+            train_subset_1, val_subset_1, seed=0, batch_size=4
+        )
 
         _, train_subset_2, val_subset_2 = make_split(synth_data_dir, seed=0)
-        train_loader_2, _ = make_dataloaders(train_subset_2, val_subset_2, seed=0, batch_size=4)
+        train_loader_2, _ = make_dataloaders(
+            train_subset_2, val_subset_2, seed=0, batch_size=4
+        )
 
         for batch_1, batch_2 in zip(train_loader_1, train_loader_2, strict=True):
             images_1, labels_1 = batch_1
@@ -313,10 +323,14 @@ class TestDataloaderDeterminism:
         from melody_train.dataset import make_dataloaders, make_split
 
         _, train_subset_0, val_subset_0 = make_split(synth_data_dir, seed=0)
-        train_loader_0, _ = make_dataloaders(train_subset_0, val_subset_0, seed=0, batch_size=4)
+        train_loader_0, _ = make_dataloaders(
+            train_subset_0, val_subset_0, seed=0, batch_size=4
+        )
 
         _, train_subset_1, val_subset_1 = make_split(synth_data_dir, seed=0)
-        train_loader_1, _ = make_dataloaders(train_subset_1, val_subset_1, seed=1, batch_size=4)
+        train_loader_1, _ = make_dataloaders(
+            train_subset_1, val_subset_1, seed=1, batch_size=4
+        )
 
         # Collect all batch indices to check if ordering differs
         indices_0 = []
@@ -340,10 +354,14 @@ class TestDataloaderDeterminism:
         from melody_train.dataset import make_dataloaders, make_split
 
         _, train_subset_1, val_subset_1 = make_split(synth_data_dir, seed=0)
-        _, val_loader_1 = make_dataloaders(train_subset_1, val_subset_1, seed=0, batch_size=4)
+        _, val_loader_1 = make_dataloaders(
+            train_subset_1, val_subset_1, seed=0, batch_size=4
+        )
 
         _, train_subset_2, val_subset_2 = make_split(synth_data_dir, seed=0)
-        _, val_loader_2 = make_dataloaders(train_subset_2, val_subset_2, seed=1, batch_size=4)
+        _, val_loader_2 = make_dataloaders(
+            train_subset_2, val_subset_2, seed=1, batch_size=4
+        )
 
         for batch_1, batch_2 in zip(val_loader_1, val_loader_2, strict=True):
             images_1, labels_1 = batch_1
@@ -364,7 +382,9 @@ class TestDataloaderBatchSize:
         from melody_train.dataset import make_dataloaders, make_split
 
         _, train_subset, val_subset = make_split(synth_data_dir)
-        train_loader, _ = make_dataloaders(train_subset, val_subset, batch_size=batch_size)
+        train_loader, _ = make_dataloaders(
+            train_subset, val_subset, batch_size=batch_size
+        )
 
         for images, labels in train_loader:
             # All batches except possibly the last should match batch_size

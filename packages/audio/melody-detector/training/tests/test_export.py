@@ -175,7 +175,9 @@ class TestExportGraphInvariants:
 
         model = onnx.load(str(exported_onnx))
         # The default ONNX domain ('') carries the opset version.
-        default_opsets = [o.version for o in model.opset_import if o.domain in ("", "ai.onnx")]
+        default_opsets = [
+            o.version for o in model.opset_import if o.domain in ("", "ai.onnx")
+        ]
         assert default_opsets, "no default-domain opset import"
         assert default_opsets[0] == 17, f"expected opset 17, got {default_opsets[0]}"
 
@@ -241,7 +243,9 @@ class TestForwardParity:
     breakage; this test is the belt-and-braces numerical check.
     """
 
-    def test_pytorch_onnx_outputs_match(self, tmp_path, dummy_checkpoint, exported_onnx):
+    def test_pytorch_onnx_outputs_match(
+        self, tmp_path, dummy_checkpoint, exported_onnx
+    ):
         ort = pytest.importorskip("onnxruntime")
         import numpy as np
 
@@ -259,7 +263,9 @@ class TestForwardParity:
         with torch.no_grad():
             torch_out = shim(x).numpy()
 
-        sess = ort.InferenceSession(str(exported_onnx), providers=["CPUExecutionProvider"])
+        sess = ort.InferenceSession(
+            str(exported_onnx), providers=["CPUExecutionProvider"]
+        )
         onnx_out = sess.run(None, {"input": x.numpy()})[0]
 
         np.testing.assert_allclose(torch_out, onnx_out, rtol=1e-4, atol=1e-5)
@@ -302,7 +308,9 @@ class TestMainCLI:
         )
         assert rc == 0
         model = onnx.load(str(out))
-        default_opsets = [o.version for o in model.opset_import if o.domain in ("", "ai.onnx")]
+        default_opsets = [
+            o.version for o in model.opset_import if o.domain in ("", "ai.onnx")
+        ]
         assert default_opsets[0] == 17
 
     def test_export_main_cli_missing_checkpoint(self, tmp_path):
