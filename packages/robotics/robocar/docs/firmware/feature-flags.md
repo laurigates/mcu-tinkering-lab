@@ -10,7 +10,7 @@ by commit, and flagd serves whatever the checkout holds. Design: [ADR-042](../..
 
 | Flag | Type | Default (no server, no cache) | Effect |
 |---|---|---|---|
-| `voice-live-at-boot` | bool | `CONFIG_ROBOCAR_VOICE_LIVE_AT_BOOT` (off where that symbol does not exist) | Hands-free turns open Gemini Live sessions ([voice.md](voice.md), ADR-032) |
+| `voice-live-at-boot` | bool | `CONFIG_ROBOCAR_VOICE_LIVE_AT_BOOT` (y) | Hands-free turns open Gemini Live sessions ([voice.md](voice.md), ADR-032) |
 
 `voice-live-at-boot` is applied at boot, from the NVS cache or the default,
 and again each time its value changes. `voice live on|off` overrides it until

@@ -24,8 +24,8 @@ static const char *TAG = "flags";
 #define FLAGS_NVS_NAMESPACE "flags"
 #define FLAGS_NVS_KEY_URL "url"
 
-/* PR #1372 adds CONFIG_ROBOCAR_VOICE_LIVE_AT_BOOT; without it the boot
- * default stays off, as live_session.c has it. */
+/* The build's boot default (ADR-032), the same one live_session.c starts
+ * from; a bool Kconfig symbol set to n is left undefined. */
 #ifdef CONFIG_ROBOCAR_VOICE_LIVE_AT_BOOT
 #define VOICE_LIVE_AT_BOOT_DEFAULT true
 #else
