@@ -1,0 +1,31 @@
+# osv-scanner reads this file for the uv.lock beside it (dependency-audit.yml).
+#
+# onnx 1.19.1 is resolved only for the `quantize` extra: esp-ppq, Espressif's
+# only .espdl quantizer (ADR-017), caps onnx<1.20, below the fixes in onnx
+# 1.21.0/1.22.0. The `dev` extra resolves onnx 1.23.2, which none of these
+# affect. The quantize step runs locally on models this repo trains, not on
+# untrusted .onnx files. Ignored are the advisories at CVSS 7.0 or higher,
+# the ones that fail the audit; the lower ones stay in its summary.
+#
+# ignoreUntil turns the audit red again on that date, so the esp-ppq cap gets
+# re-checked; drop an entry once esp-ppq allows onnx>=1.21.
+
+[[IgnoredVulns]]
+id = "GHSA-hqmj-h5c6-369m"
+ignoreUntil = 2027-06-01
+reason = "onnx 1.19.1, quantize extra only; esp-ppq caps onnx<1.20 (ADR-017)"
+
+[[IgnoredVulns]]
+id = "GHSA-3r9x-f23j-gc73"
+ignoreUntil = 2027-06-01
+reason = "onnx 1.19.1, quantize extra only; esp-ppq caps onnx<1.20 (ADR-017)"
+
+[[IgnoredVulns]]
+id = "GHSA-538c-55jv-c5g9"
+ignoreUntil = 2027-06-01
+reason = "onnx 1.19.1, quantize extra only; esp-ppq caps onnx<1.20 (ADR-017)"
+
+[[IgnoredVulns]]
+id = "GHSA-q56x-g2fj-4rj6"
+ignoreUntil = 2027-06-01
+reason = "onnx 1.19.1, quantize extra only; esp-ppq caps onnx<1.20 (ADR-017)"
