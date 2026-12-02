@@ -37,7 +37,7 @@ quantize = [
 dev = [
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
-    "ruff==0.15.12",
+    "ruff==0.17.6",
     "ty",
     "onnx==1.23.2",
     "onnxruntime==1.32.0",
