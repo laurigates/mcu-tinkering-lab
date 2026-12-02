@@ -14,7 +14,9 @@ def robot():
     The camera is not started: DifferentialDriveRobot activates it only
     through enable_camera().
     """
-    config_path = Path(__file__).resolve().parent.parent / "config" / "robot_config.yaml"
+    config_path = (
+        Path(__file__).resolve().parent.parent / "config" / "robot_config.yaml"
+    )
     robot = DifferentialDriveRobot(str(config_path))
     yield robot
     robot.reset()

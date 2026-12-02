@@ -4,8 +4,9 @@
 (``import-not-found`` is ignored in pyproject.toml), so this is the check that
 nothing kept imports something removed. The plant and the robot model must
 import on the core dependencies. The trace viewer needs the ``view`` extra,
-which ``dev`` installs, so it is imported and never skipped. The legacy camera needs third-party packages from the ``viz`` extra and are skipped where
-those are not installed, which is everywhere CI runs. For it, and for
+which ``dev`` installs, so it is imported and never skipped. The legacy camera
+needs third-party packages from the ``viz`` extra and is skipped where those
+are not installed, which is everywhere CI runs. For it, and for
 imports inside functions, ``test_imports_within_the_package_resolve`` reads
 the source instead of running it.
 """
@@ -34,7 +35,9 @@ MODULES = {
 
 
 def test_every_module_is_listed():
-    on_disk = {p.stem for p in Path(robocar_sim.__file__).parent.glob("*.py")} - {"__init__"}
+    on_disk = {p.stem for p in Path(robocar_sim.__file__).parent.glob("*.py")} - {
+        "__init__"
+    }
 
     assert on_disk == set(MODULES)
 
@@ -61,7 +64,9 @@ def _module_level_names(tree: ast.Module) -> set[str]:
             continue
         if isinstance(node, ast.Assign | ast.AnnAssign | ast.AugAssign):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
-            names.update(n.id for t in targets for n in ast.walk(t) if isinstance(n, ast.Name))
+            names.update(
+                n.id for t in targets for n in ast.walk(t) if isinstance(n, ast.Name)
+            )
             continue
         # if / try / with / for / while: what their bodies bind is module level too.
         for field in ("body", "orelse", "finalbody"):
@@ -97,7 +102,9 @@ def test_imports_within_the_package_resolve(name):
     module's third-party packages and covers the three the ``viz`` extra
     keeps ``test_module_imports`` from running."""
     package = Path(robocar_sim.__file__).parent
-    trees = {p.stem: ast.parse(p.read_text(encoding="utf-8")) for p in package.glob("*.py")}
+    trees = {
+        p.stem: ast.parse(p.read_text(encoding="utf-8")) for p in package.glob("*.py")
+    }
 
     for line, sibling, names in _package_imports(trees[name]):
         where = f"{name}.py:{line}"

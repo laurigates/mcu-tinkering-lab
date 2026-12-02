@@ -21,12 +21,17 @@ def analyze_differential_drive():
     print("=" * 80)
     print("Left PWM: 50, Right PWM: 100")
     print(
-        f"Left Voltage: {robot.pwm_to_voltage(50):.2f}V, Right Voltage: {robot.pwm_to_voltage(100):.2f}V"
+        f"Left Voltage: {robot.pwm_to_voltage(50):.2f}V, "
+        f"Right Voltage: {robot.pwm_to_voltage(100):.2f}V"
     )
-    print(f"Track width: {robot.track_width:.3f}m, Wheel radius: {robot.wheel_radius:.3f}m")
+    print(
+        f"Track width: {robot.track_width:.3f}m, Wheel radius: {robot.wheel_radius:.3f}m"
+    )
     print()
 
-    print("Step | L_RPM | R_RPM | L_ωmotor | R_ωmotor | L_vwheel | R_vwheel | v_robot | ω_robot")
+    print(
+        "Step | L_RPM | R_RPM | L_ωmotor | R_ωmotor | L_vwheel | R_vwheel | v_robot | ω_robot"
+    )
     print("-" * 80)
 
     for i in range(20):
@@ -52,13 +57,18 @@ def analyze_differential_drive():
 
         if i == 10:
             print(f"\nStep {i} detailed analysis:")
-            print(f"  Left motor: {robot.state.motor_left_rpm:.1f} RPM = {omega_left:.3f} rad/s")
-            print(f"  Right motor: {robot.state.motor_right_rpm:.1f} RPM = {omega_right:.3f} rad/s")
+            print(
+                f"  Left motor: {robot.state.motor_left_rpm:.1f} RPM = {omega_left:.3f} rad/s"
+            )
+            print(
+                f"  Right motor: {robot.state.motor_right_rpm:.1f} RPM = {omega_right:.3f} rad/s"
+            )
             print(f"  Left wheel velocity: {v_left:.6f} m/s")
             print(f"  Right wheel velocity: {v_right:.6f} m/s")
             print(f"  Expected robot linear velocity: {(v_left + v_right) / 2:.6f} m/s")
             print(
-                f"  Expected robot angular velocity: {(v_right - v_left) / robot.track_width:.6f} rad/s"
+                f"  Expected robot angular velocity: "
+                f"{(v_right - v_left) / robot.track_width:.6f} rad/s"
             )
             print(f"  Actual robot linear velocity: {v_robot:.6f} m/s")
             print(f"  Actual robot angular velocity: {omega_robot:.6f} rad/s")
@@ -66,7 +76,9 @@ def analyze_differential_drive():
 
     print("\nMotor configuration:")
     print(f"  Max RPM: {robot.motor_left.max_rpm}")
-    print(f"  Max angular velocity: {robot.motor_left.max_rpm * 2 * np.pi / 60:.3f} rad/s")
+    print(
+        f"  Max angular velocity: {robot.motor_left.max_rpm * 2 * np.pi / 60:.3f} rad/s"
+    )
 
     return robot
 

@@ -73,7 +73,9 @@ class CameraSimulation:
         if "noise_level" in camera_sim_config:
             camera_params["noise_level"] = camera_sim_config["noise_level"]
         if "compression_quality" in camera_sim_config:
-            camera_params["compression_quality"] = camera_sim_config["compression_quality"]
+            camera_params["compression_quality"] = camera_sim_config[
+                "compression_quality"
+            ]
 
         self.camera_config = CameraConfig(**camera_params)
 
@@ -108,7 +110,11 @@ class CameraSimulation:
                 if hasattr(self, "camera_config"):
                     width, height = self.camera_config.resolution
                     default_frame = np.zeros((height, width, 3), dtype=np.uint8)
-                    with self.frame_lock if hasattr(self, "frame_lock") else threading.Lock():
+                    with (
+                        self.frame_lock
+                        if hasattr(self, "frame_lock")
+                        else threading.Lock()
+                    ):
                         self.current_frame = default_frame
 
                 return True
@@ -123,7 +129,11 @@ class CameraSimulation:
                     width, height = self.camera_config.resolution
                     # Create a simple gradient frame as fallback
                     fallback_frame = np.ones((height, width, 3), dtype=np.uint8) * 128
-                    with self.frame_lock if hasattr(self, "frame_lock") else threading.Lock():
+                    with (
+                        self.frame_lock
+                        if hasattr(self, "frame_lock")
+                        else threading.Lock()
+                    ):
                         self.current_frame = fallback_frame
                 return True
             except (AttributeError, RuntimeError, cv2.error):
@@ -131,14 +141,20 @@ class CameraSimulation:
 
         # Register strategies
         if hasattr(self, "error_handler"):
-            self.error_handler.register_recovery_strategy("camera_simulation", camera_recovery)
-            self.error_handler.register_recovery_strategy("camera_simulation", rendering_recovery)
+            self.error_handler.register_recovery_strategy(
+                "camera_simulation", camera_recovery
+            )
+            self.error_handler.register_recovery_strategy(
+                "camera_simulation", rendering_recovery
+            )
 
     def _load_config(self, config_path: str) -> dict[str, Any]:
         """Load configuration from YAML file"""
         config_file = Path(config_path)
         if not config_file.exists():
-            config_file = Path(__file__).resolve().parents[2] / "config" / "robot_config.yaml"
+            config_file = (
+                Path(__file__).resolve().parents[2] / "config" / "robot_config.yaml"
+            )
 
         with open(config_file) as f:
             return yaml.safe_load(f)
@@ -148,10 +164,16 @@ class CameraSimulation:
         width, height = self.camera_config.resolution
 
         # Typical ESP32-CAM (OV2640) parameters
-        focal_length_px = width / (2 * np.tan(np.radians(self.camera_config.fov_degrees / 2)))
+        focal_length_px = width / (
+            2 * np.tan(np.radians(self.camera_config.fov_degrees / 2))
+        )
 
         self.camera_matrix = np.array(
-            [[focal_length_px, 0, width / 2], [0, focal_length_px, height / 2], [0, 0, 1]],
+            [
+                [focal_length_px, 0, width / 2],
+                [0, focal_length_px, height / 2],
+                [0, 0, 1],
+            ],
             dtype=np.float32,
         )
 
@@ -252,7 +274,9 @@ class CameraSimulation:
         img = np.zeros((height, width, 3), dtype=np.uint8)
 
         # Calculate camera pose in world coordinates
-        robot_transform = SE3(robot_state.x, robot_state.y, 0) * SE3.Rz(robot_state.theta)
+        robot_transform = SE3(robot_state.x, robot_state.y, 0) * SE3.Rz(
+            robot_state.theta
+        )
 
         # Camera is mounted on top of robot with pan capability
         camera_config = self.config["robot"]["sensors"]["camera"]
@@ -289,7 +313,11 @@ class CameraSimulation:
         return img
 
     def _render_floor(
-        self, img: np.ndarray, cam_pos: np.ndarray, cam_forward: np.ndarray, cam_up: np.ndarray
+        self,
+        img: np.ndarray,
+        cam_pos: np.ndarray,
+        cam_forward: np.ndarray,
+        cam_up: np.ndarray,
     ):
         """Render checkered floor pattern"""
         height, width = img.shape[:2]
@@ -298,7 +326,9 @@ class CameraSimulation:
         for y in range(height):
             for x in range(width):
                 # Convert screen coordinates to world ray
-                ray_dir = self._screen_to_world_ray(x, y, width, height, cam_forward, cam_up)
+                ray_dir = self._screen_to_world_ray(
+                    x, y, width, height, cam_forward, cam_up
+                )
 
                 # Intersect ray with floor plane (z = 0)
                 if ray_dir[2] < -0.01:  # Ray pointing downward
@@ -318,7 +348,11 @@ class CameraSimulation:
                                 img[y, x] = color
 
     def _render_objects(
-        self, img: np.ndarray, cam_pos: np.ndarray, cam_forward: np.ndarray, cam_up: np.ndarray
+        self,
+        img: np.ndarray,
+        cam_pos: np.ndarray,
+        cam_forward: np.ndarray,
+        cam_up: np.ndarray,
     ):
         """Render environment objects"""
         height, width = img.shape[:2]
@@ -330,9 +364,13 @@ class CameraSimulation:
         # Render obstacles
         for obstacle in self.environment_objects["obstacles"]:
             if obstacle["type"] == "box":
-                self._render_box(img, obstacle, cam_pos, cam_forward, cam_up, width, height)
+                self._render_box(
+                    img, obstacle, cam_pos, cam_forward, cam_up, width, height
+                )
             elif obstacle["type"] == "cylinder":
-                self._render_cylinder(img, obstacle, cam_pos, cam_forward, cam_up, width, height)
+                self._render_cylinder(
+                    img, obstacle, cam_pos, cam_forward, cam_up, width, height
+                )
 
     def _render_box(
         self,
@@ -354,7 +392,9 @@ class CameraSimulation:
 
         if distance < 5.0:  # Only render nearby objects
             # Project to screen coordinates (simplified)
-            screen_pos = self._world_to_screen(box_pos, cam_pos, cam_forward, cam_up, width, height)
+            screen_pos = self._world_to_screen(
+                box_pos, cam_pos, cam_forward, cam_up, width, height
+            )
 
             if screen_pos is not None:
                 sx, sy = screen_pos
@@ -389,7 +429,9 @@ class CameraSimulation:
         distance = np.linalg.norm(cyl_pos - cam_pos)
 
         if distance < 5.0:
-            screen_pos = self._world_to_screen(cyl_pos, cam_pos, cam_forward, cam_up, width, height)
+            screen_pos = self._world_to_screen(
+                cyl_pos, cam_pos, cam_forward, cam_up, width, height
+            )
 
             if screen_pos is not None:
                 sx, sy = screen_pos
@@ -399,7 +441,13 @@ class CameraSimulation:
                 cv2.circle(img, (int(sx), int(sy)), screen_radius, color, -1)
 
     def _screen_to_world_ray(
-        self, x: int, y: int, width: int, height: int, cam_forward: np.ndarray, cam_up: np.ndarray
+        self,
+        x: int,
+        y: int,
+        width: int,
+        height: int,
+        cam_forward: np.ndarray,
+        cam_up: np.ndarray,
     ) -> np.ndarray:
         """Convert screen coordinates to world ray direction"""
         # Normalize screen coordinates to [-1, 1]
@@ -418,7 +466,11 @@ class CameraSimulation:
         tan_half_fov = np.tan(fov_rad / 2)
 
         # Ray direction
-        ray_dir = cam_forward + nx * tan_half_fov * cam_right + ny * tan_half_fov * cam_up_corrected
+        ray_dir = (
+            cam_forward
+            + nx * tan_half_fov * cam_right
+            + ny * tan_half_fov * cam_up_corrected
+        )
 
         return ray_dir / np.linalg.norm(ray_dir)
 
@@ -524,7 +576,9 @@ class CameraSimulation:
             if self.capture_thread.is_alive():
                 import logging
 
-                logging.getLogger(__name__).warning("Camera capture thread did not stop in time")
+                logging.getLogger(__name__).warning(
+                    "Camera capture thread did not stop in time"
+                )
         print("Camera simulation stopped")
 
     def _capture_loop(self, robot_state_callback):
@@ -562,7 +616,10 @@ class CameraSimulation:
         frame = self.get_latest_frame()
         if frame is not None:
             # Compress as JPEG with quality setting
-            encode_param = [int(cv2.IMWRITE_JPEG_QUALITY), self.camera_config.compression_quality]
+            encode_param = [
+                int(cv2.IMWRITE_JPEG_QUALITY),
+                self.camera_config.compression_quality,
+            ]
             result, compressed = cv2.imencode(".jpg", frame, encode_param)
             if result:
                 return compressed.tobytes()
@@ -581,7 +638,9 @@ def main():
     from .robot_model import DifferentialDriveRobot
 
     # Test configuration
-    config_path = str(Path(__file__).resolve().parents[2] / "config" / "robot_config.yaml")
+    config_path = str(
+        Path(__file__).resolve().parents[2] / "config" / "robot_config.yaml"
+    )
 
     # Create robot and camera simulation
     robot = DifferentialDriveRobot(config_path)

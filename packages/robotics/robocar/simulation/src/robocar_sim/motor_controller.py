@@ -57,7 +57,9 @@ class PIDController:
         # Reset flag for initialization
         self.initialized = False
 
-    def update(self, setpoint: float, measured_value: float, dt: float | None = None) -> float:
+    def update(
+        self, setpoint: float, measured_value: float, dt: float | None = None
+    ) -> float:
         """
         Update PID controller
 
@@ -72,10 +74,12 @@ class PIDController:
         current_time = time.time()
 
         if dt is None:
-            if self.previous_time is not None:
-                dt = current_time - self.previous_time
-            else:
-                dt = 0.01  # Default timestep
+            # 0.01 s is the default timestep before a previous update exists.
+            dt = (
+                current_time - self.previous_time
+                if self.previous_time is not None
+                else 0.01
+            )
 
         if not self.initialized:
             self.previous_error = setpoint - measured_value
@@ -292,7 +296,9 @@ class MotorController:
             measured_velocity = self.encoder.get_velocity_rad_s()
 
             # PID output
-            pid_output = self.velocity_pid.update(self.velocity_setpoint, measured_velocity, dt)
+            pid_output = self.velocity_pid.update(
+                self.velocity_setpoint, measured_velocity, dt
+            )
 
             # Add feedforward term
             feedforward = self.velocity_setpoint * self.velocity_feedforward
@@ -407,7 +413,9 @@ def main():
         # In real simulation this would be the actual DC motor
         motor_time_constant = 0.1  # seconds
         target_from_pwm = pwm_output / 255.0 * 10.0  # Max 10 rad/s at full PWM
-        actual_velocity += (target_from_pwm - actual_velocity) * dt / motor_time_constant
+        actual_velocity += (
+            (target_from_pwm - actual_velocity) * dt / motor_time_constant
+        )
 
         # Print status every 50ms
         if i % 5 == 0:
@@ -434,7 +442,9 @@ def main():
 
         # Motor model
         target_from_pwm = pwm_output / 255.0 * 10.0
-        actual_velocity += (target_from_pwm - actual_velocity) * dt / motor_time_constant
+        actual_velocity += (
+            (target_from_pwm - actual_velocity) * dt / motor_time_constant
+        )
 
         # Print status every 100ms
         if i % 10 == 0:
