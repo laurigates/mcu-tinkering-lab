@@ -46,6 +46,7 @@
 #include "live_proto.h"
 #include "live_session_core.h"
 #include "mic_pdm.h"
+#include "sdkconfig.h"
 #include "speech_budget.h"
 #include "voice_budget.h"
 #include "voice_history.h"
@@ -88,7 +89,13 @@ static const char *TAG = "live";
 
 /* ----------------------------------------------------------------- state */
 
-static bool s_enabled;
+/* On at boot unless the build says otherwise (ADR-032); not persisted, so a
+ * `voice live off` or the failure fallback lasts until the next boot. */
+#ifdef CONFIG_ROBOCAR_VOICE_LIVE_AT_BOOT
+static bool s_enabled = true;
+#else
+static bool s_enabled = false;
+#endif
 static uint32_t s_connect_failures;
 static uint32_t s_idle_ms = LIVE_SESSION_IDLE_MS_DEFAULT;
 static uint32_t s_max_ms = LIVE_SESSION_MAX_MS_DEFAULT;
@@ -429,7 +436,7 @@ static void note_connect_failure(const char *why)
         s_enabled = false;
         ESP_LOGE(TAG,
                  "%u failed opens in a row — live mode off, hands-free turns use the old path "
-                 "until `voice live on`",
+                 "until `voice live on` or a reboot",
                  (unsigned)s_connect_failures);
     }
 }

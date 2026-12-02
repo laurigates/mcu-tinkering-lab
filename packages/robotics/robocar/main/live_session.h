@@ -38,7 +38,8 @@ extern "C" {
  *  old voice turn instead of eating every trigger. */
 #define LIVE_SESSION_MAX_CONNECT_FAILURES 3
 
-/** @brief `voice live on|off`. Off clears the failure count. */
+/** @brief `voice live on|off`. Either clears the failure count. On at boot
+ *  with CONFIG_ROBOCAR_VOICE_LIVE_AT_BOOT (the default). */
 void live_session_set_enabled(bool enabled);
 
 /** @brief Whether hands-free triggers open Live sessions. */
