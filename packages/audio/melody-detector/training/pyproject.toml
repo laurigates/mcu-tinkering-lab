@@ -56,31 +56,17 @@ melody-gen = "melody_train.gen:main"
 conflicts = [[{ extra = "dev" }, { extra = "quantize" }]]
 
 [tool.ruff]
-target-version = "py311"
-line-length = 100
+# Lint and format settings come from the repo-root ruff.toml (#1364); this
+# table adds only what is specific to this package.
+extend = "../../../../ruff.toml"
 
 [tool.ruff.lint]
-select = [
-    "E",    # pycodestyle errors
-    "W",    # pycodestyle warnings
-    "F",    # pyflakes
-    "I",    # isort
-    "B",    # flake8-bugbear
+extend-select = [
     "C4",   # flake8-comprehensions
-    "UP",   # pyupgrade
-    "SIM",  # flake8-simplify
-]
-ignore = [
-    "E501",  # line length — handled by formatter
 ]
 
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]
-"tests/**/*" = ["S101", "ARG"]
-
-[tool.ruff.format]
-quote-style = "double"
-indent-style = "space"
 
 [tool.ty]
 [tool.ty.src]

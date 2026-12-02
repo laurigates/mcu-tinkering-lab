@@ -24,6 +24,7 @@ Class semantics:
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import pathlib
 import sys
@@ -159,7 +160,7 @@ def _render_rest(rng: np.random.Generator, size: int) -> np.ndarray:
         )
         for _ in range(n_segments + 1)
     ]
-    for a, b in zip(pts[:-1], pts[1:], strict=True):
+    for a, b in itertools.pairwise(pts):
         d.line((a, b), fill=ink, width=width)
     img = _maybe_blur(img, rng)
     arr = _add_paper_artifacts(np.asarray(img), rng)
