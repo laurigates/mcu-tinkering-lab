@@ -457,7 +457,8 @@ void handle_voice_cmd(const char *buf)
 
     if (strcmp(op, "live") == 0) {
         /* Gemini Live sessions in place of hands-free turns (ADR-032 phase 1).
-         * Off at boot and not persisted, like every voice switch. */
+         * Not persisted: the boot state comes from the voice-live-at-boot
+         * flag (feature_flags.h), and this lasts until that flag changes. */
         char sub[8] = {0};
         unsigned secs = 0;
         const int got = sscanf(buf, "voice live %7s %u", sub, &secs);

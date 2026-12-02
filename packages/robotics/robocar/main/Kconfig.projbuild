@@ -13,3 +13,25 @@ menu "OTA Update Configuration"
             The GitHub repository name where firmware releases are published.
 
 endmenu
+
+menu "Robocar Feature Flags"
+
+    config ROBOCAR_FLAGS_URL
+        string "flagd OFREP base URL"
+        default ""
+        help
+            Origin of an OFREP server, e.g. http://flagd.lan:8016 (flagd's
+            OFREP port). `flags url <uri>` on the serial console overrides it
+            from NVS. Empty and unset in NVS: no client runs and every flag
+            keeps its Kconfig default. Example flag file:
+            packages/robotics/robocar/flags/robocar.flagd.json.
+
+    config ROBOCAR_FLAGS_POLL_S
+        int "Flag poll interval (s)"
+        range 30 86400
+        default 300
+        help
+            Each poll is one small POST, answered 304 while nothing changed.
+            A link-up fetches at once.
+
+endmenu
