@@ -1,0 +1,50 @@
+menu "OFREP feature-flag client"
+
+    config OFREP_MAX_FLAGS
+        int "Most flags kept from one evaluation"
+        range 1 64
+        default 16
+        help
+            Flags past this many in a bulk response are left out, and their
+            getters return the caller's default. Each costs about 160 bytes,
+            twice (two sets), from PSRAM when the board has it.
+
+    config OFREP_MAX_BODY_BYTES
+        int "Largest bulk response body accepted (bytes)"
+        range 512 65536
+        default 4096
+        help
+            A larger response fails the fetch (and is logged); the current
+            values stay. The last good body is also what NVS stores.
+
+    config OFREP_POLL_INTERVAL_S
+        int "Poll interval (s) when the caller passes 0"
+        range 10 86400
+        default 300
+        help
+            Also the ceiling of the failure backoff, which starts at 5 s.
+
+    config OFREP_TIMEOUT_MS
+        int "HTTP timeout (ms) when the caller passes 0"
+        range 500 60000
+        default 5000
+
+    config OFREP_TASK_STACK_SIZE
+        int "Poll task stack (bytes)"
+        range 3072 16384
+        default 4096
+        help
+            Enough for plain HTTP, the parse and the NVS write. An https base
+            URL needs 8192 for the TLS handshake.
+
+    config OFREP_TASK_PRIORITY
+        int "Poll task priority"
+        range 1 24
+        default 3
+
+    config OFREP_TASK_CORE
+        int "Poll task core (-1: either)"
+        range -1 1
+        default -1
+
+endmenu
