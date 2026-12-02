@@ -90,39 +90,25 @@ Repository = "https://github.com/esp32-robot/simulation.git"
 "Bug Tracker" = "https://github.com/esp32-robot/simulation/issues"
 
 [tool.ruff]
+# Lint and format settings come from the repo-root ruff.toml (#1364); this
+# table adds only what is specific to this package.
+extend = "../../../../ruff.toml"
 target-version = "py312"
-line-length = 100
 extend-exclude = ["migrations", "tests/fixtures"]
 
 [tool.ruff.lint]
-# Enable pycodestyle errors/warnings, pyflakes, isort, and other useful rules
-select = [
-    "E",  # pycodestyle errors
-    "W",  # pycodestyle warnings
-    "F",  # pyflakes
-    "I",  # isort
-    "B",  # flake8-bugbear
+extend-select = [
     "C4", # flake8-comprehensions
-    "UP", # pyupgrade
 ]
 ignore = [
-    "E501",  # line too long, handled by formatter
-    "B008",  # do not perform function calls in argument defaults
-    "W191",  # indentation contains tabs
+    "B008", # do not perform function calls in argument defaults
 ]
 
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]
-"tests/**/*" = ["S101", "ARG", "FBT"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["robocar_sim"]
-
-[tool.ruff.format]
-quote-style = "double"
-indent-style = "space"
-skip-magic-trailing-comma = false
-line-ending = "auto"
 
 [tool.ty]
 # Python type checker by Astral (https://github.com/astral-sh/ty).

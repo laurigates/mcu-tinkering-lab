@@ -43,8 +43,12 @@ class RobotState:
     # Sensor readings
     camera_frame: np.ndarray | None = None
     ultrasonic_distance: float = 0.0  # meters
-    imu_accel: np.ndarray = field(default_factory=lambda: np.zeros(3))  # [ax, ay, az] m/s²
-    imu_gyro: np.ndarray = field(default_factory=lambda: np.zeros(3))  # [gx, gy, gz] rad/s
+    imu_accel: np.ndarray = field(
+        default_factory=lambda: np.zeros(3)
+    )  # [ax, ay, az] m/s²
+    imu_gyro: np.ndarray = field(
+        default_factory=lambda: np.zeros(3)
+    )  # [gx, gy, gz] rad/s
 
     # Servo positions
     camera_pan_angle: float = 0.0  # degrees
@@ -78,7 +82,9 @@ class DCMotor:
         self.angular_velocity = 0.0  # rad/s
         self.torque = 0.0  # N⋅m
 
-    def _calculate_friction_torque(self, motor_torque: float, load_torque: float) -> float:
+    def _calculate_friction_torque(
+        self, motor_torque: float, load_torque: float
+    ) -> float:
         """Calculate friction torque based on current motion state"""
         if abs(self.angular_velocity) > 0.01:  # Moving
             return np.sign(self.angular_velocity) * self.FRICTION_KINETIC
@@ -122,7 +128,9 @@ class DCMotor:
             )  # Damping factor for stability
 
             # Limit current to stall current
-            self.current = np.clip(self.current, -self.stall_current, self.stall_current)
+            self.current = np.clip(
+                self.current, -self.stall_current, self.stall_current
+            )
 
         # Motor torque
         motor_torque = self.torque_constant * self.current
@@ -189,10 +197,16 @@ class PhysicsEngine:
         # Create boundaries
         walls = [
             pymunk.Segment(
-                self.space.static_body, (-margin, -margin), (width + margin, -margin), 0.1
+                self.space.static_body,
+                (-margin, -margin),
+                (width + margin, -margin),
+                0.1,
             ),  # Bottom
             pymunk.Segment(
-                self.space.static_body, (-margin, -margin), (-margin, height + margin), 0.1
+                self.space.static_body,
+                (-margin, -margin),
+                (-margin, height + margin),
+                0.1,
             ),  # Left
             pymunk.Segment(
                 self.space.static_body,
@@ -242,7 +256,9 @@ class PhysicsEngine:
             shape.collision_type = 2  # Obstacle collision type
 
             self.space.add(body, shape)
-            self.obstacles.append({"body": body, "shape": shape, "config": obstacle_config})
+            self.obstacles.append(
+                {"body": body, "shape": shape, "config": obstacle_config}
+            )
 
         elif obstacle_config["type"] == "cylinder":
             pos = obstacle_config["position"]
@@ -260,7 +276,9 @@ class PhysicsEngine:
             shape.collision_type = 2  # Obstacle collision type
 
             self.space.add(body, shape)
-            self.obstacles.append({"body": body, "shape": shape, "config": obstacle_config})
+            self.obstacles.append(
+                {"body": body, "shape": shape, "config": obstacle_config}
+            )
 
     def add_robot(
         self,
@@ -353,13 +371,18 @@ class PhysicsEngine:
             shape_filter = pymunk.ShapeFilter()
 
         # Perform segment query (raycast)
-        query_info = self.space.segment_query_first(start_pos, end_pos, radius, shape_filter)
+        query_info = self.space.segment_query_first(
+            start_pos, end_pos, radius, shape_filter
+        )
 
         if query_info is not None and query_info.shape:
             # Calculate distance to hit point
             hit_point = query_info.point
             return float(
-                np.sqrt((hit_point.x - start_pos[0]) ** 2 + (hit_point.y - start_pos[1]) ** 2)
+                np.sqrt(
+                    (hit_point.x - start_pos[0]) ** 2
+                    + (hit_point.y - start_pos[1]) ** 2
+                )
             )
 
         return None  # No collision detected
@@ -505,8 +528,12 @@ class DifferentialDriveRobot:
         # Register strategies (will be called after error_handler is initialized)
         if hasattr(self, "error_handler"):
             self.error_handler.register_recovery_strategy("robot_model", motor_recovery)
-            self.error_handler.register_recovery_strategy("robot_model", physics_recovery)
-            self.error_handler.register_recovery_strategy("robot_model", sensor_recovery)
+            self.error_handler.register_recovery_strategy(
+                "robot_model", physics_recovery
+            )
+            self.error_handler.register_recovery_strategy(
+                "robot_model", sensor_recovery
+            )
 
     def _load_config(self, config_path: str) -> dict:
         """Load configuration from YAML file"""
@@ -564,7 +591,7 @@ class DifferentialDriveRobot:
             self.error_handler.handle_error(
                 "robot_model",
                 "motor_command_failed",
-                f"Failed to set motor commands: {str(e)}",
+                f"Failed to set motor commands: {e!s}",
                 e,
                 ErrorSeverity.MEDIUM,
             )
@@ -655,7 +682,9 @@ class DifferentialDriveRobot:
             self.state.theta += self.state.omega * dt
 
             # Normalize theta to [-pi, pi]
-            self.state.theta = np.arctan2(np.sin(self.state.theta), np.cos(self.state.theta))
+            self.state.theta = np.arctan2(
+                np.sin(self.state.theta), np.cos(self.state.theta)
+            )
 
     def update_motors(self, dt: float):
         """Update motor dynamics with optional PID control"""
@@ -743,7 +772,9 @@ class DifferentialDriveRobot:
                     if obstacle["type"] == "box":
                         # Simple box collision (simplified)
                         obs_x, obs_y = obstacle["position"]
-                        distance = np.sqrt((sensor_x - obs_x) ** 2 + (sensor_y - obs_y) ** 2)
+                        distance = np.sqrt(
+                            (sensor_x - obs_x) ** 2 + (sensor_y - obs_y) ** 2
+                        )
                         if distance < min_distance:
                             min_distance = distance
 
@@ -781,7 +812,7 @@ class DifferentialDriveRobot:
             handled = self.error_handler.handle_error(
                 "robot_model",
                 "update_failed",
-                f"Robot update failed: {str(e)}",
+                f"Robot update failed: {e!s}",
                 e,
                 ErrorSeverity.HIGH,
             )
@@ -823,7 +854,9 @@ class DifferentialDriveRobot:
 
 if __name__ == "__main__":
     # Test the robot model
-    config_path = str(Path(__file__).resolve().parents[2] / "config" / "robot_config.yaml")
+    config_path = str(
+        Path(__file__).resolve().parents[2] / "config" / "robot_config.yaml"
+    )
     robot = DifferentialDriveRobot(config_path)
 
     print("ESP32 Robot Car Simulation Test")

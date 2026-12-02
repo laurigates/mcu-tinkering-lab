@@ -14,7 +14,7 @@ counter-clockwise. Unknown keys are an error.
       - [150, -60]
       - [150, 60]
       - [-50, 60]
-    walls:                                   # optional: rangefinders see them, the chassis hits them
+    walls:                                   # optional: seen by rangefinders, hit by the chassis
       - {from: [150, -60], to: [150, 60]}
     obstacles:                               # optional
       - {box: {center: [80, 0], size: [20, 30], heading_deg: 0}}
@@ -267,19 +267,27 @@ def _coordinate(value: Any, where: str) -> float:
 def _positive(value: Any, where: str) -> float:
     number = _number(value, where)
     if number <= 0 or number > MAX_COORD_CM:
-        raise ArenaError(f"{where}: expected a size in (0, {MAX_COORD_CM:g}] cm, got {value!r}")
+        raise ArenaError(
+            f"{where}: expected a size in (0, {MAX_COORD_CM:g}] cm, got {value!r}"
+        )
     return number
 
 
 def _depth(value: Any, where: str) -> float:
     number = _number(value, where)
     if number < 0 or number > MAX_COORD_CM:
-        raise ArenaError(f"{where}: expected a depth in [0, {MAX_COORD_CM:g}] cm, got {value!r}")
+        raise ArenaError(
+            f"{where}: expected a depth in [0, {MAX_COORD_CM:g}] cm, got {value!r}"
+        )
     return number
 
 
 def _luma(value: Any, where: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= LUMA_MAX:
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int)
+        or not 0 <= value <= LUMA_MAX
+    ):
         raise ArenaError(f"{where}: expected an integer 0..{LUMA_MAX}, got {value!r}")
     return value
 
@@ -298,7 +306,11 @@ def _pattern(value: Any, where: str, names: tuple[str, ...]) -> str:
 
 
 def _rgb(value: Any, where: str) -> Rgb:
-    if isinstance(value, (str, bytes)) or not isinstance(value, Sequence) or len(value) != 3:
+    if (
+        isinstance(value, (str, bytes))
+        or not isinstance(value, Sequence)
+        or len(value) != 3
+    ):
         raise ArenaError(f"{where}: expected [r, g, b], got {value!r}")
     r, g, b = (_luma(v, f"{where}[{i}]") for i, v in enumerate(value))
     return (r, g, b)
@@ -314,7 +326,11 @@ def _shade(entry: Mapping, where: str) -> tuple[int | None, Rgb | None]:
 
 
 def _pair(value: Any, where: str, item=_coordinate) -> Point:
-    if isinstance(value, (str, bytes)) or not isinstance(value, Sequence) or len(value) != 2:
+    if (
+        isinstance(value, (str, bytes))
+        or not isinstance(value, Sequence)
+        or len(value) != 2
+    ):
         raise ArenaError(f"{where}: expected [x, y], got {value!r}")
     return (item(value[0], f"{where}[0]"), item(value[1], f"{where}[1]"))
 
@@ -325,7 +341,9 @@ def _mapping(value: Any, where: str, required: set[str], optional: set[str]) -> 
     unknown = sorted(str(key) for key in value if key not in required | optional)
     if unknown:
         allowed = ", ".join(sorted(required | optional))
-        raise ArenaError(f"{where}: unknown key(s) {', '.join(unknown)} (allowed: {allowed})")
+        raise ArenaError(
+            f"{where}: unknown key(s) {', '.join(unknown)} (allowed: {allowed})"
+        )
     missing = sorted(required - set(value))
     if missing:
         raise ArenaError(f"{where}: missing key(s) {', '.join(missing)}")
@@ -339,9 +357,13 @@ def _list(value: Any, where: str) -> Sequence:
 
 
 def _floor(value: Any) -> tuple[Point, ...]:
-    points = tuple(_pair(p, f"arena.floor[{i}]") for i, p in enumerate(_list(value, "arena.floor")))
+    points = tuple(
+        _pair(p, f"arena.floor[{i}]") for i, p in enumerate(_list(value, "arena.floor"))
+    )
     if len(points) < 3:
-        raise ArenaError(f"arena.floor: a polygon needs at least 3 points, got {len(points)}")
+        raise ArenaError(
+            f"arena.floor: a polygon needs at least 3 points, got {len(points)}"
+        )
     twice_area = sum(
         points[i][0] * points[(i + 1) % len(points)][1]
         - points[(i + 1) % len(points)][0] * points[i][1]
@@ -375,15 +397,21 @@ def _obstacle(value: Any, where: str) -> Box | Cylinder:
         raise ArenaError(f"{where}: expected exactly one of box, cylinder")
     luma, rgb = _shade(entry, where)
     if "box" in entry:
-        box = _mapping(entry["box"], f"{where}.box", {"center", "size"}, {"heading_deg"})
+        box = _mapping(
+            entry["box"], f"{where}.box", {"center", "size"}, {"heading_deg"}
+        )
         return Box(
             center=_pair(box["center"], f"{where}.box.center"),
             size=_pair(box["size"], f"{where}.box.size", _positive),
-            heading_deg=_number(box.get("heading_deg", 0.0), f"{where}.box.heading_deg"),
+            heading_deg=_number(
+                box.get("heading_deg", 0.0), f"{where}.box.heading_deg"
+            ),
             luma=luma,
             rgb=rgb,
         )
-    cylinder = _mapping(entry["cylinder"], f"{where}.cylinder", {"center", "radius_cm"}, set())
+    cylinder = _mapping(
+        entry["cylinder"], f"{where}.cylinder", {"center", "radius_cm"}, set()
+    )
     return Cylinder(
         center=_pair(cylinder["center"], f"{where}.cylinder.center"),
         radius_cm=_positive(cylinder["radius_cm"], f"{where}.cylinder.radius_cm"),
@@ -394,7 +422,10 @@ def _obstacle(value: Any, where: str) -> Box | Cylinder:
 
 def _surfaces(value: Any) -> Surfaces:
     top = _mapping(
-        value, "arena.surfaces", set(), {"floor", "wall", "obstacle", "ceiling", "ground"}
+        value,
+        "arena.surfaces",
+        set(),
+        {"floor", "wall", "obstacle", "ceiling", "ground"},
     )
     where = "arena.surfaces"
     floor = _mapping(
@@ -410,10 +441,15 @@ def _surfaces(value: Any) -> Surfaces:
         {"luma", "rgb", "height_cm", "pattern", "contrast", "grain"},
     )
     obstacle = _mapping(
-        top.get("obstacle", {}), f"{where}.obstacle", set(), {"luma", "rgb", "height_cm", "grain"}
+        top.get("obstacle", {}),
+        f"{where}.obstacle",
+        set(),
+        {"luma", "rgb", "height_cm", "grain"},
     )
     ceiling = (
-        _mapping(top["ceiling"], f"{where}.ceiling", set(), {"luma", "rgb", "height_cm"})
+        _mapping(
+            top["ceiling"], f"{where}.ceiling", set(), {"luma", "rgb", "height_cm"}
+        )
         if "ceiling" in top
         else None
     )
@@ -422,7 +458,16 @@ def _surfaces(value: Any) -> Surfaces:
             top["ground"],
             f"{where}.ground",
             set(),
-            {"luma", "rgb", "tile_cm", "tile_contrast", "pattern", "plank_cm", "grain", "depth_cm"},
+            {
+                "luma",
+                "rgb",
+                "tile_cm",
+                "tile_contrast",
+                "pattern",
+                "plank_cm",
+                "grain",
+                "depth_cm",
+            },
         )
         if "ground" in top
         else None
@@ -453,7 +498,9 @@ def _surfaces(value: Any) -> Surfaces:
         wall_luma=pick(wall, "luma", "wall", _luma, d.wall_luma),
         wall_height_cm=pick(wall, "height_cm", "wall", _positive, d.wall_height_cm),
         obstacle_luma=pick(obstacle, "luma", "obstacle", _luma, d.obstacle_luma),
-        obstacle_height_cm=pick(obstacle, "height_cm", "obstacle", _positive, d.obstacle_height_cm),
+        obstacle_height_cm=pick(
+            obstacle, "height_cm", "obstacle", _positive, d.obstacle_height_cm
+        ),
         floor_rgb=pick(floor, "rgb", "floor", _rgb, None),
         wall_rgb=pick(wall, "rgb", "wall", _rgb, None),
         obstacle_rgb=pick(obstacle, "rgb", "obstacle", _rgb, None),
@@ -485,9 +532,13 @@ def _surfaces(value: Any) -> Surfaces:
             else (luma, luma, luma)
             if luma is not None
             else _colour(surfaces.floor_rgb, surfaces.floor_luma),
-            pattern=pick(ground, "pattern", "ground", floor_pattern, surfaces.floor_pattern),
+            pattern=pick(
+                ground, "pattern", "ground", floor_pattern, surfaces.floor_pattern
+            ),
             tile_cm=pick(ground, "tile_cm", "ground", _positive, surfaces.tile_cm),
-            tile_contrast=pick(ground, "tile_contrast", "ground", _luma, surfaces.tile_contrast),
+            tile_contrast=pick(
+                ground, "tile_contrast", "ground", _luma, surfaces.tile_contrast
+            ),
             plank_cm=pick(ground, "plank_cm", "ground", _positive, surfaces.plank_cm),
             grain=pick(ground, "grain", "ground", _luma, surfaces.floor_grain),
         ),

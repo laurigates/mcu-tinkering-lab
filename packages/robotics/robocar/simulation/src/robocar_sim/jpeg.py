@@ -161,12 +161,24 @@ def rgb_to_ycbcr(image: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]
     """
     rgb = np.asarray(image).astype(np.int64)
     r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
-    y = (_FIX_0_29900 * r + _FIX_0_58700 * g + _FIX_0_11400 * b + _ONE_HALF) >> _SCALEBITS
+    y = (
+        _FIX_0_29900 * r + _FIX_0_58700 * g + _FIX_0_11400 * b + _ONE_HALF
+    ) >> _SCALEBITS
     cb = (
-        -_FIX_0_16874 * r - _FIX_0_33126 * g + _FIX_0_50000 * b + _CBCR_OFFSET + _ONE_HALF - 1
+        -_FIX_0_16874 * r
+        - _FIX_0_33126 * g
+        + _FIX_0_50000 * b
+        + _CBCR_OFFSET
+        + _ONE_HALF
+        - 1
     ) >> _SCALEBITS
     cr = (
-        _FIX_0_50000 * r - _FIX_0_41869 * g - _FIX_0_08131 * b + _CBCR_OFFSET + _ONE_HALF - 1
+        _FIX_0_50000 * r
+        - _FIX_0_41869 * g
+        - _FIX_0_08131 * b
+        + _CBCR_OFFSET
+        + _ONE_HALF
+        - 1
     ) >> _SCALEBITS
     return y, cb, cr
 
@@ -328,17 +340,26 @@ def _check_size(height: int, width: int) -> None:
 
 def _dqt(table_id: int, table: np.ndarray) -> bytes:
     return _segment(
-        0xDB, bytes((table_id,)) + bytes(int(v) for v in table.reshape(64)[list(ZIGZAG)])
+        0xDB,
+        bytes((table_id,)) + bytes(int(v) for v in table.reshape(64)[list(ZIGZAG)]),
     )
 
 
 def _stream(
-    height: int, width: int, components: bytes, dqt: bytes, dht: bytes, sos: bytes, scan: bytes
+    height: int,
+    width: int,
+    components: bytes,
+    dqt: bytes,
+    dht: bytes,
+    sos: bytes,
+    scan: bytes,
 ) -> bytes:
     """The file around a scan, its markers in libjpeg's order: SOI, APP0, DQT,
     SOF0, DHT, SOS, the scan, EOI."""
     jfif = b"JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
-    sof = bytes((8,)) + height.to_bytes(2, "big") + width.to_bytes(2, "big") + components
+    sof = (
+        bytes((8,)) + height.to_bytes(2, "big") + width.to_bytes(2, "big") + components
+    )
     return b"".join(
         (
             b"\xff\xd8",
@@ -398,7 +419,9 @@ def encode_rgb(image: np.ndarray, quality: int = 80) -> bytes:
     height, width = img.shape[:2]
     _check_size(height, width)
     if height % 16 or width % 16:
-        raise ValueError(f"image size {width}x{height}: both sides must be multiples of 16")
+        raise ValueError(
+            f"image size {width}x{height}: both sides must be multiples of 16"
+        )
     luma_table = quant_table(quality)
     chroma_table = quant_table(quality, chroma=True)
 

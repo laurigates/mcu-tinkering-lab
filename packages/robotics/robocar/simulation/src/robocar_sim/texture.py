@@ -73,7 +73,9 @@ def _rgb(base: Rgb) -> np.ndarray:
     return np.array(base, dtype=np.float64)
 
 
-def floor_colour(surfaces: Surfaces, base: Rgb, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+def floor_colour(
+    surfaces: Surfaces, base: Rgb, x: np.ndarray, y: np.ndarray
+) -> np.ndarray:
     """The floor's colour at arena points ``x``, ``y`` (cm): shape ``x.shape + (3,)``.
 
     ``checker`` alternates ``tile_cm`` squares at plus and minus half of
@@ -128,14 +130,18 @@ def face_colour(
     adds noise per half-centimetre cell of that range. ``salt`` keeps one face's
     tones and grain apart from another's.
     """
-    colour = np.broadcast_to(_rgb(base), np.shape(s_cm) + (3,))
+    colour = np.broadcast_to(_rgb(base), (*np.shape(s_cm), 3))
     if pattern == "brick":
         course = np.floor(z_cm / COURSE_CM)
         along = s_cm + np.mod(course, 2.0) * (BRICK_CM / 2.0)
         brick = np.floor(along / BRICK_CM)
         tone = (unit_hash(SALT_FACE + 1, salt, course, brick) - 0.5) * float(contrast)
-        mortar = (z_cm - course * COURSE_CM < MORTAR_CM) | (along - brick * BRICK_CM < MORTAR_CM)
-        colour = np.where(mortar[..., np.newaxis], _rgb(MORTAR_RGB), colour + tone[..., np.newaxis])
+        mortar = (z_cm - course * COURSE_CM < MORTAR_CM) | (
+            along - brick * BRICK_CM < MORTAR_CM
+        )
+        colour = np.where(
+            mortar[..., np.newaxis], _rgb(MORTAR_RGB), colour + tone[..., np.newaxis]
+        )
     elif pattern != "plain":  # parse_arena refuses any other name
         raise ValueError(f"unknown face pattern {pattern!r}")
     if grain:
@@ -145,7 +151,7 @@ def face_colour(
 
 def solid_colour(base: Rgb, grain: int, salt: int, *coords: np.ndarray) -> np.ndarray:
     """A plain surface with grain over the cells of ``coords`` (a cylinder's x, y, z)."""
-    colour = np.broadcast_to(_rgb(base), np.shape(coords[0]) + (3,))
+    colour = np.broadcast_to(_rgb(base), (*np.shape(coords[0]), 3))
     if grain:
         colour = colour + _grain(grain, SALT_FACE + salt, *coords)[..., np.newaxis]
     return colour

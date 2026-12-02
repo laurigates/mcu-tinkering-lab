@@ -4,6 +4,7 @@ import re
 import subprocess
 import sys
 from dataclasses import replace
+from typing import ClassVar
 
 import numpy as np
 import pytest
@@ -65,7 +66,11 @@ class TestFloor:
 
     def test_planks_tone_boards_and_darken_seams(self):
         s = replace(
-            Surfaces(), floor_pattern="planks", tile_cm=14.0, plank_cm=90.0, tile_contrast=30
+            Surfaces(),
+            floor_pattern="planks",
+            tile_cm=14.0,
+            plank_cm=90.0,
+            tile_contrast=30,
         )
         x, y = grid(0, 400, 0, 140, 0.25)
         got = floor_colour(s, BASE, x, y)[..., 0] - BASE[0]
@@ -104,7 +109,8 @@ class TestFace:
     def test_plain_without_grain_is_the_colour(self):
         s, z = grid(0, 50, 0, 30)
         assert np.array_equal(
-            face_colour(BASE, "plain", 24, 0, 0, s, z), np.broadcast_to(BASE, s.shape + (3,))
+            face_colour(BASE, "plain", 24, 0, 0, s, z),
+            np.broadcast_to(BASE, (*s.shape, 3)),
         )
 
     def test_brick_courses_are_staggered_in_mortar(self):
@@ -126,7 +132,8 @@ class TestFace:
     def test_salt_sets_one_face_apart_from_another(self):
         s, z = grid(0, 96, 0, 30, 0.5)
         assert not np.array_equal(
-            face_colour(BASE, "brick", 30, 8, 0, s, z), face_colour(BASE, "brick", 30, 8, 1, s, z)
+            face_colour(BASE, "brick", 30, 8, 0, s, z),
+            face_colour(BASE, "brick", 30, 8, 1, s, z),
         )
 
     def test_solid_grain(self):
@@ -138,7 +145,13 @@ class TestFace:
 class TestSchema:
     def test_defaults_are_untextured(self):
         s = parse_arena({"floor": [[0, 0], [1, 0], [1, 1]]}).surfaces
-        assert (s.floor_pattern, s.floor_grain, s.wall_pattern, s.wall_grain, s.obstacle_grain) == (
+        assert (
+            s.floor_pattern,
+            s.floor_grain,
+            s.wall_pattern,
+            s.wall_grain,
+            s.obstacle_grain,
+        ) == (
             "checker",
             0,
             "plain",
@@ -169,10 +182,26 @@ class TestSchema:
     @pytest.mark.parametrize(
         ("surfaces", "walls", "message"),
         [
-            ({"floor": {"pattern": "carpet"}}, [], "arena.surfaces.floor.pattern: expected one of"),
-            ({"wall": {"pattern": "planks"}}, [], "arena.surfaces.wall.pattern: expected one of"),
-            ({"floor": {"grain": 300}}, [], "arena.surfaces.floor.grain: expected an integer"),
-            ({"floor": {"plank_cm": 0}}, [], "arena.surfaces.floor.plank_cm: expected a size"),
+            (
+                {"floor": {"pattern": "carpet"}},
+                [],
+                "arena.surfaces.floor.pattern: expected one of",
+            ),
+            (
+                {"wall": {"pattern": "planks"}},
+                [],
+                "arena.surfaces.wall.pattern: expected one of",
+            ),
+            (
+                {"floor": {"grain": 300}},
+                [],
+                "arena.surfaces.floor.grain: expected an integer",
+            ),
+            (
+                {"floor": {"plank_cm": 0}},
+                [],
+                "arena.surfaces.floor.plank_cm: expected a size",
+            ),
             (
                 {"obstacle": {"pattern": "brick"}},
                 [],
@@ -189,13 +218,24 @@ class TestSchema:
         from robocar_sim.arena import ArenaError
 
         with pytest.raises(ArenaError, match=re.escape(message)):
-            parse_arena({"floor": [[0, 0], [1, 0], [1, 1]], "surfaces": surfaces, "walls": walls})
+            parse_arena(
+                {
+                    "floor": [[0, 0], [1, 0], [1, 1]],
+                    "surfaces": surfaces,
+                    "walls": walls,
+                }
+            )
 
 
 TEXTURED = {
     "floor": [[-50, -60], [150, -60], [150, 60], [-50, 60]],
     "surfaces": {
-        "floor": {"rgb": [176, 132, 86], "pattern": "planks", "tile_cm": 14, "grain": 10},
+        "floor": {
+            "rgb": [176, 132, 86],
+            "pattern": "planks",
+            "tile_cm": 14,
+            "grain": 10,
+        },
         "wall": {"rgb": [222, 216, 204], "grain": 6},
         "obstacle": {"grain": 8},
     },
@@ -228,7 +268,10 @@ class TestRender:
     def test_frames_match_across_processes_and_the_golden_digest(self):
         digests = {
             subprocess.run(
-                [sys.executable, "-c", SCRIPT], check=True, capture_output=True, text=True
+                [sys.executable, "-c", SCRIPT],
+                check=True,
+                capture_output=True,
+                text=True,
             ).stdout.strip()
             for _ in range(2)
         }
@@ -261,15 +304,24 @@ class TestCeiling:
         assert arena.surfaces.ceiling_height_cm == 250.0
         assert arena.ceiling_rgb() == (235, 235, 235)
         arena = parse_arena(
-            {"floor": floor, "surfaces": {"ceiling": {"rgb": [240, 236, 228], "height_cm": 180}}}
+            {
+                "floor": floor,
+                "surfaces": {"ceiling": {"rgb": [240, 236, 228], "height_cm": 180}},
+            }
         )
-        assert (arena.surfaces.ceiling_height_cm, arena.ceiling_rgb()) == (180.0, (240, 236, 228))
+        assert (arena.surfaces.ceiling_height_cm, arena.ceiling_rgb()) == (
+            180.0,
+            (240, 236, 228),
+        )
 
     @pytest.mark.parametrize(
         ("ceiling", "message"),
         [
             ({"height_cm": 0}, "arena.surfaces.ceiling.height_cm: expected a size"),
-            ({"luma": 1, "rgb": [1, 1, 1]}, "arena.surfaces.ceiling: give luma or rgb, not both"),
+            (
+                {"luma": 1, "rgb": [1, 1, 1]},
+                "arena.surfaces.ceiling: give luma or rgb, not both",
+            ),
             ({"pattern": "brick"}, "arena.surfaces.ceiling: unknown key(s) pattern"),
             ([], "arena.surfaces.ceiling: expected a mapping"),
         ],
@@ -278,13 +330,19 @@ class TestCeiling:
         from robocar_sim.arena import ArenaError
 
         with pytest.raises(ArenaError, match=re.escape(message)):
-            parse_arena({"floor": [[0, 0], [1, 0], [1, 1]], "surfaces": {"ceiling": ceiling}})
+            parse_arena(
+                {"floor": [[0, 0], [1, 0], [1, 1]], "surfaces": {"ceiling": ceiling}}
+            )
 
     def test_a_rising_ray_meets_the_ceiling(self):
         big = [[-2000, -2000], [2000, -2000], [2000, 2000], [-2000, 2000]]
         open_room = Plant({"floor": big}, 7)
         roofed = Plant(
-            {"floor": big, "surfaces": {"ceiling": {"rgb": [240, 230, 200], "height_cm": 100}}}, 7
+            {
+                "floor": big,
+                "surfaces": {"ceiling": {"rgb": [240, 230, 200], "height_cm": 100}},
+            },
+            7,
         )
         sky = open_room.render(0, 0, 40, 30)
         top = roofed.render(0, 0, 40, 30)
@@ -298,14 +356,25 @@ class TestCeiling:
         from robocar_sim.trace_view import surface_textures
 
         arena = parse_arena(
-            {"floor": [[0, 0], [10, 0], [10, 10]], "surfaces": {"ceiling": {"height_cm": 200}}}
+            {
+                "floor": [[0, 0], [10, 0], [10, 10]],
+                "surfaces": {"ceiling": {"height_cm": 200}},
+            }
         )
-        assert surface_textures(arena)["ceiling"] == {"height_cm": 200.0, "rgb": [235, 235, 235]}
-        assert surface_textures(parse_arena({"floor": [[0, 0], [1, 0], [1, 1]]}))["ceiling"] is None
+        assert surface_textures(arena)["ceiling"] == {
+            "height_cm": 200.0,
+            "rgb": [235, 235, 235],
+        }
+        assert (
+            surface_textures(parse_arena({"floor": [[0, 0], [1, 0], [1, 1]]}))[
+                "ceiling"
+            ]
+            is None
+        )
 
 
 class TestGround:
-    TABLE = [[-40, -50], [60, -50], [60, 50], [-40, 50]]
+    TABLE: ClassVar[list] = [[-40, -50], [60, -50], [60, 50], [-40, 50]]
 
     def test_absent_by_default_and_continues_the_floor(self):
         floor = [[0, 0], [1, 0], [1, 1]]
@@ -313,17 +382,27 @@ class TestGround:
         arena = parse_arena(
             {
                 "floor": floor,
-                "surfaces": {"floor": {"rgb": [1, 2, 3], "pattern": "planks"}, "ground": {}},
+                "surfaces": {
+                    "floor": {"rgb": [1, 2, 3], "pattern": "planks"},
+                    "ground": {},
+                },
             }
         )
         g = arena.surfaces.ground
-        assert (g.depth_cm, g.rgb, g.pattern, g.tile_cm) == (0.0, (1, 2, 3), "planks", 20.0)
+        assert (g.depth_cm, g.rgb, g.pattern, g.tile_cm) == (
+            0.0,
+            (1, 2, 3),
+            "planks",
+            20.0,
+        )
 
     def test_its_own_look_and_depth(self):
         arena = parse_arena(
             {
                 "floor": [[0, 0], [1, 0], [1, 1]],
-                "surfaces": {"ground": {"depth_cm": 75, "luma": 120, "pattern": "tiles"}},
+                "surfaces": {
+                    "ground": {"depth_cm": 75, "luma": 120, "pattern": "tiles"}
+                },
             }
         )
         g = arena.surfaces.ground
@@ -334,7 +413,10 @@ class TestGround:
         [
             ({"depth_cm": -1}, "arena.surfaces.ground.depth_cm: expected a depth"),
             ({"pattern": "brick"}, "arena.surfaces.ground.pattern: expected one of"),
-            ({"luma": 1, "rgb": [1, 1, 1]}, "arena.surfaces.ground: give luma or rgb, not both"),
+            (
+                {"luma": 1, "rgb": [1, 1, 1]},
+                "arena.surfaces.ground: give luma or rgb, not both",
+            ),
             ({"height_cm": 3}, "arena.surfaces.ground: unknown key(s) height_cm"),
         ],
     )
@@ -342,22 +424,32 @@ class TestGround:
         from robocar_sim.arena import ArenaError
 
         with pytest.raises(ArenaError, match=re.escape(message)):
-            parse_arena({"floor": [[0, 0], [1, 0], [1, 1]], "surfaces": {"ground": ground}})
+            parse_arena(
+                {"floor": [[0, 0], [1, 0], [1, 1]], "surfaces": {"ground": ground}}
+            )
 
     def test_past_the_table_edge_the_room_floor_shows(self):
         bare = Plant({"floor": self.TABLE}, 7, start=Pose(44.0, 0.0, 0.0))
         roomy = Plant(
-            {"floor": self.TABLE, "surfaces": {"ground": {"depth_cm": 75, "rgb": [150, 146, 138]}}},
+            {
+                "floor": self.TABLE,
+                "surfaces": {"ground": {"depth_cm": 75, "rgb": [150, 146, 138]}},
+            },
             7,
             start=Pose(44.0, 0.0, 0.0),
         )
         a, b = bare.render(0, 0, 40, 30), roomy.render(0, 0, 40, 30)
         assert np.all(a[-1] == 40)  # past the edge: nothing
-        assert np.all(np.abs(b[-1].astype(int) - [150, 146, 138]) <= 12)  # the room's checker
+        assert np.all(
+            np.abs(b[-1].astype(int) - [150, 146, 138]) <= 12
+        )  # the room's checker
         assert np.array_equal(a[:15], b[:15])  # above the horizon nothing changes
 
     def test_at_depth_zero_the_floor_is_unchanged_where_it_covers(self):
-        floor = {"floor": self.TABLE, "surfaces": {"floor": {"pattern": "planks", "grain": 6}}}
+        floor = {
+            "floor": self.TABLE,
+            "surfaces": {"floor": {"pattern": "planks", "grain": 6}},
+        }
         roomy = {**floor, "surfaces": {**floor["surfaces"], "ground": {}}}
         a = Plant(floor, 7, start=Pose(0.0, 0.0, 0.0)).render(0, -20, 80, 60)
         b = Plant(roomy, 7, start=Pose(0.0, 0.0, 0.0)).render(0, -20, 80, 60)
@@ -366,7 +458,11 @@ class TestGround:
         assert not np.any(np.all(b[30:] == 40, axis=-1))  # no gaps below the horizon
 
     def test_the_viewer_bakes_the_ground_around_the_floor(self):
-        from robocar_sim.trace_view import GROUND_MARGIN_CM, GROUND_MAX_TEXELS, surface_textures
+        from robocar_sim.trace_view import (
+            GROUND_MARGIN_CM,
+            GROUND_MAX_TEXELS,
+            surface_textures,
+        )
 
         arena = parse_arena(
             {"floor": self.TABLE, "surfaces": {"ground": {"depth_cm": 75, "luma": 120}}}

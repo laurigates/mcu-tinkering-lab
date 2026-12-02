@@ -32,7 +32,8 @@ def analyze_motor_direction():
         back_emf = motor.back_emf_constant * motor.angular_velocity
 
         print(
-            f"{i:4d} | {voltage:.2f}V   | {back_emf:.4f}V | {motor.current:.3f}A | {motor.torque:.4f} | {robot.state.motor_left_rpm:.1f} | {motor.angular_velocity:.3f}"
+            f"{i:4d} | {voltage:.2f}V   | {back_emf:.4f}V | {motor.current:.3f}A | "
+            f"{motor.torque:.4f} | {robot.state.motor_left_rpm:.1f} | {motor.angular_velocity:.3f}"
         )
 
         # Check the motor update calculation
@@ -42,9 +43,13 @@ def analyze_motor_direction():
             print(f"  Back EMF: {back_emf:.6f}V")
             print(f"  Resistance: {motor.resistance:.3f}Ω")
             print(f"  Inductance: {motor.inductance:.6f}H")
-            print(f"  Voltage drop: {voltage - back_emf - motor.resistance * motor.current:.6f}V")
             print(
-                f"  Current derivative: {(voltage - back_emf - motor.resistance * motor.current) / motor.inductance:.6f}A/s"
+                f"  Voltage drop: {voltage - back_emf - motor.resistance * motor.current:.6f}V"
+            )
+            print(
+                f"  Current derivative: "
+                f"{(voltage - back_emf - motor.resistance * motor.current) / motor.inductance:.6f}"
+                "A/s"
             )
             print("  Load torque: 0.01 N⋅m")
             print(f"  Torque constant: {motor.torque_constant:.6f} N⋅m/A")

@@ -16,7 +16,12 @@ ARENA = {
     "floor": [[-50, -60], [150, -60], [150, 60], [-50, 60]],
     "walls": [{"from": [150, -60], "to": [150, 60]}],
 }
-INIT = {"t": "init", "seed": 7, "arena": ARENA, "start": {"x_cm": 0, "y_cm": 0, "heading_deg": 0}}
+INIT = {
+    "t": "init",
+    "seed": 7,
+    "arena": ARENA,
+    "start": {"x_cm": 0, "y_cm": 0, "heading_deg": 0},
+}
 FORWARD = {"drive": "forward", "duty": 2409}
 STEP = {"t": "step", "dt_ms": 33, "left": FORWARD, "right": FORWARD}
 RENDER = {"t": "render", "pan_deg": -40, "tilt_deg": 0}
@@ -32,7 +37,11 @@ def answer(*messages):
     """Run the stepper in-process; return (exit status, replies, raw output)."""
     out = io.StringIO()
     status = run_stepper(io.StringIO(lines(*messages)), out)
-    return status, [json.loads(line) for line in out.getvalue().splitlines()], out.getvalue()
+    return (
+        status,
+        [json.loads(line) for line in out.getvalue().splitlines()],
+        out.getvalue(),
+    )
 
 
 class TestProtocol:
@@ -48,7 +57,15 @@ class TestProtocol:
 
         assert status == 0
         reading = replies[1]
-        assert list(reading) == ["t", "at_ms", "pose", "range_cm", "floor", "collided", "off_floor"]
+        assert list(reading) == [
+            "t",
+            "at_ms",
+            "pose",
+            "range_cm",
+            "floor",
+            "collided",
+            "off_floor",
+        ]
         assert reading["t"] == "reading"
         assert reading["at_ms"] == 33
         assert list(reading["pose"]) == ["x_cm", "y_cm", "heading_deg"]
@@ -77,13 +94,17 @@ class TestProtocol:
 
         _, replies, _ = answer(INIT, *[turn] * 15)
 
-        assert replies[-1]["pose"]["heading_deg"] > 5.0, "left back, right forward: turns left"
+        assert replies[-1]["pose"]["heading_deg"] > 5.0, (
+            "left back, right forward: turns left"
+        )
 
     def test_the_start_pose_is_used(self):
         start = {"x_cm": 100, "y_cm": 20, "heading_deg": 90}
         coast = {"drive": "coast", "duty": 0}
 
-        _, replies, _ = answer({**INIT, "start": start}, {**STEP, "left": coast, "right": coast})
+        _, replies, _ = answer(
+            {**INIT, "start": start}, {**STEP, "left": coast, "right": coast}
+        )
 
         assert replies[1]["pose"] == {"x_cm": 100.0, "y_cm": 20.0, "heading_deg": 90.0}
 
@@ -93,7 +114,9 @@ class TestProtocol:
     def test_blank_lines_are_skipped(self):
         out = io.StringIO()
 
-        status = run_stepper(io.StringIO("\n" + lines(INIT) + "\n\n" + lines(STEP)), out)
+        status = run_stepper(
+            io.StringIO("\n" + lines(INIT) + "\n\n" + lines(STEP)), out
+        )
 
         assert status == 0
         assert len(out.getvalue().splitlines()) == 2
@@ -110,7 +133,9 @@ class TestRender:
         assert len(replies[1]["luma"]) == 1600
         plant = Plant(ARENA, 7, start=Pose(0, 0, 0))
         assert luma == plant.render_luma(-40, 0)
-        assert base64.b64decode(replies[1]["jpeg"], validate=True) == plant.render_jpeg(-40, 0)
+        assert base64.b64decode(replies[1]["jpeg"], validate=True) == plant.render_jpeg(
+            -40, 0
+        )
 
     def test_a_render_before_the_first_step_is_the_start_pose(self):
         _, first, _ = answer(INIT, RENDER)
@@ -135,14 +160,26 @@ class TestErrors:
             ([{**INIT, "arena": {}}], "arena: missing key(s) floor"),
             ([{**INIT, "arena": {**ARENA, "roof": 1}}], "arena: unknown key(s) roof"),
             ([{**INIT, "config": {}}], "init: unknown key(s) config"),
-            ([{k: v for k, v in INIT.items() if k != "start"}], "init: missing key(s) start"),
-            ([{**INIT, "start": {"x_cm": 0, "y_cm": 0}}], "init.start: missing key(s) heading_deg"),
-            ([{**INIT, "start": {"x_cm": 149, "y_cm": 0, "heading_deg": 0}}], "start: the chassis"),
+            (
+                [{k: v for k, v in INIT.items() if k != "start"}],
+                "init: missing key(s) start",
+            ),
+            (
+                [{**INIT, "start": {"x_cm": 0, "y_cm": 0}}],
+                "init.start: missing key(s) heading_deg",
+            ),
+            (
+                [{**INIT, "start": {"x_cm": 149, "y_cm": 0, "heading_deg": 0}}],
+                "start: the chassis",
+            ),
             ([INIT, INIT], "expected t='step', got t='init'"),
             ([INIT, {**STEP, "dt_ms": 0}], "dt_ms: expected 1..1000"),
             ([INIT, {**STEP, "dt_ms": 33.5}], "dt_ms: expected an integer"),
             ([INIT, {**STEP, "id": 1}], "step: unknown key(s) id"),
-            ([INIT, {"t": "step", "dt_ms": 33, "left": FORWARD}], "step: missing key(s) right"),
+            (
+                [INIT, {"t": "step", "dt_ms": 33, "left": FORWARD}],
+                "step: missing key(s) right",
+            ),
             (
                 [INIT, {**STEP, "left": {"drive": "stop", "duty": 0}}],
                 "step.left.drive: expected one of forward, reverse, coast, brake",
@@ -151,7 +188,10 @@ class TestErrors:
                 [INIT, {**STEP, "right": {"drive": "forward", "duty": 4096}}],
                 "step.right.duty: expected 0..4095",
             ),
-            ([INIT, {**STEP, "right": {"drive": "forward"}}], "step.right: missing key(s) duty"),
+            (
+                [INIT, {**STEP, "right": {"drive": "forward"}}],
+                "step.right: missing key(s) duty",
+            ),
             ([INIT, [1, 2]], "step: expected a JSON object"),
             ([INIT, {**RENDER, "id": 1}], "render: unknown key(s) id"),
             ([INIT, {"t": "render", "pan_deg": 0}], "render: missing key(s) tilt_deg"),
@@ -241,7 +281,9 @@ class TestProcess:
         assert list(tmp_path.iterdir()) == []
 
     def test_a_bad_init_exits_non_zero_with_an_error_line(self, tmp_path):
-        result = run_process(lines({**INIT, "arena": {"floor": [[0, 0], [1, 1]]}}), tmp_path)
+        result = run_process(
+            lines({**INIT, "arena": {"floor": [[0, 0], [1, 1]]}}), tmp_path
+        )
 
         assert result.returncode != 0
         assert result.stdout.count("\n") == 1

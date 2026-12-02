@@ -6,6 +6,7 @@ the robot: plant.yaml holds estimates.
 """
 
 import copy
+import itertools
 
 import pytest
 
@@ -38,7 +39,10 @@ HALF_WHEELBASE_CM = CONFIG["wheels"]["wheelbase_cm"] / 2
 # A room 200 cm long with a wall across each end and none along the sides.
 ROOM = {
     "floor": [[-50, -60], [150, -60], [150, 60], [-50, 60]],
-    "walls": [{"from": [150, -60], "to": [150, 60]}, {"from": [-50, -60], "to": [-50, 60]}],
+    "walls": [
+        {"from": [150, -60], "to": [150, 60]},
+        {"from": [-50, -60], "to": [-50, 60]},
+    ],
 }
 # Open floor: nothing to see and nothing to hit.
 OPEN = {"floor": [[-1000, -1000], [1000, -1000], [1000, 1000], [-1000, 1000]]}
@@ -56,15 +60,21 @@ def quiet_config(**rangefinders):
 
 def hold(plant, command, ms, right=None):
     """Hold one command for ``ms`` in 33 ms steps; return every reading."""
-    return [plant.step(TICK_MS, command, right or command) for _ in range(ms // TICK_MS)]
+    return [
+        plant.step(TICK_MS, command, right or command) for _ in range(ms // TICK_MS)
+    ]
 
 
 def script(plant):
     """Every driver state, a turn, and a run into the far wall."""
     readings = hold(plant, WheelCmd("forward", 2457), 1000)
-    readings += hold(plant, WheelCmd("forward", 3000), 500, right=WheelCmd("forward", 1500))
+    readings += hold(
+        plant, WheelCmd("forward", 3000), 500, right=WheelCmd("forward", 1500)
+    )
     readings += hold(plant, COAST, 500)
-    readings += hold(plant, WheelCmd("reverse", 2457), 300, right=WheelCmd("forward", 2457))
+    readings += hold(
+        plant, WheelCmd("reverse", 2457), 300, right=WheelCmd("forward", 2457)
+    )
     readings += hold(plant, BRAKE, 300)
     readings += hold(plant, FULL, 4000)
     return readings
@@ -230,7 +240,9 @@ class TestRangefinders:
             ({"x_cm": 0.0, "y_cm": 0.0, "heading_deg": -33.69}, None),
         ],
     )
-    def test_a_mount_off_the_centre_line_or_turned_looks_from_where_it_is(self, mount, expected):
+    def test_a_mount_off_the_centre_line_or_turned_looks_from_where_it_is(
+        self, mount, expected
+    ):
         # One box, ahead of the robot and to its left: y is left, and a
         # mount's heading grows counter-clockwise like every other angle.
         arena = {**OPEN, "obstacles": [{"box": {"center": [60, 40], "size": [20, 20]}}]}
@@ -241,34 +253,43 @@ class TestRangefinders:
     def test_a_side_mount_turns_with_the_robot(self):
         # Facing +y, a mount 8 cm ahead and 40 cm to the left is at (-40, 8)
         # and looks along +y at the box's near face, y = 50.
-        arena = {**OPEN, "obstacles": [{"box": {"center": [-40, 60], "size": [20, 20]}}]}
+        arena = {
+            **OPEN,
+            "obstacles": [{"box": {"center": [-40, 60], "size": [20, 20]}}],
+        }
         mount = {"x_cm": 8.0, "y_cm": 40.0, "heading_deg": 0.0}
-        plant = Plant(arena, 0, start=Pose(0.0, 0.0, 90.0), config=quiet_config(front=mount))
+        plant = Plant(
+            arena, 0, start=Pose(0.0, 0.0, 90.0), config=quiet_config(front=mount)
+        )
 
         assert plant.step(1, COAST, COAST).range_cm.front == 42
 
     @pytest.mark.parametrize(("heading_deg", "expected"), [(30, 42), (-30, 76)])
-    def test_a_long_box_turns_counter_clockwise_with_its_heading(self, heading_deg, expected):
+    def test_a_long_box_turns_counter_clockwise_with_its_heading(
+        self, heading_deg, expected
+    ):
         # 60 x 10 cm, centred 10 cm to the left of the ray along y = 0. Turned
         # counter-clockwise its near end comes down across the ray, which
         # enters it at x = 80 - 27.3; turned clockwise the far end does, at
         # x = 80 + 7.3. The sensor is 11 cm ahead of the centre of the wheels.
-        box = {"box": {"center": [80, 10], "size": [60, 10], "heading_deg": heading_deg}}
+        box = {
+            "box": {"center": [80, 10], "size": [60, 10], "heading_deg": heading_deg}
+        }
         plant = Plant({**OPEN, "obstacles": [box]}, 0, config=quiet_config())
 
         assert plant.step(1, COAST, COAST).range_cm.front == expected
 
     def test_the_rear_sensor_looks_along_the_heading_reversed(self):
         # Facing +y in the room: no wall ahead or behind, only at the x ends.
-        reading = Plant(ROOM, 0, start=Pose(0.0, 0.0, 90.0), config=quiet_config()).step(
-            1, COAST, COAST
-        )
+        reading = Plant(
+            ROOM, 0, start=Pose(0.0, 0.0, 90.0), config=quiet_config()
+        ).step(1, COAST, COAST)
         assert reading.range_cm == Ranges(front=None, rear=None)
 
         # Facing the near wall: the far one is behind.
-        reading = Plant(ROOM, 0, start=Pose(0.0, 0.0, 180.0), config=quiet_config()).step(
-            1, COAST, COAST
-        )
+        reading = Plant(
+            ROOM, 0, start=Pose(0.0, 0.0, 180.0), config=quiet_config()
+        ).step(1, COAST, COAST)
         assert reading.range_cm == Ranges(
             front=round(50 - FRONT_SENSOR_CM), rear=round(150 - REAR_SENSOR_CM)
         )
@@ -438,7 +459,7 @@ class TestContacts:
 
 def speeds_cm_s(readings):
     xs = [0.0] + [r.pose.x_cm for r in readings]
-    return [(b - a) / (TICK_MS / 1000) for a, b in zip(xs, xs[1:], strict=False)]
+    return [(b - a) / (TICK_MS / 1000) for a, b in itertools.pairwise(xs)]
 
 
 class TestMotors:
@@ -492,7 +513,7 @@ class TestMotors:
         # Bounded by the speed where the back EMF equals the supply.
         assert max(speeds) < no_load_cm_s
         # Rises to a steady speed with no overshoot and no growth.
-        assert all(b >= a - 1e-6 for a, b in zip(speeds, speeds[1:], strict=False))
+        assert all(b >= a - 1e-6 for a, b in itertools.pairwise(speeds))
         assert speeds[-1] > 0.8 * no_load_cm_s
         assert max(speeds[-30:]) - min(speeds[-30:]) < 1e-3 * speeds[-1]
 
@@ -530,7 +551,9 @@ class TestMotors:
     def test_opposite_wheels_turn_in_place_counter_clockwise(self):
         plant = Plant(OPEN, 0)
 
-        readings = hold(plant, WheelCmd("reverse", 3000), 500, right=WheelCmd("forward", 3000))
+        readings = hold(
+            plant, WheelCmd("reverse", 3000), 500, right=WheelCmd("forward", 3000)
+        )
 
         assert readings[-1].pose.heading_deg > 30.0
         assert readings[-1].pose.x_cm == pytest.approx(0.0, abs=1e-6)
@@ -568,7 +591,9 @@ class TestMotors:
     def test_heading_wraps_into_plus_minus_180(self):
         plant = Plant(OPEN, 0, start=Pose(0.0, 0.0, 170.0))
 
-        readings = hold(plant, WheelCmd("reverse", 3000), 600, right=WheelCmd("forward", 3000))
+        readings = hold(
+            plant, WheelCmd("reverse", 3000), 600, right=WheelCmd("forward", 3000)
+        )
 
         assert all(-180.0 <= r.pose.heading_deg <= 180.0 for r in readings)
         assert readings[-1].pose.heading_deg < 0.0, "turned past 180 and wrapped"
@@ -642,7 +667,7 @@ class TestSkidSteer:
         hold(plant, SPIN_LEFT, 330, right=SPIN_RIGHT)
         headings = [r.pose.heading_deg for r in hold(plant, COAST, 2000)]
 
-        assert all(b >= a - 1e-9 for a, b in zip(headings, headings[1:], strict=False))
+        assert all(b >= a - 1e-9 for a, b in itertools.pairwise(headings))
         assert headings[-1] == headings[-2], "at rest"
 
     def test_a_braked_side_is_dragged_round_by_the_other(self):
@@ -679,7 +704,9 @@ class TestSkidSteer:
         hold(plant, FULL, 1000)
         hold(single, FULL, 1000)
 
-        assert single.channel_current_a()[0] == pytest.approx(plant.channel_current_a()[0] / 2)
+        assert single.channel_current_a()[0] == pytest.approx(
+            plant.channel_current_a()[0] / 2
+        )
 
 
 class TestStep:
@@ -701,13 +728,18 @@ class TestStep:
             Plant(OPEN, 0).step(33, "forward", COAST)
 
     def test_the_message_has_the_stepper_fields(self):
-        message = Plant(ROOM, 0, config=quiet_config()).step(33, COAST, COAST).to_message()
+        message = (
+            Plant(ROOM, 0, config=quiet_config()).step(33, COAST, COAST).to_message()
+        )
 
         assert message == {
             "t": "reading",
             "at_ms": 33,
             "pose": {"x_cm": 0.0, "y_cm": 0.0, "heading_deg": 0.0},
-            "range_cm": {"front": round(150 - FRONT_SENSOR_CM), "rear": round(50 - REAR_SENSOR_CM)},
+            "range_cm": {
+                "front": round(150 - FRONT_SENSOR_CM),
+                "rear": round(50 - REAR_SENSOR_CM),
+            },
             "floor": {"front": True, "rear": True},
             "collided": False,
             "off_floor": False,
@@ -741,7 +773,7 @@ class TestArguments:
             Plant(OPEN, 0, start=(0, 0, 0))
 
     def test_refuses_a_start_that_is_not_finite(self):
-        with pytest.raises(PlantError, match="start.x_cm"):
+        with pytest.raises(PlantError, match=r"start\.x_cm"):
             Plant(OPEN, 0, start=Pose(float("nan"), 0.0, 0.0))
 
     def test_an_invalid_arena_is_an_arena_error(self):
@@ -753,11 +785,16 @@ class TestConfig:
     def test_the_default_description_states_what_the_repo_holds(self):
         # 5 V from the buck (WIRING.md); 2..400 cm accepted (ultrasonic_core.h).
         assert CONFIG["supply_v"] == 5.0
-        assert (CONFIG["rangefinders"]["min_cm"], CONFIG["rangefinders"]["max_cm"]) == (2, 400)
+        assert (CONFIG["rangefinders"]["min_cm"], CONFIG["rangefinders"]["max_cm"]) == (
+            2,
+            400,
+        )
         assert set(CONFIG["rangefinders"]) >= {"front", "rear"}
         assert set(CONFIG["floor_sensors"]) == {"front", "rear"}
 
-    def test_the_default_description_is_read_from_the_package(self, tmp_path, monkeypatch):
+    def test_the_default_description_is_read_from_the_package(
+        self, tmp_path, monkeypatch
+    ):
         (tmp_path / "plant.yaml").write_text("supply_v: 99\n")
         monkeypatch.chdir(tmp_path)
 
@@ -767,14 +804,18 @@ class TestConfig:
         config = copy.deepcopy(CONFIG)
         config["chassis"]["mass_kg"] = 0.6
 
-        with pytest.raises(PlantError, match=r"config\.chassis: unknown key\(s\) mass_kg"):
+        with pytest.raises(
+            PlantError, match=r"config\.chassis: unknown key\(s\) mass_kg"
+        ):
             Plant(OPEN, 0, config=config)
 
     def test_refuses_a_missing_key(self):
         config = copy.deepcopy(CONFIG)
         del config["wheels"]["track_cm"]
 
-        with pytest.raises(PlantError, match=r"config\.wheels: missing key\(s\) track_cm"):
+        with pytest.raises(
+            PlantError, match=r"config\.wheels: missing key\(s\) track_cm"
+        ):
             Plant(OPEN, 0, config=config)
 
     @pytest.mark.parametrize(
@@ -866,5 +907,5 @@ def test_sense_draws_no_noise_and_leaves_time_alone():
 def test_sense_refuses_a_pose_that_is_not_a_number():
     plant = Plant(ROOM, seed=1, config=None)
 
-    with pytest.raises(PlantError, match="pose.x_cm"):
+    with pytest.raises(PlantError, match=r"pose\.x_cm"):
         plant.sense(Pose("far", 0.0, 0.0))  # type: ignore[arg-type]

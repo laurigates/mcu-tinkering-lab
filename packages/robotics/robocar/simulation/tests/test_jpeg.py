@@ -8,6 +8,7 @@ encoder follows libjpeg's integer DCT and rounding, so the two are identical.
 """
 
 import io
+import itertools
 import subprocess
 import sys
 
@@ -48,8 +49,10 @@ class TestTables:
 
     def test_huffman_codes_are_prefix_free(self):
         for table in (jpeg._DC_CODES, jpeg._AC_CODES, jpeg._CDC_CODES, jpeg._CAC_CODES):
-            words = sorted(format(code, f"0{length}b") for code, length in table.values())
-            assert all(not b.startswith(a) for a, b in zip(words, words[1:], strict=False))
+            words = sorted(
+                format(code, f"0{length}b") for code, length in table.values()
+            )
+            assert all(not b.startswith(a) for a, b in itertools.pairwise(words))
 
     def test_zigzag_is_the_t81_order(self):
         assert jpeg.ZIGZAG[:10] == (0, 1, 8, 16, 9, 2, 3, 10, 17, 24)
@@ -88,7 +91,9 @@ class TestColour:
         assert set(cb.tolist()) == {128} and set(cr.tolist()) == {128}
 
     def test_primaries_convert_as_libjpeg_does(self):
-        y, cb, cr = jpeg.rgb_to_ycbcr(np.array([[255, 0, 0], [0, 255, 0], [0, 0, 255]], np.uint8))
+        y, cb, cr = jpeg.rgb_to_ycbcr(
+            np.array([[255, 0, 0], [0, 255, 0], [0, 0, 255]], np.uint8)
+        )
         assert y.tolist() == [76, 150, 29]
         assert cb.tolist() == [85, 44, 255]
         assert cr.tolist() == [255, 21, 107]
@@ -102,7 +107,9 @@ class TestColour:
         data = jpeg.encode_rgb(np.zeros((32, 48, 3), np.uint8))
         assert markers(data) == [0xE0, 0xDB, 0xDB, 0xC0, 0xC4, 0xC4, 0xC4, 0xC4, 0xDA]
         sof = data.index(b"\xff\xc0")
-        assert data[sof + 9 : sof + 19] == bytes((3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1))
+        assert data[sof + 9 : sof + 19] == bytes(
+            (3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1)
+        )
 
     def test_bad_colour_images_are_refused(self):
         for bad in (
@@ -122,11 +129,15 @@ class TestEncode:
         assert data[:2] == b"\xff\xd8" and data[-2:] == b"\xff\xd9"
         assert markers(data) == [0xE0, 0xDB, 0xC0, 0xC4, 0xC4, 0xDA]
         sof = data.index(b"\xff\xc0")
-        assert data[sof + 5 : sof + 9] == (240).to_bytes(2, "big") + (320).to_bytes(2, "big")
+        assert data[sof + 5 : sof + 9] == (240).to_bytes(2, "big") + (320).to_bytes(
+            2, "big"
+        )
         assert data[sof + 9] == 1  # one component
 
     def test_the_scan_is_byte_stuffed(self):
-        data = jpeg.encode_gray(np.random.default_rng(3).integers(0, 256, (64, 64), np.uint8))
+        data = jpeg.encode_gray(
+            np.random.default_rng(3).integers(0, 256, (64, 64), np.uint8)
+        )
         scan = data[data.index(b"\xff\xda") + 10 : -2]
         assert all(scan[i + 1] == 0 for i in range(len(scan) - 1) if scan[i] == 0xFF)
 
@@ -145,7 +156,10 @@ class TestEncode:
         every cassette key the twin records against a plant render."""
         digests = {
             subprocess.run(
-                [sys.executable, "-c", GOLDEN_SCRIPT], check=True, capture_output=True, text=True
+                [sys.executable, "-c", GOLDEN_SCRIPT],
+                check=True,
+                capture_output=True,
+                text=True,
             ).stdout.strip()
             for _ in range(2)
         }
@@ -185,7 +199,10 @@ COLOUR_DIGEST = "1d8ae33c95673b32d1ab6e8c5b27f0936a1eea1c5a4c359c597f56014d7cc83
 def test_colour_bytes_match_across_processes_and_the_golden_digest():
     digests = {
         subprocess.run(
-            [sys.executable, "-c", COLOUR_SCRIPT], check=True, capture_output=True, text=True
+            [sys.executable, "-c", COLOUR_SCRIPT],
+            check=True,
+            capture_output=True,
+            text=True,
         ).stdout.strip()
         for _ in range(2)
     }
@@ -226,7 +243,9 @@ class TestAgainstLibjpeg:
 
     def test_pillow_decodes_colour_close_to_the_source(self):
         y, x = np.mgrid[0:240, 0:320]
-        img = np.stack([x * 255 // 319, y * 255 // 239, (x + y) % 256], -1).astype(np.uint8)
+        img = np.stack([x * 255 // 319, y * 255 // 239, (x + y) % 256], -1).astype(
+            np.uint8
+        )
         decoded = np.asarray(self.Image.open(io.BytesIO(jpeg.encode_rgb(img, 80))))
         assert decoded.shape == img.shape
         assert np.abs(decoded.astype(int) - img).mean() < 3

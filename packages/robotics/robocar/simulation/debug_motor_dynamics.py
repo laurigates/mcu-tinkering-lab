@@ -41,7 +41,8 @@ def analyze_motor_dynamics():
 
         print(
             f"{i:4d} | {kinetic_energy:.4f} | {rotational_energy:.4f} | {total_energy:.4f} | "
-            f"{robot.state.v:.3f} | {robot.state.omega:.3f} | {current_left:.3f} | {current_right:.3f} | "
+            f"{robot.state.v:.3f} | {robot.state.omega:.3f} | "
+            f"{current_left:.3f} | {current_right:.3f} | "
             f"{torque_left:.4f} | {torque_right:.4f}"
         )
 

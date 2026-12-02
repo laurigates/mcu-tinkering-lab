@@ -78,7 +78,7 @@ class TestDCMotor:
         dt = 0.01
 
         for _ in range(1000):  # Run for a while
-            omega, torque = motor.update(voltage, load_torque, dt)
+            omega, _torque = motor.update(voltage, load_torque, dt)
 
         # Current should be limited
         assert motor.current <= config["stall_current"]
@@ -106,7 +106,13 @@ class TestRobotState:
     def test_state_with_values(self):
         """Test robot state with custom values"""
         state = RobotState(
-            x=1.0, y=2.0, theta=0.5, v=0.3, omega=0.1, motor_left_pwm=100, motor_right_pwm=80
+            x=1.0,
+            y=2.0,
+            theta=0.5,
+            v=0.3,
+            omega=0.1,
+            motor_left_pwm=100,
+            motor_right_pwm=80,
         )
 
         assert state.x == 1.0
@@ -202,7 +208,9 @@ class TestDifferentialDriveRobot:
 
         # Robot should have turned
         assert abs(robot.state.theta - initial_theta) > 0.1
-        assert max_omega > 0.5  # Should have had significant angular velocity during turning
+        assert (
+            max_omega > 0.5
+        )  # Should have had significant angular velocity during turning
 
     def test_sensor_updates(self, robot):
         """Test sensor updates"""
@@ -297,12 +305,14 @@ class TestSimulationAccuracy:
         # Check that robot actually moves in a curved path (not straight)
         # Calculate path curvature by checking if the robot changes direction
         initial_x, initial_y = positions[0]
-        mid_x, mid_y = positions[len(positions) // 2]
+        _mid_x, _mid_y = positions[len(positions) // 2]
         final_x, final_y = positions[-1]
 
         # The robot should not travel in a straight line
         # Calculate the deviation from straight line
-        straight_line_distance = ((final_x - initial_x) ** 2 + (final_y - initial_y) ** 2) ** 0.5
+        straight_line_distance = (
+            (final_x - initial_x) ** 2 + (final_y - initial_y) ** 2
+        ) ** 0.5
         actual_path_length = sum(
             (
                 (positions[i + 1][0] - positions[i][0]) ** 2
@@ -314,7 +324,9 @@ class TestSimulationAccuracy:
 
         # For curved motion, actual path should be longer than straight line
         # Use a smaller threshold since the path difference is small for realistic robot motion
-        assert actual_path_length > straight_line_distance * 1.005  # At least 0.5% longer
+        assert (
+            actual_path_length > straight_line_distance * 1.005
+        )  # At least 0.5% longer
         assert abs(robot.state.x) < 2.0  # Should be within reasonable bounds
         assert abs(robot.state.y) < 2.0
 
@@ -344,7 +356,8 @@ class TestSimulationAccuracy:
         # With constant motor input, final energy should be higher than initial
         # (allowing for electrical transients but expecting overall increase)
         assert final_energy > initial_energy * 0.5, (
-            f"Final energy {final_energy:.6f}J should be significantly higher than initial {initial_energy:.6f}J"
+            f"Final energy {final_energy:.6f}J should be significantly higher "
+            f"than initial {initial_energy:.6f}J"
         )
 
     def test_simulation_stability(self, robot):
