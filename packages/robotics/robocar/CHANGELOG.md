@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.32](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.31...robocar-v0.2.32) (2026-12-02)
+
+
+### Features
+
+* **robocar:** open Gemini Live sessions by default ([862fc43](https://github.com/laurigates/mcu-tinkering-lab/commit/862fc435faddd9f4fec819bd3bca326406844a22))
+
 ## [0.2.31](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.30...robocar-v0.2.31) (2026-11-29)
 
 
