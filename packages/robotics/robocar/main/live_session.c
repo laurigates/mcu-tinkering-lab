@@ -483,10 +483,8 @@ esp_err_t live_session_run(const char *api_key)
     xEventGroupClearBits(s_events, EV_CONNECTED | EV_SETUP_DONE | EV_FAILED);
     s_open = true;
 
-    /* Start the handshake first: it runs on the client's task while this one
-     * keeps the microphone, so nothing said during it is lost. */
-    char headers[160];
-    esp_websocket_client_handle_t client = connect_client(api_key, headers, sizeof(headers));
+    char headers[160] = {0};
+    esp_websocket_client_handle_t client = NULL;
     esp_err_t result = ESP_OK;
     bool mic_locked = false;
     size_t backlog_n = 0;
@@ -498,18 +496,26 @@ esp_err_t live_session_run(const char *api_key)
     live_end_t end = LIVE_END_ERROR;
     uint32_t speech_chunks = 0;
 
-    if (!client) {
-        note_connect_failure("client start failed");
-        result = ESP_FAIL;
-        goto out;
-    }
-
+    /* The microphone first, then the handshake. The handshake runs on the
+     * client's task, above this one and the ambient listener on core 1, and
+     * takes about 1 s of software crypto. Started first, it starved the
+     * listener while that held the mic lock from its last read, and this
+     * task's 1 s wait expired with "microphone busy" on every open. */
     if (mic_pdm_lock(1000) != ESP_OK) {
         ESP_LOGW(TAG, "microphone busy");
         result = ESP_ERR_INVALID_STATE;
         goto out;
     }
     mic_locked = true;
+
+    /* The handshake runs on the client's task while this one keeps the
+     * microphone, so nothing said during it is lost. */
+    client = connect_client(api_key, headers, sizeof(headers));
+    if (!client) {
+        note_connect_failure("client start failed");
+        result = ESP_FAIL;
+        goto out;
+    }
 
     /* The words that set off the trigger, then the DMA's continuation of them
      * (no flush, as in a VAD turn: voice_turn.c record_vad()). */
