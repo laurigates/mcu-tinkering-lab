@@ -25,6 +25,14 @@
 #include "voice_preroll.h"
 #include "voice_turn.h"
 
+/* A frame can be up to MIC_PDM_BACKLOG_MS old when it is read (mic_pdm.h), so
+ * every hangover that keeps the robot's own noise out of the gate must outlast
+ * it, or a frame of that noise reaches the gate after the hangover ends. */
+_Static_assert(AMBIENT_PLAYBACK_HANGOVER_MS_DEFAULT > MIC_PDM_BACKLOG_MS,
+               "playback hangover must exceed the mic DMA backlog");
+_Static_assert(AMBIENT_SERVO_HANGOVER_MS_DEFAULT > MIC_PDM_BACKLOG_MS,
+               "servo hangover must exceed the mic DMA backlog");
+
 static const char *TAG = "ambient_listener";
 
 /** VAD auto-trigger cooldowns: between triggers inside an active conversation,

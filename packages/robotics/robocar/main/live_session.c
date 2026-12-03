@@ -468,6 +468,7 @@ esp_err_t live_session_run(const char *api_key)
     }
 
     const size_t psram_start = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
+    const uint32_t overflows_start = mic_pdm_overflows();
     s_t_start_us = esp_timer_get_time();
     s_t_setup_us = 0;
     memset(&s_down, 0, sizeof(s_down));
@@ -685,14 +686,15 @@ out:
             TAG,
             "session closed: %s after %u s | turns=%u waits=%u interrupts=%u | "
             "chunks sent=%u muted=%u speech=%u | reply %u ms audio | tokens=%u | "
-            "first audio %d ms after open | PSRAM low %u B (start %u)",
+            "first audio %d ms after open | PSRAM low %u B (start %u) | mic overflows %u",
             live_end_name(end), (unsigned)secs, (unsigned)s_core.turns, (unsigned)s_core.waits,
             (unsigned)s_core.interrupts, (unsigned)s_core.chunks_sent,
             (unsigned)s_core.chunks_muted, (unsigned)speech_chunks,
             (unsigned)(s_core.audio_bytes * 1000u / (LIVE_PROTO_OUTPUT_RATE_HZ * sizeof(int16_t))),
             (unsigned)s_core.total_tokens,
             s_down.first_audio_us ? (int)((s_down.first_audio_us - s_t_setup_us) / 1000) : -1,
-            (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM), (unsigned)psram_start);
+            (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM), (unsigned)psram_start,
+            (unsigned)(mic_pdm_overflows() - overflows_start));
     }
     /* The words heard have been dealt with, by the session or by its failure;
      * the latch they armed must not make the planner remark on them. */

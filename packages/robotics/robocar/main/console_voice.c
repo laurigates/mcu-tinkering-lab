@@ -658,6 +658,8 @@ void handle_mic_cmd(const char *buf)
     printf("  frames: %u accepted, %u muted by playback/cue, %u muted by head servos\n",
            (unsigned)ambient_listener_frames_accepted(), (unsigned)ambient_listener_frames_muted(),
            (unsigned)ambient_listener_frames_head_muted());
+    printf("  dma:    %u buffers dropped since boot (no reader in time)\n",
+           (unsigned)mic_pdm_overflows());
     if (last == 0U) {
         printf("  last:   never — no frame has reached the gate\n");
     } else {
