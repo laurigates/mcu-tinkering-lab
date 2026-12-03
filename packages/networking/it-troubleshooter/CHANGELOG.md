@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.14](https://github.com/laurigates/mcu-tinkering-lab/compare/it-troubleshooter-v0.1.13...it-troubleshooter-v0.1.14) (2026-12-03)
+
+
+### Miscellaneous
+
+* **deps:** refresh ESP-IDF dependencies.lock files ([#1368](https://github.com/laurigates/mcu-tinkering-lab/issues/1368)) ([e49e746](https://github.com/laurigates/mcu-tinkering-lab/commit/e49e74640d830759ca883e665b77f682bd45eb78))
+
 ## [0.1.13](https://github.com/laurigates/mcu-tinkering-lab/compare/it-troubleshooter-v0.1.12...it-troubleshooter-v0.1.13) (2026-12-01)
 
 
