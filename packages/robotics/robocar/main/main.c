@@ -64,6 +64,7 @@
 /* motor_controller_init() in the hardware phase and motor_is_initialized() in
  * the boot wheel exercise — both reads. Motor *output* is the reactive
  * executor's job, and nothing here writes the motors directly. */
+#include "feature_flags.h"
 #include "live_session.h"
 #include "motor_controller.h"
 #include "mqtt_command.h"
@@ -1153,6 +1154,10 @@ static void command_task(void *pvParameters)
             } else if (is_gemini_cmd) {
                 /* Serial-only, like `mqtt`: the key is a credential. */
                 handle_gemini_cmd(buf);
+            } else if (strncmp(buf, "flags", 5) == 0) {
+                /* Serial-only, like `mqtt`: the URL decides what the robot is
+                 * told to do. */
+                feature_flags_console(buf);
             } else if (strncmp(buf, "power", 5) == 0) {
                 /* Serial-only, like `mqtt`: see handle_power_cmd(). */
                 handle_power_cmd(buf);
@@ -1550,6 +1555,8 @@ static void net_supervisor_task(void *arg)
 #if MQTT_LOGGING_ENABLED
             start_mqtt_service();
 #endif
+            /* Same edge: the boot fetch has been failing until now. */
+            feature_flags_link_up();
         }
         if (act.start_ota) {
 #if OTA_ENABLED
@@ -1774,6 +1781,15 @@ void app_main(void)
     }
 
     init_network();
+
+    /* Remote flags (OFREP, flagd). Before the AI phase so the voice mode is
+     * set from the NVS cache or its default before the first hands-free turn.
+     * Non-fatal, and nothing waits on the network. */
+    const esp_err_t flags_ret = feature_flags_init();
+    if (flags_ret != ESP_OK && flags_ret != ESP_ERR_NOT_FOUND) {
+        ESP_LOGW(TAG, "feature flags unavailable (%s) — Kconfig defaults",
+                 esp_err_to_name(flags_ret));
+    }
 
     /* The AI phase is non-fatal end to end now (see init_hierarchical_ai): the
      * only hard requirement inside it is the executor, and losing that is

@@ -25,6 +25,30 @@ menu "Robocar Voice"
             turn. `voice live off` switches back at runtime, and three failed
             opens in a row switch it off until `voice live on` or a reboot.
             `listen` always uses the old voice turn. Say n to boot with the
-            old path.
+            old path. The `voice-live-at-boot` feature flag (flagd, see
+            docs/firmware/feature-flags.md) overrides this default when a
+            flag server is configured.
+
+endmenu
+
+menu "Robocar Feature Flags"
+
+    config ROBOCAR_FLAGS_URL
+        string "flagd OFREP base URL"
+        default ""
+        help
+            Origin of an OFREP server, e.g. http://flagd.lan:8016 (flagd's
+            OFREP port). `flags url <uri>` on the serial console overrides it
+            from NVS. Empty and unset in NVS: no client runs and every flag
+            keeps its Kconfig default. Example flag file:
+            packages/robotics/robocar/flags/robocar.flagd.json.
+
+    config ROBOCAR_FLAGS_POLL_S
+        int "Flag poll interval (s)"
+        range 30 86400
+        default 300
+        help
+            Each poll is one small POST, answered 304 while nothing changed.
+            A link-up fetches at once.
 
 endmenu

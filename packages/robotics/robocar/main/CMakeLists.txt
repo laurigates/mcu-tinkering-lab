@@ -99,6 +99,8 @@ idf_component_register(
         "pack_sense.c"
         "power_manager.c"
         "power_setting.c"
+        "feature_flags_core.c"
+        "feature_flags.c"
     INCLUDE_DIRS "."
     # Prebuilt clips, 24 kHz mono int16 (sounds/manifest.toml, tools/build-sounds.py).
     # sound_clips.c names each one's _binary_<tag>_pcm_start/_end symbols.
@@ -130,6 +132,7 @@ idf_component_register(
         "espressif__esp_websocket_client"
         "spiffs"
         "esp_netif"
+        "ofrep-client"
 )
 
 # The build commit SHA the project CMakeLists.txt resolved from git (issue

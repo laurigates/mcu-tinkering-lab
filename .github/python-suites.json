@@ -86,7 +86,8 @@
     "paths": [
       "packages/components/**",
       "packages/input-gaming/xbox-switch-bridge/components/status_led/**"
-    ]
+    ],
+    "apt": "libcjson-dev"
   },
   {
     "name": "tts-generator",

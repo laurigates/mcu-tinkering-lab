@@ -60,6 +60,7 @@ Each subsystem's design notes, measurements and the reasoning behind the rules b
 | [voice.md](docs/firmware/voice.md) | TTS streaming and preroll, personas and dialogue pools, speech gates (scene, ambient audio, budget), voice FX, sound clips (`[horn]`, the `sound` tool, the reflex horn), push-to-talk and VAD voice turns, voice budget, memory peak |
 | [cliff-sensors.md](docs/firmware/cliff-sensors.md) | Front and rear floor sensors on the MCP23017, the cliff reflex (brake, back off, refuse motion toward an edge), wiring, `cliff on\|off`, bench checks |
 | [power.md](docs/firmware/power.md) | The carrier's soft latch (HOLD at boot), the pack divider, the low-pack cutoff and long-press shutdown, the `power monitor on|off` NVS setting, the pack voltage on the OLED, MQTT and GlitchTip |
+| [feature-flags.md](docs/firmware/feature-flags.md) | Remote flags over OFREP from flagd (`ofrep-client`), the flag table, where a value comes from (server, NVS cache, Kconfig default), `flags`, running flagd |
 | [wifi-and-ota.md](docs/firmware/wifi-and-ota.md) | Improv Serial provisioning over USB-Serial-JTAG, the network supervisor (nothing waits on WiFi), where the Gemini key comes from, OTA manifest polling, the build-SHA install decision |
 
 ## Build & flash
@@ -194,6 +195,10 @@ One line per rule. Each group's doc has the full reasoning and the tests that ho
 - Re-verify motor PWM jitter whenever camera core pinning changes.
 - `log_mirror.c`'s hook and drain task make no logging calls, and the hook drops and counts a line rather than waiting on the UART.
 - The console stays on USB-Serial-JTAG.
+
+**Feature flags** ([why](docs/firmware/feature-flags.md#dont))
+
+- No safety path reads a flag (reflexes, motor output, budget fuses, the attended window), and every flag getter is passed a Kconfig default.
 
 **WiFi, OTA, repo hygiene** ([why](docs/firmware/wifi-and-ota.md#dont))
 

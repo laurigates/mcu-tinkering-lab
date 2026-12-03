@@ -895,6 +895,16 @@ add_executable(test_console_cmd_core
 add_test(NAME console_cmd_core COMMAND test_console_cmd_core)
 
 # -----------------------------------------------------------------------------
+# feature_flags_core — the flagd URL check and the apply-on-change latch
+# behind the OFREP feature flags (packages/components/ofrep-client)
+# -----------------------------------------------------------------------------
+add_executable(test_feature_flags_core
+    "${MAIN_SRC_DIR}/feature_flags_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_feature_flags_core.c"
+)
+add_test(NAME feature_flags_core COMMAND test_feature_flags_core)
+
+# -----------------------------------------------------------------------------
 # mqtt_command (issue #524) — MQTT command-topic validator/dispatcher
 #
 # mqtt_command.c is deliberately free of ESP-IDF and FreeRTOS (mqtt_logger.c

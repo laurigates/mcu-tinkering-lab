@@ -60,6 +60,10 @@ CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
 # 240 MHz core.
 CONFIG_MBEDTLS_HARDWARE_AES=n
 
+# OFREP feature-flag poll task (packages/components/ofrep-client) on Core 1
+# with the other network I/O, away from the 30 Hz executor on Core 0.
+CONFIG_OFREP_TASK_CORE=1
+
 # Camera (DMA on Core 1 to isolate from motor control on Core 0)
 CONFIG_CAMERA_CORE1=y
 CONFIG_CAMERA_DMA_BUFFER_SIZE_MAX=32768
