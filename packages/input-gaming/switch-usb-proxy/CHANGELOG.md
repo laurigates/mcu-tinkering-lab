@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.8](https://github.com/laurigates/mcu-tinkering-lab/compare/switch-usb-proxy-v0.1.7...switch-usb-proxy-v0.1.8) (2026-12-03)
+
+
+### Miscellaneous
+
+* **deps:** refresh ESP-IDF dependencies.lock files ([#1368](https://github.com/laurigates/mcu-tinkering-lab/issues/1368)) ([e49e746](https://github.com/laurigates/mcu-tinkering-lab/commit/e49e74640d830759ca883e665b77f682bd45eb78))
+
 ## [0.1.7](https://github.com/laurigates/mcu-tinkering-lab/compare/switch-usb-proxy-v0.1.6...switch-usb-proxy-v0.1.7) (2026-11-14)
 
 

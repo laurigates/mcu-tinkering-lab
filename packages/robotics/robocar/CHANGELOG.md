@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.34](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.33...robocar-v0.2.34) (2026-12-03)
+
+
+### Bug Fixes
+
+* **robocar:** make Gemini Live sessions open and hear whole words ([#1378](https://github.com/laurigates/mcu-tinkering-lab/issues/1378)) ([d2080cc](https://github.com/laurigates/mcu-tinkering-lab/commit/d2080ccf8cc122a12e1792eaef0e9f531fcd8d38))
+
 ## [0.2.33](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.32...robocar-v0.2.33) (2026-12-03)
 
 
