@@ -4,7 +4,14 @@ import json
 
 from robocar_sim.arena import parse_arena
 from robocar_sim.plant import Pose
-from robocar_sim.plant_demo import DEMO_ARENA, DEMO_SCRIPT, TICK_MS, main, plot_available, run_demo
+from robocar_sim.plant_demo import (
+    DEMO_ARENA,
+    DEMO_SCRIPT,
+    TICK_MS,
+    main,
+    plot_available,
+    run_demo,
+)
 
 STEPS = sum(duration // TICK_MS for duration, _, _ in DEMO_SCRIPT)
 
@@ -34,7 +41,9 @@ def test_main_writes_one_reading_per_step(tmp_path, capsys):
 
 def test_main_reads_an_arena_file(tmp_path):
     arena = tmp_path / "open.yaml"
-    arena.write_text("floor:\n  - [-500, -500]\n  - [500, -500]\n  - [500, 500]\n  - [-500, 500]\n")
+    arena.write_text(
+        "floor:\n  - [-500, -500]\n  - [500, -500]\n  - [500, 500]\n  - [-500, 500]\n"
+    )
     trace = tmp_path / "trace.jsonl"
 
     assert main(["--arena", str(arena), "--out", str(trace)]) == 0

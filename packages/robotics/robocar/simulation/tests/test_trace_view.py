@@ -93,7 +93,9 @@ def write_twin(tmp_path: Path, trace=TRACE) -> tuple[Path, Path]:
 
 
 def embedded_view(html: str) -> dict:
-    match = re.search(r'<script id="view" type="application/json">(.*?)</script>', html, re.S)
+    match = re.search(
+        r'<script id="view" type="application/json">(.*?)</script>', html, re.S
+    )
     assert match, "no embedded view"
     return json.loads(match.group(1))
 
@@ -168,7 +170,9 @@ def test_load_scenario_without_a_plant_has_no_arena(tmp_path):
 def test_view_starts_at_the_start_pose_and_follows_each_pose_record(tmp_path):
     scenario, traces = write_twin(tmp_path)
 
-    view = build_view(load_scenario(scenario), load_trace(traces / "us-x1-drive-at-wall.jsonl"))
+    view = build_view(
+        load_scenario(scenario), load_trace(traces / "us-x1-drive-at-wall.jsonl")
+    )
 
     assert [(f["at_ms"], f["x_cm"]) for f in view["frames"]] == [
         (0, 30),
@@ -182,10 +186,15 @@ def test_view_starts_at_the_start_pose_and_follows_each_pose_record(tmp_path):
 def test_view_redraws_the_rangefinders_from_the_plant(tmp_path):
     scenario, traces = write_twin(tmp_path)
 
-    view = build_view(load_scenario(scenario), load_trace(traces / "us-x1-drive-at-wall.jsonl"))
+    view = build_view(
+        load_scenario(scenario), load_trace(traces / "us-x1-drive-at-wall.jsonl")
+    )
 
     first, last = view["frames"][0], view["frames"][-1]
-    assert first["range_cm"] == {"front": round(100 - 30 - FRONT_SENSOR_CM), "rear": None}
+    assert first["range_cm"] == {
+        "front": round(100 - 30 - FRONT_SENSOR_CM),
+        "rear": None,
+    }
     assert first["floor"] == {"front": True, "rear": True}
     # 80 cm along with a 2 degree heading: the ray is a little longer than 9 cm.
     assert last["range_cm"]["front"] == 9
@@ -194,7 +203,9 @@ def test_view_redraws_the_rangefinders_from_the_plant(tmp_path):
 def test_view_keeps_every_other_record_as_an_event(tmp_path):
     scenario, traces = write_twin(tmp_path)
 
-    view = build_view(load_scenario(scenario), load_trace(traces / "us-x1-drive-at-wall.jsonl"))
+    view = build_view(
+        load_scenario(scenario), load_trace(traces / "us-x1-drive-at-wall.jsonl")
+    )
 
     assert [e["t"] for e in view["events"]] == ["cycle", "goal", "wheels", "done"]
     assert view["meta"] == {
@@ -236,7 +247,9 @@ def test_view_without_a_done_record_ends_at_the_last_record(tmp_path):
 
 def test_render_html_embeds_the_view_as_json(tmp_path):
     scenario, traces = write_twin(tmp_path)
-    view = build_view(load_scenario(scenario), load_trace(traces / "us-x1-drive-at-wall.jsonl"))
+    view = build_view(
+        load_scenario(scenario), load_trace(traces / "us-x1-drive-at-wall.jsonl")
+    )
 
     html = render_html(view)
 
@@ -247,7 +260,11 @@ def test_render_html_embeds_the_view_as_json(tmp_path):
 
 def test_render_html_cannot_be_closed_early_by_trace_text(tmp_path):
     scenario, _ = write_twin(tmp_path)
-    trace = [*TRACE[:-1], {"t": "utterance", "at_ms": 1600, "text": "</script><b>hi"}, TRACE[-1]]
+    trace = [
+        *TRACE[:-1],
+        {"t": "utterance", "at_ms": 1600, "text": "</script><b>hi"},
+        TRACE[-1],
+    ]
     view = build_view(load_scenario(scenario), trace)
 
     html = render_html(view)
@@ -267,7 +284,9 @@ def test_render_html_inlines_every_part_of_the_page_script():
 
     script = html.split('<script type="module">', 1)[1].split("</script>", 1)[0]
     parts = sorted(
-        environment().list_templates(filter_func=lambda n: n.startswith("assets/trace_view/"))
+        environment().list_templates(
+            filter_func=lambda n: n.startswith("assets/trace_view/")
+        )
     )
     assert parts, "the page script has parts"
     for name in parts:
@@ -289,7 +308,11 @@ def test_a_template_with_an_undefined_name_fails():
 def test_the_index_links_each_page_and_escapes_its_text():
     html = render_index(
         [
-            {"id": "us-x1-drive-at-wall", "stories": ["US-X1", "US-X2"], "physics": True},
+            {
+                "id": "us-x1-drive-at-wall",
+                "stories": ["US-X1", "US-X2"],
+                "physics": True,
+            },
             {"id": "us-x2-<i>", "stories": ["A&B"], "physics": False},
         ]
     )
@@ -298,7 +321,9 @@ def test_the_index_links_each_page_and_escapes_its_text():
         '<li><a href="us-x1-drive-at-wall.html">us-x1-drive-at-wall</a>'
         "<span>US-X1, US-X2 · physics</span></li>"
     ) in html
-    assert '<a href="us-x2-&lt;i&gt;.html">us-x2-&lt;i&gt;</a><span>A&amp;B</span>' in html
+    assert (
+        '<a href="us-x2-&lt;i&gt;.html">us-x2-&lt;i&gt;</a><span>A&amp;B</span>' in html
+    )
     assert "<i>" not in html
 
 
@@ -386,24 +411,35 @@ def test_main_links_every_page_it_writes_to_the_others(tmp_path):
     scenario, traces = write_twin(tmp_path)
     scripted = tmp_path / "scenarios" / "us-x2-scripted.yaml"
     scripted.write_text(SCRIPTED)
-    (traces / "us-x2-scripted.jsonl").write_text(json.dumps({"t": "done", "at_ms": 1000}) + "\n")
+    (traces / "us-x2-scripted.jsonl").write_text(
+        json.dumps({"t": "done", "at_ms": 1000}) + "\n"
+    )
     out = tmp_path / "view"
 
-    assert main(["--traces", str(traces), "--out", str(out), str(scenario), str(scripted)]) == 0
+    assert (
+        main(["--traces", str(traces), "--out", str(out), str(scenario), str(scripted)])
+        == 0
+    )
 
     for name, selected in (("us-x1-drive-at-wall", 0), ("us-x2-scripted", 1)):
         nav = _nav((out / f"{name}.html").read_text())
         values = re.findall(r'<option value="([^"]+)"', nav)
         assert values == ["us-x1-drive-at-wall", "us-x2-scripted"], name
         assert f'<option value="{values[selected]}" selected>' in nav
-    assert 'location.replace("us-x1-drive-at-wall.html")' in (out / "index.html").read_text()
+    assert (
+        'location.replace("us-x1-drive-at-wall.html")'
+        in (out / "index.html").read_text()
+    )
 
 
 def test_main_skips_a_scenario_with_no_trace_and_says_so(tmp_path, capsys):
     scenario, traces = write_twin(tmp_path)
     (traces / "us-x1-drive-at-wall.jsonl").unlink()
 
-    assert main(["--traces", str(traces), "--out", str(tmp_path / "view"), str(scenario)]) == 1
+    assert (
+        main(["--traces", str(traces), "--out", str(tmp_path / "view"), str(scenario)])
+        == 1
+    )
 
     assert "us-x1-drive-at-wall: no trace" in capsys.readouterr().err
 
@@ -438,7 +474,9 @@ def test_a_scripted_scenario_has_no_surfaces(tmp_path):
     path = tmp_path / "us-x2-scripted.yaml"
     path.write_text(SCRIPTED)
 
-    assert build_view(load_scenario(path), [{"t": "done", "at_ms": 0}])["surfaces"] is None
+    assert (
+        build_view(load_scenario(path), [{"t": "done", "at_ms": 0}])["surfaces"] is None
+    )
 
 
 def test_the_page_draws_the_plant_s_own_texels():
@@ -453,11 +491,23 @@ def test_the_page_draws_the_plant_s_own_texels():
     data = dict(
         WALL,
         surfaces={
-            "floor": {"rgb": [172, 126, 80], "pattern": "planks", "tile_cm": 14, "grain": 10},
-            "wall": {"rgb": [156, 78, 56], "pattern": "brick", "height_cm": 40, "grain": 6},
+            "floor": {
+                "rgb": [172, 126, 80],
+                "pattern": "planks",
+                "tile_cm": 14,
+                "grain": 10,
+            },
+            "wall": {
+                "rgb": [156, 78, 56],
+                "pattern": "brick",
+                "height_cm": 40,
+                "grain": 6,
+            },
             "obstacle": {"height_cm": 12},
         },
-        obstacles=[{"cylinder": {"center": [40, 30], "radius_cm": 5}, "rgb": [40, 90, 160]}],
+        obstacles=[
+            {"cylinder": {"center": [40, 30], "radius_cm": 5}, "rgb": [40, 90, 160]}
+        ],
     )
     arena = parse_arena(data)
     s = surface_textures(arena)
@@ -474,12 +524,18 @@ def test_the_page_draws_the_plant_s_own_texels():
         np.array(-50 + (col + 0.5) * GRAIN_CM),
         np.array(-60 + (row + 0.5) * GRAIN_CM),
     )
-    assert list(texels[row, col]) == list(np.clip(np.floor(want + 0.5), 0, 255).astype(int))
+    assert list(texels[row, col]) == list(
+        np.clip(np.floor(want + 0.5), 0, 255).astype(int)
+    )
 
     (wall,) = s["walls"]
     assert (wall["w"], wall["h"]) == (240, 80)
-    want = face_colour((156, 78, 56), "brick", 24, 6, 0, np.array(10.25), np.array(3.25))
-    assert list(_texels(wall)[6, 20]) == list(np.clip(np.floor(want + 0.5), 0, 255).astype(int))
+    want = face_colour(
+        (156, 78, 56), "brick", 24, 6, 0, np.array(10.25), np.array(3.25)
+    )
+    assert list(_texels(wall)[6, 20]) == list(
+        np.clip(np.floor(want + 0.5), 0, 255).astype(int)
+    )
 
     assert (s["wall_height_cm"], s["obstacle_height_cm"]) == (40.0, 12.0)
     assert s["obstacles"] == [[40, 90, 160]]
@@ -498,7 +554,9 @@ def test_a_large_surface_is_baked_coarser():
 def test_the_view_carries_the_surfaces(tmp_path):
     scenario, traces = write_twin(tmp_path)
 
-    view = build_view(load_scenario(scenario), load_trace(traces / "us-x1-drive-at-wall.jsonl"))
+    view = build_view(
+        load_scenario(scenario), load_trace(traces / "us-x1-drive-at-wall.jsonl")
+    )
 
     assert view["surfaces"]["floor"]["w"] == 300
     assert len(view["surfaces"]["walls"]) == 1

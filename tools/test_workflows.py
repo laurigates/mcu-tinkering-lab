@@ -1366,6 +1366,10 @@ class PermissionsTest(unittest.TestCase):
                 "reusable-auto-resolve-conflicts.yml",
                 {"contents": "write", "pull-requests": "write", "issues": "write"},
             ),
+            "dependency-audit.yml": (
+                "reusable-security-deps.yml",
+                {"contents": "read"},
+            ),
             "claude.yml": (
                 "reusable-claude.yml",
                 {

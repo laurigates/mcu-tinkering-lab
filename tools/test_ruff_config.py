@@ -15,6 +15,16 @@ file without a warning, so these tests hold the parsed structure instead:
   every value is a list of rule codes.
 - E501 is not ignored, the lint limit is 100 columns and the formatter's
   line length stays at 88.
+
+A package's pyproject.toml with its own `[tool.ruff]` table replaces ruff.toml
+for its files, and a `ruff==` dev pin runs another ruff in that package's CI
+job. Both once drifted: three ruff versions, and two packages linting without
+`RUF` at another line length (#1364). So:
+
+- Every tracked pyproject.toml with a `[tool.ruff]` table extends ruff.toml
+  and does not set its own line length.
+- Every `ruff==` pin in a tracked pyproject.toml equals the ruff-pre-commit
+  rev in .pre-commit-config.yaml.
 """
 
 from __future__ import annotations
@@ -100,3 +110,62 @@ class RuffConfigTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+PRE_COMMIT = REPO_ROOT / ".pre-commit-config.yaml"
+RUFF_PIN = re.compile(r"""["']ruff==([0-9][^"']*)["']""")
+
+
+def pre_commit_ruff_rev() -> str:
+    """The rev of the ruff-pre-commit repo, read without a YAML parser."""
+    text = PRE_COMMIT.read_text()
+    match = re.search(
+        r"repo: https://github.com/astral-sh/ruff-pre-commit\n\s+rev: v?(\S+)", text
+    )
+    if match is None:
+        raise AssertionError("no ruff-pre-commit rev in .pre-commit-config.yaml")
+    return match.group(1)
+
+
+class PackageRuffConfigTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.pyprojects = [
+            REPO_ROOT / f
+            for f in tracked_files()
+            if f.rsplit("/", 1)[-1] == "pyproject.toml"
+        ]
+
+    def test_finds_the_pyprojects(self):
+        # Control: an empty list would pass both tests below.
+        self.assertTrue(any("robocar/simulation" in str(p) for p in self.pyprojects))
+
+    def test_every_ruff_table_extends_the_root_config(self):
+        for path in self.pyprojects:
+            with path.open("rb") as f:
+                ruff = tomllib.load(f).get("tool", {}).get("ruff")
+            if ruff is None:
+                continue
+            rel = path.relative_to(REPO_ROOT)
+            with self.subTest(pyproject=str(rel)):
+                self.assertIn(
+                    "extend", ruff, "[tool.ruff] must extend the root ruff.toml"
+                )
+                target = (path.parent / ruff["extend"]).resolve()
+                self.assertEqual(target, RUFF_TOML)
+                self.assertNotIn("line-length", ruff)
+                self.assertNotIn("line-length", ruff.get("format", {}))
+
+    def test_every_ruff_pin_matches_the_pre_commit_rev(self):
+        rev = pre_commit_ruff_rev()
+        pins = {
+            str(path.relative_to(REPO_ROOT)): RUFF_PIN.findall(path.read_text())
+            for path in self.pyprojects
+        }
+        self.assertTrue(any(pins.values()), "found no ruff== pin; the pattern is stale")
+        for rel, found in pins.items():
+            for version in found:
+                with self.subTest(pyproject=rel):
+                    self.assertEqual(
+                        version, rev, f"pin ruff=={rev} to match pre-commit"
+                    )

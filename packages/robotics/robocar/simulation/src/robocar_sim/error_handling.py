@@ -105,7 +105,9 @@ class SimulationErrorHandler:
         # Console handler
         console_handler = logging.StreamHandler()
         console_handler.setLevel(logging.INFO)
-        console_format = logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s")
+        console_format = logging.Formatter(
+            "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+        )
         console_handler.setFormatter(console_format)
         logger.addHandler(console_handler)
 
@@ -126,7 +128,9 @@ class SimulationErrorHandler:
         with self.lock:
             if component_name not in self.component_health:
                 self.component_health[component_name] = ComponentHealth(
-                    name=component_name, status=ComponentStatus.OFFLINE, uptime_start=time.time()
+                    name=component_name,
+                    status=ComponentStatus.OFFLINE,
+                    uptime_start=time.time(),
                 )
                 self.logger.info(f"Registered component: {component_name}")
 
@@ -239,7 +243,9 @@ class SimulationErrorHandler:
 
         # Check circuit breaker
         if self._is_circuit_breaker_open(component):
-            self.logger.warning(f"Circuit breaker open for {component}, skipping recovery")
+            self.logger.warning(
+                f"Circuit breaker open for {component}, skipping recovery"
+            )
             return False
 
         # Check recovery attempt limit
@@ -251,7 +257,9 @@ class SimulationErrorHandler:
         # Attempt recovery
         if component in self.recovery_strategies:
             self._set_component_status(component, ComponentStatus.RECOVERING)
-            self.recovery_attempts[component] = self.recovery_attempts.get(component, 0) + 1
+            self.recovery_attempts[component] = (
+                self.recovery_attempts.get(component, 0) + 1
+            )
 
             for strategy in self.recovery_strategies[component]:
                 try:
@@ -260,7 +268,9 @@ class SimulationErrorHandler:
                     if success:
                         error.recovery_attempted = True
                         error.recovery_successful = True
-                        self._set_component_status(component, ComponentStatus.OPERATIONAL)
+                        self._set_component_status(
+                            component, ComponentStatus.OPERATIONAL
+                        )
                         self.recovery_attempts[component] = 0  # Reset counter
                         self.logger.info(f"Recovery successful for {component}")
                         return True
@@ -284,9 +294,13 @@ class SimulationErrorHandler:
         self.component_health[component].status = status
 
         if old_status != status:
-            self.logger.info(f"Component {component} status: {old_status.value} -> {status.value}")
+            self.logger.info(
+                f"Component {component} status: {old_status.value} -> {status.value}"
+            )
 
-    def register_recovery_strategy(self, component: str, strategy: Callable[[ErrorEvent], bool]):
+    def register_recovery_strategy(
+        self, component: str, strategy: Callable[[ErrorEvent], bool]
+    ):
         """Register a recovery strategy for a component"""
         if component not in self.recovery_strategies:
             self.recovery_strategies[component] = []
@@ -309,7 +323,9 @@ class SimulationErrorHandler:
 
         return breaker["failure_count"] >= breaker["threshold"]
 
-    def trip_circuit_breaker(self, component: str, threshold: int = 5, timeout: float = 60.0):
+    def trip_circuit_breaker(
+        self, component: str, threshold: int = 5, timeout: float = 60.0
+    ):
         """Trip circuit breaker for component"""
         current_time = time.time()
 
@@ -336,7 +352,8 @@ class SimulationErrorHandler:
                 "degraded_mode": self.degraded_mode,
                 "emergency_stop": self.emergency_stop,
                 "components": {
-                    name: asdict(health) for name, health in self.component_health.items()
+                    name: asdict(health)
+                    for name, health in self.component_health.items()
                 },
                 "total_errors": len(self.error_history),
                 "recent_errors": len(
@@ -393,7 +410,7 @@ def resilient_operation(
                 handled = error_handler.handle_error(
                     component=component,
                     error_type=error_type,
-                    message=f"Function {func.__name__} failed: {str(e)}",  # ty: ignore[missing-attribute]
+                    message=f"Function {func.__name__} failed: {e!s}",  # ty: ignore[missing-attribute]
                     exception=e,
                     severity=severity,
                 )
@@ -429,7 +446,7 @@ def async_resilient_operation(
                 handled = error_handler.handle_error(
                     component=component,
                     error_type=error_type,
-                    message=f"Async function {func.__name__} failed: {str(e)}",  # ty: ignore[missing-attribute]
+                    message=f"Async function {func.__name__} failed: {e!s}",  # ty: ignore[missing-attribute]
                     exception=e,
                     severity=severity,
                 )
@@ -485,10 +502,16 @@ if __name__ == "__main__":
 
     # Test error handling
     error_handler.handle_error(
-        "motor_controller", "pwm_failure", "PWM signal lost", severity=ErrorSeverity.MEDIUM
+        "motor_controller",
+        "pwm_failure",
+        "PWM signal lost",
+        severity=ErrorSeverity.MEDIUM,
     )
     error_handler.handle_error(
-        "camera", "frame_capture_failed", "No frames received", severity=ErrorSeverity.HIGH
+        "camera",
+        "frame_capture_failed",
+        "No frames received",
+        severity=ErrorSeverity.HIGH,
     )
 
     # Show system status

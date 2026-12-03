@@ -60,7 +60,7 @@ repos:
 
   # Python linting and formatting
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.16.10
+    rev: v0.17.6
     hooks:
       - id: ruff
         args: [--fix, --exit-non-zero-on-fix]
@@ -310,11 +310,11 @@ repos:
       # Ruff accepts a key placed under the wrong TOML table without a warning
       # (issue #761: select and fixable sat inside [lint.per-file-ignores]).
       - id: ruff-config
-        name: ruff.toml keeps its lint keys in [lint], and every per-file ignore matches a file
+        name: ruff.toml keeps its lint keys in [lint], packages extend it, and every ruff pin matches the hook
         entry: python3 -m unittest tools/test_ruff_config.py
         language: system
         pass_filenames: false
-        files: '^(ruff\.toml|tools/test_ruff_config\.py)$'
+        files: '^(ruff\.toml|tools/test_ruff_config\.py|\.pre-commit-config\.yaml|(.*/)?pyproject\.toml)$'
 
       # The Claude Code post-edit hook formats only this repo's files and
       # keeps a not-yet-used import or noqa between Edits (issue #1111).

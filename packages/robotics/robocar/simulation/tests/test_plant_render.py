@@ -12,6 +12,7 @@ import io
 import math
 import subprocess
 import sys
+from typing import ClassVar
 
 import numpy as np
 import pytest
@@ -42,7 +43,10 @@ FULL = WheelCmd("forward", 4095)
 
 
 def wall_ahead(x_cm: float, **extra):
-    return {"floor": BIG, "walls": [{"from": [x_cm, -2000], "to": [x_cm, 2000], **extra}]}
+    return {
+        "floor": BIG,
+        "walls": [{"from": [x_cm, -2000], "to": [x_cm, 2000], **extra}],
+    }
 
 
 def pixel(frame: bytes, col: int, row: int) -> int:
@@ -69,7 +73,10 @@ class TestFrame:
 
         # Above the horizon nothing is hit; below it the floor's checker.
         assert all(pixel(frame, c, 0) == BACKGROUND for c in range(FRAME_W))
-        floor = {S.floor_luma - S.tile_contrast // 2, S.floor_luma + S.tile_contrast // 2}
+        floor = {
+            S.floor_luma - S.tile_contrast // 2,
+            S.floor_luma + S.tile_contrast // 2,
+        }
         assert {pixel(frame, c, FRAME_H - 1) for c in range(FRAME_W)} <= floor
 
     def test_floor_shows_both_checker_shades(self):
@@ -131,7 +138,9 @@ class TestFrame:
         box = {"box": {"center": [40, 0], "size": [10, 10]}, "luma": 70}
         cyl = {"cylinder": {"center": [40, 0], "radius_cm": 5}}
         for obstacle, luma in ((box, 70), (cyl, S.obstacle_luma)):
-            frame = Plant({"floor": BIG, "obstacles": [obstacle]}, 0).render_luma(0, -10)
+            frame = Plant({"floor": BIG, "obstacles": [obstacle]}, 0).render_luma(
+                0, -10
+            )
             # Tilted down, the centre ray meets the 20 cm obstacle's face.
             assert abs(centre(frame) - shaded(luma, 35.0 - LENS_X_CM)) <= 6, obstacle
 
@@ -147,7 +156,7 @@ class TestFrame:
 class TestHeadAngles:
     # A wall along y = -60, to the robot's right (y grows to the left).
     # 40 cm tall, so a ray that meets it far away passes over it.
-    RIGHT_WALL = {
+    RIGHT_WALL: ClassVar[dict] = {
         "floor": BIG,
         "walls": [{"from": [-2000, -60], "to": [2000, -60]}],
         "surfaces": {"wall": {"height_cm": 40}},
@@ -221,7 +230,10 @@ class TestDeterminism:
         """
         digests = {
             subprocess.run(
-                [sys.executable, "-c", GOLDEN_SCRIPT], check=True, capture_output=True, text=True
+                [sys.executable, "-c", GOLDEN_SCRIPT],
+                check=True,
+                capture_output=True,
+                text=True,
             ).stdout.strip()
             for _ in range(2)
         }
@@ -260,7 +272,9 @@ class TestPlannerFrame:
     def test_a_grey_arena_renders_equal_channels(self):
         frame = Plant(wall_ahead(80.0), 0).render(0, -10, FRAME_W, FRAME_H)
         assert frame.shape == (FRAME_H, FRAME_W, 3)
-        assert (frame[..., 0] == frame[..., 1]).all() and (frame[..., 1] == frame[..., 2]).all()
+        assert (frame[..., 0] == frame[..., 1]).all() and (
+            frame[..., 1] == frame[..., 2]
+        ).all()
 
     def test_surfaces_render_in_their_colour(self):
         arena = {
@@ -278,7 +292,9 @@ class TestPlannerFrame:
         data = Plant(wall_ahead(80.0), 0).render_jpeg(0, 0)
         assert data[:2] == b"\xff\xd8" and data[-2:] == b"\xff\xd9"
         sof = data.index(b"\xff\xc0")
-        assert data[sof + 5 : sof + 9] == JPEG_H.to_bytes(2, "big") + JPEG_W.to_bytes(2, "big")
+        assert data[sof + 5 : sof + 9] == JPEG_H.to_bytes(2, "big") + JPEG_W.to_bytes(
+            2, "big"
+        )
         assert data[sof + 9] == 3 and data[sof + 11] == 0x22  # YCbCr, 4:2:0
 
     def test_bad_sizes_are_refused(self):
@@ -304,7 +320,9 @@ class TestPlannerFrame:
     def test_frames_match_the_golden_digest(self):
         """The bytes a planner request carries; moving them re-keys every
         cassette recorded against a plant render."""
-        plant = Plant(wall_ahead(120.0, rgb=[200, 120, 40]), 7, start=Pose(10.0, -5.0, 12.5))
+        plant = Plant(
+            wall_ahead(120.0, rgb=[200, 120, 40]), 7, start=Pose(10.0, -5.0, 12.5)
+        )
         h = hashlib.sha256()
         for pan, tilt in ((0, 0), (-40, 0), (17, 9)):
             h.update(plant.render_jpeg(pan, tilt))

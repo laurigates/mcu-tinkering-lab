@@ -146,7 +146,11 @@ class TestEndToEnd:
         assert train_result.checkpoint_path.exists()
 
         onnx_path = out_dir / "model.onnx"
-        export(ExportConfig(checkpoint_path=train_result.checkpoint_path, out_path=onnx_path))
+        export(
+            ExportConfig(
+                checkpoint_path=train_result.checkpoint_path, out_path=onnx_path
+            )
+        )
         assert onnx_path.exists()
 
         espdl_path = out_dir / "model.espdl"
@@ -193,7 +197,11 @@ class TestEndToEnd:
         )
 
         onnx_path = out_dir / "model.onnx"
-        export(ExportConfig(checkpoint_path=train_result.checkpoint_path, out_path=onnx_path))
+        export(
+            ExportConfig(
+                checkpoint_path=train_result.checkpoint_path, out_path=onnx_path
+            )
+        )
 
         result = quantize(
             QuantizeConfig(
@@ -207,7 +215,9 @@ class TestEndToEnd:
         )
 
         # .json sidecar is structured quantization metadata — must parse.
-        assert result.json_path.exists(), f"expected JSON metadata at {result.json_path}"
+        assert result.json_path.exists(), (
+            f"expected JSON metadata at {result.json_path}"
+        )
         json.loads(result.json_path.read_text())
 
         # .info sidecar is a human-readable layer dump — non-empty and

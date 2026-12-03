@@ -120,7 +120,9 @@ class TestRenderClassSample:
         assert np.mean(result) > 200
 
     @pytest.mark.parametrize("canonical_cls", ["quarter", "half", "rest"])
-    def test_render_other_is_visually_distinct_from_canonical(self, canonical_cls, make_rng):
+    def test_render_other_is_visually_distinct_from_canonical(
+        self, canonical_cls, make_rng
+    ):
         """Other class output is not pixel-equal to canonical noteheads with same seed."""
         from melody_train.gen import render_class_sample
 
@@ -151,7 +153,9 @@ class TestRenderClassSample:
 
         # Results should differ because rng seeds differ
         diff_count = np.sum(result_a != result_b)
-        assert diff_count >= 5, f"Global seed affected output; only {diff_count} pixels differ"
+        assert diff_count >= 5, (
+            f"Global seed affected output; only {diff_count} pixels differ"
+        )
 
 
 class TestGenerateDataset:
@@ -169,7 +173,9 @@ class TestGenerateDataset:
             class_dir = tmp_path / cls
             assert class_dir.exists(), f"Class directory {cls} not created"
             pngs = list(class_dir.glob("*.png"))
-            assert len(pngs) == per_class, f"Class {cls}: expected {per_class}, got {len(pngs)}"
+            assert len(pngs) == per_class, (
+                f"Class {cls}: expected {per_class}, got {len(pngs)}"
+            )
 
     def test_generate_dataset_file_naming_convention(self, tmp_path):
         """Generated PNG files use 6-digit zero-padded indices (000000.png, etc.)."""
@@ -291,7 +297,9 @@ class TestGenerateDataset:
                 files_differ = True
                 break
 
-        assert files_differ, f"No files differ for class {cls} between seed=0 and seed=1"
+        assert files_differ, (
+            f"No files differ for class {cls} between seed=0 and seed=1"
+        )
 
     def test_pngs_are_valid_grayscale_images(self, tmp_path):
         """Generated PNG files are valid grayscale images with correct size."""

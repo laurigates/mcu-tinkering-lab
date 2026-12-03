@@ -98,7 +98,9 @@ def load_trace(path: str | Path) -> list[dict[str, Any]]:
             except json.JSONDecodeError as e:
                 raise ViewError(f"{path}:{number}: not JSON: {e}") from e
             if not isinstance(record, dict) or not isinstance(record.get("at_ms"), int):
-                raise ViewError(f"{path}:{number}: expected a record with an integer at_ms")
+                raise ViewError(
+                    f"{path}:{number}: expected a record with an integer at_ms"
+                )
             records.append(record)
     return sorted(records, key=lambda r: r["at_ms"])
 
@@ -119,7 +121,11 @@ def load_scenario(path: str | Path) -> dict[str, Any]:
         raise ViewError(f"{path}: expected a scenario mapping with an id")
     arena = None
     start = dict(ORIGIN)
-    physics = data.get("plant", {}).get("physics") if isinstance(data.get("plant"), dict) else None
+    physics = (
+        data.get("plant", {}).get("physics")
+        if isinstance(data.get("plant"), dict)
+        else None
+    )
     if physics:
         arena_path = Path(physics["arena"])
         if not arena_path.is_absolute():
@@ -184,7 +190,13 @@ def surface_textures(arena: Arena) -> dict[str, Any]:
         w, h, cm = _texels(span, s.wall_height_cm)
         gs, gz = np.meshgrid((np.arange(w) + 0.5) * cm, (np.arange(h) + 0.5) * cm)
         colour = face_colour(
-            arena.wall_rgb(wall), arena.wall_pattern(wall), s.wall_contrast, s.wall_grain, i, gs, gz
+            arena.wall_rgb(wall),
+            arena.wall_pattern(wall),
+            s.wall_contrast,
+            s.wall_grain,
+            i,
+            gs,
+            gz,
         )
         walls.append({"w": w, "h": h, "cm": cm, "rgb": _encode(colour)})
     ground = None
@@ -195,7 +207,9 @@ def surface_textures(arena: Arena) -> dict[str, Any]:
             max(ys) - y0 + 2 * GROUND_MARGIN_CM,
             GROUND_MAX_TEXELS,
         )
-        gx, gy = np.meshgrid(gx0 + (np.arange(w) + 0.5) * cm, gy0 + (np.arange(h) + 0.5) * cm)
+        gx, gy = np.meshgrid(
+            gx0 + (np.arange(w) + 0.5) * cm, gy0 + (np.arange(h) + 0.5) * cm
+        )
         ground = {
             "depth_cm": s.ground.depth_cm,
             "base": list(s.ground.rgb),
@@ -222,7 +236,11 @@ def surface_textures(arena: Arena) -> dict[str, Any]:
 
 
 def _frame(
-    plant: Plant | None, at_ms: int, pose: Mapping[str, Any], collided: bool, off_floor: bool
+    plant: Plant | None,
+    at_ms: int,
+    pose: Mapping[str, Any],
+    collided: bool,
+    off_floor: bool,
 ) -> dict[str, Any]:
     frame: dict[str, Any] = {
         "at_ms": at_ms,
@@ -236,7 +254,10 @@ def _frame(
     }
     if plant is not None:
         reading = plant.sense(Pose(pose["x_cm"], pose["y_cm"], pose["heading_deg"]))
-        frame["range_cm"] = {"front": reading.range_cm.front, "rear": reading.range_cm.rear}
+        frame["range_cm"] = {
+            "front": reading.range_cm.front,
+            "rear": reading.range_cm.rear,
+        }
         frame["floor"] = {"front": reading.floor.front, "rear": reading.floor.rear}
     return frame
 
@@ -339,7 +360,9 @@ def page_entry(scenario: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def render_html(view: Mapping[str, Any], pages: Sequence[Mapping[str, Any]] = ()) -> str:
+def render_html(
+    view: Mapping[str, Any], pages: Sequence[Mapping[str, Any]] = ()
+) -> str:
     """The page for one view, with the view embedded as JSON.
 
     ``pages`` are the pages written alongside it (:func:`page_entry`, this
@@ -371,7 +394,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--traces", type=Path, required=True, help="the harness's --traces directory"
     )
-    parser.add_argument("--out", type=Path, required=True, help="directory to write pages to")
+    parser.add_argument(
+        "--out", type=Path, required=True, help="directory to write pages to"
+    )
     args = parser.parse_args(argv)
 
     args.out.mkdir(parents=True, exist_ok=True)

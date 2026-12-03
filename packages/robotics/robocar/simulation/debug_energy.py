@@ -63,9 +63,9 @@ def analyze_energy_conservation():
             print(f"\nEnergy dropped significantly at step {i}")
             print(f"Previous energy: {total_energies[i - 1]:.6f}J")
             print(f"Current energy: {total_energies[i]:.6f}J")
-            print(
-                f"Drop: {((total_energies[i - 1] - total_energies[i]) / total_energies[i - 1] * 100):.1f}%"
-            )
+            drop = total_energies[i - 1] - total_energies[i]
+            drop_pct = drop / total_energies[i - 1] * 100
+            print(f"Drop: {drop_pct:.1f}%")
             break
 
     # Check if energy reaches equilibrium

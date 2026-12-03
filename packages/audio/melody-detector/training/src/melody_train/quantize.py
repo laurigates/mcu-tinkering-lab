@@ -84,7 +84,9 @@ def _calibration_loader(cfg: QuantizeConfig) -> DataLoader:
     )
 
 
-def _calib_collate(batch: tuple[torch.Tensor, torch.Tensor], device: str) -> torch.Tensor:
+def _calib_collate(
+    batch: tuple[torch.Tensor, torch.Tensor], device: str
+) -> torch.Tensor:
     """Strip labels; cast uint8 → float32; move to device.
 
     ESP-PPQ invokes ``collate_fn`` after the DataLoader has already

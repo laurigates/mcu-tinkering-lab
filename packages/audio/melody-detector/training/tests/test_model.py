@@ -178,7 +178,9 @@ class TestForwardPassNumericalStability:
             x = torch.randint(0, 256, (4, 1, 32, 32), dtype=torch.uint8)
             logits = model(x)
 
-            assert torch.all(torch.isfinite(logits)), f"Non-finite logits detected: {logits}"
+            assert torch.all(torch.isfinite(logits)), (
+                f"Non-finite logits detected: {logits}"
+            )
 
 
 class TestModelSize:
@@ -256,7 +258,9 @@ class TestModelEvalMode:
             logits_1 = model(x)
             logits_2 = model(x)
 
-        assert torch.equal(logits_1, logits_2), "Forward passes in eval mode are not bit-identical"
+        assert torch.equal(logits_1, logits_2), (
+            "Forward passes in eval mode are not bit-identical"
+        )
 
     def test_model_train_mode_exists(self):
         """Model can be set to train mode without errors."""
@@ -290,7 +294,9 @@ class TestArchitecture:
 
         model = MelodyClassifier()
 
-        has_pool = any(isinstance(m, (nn.MaxPool2d, nn.AvgPool2d)) for m in model.modules())
+        has_pool = any(
+            isinstance(m, (nn.MaxPool2d, nn.AvgPool2d)) for m in model.modules()
+        )
         assert has_pool, "Model has no pooling layers"
 
     def test_has_final_linear_layer(self):

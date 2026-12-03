@@ -363,7 +363,9 @@ class TestMainCLI:
 
         assert result == 0
 
-    def test_train_main_cli_respects_learning_rate(self, synth_train_data_dir, tmp_path):
+    def test_train_main_cli_respects_learning_rate(
+        self, synth_train_data_dir, tmp_path
+    ):
         """main() respects --lr argument."""
         from melody_train.train import main
 

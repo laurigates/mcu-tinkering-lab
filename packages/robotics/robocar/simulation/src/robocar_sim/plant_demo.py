@@ -83,9 +83,16 @@ def write_plot(arena: Arena, readings: list[Reading], path: Path) -> None:
     from matplotlib.patches import Circle, Polygon, Rectangle
 
     fig, ax = plt.subplots(figsize=(8, 6))
-    ax.add_patch(Polygon(arena.floor, closed=True, facecolor="#f2f2f2", edgecolor="#999999"))
+    ax.add_patch(
+        Polygon(arena.floor, closed=True, facecolor="#f2f2f2", edgecolor="#999999")
+    )
     for wall in arena.walls:
-        ax.plot([wall.start[0], wall.end[0]], [wall.start[1], wall.end[1]], color="black", lw=2)
+        ax.plot(
+            [wall.start[0], wall.end[0]],
+            [wall.start[1], wall.end[1]],
+            color="black",
+            lw=2,
+        )
     for obstacle in arena.obstacles:
         if isinstance(obstacle, Box):
             ax.add_patch(
@@ -104,7 +111,12 @@ def write_plot(arena: Arena, readings: list[Reading], path: Path) -> None:
             )
         elif isinstance(obstacle, Cylinder):
             ax.add_patch(
-                Circle(obstacle.center, obstacle.radius_cm, facecolor="#b0b0b0", edgecolor="black")
+                Circle(
+                    obstacle.center,
+                    obstacle.radius_cm,
+                    facecolor="#b0b0b0",
+                    edgecolor="black",
+                )
             )
     xs = [r.pose.x_cm for r in readings]
     ys = [r.pose.y_cm for r in readings]
@@ -132,12 +144,20 @@ def write_plot(arena: Arena, readings: list[Reading], path: Path) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="python -m robocar_sim.plant_demo", description=(__doc__ or "").split("\n\n")[0]
+        prog="python -m robocar_sim.plant_demo",
+        description=(__doc__ or "").split("\n\n")[0],
     )
-    parser.add_argument("--arena", type=Path, help="arena YAML file (default: the built-in room)")
-    parser.add_argument("--seed", type=int, default=0, help="seed for the rangefinder noise")
     parser.add_argument(
-        "--out", type=Path, default=Path("plant_demo_trace.jsonl"), help="pose trace, JSON lines"
+        "--arena", type=Path, help="arena YAML file (default: the built-in room)"
+    )
+    parser.add_argument(
+        "--seed", type=int, default=0, help="seed for the rangefinder noise"
+    )
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=Path("plant_demo_trace.jsonl"),
+        help="pose trace, JSON lines",
     )
     parser.add_argument(
         "--plot", type=Path, help="image of the arena and the path (needs matplotlib)"
@@ -163,7 +183,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"plot: {args.plot}")
         else:
             print(
-                "plot skipped: matplotlib is not installed (uv sync --extra viz)", file=sys.stderr
+                "plot skipped: matplotlib is not installed (uv sync --extra viz)",
+                file=sys.stderr,
             )
     return 0
 

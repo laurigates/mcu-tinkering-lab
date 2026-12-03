@@ -1,0 +1,33 @@
+name: Security - Dependency Audit
+
+# osv-scanner over every lockfile in the repo (the 10 uv.lock files today),
+# through laurigates/.github's reusable-security-deps.yml. On a pull_request
+# the reusable scans only when the PR changes a lockfile or pyproject.toml;
+# the weekly run scans everything, so an advisory published against a
+# lockfile nobody touched still shows up.
+#
+# fail-on-high fails the run on an advisory at CVSS 7.0 or higher. An
+# accepted one is ignored in an osv-scanner.toml beside its lockfile, with a
+# reason and an ignoreUntil date
+# (packages/audio/melody-detector/training/osv-scanner.toml).
+on:
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  osv-scanner:
+    uses: laurigates/.github/.github/workflows/reusable-security-deps.yml@main
+    permissions:
+      contents: read
+    with:
+      fail-on-high: true

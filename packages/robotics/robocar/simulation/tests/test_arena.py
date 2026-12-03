@@ -64,13 +64,31 @@ def test_box_heading_defaults_to_zero():
         ({"floor": [[0, 0], [1, 0], [2, 0]]}, "arena.floor: the polygon has no area"),
         ({"floor": [[0, 0], [1, 0], [1]]}, "arena.floor[2]: expected [x, y]"),
         ({"floor": [[0, 0], [1, 0], [1, "1"]]}, "arena.floor[2][1]: expected a number"),
-        ({"floor": [[0, 0], [1, 0], [1, True]]}, "arena.floor[2][1]: expected a number"),
-        ({"floor": [[0, 0], [1, 0], [1, float("inf")]]}, "arena.floor[2][1]: expected a finite"),
-        ({"floor": [[0, 0], [1, 0], [1, float("nan")]]}, "arena.floor[2][1]: expected a finite"),
-        ({"floor": [[0, 0], [1, 0], [1, 1e9]]}, "arena.floor[2][1]: 1000000000.0 is outside"),
+        (
+            {"floor": [[0, 0], [1, 0], [1, True]]},
+            "arena.floor[2][1]: expected a number",
+        ),
+        (
+            {"floor": [[0, 0], [1, 0], [1, float("inf")]]},
+            "arena.floor[2][1]: expected a finite",
+        ),
+        (
+            {"floor": [[0, 0], [1, 0], [1, float("nan")]]},
+            "arena.floor[2][1]: expected a finite",
+        ),
+        (
+            {"floor": [[0, 0], [1, 0], [1, 1e9]]},
+            "arena.floor[2][1]: 1000000000.0 is outside",
+        ),
         ({"floor": SQUARE, "walls": None}, "arena.walls: expected a list"),
-        ({"floor": SQUARE, "walls": [[0, 0, 1, 1]]}, "arena.walls[0]: expected a mapping"),
-        ({"floor": SQUARE, "walls": [{"from": [0, 0]}]}, "arena.walls[0]: missing key(s) to"),
+        (
+            {"floor": SQUARE, "walls": [[0, 0, 1, 1]]},
+            "arena.walls[0]: expected a mapping",
+        ),
+        (
+            {"floor": SQUARE, "walls": [{"from": [0, 0]}]},
+            "arena.walls[0]: missing key(s) to",
+        ),
         (
             {"floor": SQUARE, "walls": [{"from": [0, 0], "to": [1, 1], "height": 3}]},
             "arena.walls[0]: unknown key(s) height",
@@ -79,7 +97,10 @@ def test_box_heading_defaults_to_zero():
             {"floor": SQUARE, "walls": [{"from": [0, 0], "to": [0, 0]}]},
             "arena.walls[0]: from and to are the same point",
         ),
-        ({"floor": SQUARE, "obstacles": [{}]}, "arena.obstacles[0]: expected exactly one of"),
+        (
+            {"floor": SQUARE, "obstacles": [{}]},
+            "arena.obstacles[0]: expected exactly one of",
+        ),
         (
             {"floor": SQUARE, "obstacles": [{"sphere": {"center": [0, 0]}}]},
             "arena.obstacles[0]: unknown key(s) sphere",
@@ -97,7 +118,10 @@ def test_box_heading_defaults_to_zero():
             "arena.obstacles[0]: expected exactly one of",
         ),
         (
-            {"floor": SQUARE, "obstacles": [{"box": {"center": [0, 0], "size": [0, 1]}}]},
+            {
+                "floor": SQUARE,
+                "obstacles": [{"box": {"center": [0, 0], "size": [0, 1]}}],
+            },
             "arena.obstacles[0].box.size[0]: expected a size",
         ),
         (
@@ -112,11 +136,17 @@ def test_box_heading_defaults_to_zero():
             "arena.obstacles[0].box: unknown key(s) angle",
         ),
         (
-            {"floor": SQUARE, "obstacles": [{"cylinder": {"center": [0, 0], "radius_cm": -1}}]},
+            {
+                "floor": SQUARE,
+                "obstacles": [{"cylinder": {"center": [0, 0], "radius_cm": -1}}],
+            },
             "arena.obstacles[0].cylinder.radius_cm: expected a size",
         ),
         (
-            {"floor": SQUARE, "obstacles": [{"cylinder": {"center": [0, 0], "radius": 1}}]},
+            {
+                "floor": SQUARE,
+                "obstacles": [{"cylinder": {"center": [0, 0], "radius": 1}}],
+            },
             "arena.obstacles[0].cylinder: unknown key(s) radius",
         ),
     ],
@@ -146,7 +176,9 @@ def test_on_floor_of_a_rectangle(point, inside):
 
 def test_on_floor_of_a_concave_floor():
     # An L: the notch at the top right is not floor.
-    arena = parse_arena({"floor": [[0, 0], [100, 0], [100, 50], [50, 50], [50, 100], [0, 100]]})
+    arena = parse_arena(
+        {"floor": [[0, 0], [100, 0], [100, 50], [50, 50], [50, 100], [0, 100]]}
+    )
 
     assert arena.on_floor(25, 75)
     assert arena.on_floor(75, 25)
@@ -160,7 +192,9 @@ def test_load_arena_reads_yaml(tmp_path):
     path = tmp_path / "table.yaml"
     path.write_text("floor:\n  - [0, 0]\n  - [80, 0]\n  - [80, 60]\n  - [0, 60]\n")
 
-    assert load_arena(path) == Arena(floor=((0.0, 0.0), (80.0, 0.0), (80.0, 60.0), (0.0, 60.0)))
+    assert load_arena(path) == Arena(
+        floor=((0.0, 0.0), (80.0, 0.0), (80.0, 60.0), (0.0, 60.0))
+    )
 
 
 def test_load_arena_reports_bad_yaml(tmp_path):
@@ -222,13 +256,18 @@ def test_rgb_stands_in_for_luma_and_an_item_s_own_wins():
     arena = parse_arena(
         {
             "floor": SQUARE,
-            "surfaces": {"floor": {"rgb": [120, 100, 80]}, "wall": {"rgb": [200, 190, 160]}},
+            "surfaces": {
+                "floor": {"rgb": [120, 100, 80]},
+                "wall": {"rgb": [200, 190, 160]},
+            },
             "walls": [
                 {"from": [150, -60], "to": [150, 60]},
                 {"from": [-50, -60], "to": [-50, 60], "rgb": [10, 20, 30]},
                 {"from": [0, -60], "to": [0, 60], "luma": 40},
             ],
-            "obstacles": [{"cylinder": {"center": [40, 30], "radius_cm": 5}, "rgb": [255, 0, 0]}],
+            "obstacles": [
+                {"cylinder": {"center": [40, 30], "radius_cm": 5}, "rgb": [255, 0, 0]}
+            ],
         }
     )
 
@@ -248,18 +287,36 @@ def test_rgb_stands_in_for_luma_and_an_item_s_own_wins():
         ({"sky": {}}, "arena.surfaces: unknown key(s) sky"),
         ({"floor": {"colour": 1}}, "arena.surfaces.floor: unknown key(s) colour"),
         ({"wall": {"tile_cm": 1}}, "arena.surfaces.wall: unknown key(s) tile_cm"),
-        ({"floor": {"luma": 256}}, "arena.surfaces.floor.luma: expected an integer 0..255"),
-        ({"floor": {"luma": 1.5}}, "arena.surfaces.floor.luma: expected an integer 0..255"),
-        ({"floor": {"luma": True}}, "arena.surfaces.floor.luma: expected an integer 0..255"),
+        (
+            {"floor": {"luma": 256}},
+            "arena.surfaces.floor.luma: expected an integer 0..255",
+        ),
+        (
+            {"floor": {"luma": 1.5}},
+            "arena.surfaces.floor.luma: expected an integer 0..255",
+        ),
+        (
+            {"floor": {"luma": True}},
+            "arena.surfaces.floor.luma: expected an integer 0..255",
+        ),
         ({"floor": {"tile_cm": 0}}, "arena.surfaces.floor.tile_cm: expected a size"),
-        ({"floor": {"tile_contrast": -1}}, "arena.surfaces.floor.tile_contrast: expected"),
-        ({"obstacle": {"height_cm": -2}}, "arena.surfaces.obstacle.height_cm: expected a size"),
+        (
+            {"floor": {"tile_contrast": -1}},
+            "arena.surfaces.floor.tile_contrast: expected",
+        ),
+        (
+            {"obstacle": {"height_cm": -2}},
+            "arena.surfaces.obstacle.height_cm: expected a size",
+        ),
         (
             {"wall": {"luma": 1, "rgb": [1, 1, 1]}},
             "arena.surfaces.wall: give luma or rgb, not both",
         ),
         ({"floor": {"rgb": [1, 2]}}, "arena.surfaces.floor.rgb: expected [r, g, b]"),
-        ({"floor": {"rgb": [1, 2, 300]}}, "arena.surfaces.floor.rgb[2]: expected an integer"),
+        (
+            {"floor": {"rgb": [1, 2, 300]}},
+            "arena.surfaces.floor.rgb[2]: expected an integer",
+        ),
     ],
 )
 def test_bad_surfaces_are_refused(surfaces, message):
@@ -279,7 +336,11 @@ def test_bad_surfaces_are_refused(surfaces, message):
             "arena.obstacles[0]: expected exactly one of box, cylinder",
         ),
         (
-            {"obstacles": [{"cylinder": {"center": [0, 0], "radius_cm": 1}, "luma": "x"}]},
+            {
+                "obstacles": [
+                    {"cylinder": {"center": [0, 0], "radius_cm": 1}, "luma": "x"}
+                ]
+            },
             "arena.obstacles[0].luma: expected an integer 0..255",
         ),
         (
@@ -291,7 +352,11 @@ def test_bad_surfaces_are_refused(surfaces, message):
             "arena.obstacles[0]: expected exactly one of box, cylinder",
         ),
         (
-            {"obstacles": [{"cylinder": {"center": [0, 0], "radius_cm": 1}, "rgb": "red"}]},
+            {
+                "obstacles": [
+                    {"cylinder": {"center": [0, 0], "radius_cm": 1}, "rgb": "red"}
+                ]
+            },
             "arena.obstacles[0].rgb: expected [r, g, b]",
         ),
     ],

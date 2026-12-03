@@ -135,9 +135,13 @@ class WheelCmd:
 
     def __post_init__(self) -> None:
         if self.drive not in DRIVES:
-            raise PlantError(f"drive: expected one of {', '.join(DRIVES)}, got {self.drive!r}")
+            raise PlantError(
+                f"drive: expected one of {', '.join(DRIVES)}, got {self.drive!r}"
+            )
         if isinstance(self.duty, bool) or not isinstance(self.duty, int):
-            raise PlantError(f"duty: expected an integer 0..{DUTY_MAX}, got {self.duty!r}")
+            raise PlantError(
+                f"duty: expected an integer 0..{DUTY_MAX}, got {self.duty!r}"
+            )
         if not 0 <= self.duty <= DUTY_MAX:
             raise PlantError(f"duty: expected 0..{DUTY_MAX}, got {self.duty}")
 
@@ -211,7 +215,9 @@ class Reading:
 # --- validation ---------------------------------------------------------------
 
 
-def _number(value: Any, where: str, *, minimum: float | None = None, positive: bool = False):
+def _number(
+    value: Any, where: str, *, minimum: float | None = None, positive: bool = False
+):
     # bool is an int in Python; "true" is never a figure.
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise PlantError(f"{where}: expected a number, got {value!r}")
@@ -241,7 +247,9 @@ def _mapping(value: Any, where: str, keys: Iterable[str]) -> Mapping:
     unknown = sorted(str(key) for key in value if key not in wanted)
     if unknown:
         allowed = ", ".join(sorted(wanted))
-        raise PlantError(f"{where}: unknown key(s) {', '.join(unknown)} (allowed: {allowed})")
+        raise PlantError(
+            f"{where}: unknown key(s) {', '.join(unknown)} (allowed: {allowed})"
+        )
     missing = sorted(wanted - set(value))
     if missing:
         raise PlantError(f"{where}: missing key(s) {', '.join(missing)}")
@@ -307,7 +315,9 @@ def _point3(value: Any, where: str) -> tuple[float, float, float]:
 
 def _camera(value: Any) -> _Camera:
     where = "config.camera"
-    entry = _mapping(value, where, ("fov_diag_deg", "aspect", "pan_axis", "tilt_axis", "lens"))
+    entry = _mapping(
+        value, where, ("fov_diag_deg", "aspect", "pan_axis", "tilt_axis", "lens")
+    )
     fov = _number(entry["fov_diag_deg"], f"{where}.fov_diag_deg", positive=True)
     if fov >= 180.0:
         raise PlantError(f"{where}.fov_diag_deg: expected below 180, got {fov!r}")
@@ -330,7 +340,9 @@ def _camera(value: Any) -> _Camera:
 def _mount(value: Any, where: str, with_heading: bool) -> _Mount:
     keys = ("x_cm", "y_cm", "heading_deg") if with_heading else ("x_cm", "y_cm")
     entry = _mapping(value, where, keys)
-    heading = _number(entry["heading_deg"], f"{where}.heading_deg") if with_heading else 0.0
+    heading = (
+        _number(entry["heading_deg"], f"{where}.heading_deg") if with_heading else 0.0
+    )
     return _Mount(
         _number(entry["x_cm"], f"{where}.x_cm") / 100.0,
         _number(entry["y_cm"], f"{where}.y_cm") / 100.0,
@@ -348,13 +360,25 @@ def _parse_config(data: Any) -> _Robot:
     top = _mapping(
         data,
         "config",
-        ("supply_v", "chassis", "wheels", "motor", "rangefinders", "floor_sensors", "camera"),
+        (
+            "supply_v",
+            "chassis",
+            "wheels",
+            "motor",
+            "rangefinders",
+            "floor_sensors",
+            "camera",
+        ),
     )
     chassis = _mapping(
-        top["chassis"], "config.chassis", ("front_overhang_cm", "rear_overhang_cm", "width_cm")
+        top["chassis"],
+        "config.chassis",
+        ("front_overhang_cm", "rear_overhang_cm", "width_cm"),
     )
     wheels = _mapping(
-        top["wheels"], "config.wheels", ("track_cm", "wheelbase_cm", "diameter_cm", "skid_factor")
+        top["wheels"],
+        "config.wheels",
+        ("track_cm", "wheelbase_cm", "diameter_cm", "skid_factor"),
     )
     motor = _mapping(
         top["motor"],
@@ -386,7 +410,7 @@ def _parse_config(data: Any) -> _Robot:
     resistance = motor_figure("resistance_ohm")
     inductance = motor_figure("inductance_h")
     # DCMotor.update's current step overshoots past 10 * L / R.
-    if SUBSTEP_S > 10.0 * inductance / resistance:
+    if 10.0 * inductance / resistance < SUBSTEP_S:
         raise PlantError(
             "config.motor.inductance_h: below resistance_ohm * "
             f"{SUBSTEP_S / 10.0:g} H the {SUBSTEP_MS} ms integration step overshoots"
@@ -394,24 +418,38 @@ def _parse_config(data: Any) -> _Robot:
     skid_factor = _number(wheels["skid_factor"], "config.wheels.skid_factor")
     # Below 1 a turn would be faster than rolling without slip allows.
     if skid_factor < 1.0:
-        raise PlantError(f"config.wheels.skid_factor: expected 1 or more, got {skid_factor!r}")
+        raise PlantError(
+            f"config.wheels.skid_factor: expected 1 or more, got {skid_factor!r}"
+        )
     range_min = _integer(rangers["min_cm"], "config.rangefinders.min_cm", 0, 10_000)
-    range_max = _integer(rangers["max_cm"], "config.rangefinders.max_cm", range_min, 10_000)
+    range_max = _integer(
+        rangers["max_cm"], "config.rangefinders.max_cm", range_min, 10_000
+    )
     return _Robot(
         supply_v=_number(top["supply_v"], "config.supply_v", positive=True),
         front_overhang=_number(
-            chassis["front_overhang_cm"], "config.chassis.front_overhang_cm", positive=True
+            chassis["front_overhang_cm"],
+            "config.chassis.front_overhang_cm",
+            positive=True,
         )
         / 100.0,
         rear_overhang=_number(
-            chassis["rear_overhang_cm"], "config.chassis.rear_overhang_cm", positive=True
+            chassis["rear_overhang_cm"],
+            "config.chassis.rear_overhang_cm",
+            positive=True,
         )
         / 100.0,
-        width=_number(chassis["width_cm"], "config.chassis.width_cm", positive=True) / 100.0,
-        track=_number(wheels["track_cm"], "config.wheels.track_cm", positive=True) / 100.0,
-        wheelbase=_number(wheels["wheelbase_cm"], "config.wheels.wheelbase_cm", positive=True)
+        width=_number(chassis["width_cm"], "config.chassis.width_cm", positive=True)
         / 100.0,
-        wheel_radius=_number(wheels["diameter_cm"], "config.wheels.diameter_cm", positive=True)
+        track=_number(wheels["track_cm"], "config.wheels.track_cm", positive=True)
+        / 100.0,
+        wheelbase=_number(
+            wheels["wheelbase_cm"], "config.wheels.wheelbase_cm", positive=True
+        )
+        / 100.0,
+        wheel_radius=_number(
+            wheels["diameter_cm"], "config.wheels.diameter_cm", positive=True
+        )
         / 200.0,
         skid_factor=skid_factor,
         motor={
@@ -426,18 +464,34 @@ def _parse_config(data: Any) -> _Robot:
             "no_load_current": 0.0,
         },
         rolling_resistance=_number(
-            motor["rolling_resistance_nm"], "config.motor.rolling_resistance_nm", minimum=0.0
+            motor["rolling_resistance_nm"],
+            "config.motor.rolling_resistance_nm",
+            minimum=0.0,
         ),
         per_channel=_integer(motor["per_channel"], "config.motor.per_channel", 1, 4),
-        coast_drag=_number(motor["coast_drag_nm"], "config.motor.coast_drag_nm", minimum=0.0),
-        turn_scrub=_number(motor["turn_scrub_nm"], "config.motor.turn_scrub_nm", minimum=0.0),
+        coast_drag=_number(
+            motor["coast_drag_nm"], "config.motor.coast_drag_nm", minimum=0.0
+        ),
+        turn_scrub=_number(
+            motor["turn_scrub_nm"], "config.motor.turn_scrub_nm", minimum=0.0
+        ),
         range_min_cm=range_min,
         range_max_cm=range_max,
-        range_noise_cm=_number(rangers["noise_cm"], "config.rangefinders.noise_cm", minimum=0.0),
-        range_front=_mount(rangers["front"], "config.rangefinders.front", with_heading=True),
-        range_rear=_mount(rangers["rear"], "config.rangefinders.rear", with_heading=True),
-        floor_front=_mount(floor["front"], "config.floor_sensors.front", with_heading=False),
-        floor_rear=_mount(floor["rear"], "config.floor_sensors.rear", with_heading=False),
+        range_noise_cm=_number(
+            rangers["noise_cm"], "config.rangefinders.noise_cm", minimum=0.0
+        ),
+        range_front=_mount(
+            rangers["front"], "config.rangefinders.front", with_heading=True
+        ),
+        range_rear=_mount(
+            rangers["rear"], "config.rangefinders.rear", with_heading=True
+        ),
+        floor_front=_mount(
+            floor["front"], "config.floor_sensors.front", with_heading=False
+        ),
+        floor_rear=_mount(
+            floor["rear"], "config.floor_sensors.rear", with_heading=False
+        ),
         camera=_camera(top["camera"]),
     )
 
@@ -502,11 +556,15 @@ class Plant:
             }
             for o in self._arena.obstacles
         ]
-        self._engine = PhysicsEngine({"simulation": {"environment": {"obstacles": obstacles}}})
+        self._engine = PhysicsEngine(
+            {"simulation": {"environment": {"obstacles": obstacles}}}
+        )
         space = self._engine.space
         space.collision_slop = COLLISION_SLOP_M
         # Chipmunk keeps `collision_bias` of an overlap after one second.
-        space.collision_bias = (1.0 - OVERLAP_CORRECTION_PER_SUBSTEP) ** (1.0 / SUBSTEP_S)
+        space.collision_bias = (1.0 - OVERLAP_CORRECTION_PER_SUBSTEP) ** (
+            1.0 / SUBSTEP_S
+        )
         for wall in self._arena.walls:
             self._engine.add_wall(
                 (wall.start[0] / 100.0, wall.start[1] / 100.0),
@@ -516,7 +574,10 @@ class Plant:
         self._body, self._shape = self._engine.add_robot(
             "plant",
             BODY_MASS_KG,
-            {"length": robot.front_overhang + robot.rear_overhang, "width": robot.width},
+            {
+                "length": robot.front_overhang + robot.rear_overhang,
+                "width": robot.width,
+            },
             position=(start.x_cm / 100.0, start.y_cm / 100.0),
             offset=((robot.front_overhang - robot.rear_overhang) / 2.0, 0.0),
         )
@@ -528,7 +589,9 @@ class Plant:
         for hit in space.shape_query(self._shape):
             # shape_query reports only overlapping shapes; the sign of the
             # distance depends on the order of the pair.
-            depth = max((abs(p.distance) for p in hit.contact_point_set.points), default=0.0)
+            depth = max(
+                (abs(p.distance) for p in hit.contact_point_set.points), default=0.0
+            )
             if depth > START_OVERLAP_M:
                 raise PlantError(
                     f"start: the chassis overlaps a wall or an obstacle by {depth * 100.0:.1f} cm"
@@ -596,7 +659,9 @@ class Plant:
         """
         return encode_rgb(self.render(pan_deg, tilt_deg, JPEG_W, JPEG_H), JPEG_QUALITY)
 
-    def render(self, pan_deg: float, tilt_deg: float, width: int, height: int) -> np.ndarray:
+    def render(
+        self, pan_deg: float, tilt_deg: float, width: int, height: int
+    ) -> np.ndarray:
         """The head camera's view at the plant's current pose, ``width`` x ``height``.
 
         ``pan_deg`` and ``tilt_deg`` are the head's angles in the firmware's
@@ -616,8 +681,15 @@ class Plant:
         """
         pan = math.radians(_number(pan_deg, "pan_deg"))
         tilt = math.radians(_number(tilt_deg, "tilt_deg"))
-        if not (isinstance(width, int) and isinstance(height, int) and width > 0 and height > 0):
-            raise PlantError(f"render size must be positive integers, got {width!r}x{height!r}")
+        if not (
+            isinstance(width, int)
+            and isinstance(height, int)
+            and width > 0
+            and height > 0
+        ):
+            raise PlantError(
+                f"render size must be positive integers, got {width!r}x{height!r}"
+            )
         cam = self._robot.camera
         arena = self._arena
         surfaces = arena.surfaces
@@ -648,8 +720,12 @@ class Plant:
         right = (sin_y, -cos_y, 0.0)
         up = (-sin_t * cos_y, -sin_t * sin_y, cos_t)
 
-        cols = ((np.arange(width, dtype=np.float64) + 0.5) * (2.0 / width) - 1.0) * cam.tan_half_w
-        rows = (1.0 - (np.arange(height, dtype=np.float64) + 0.5) * (2.0 / height)) * cam.tan_half_h
+        cols = (
+            (np.arange(width, dtype=np.float64) + 0.5) * (2.0 / width) - 1.0
+        ) * cam.tan_half_w
+        rows = (
+            1.0 - (np.arange(height, dtype=np.float64) + 0.5) * (2.0 / height)
+        ) * cam.tan_half_h
         u = cols[np.newaxis, :]
         v = rows[:, np.newaxis]
         dx = fwd[0] + u * right[0] + v * up[0]
@@ -683,12 +759,25 @@ class Plant:
             t = (wx * ey - wy * ex) / safe
             s = (wx * dy - wy * dx) / safe
             z = oz + t * dz
-            hit = ok & (t > RAY_EPS_CM) & (s >= 0.0) & (s <= 1.0) & (z >= 0.0) & (z <= height)
+            hit = (
+                ok
+                & (t > RAY_EPS_CM)
+                & (s >= 0.0)
+                & (s <= 1.0)
+                & (z >= 0.0)
+                & (z <= height)
+            )
             span = math.sqrt(ex * ex + ey * ey)
-            take(t, hit, shade(t, colour(np.where(hit, s, 0.0) * span, np.where(hit, z, 0.0))))
+            take(
+                t,
+                hit,
+                shade(t, colour(np.where(hit, s, 0.0) * span, np.where(hit, z, 0.0))),
+            )
 
         def face(base: Rgb, pattern: str, contrast: int, grain: int, salt: int):
-            return lambda s_cm, z_cm: face_colour(base, pattern, contrast, grain, salt, s_cm, z_cm)
+            return lambda s_cm, z_cm: face_colour(
+                base, pattern, contrast, grain, salt, s_cm, z_cm
+            )
 
         for i, wall in enumerate(arena.walls):
             segment(
@@ -733,12 +822,19 @@ class Plant:
                 c = qx * qx + qy * qy - obstacle.radius_cm * obstacle.radius_cm
                 disc = b * b - 4.0 * a2 * c
                 ok = (disc >= 0.0) & (a2 > 0.0) & (c > 0.0)
-                t = (-b - np.sqrt(np.where(ok, disc, 0.0))) / np.where(ok, 2.0 * a2, 1.0)
+                t = (-b - np.sqrt(np.where(ok, disc, 0.0))) / np.where(
+                    ok, 2.0 * a2, 1.0
+                )
                 z = oz + t * dz
                 hit = ok & (t > RAY_EPS_CM) & (z >= 0.0) & (z <= obstacle_cm)
                 tt = np.where(hit, t, 0.0)
                 colour = solid_colour(
-                    base, surfaces.obstacle_grain, salt, ox + tt * dx, oy + tt * dy, oz + tt * dz
+                    base,
+                    surfaces.obstacle_grain,
+                    salt,
+                    ox + tt * dx,
+                    oy + tt * dy,
+                    oz + tt * dz,
                 )
                 take(t, hit, shade(t, colour))
 
@@ -747,7 +843,9 @@ class Plant:
         t = np.where(down, -oz / np.where(down, dz, -1.0), np.inf)
         fx = ox + t * dx
         fy = oy + t * dy
-        on = down & _inside(arena.floor, np.where(down, fx, 0.0), np.where(down, fy, 0.0))
+        on = down & _inside(
+            arena.floor, np.where(down, fx, 0.0), np.where(down, fy, 0.0)
+        )
         floor = floor_colour(
             surfaces, arena.floor_rgb(), np.where(on, fx, 0.0), np.where(on, fy, 0.0)
         )
@@ -793,7 +891,9 @@ class Plant:
         resistance = self._robot.rolling_resistance
         # Rolling resistance opposes the motion; at rest it is part of the
         # holding torque checked below.
-        load = math.copysign(resistance, before) if abs(before) > REST_BAND_RAD_S else 0.0
+        load = (
+            math.copysign(resistance, before) if abs(before) > REST_BAND_RAD_S else 0.0
+        )
         load += scrub
         if cmd.drive == "coast":
             # With the winding open the wheel back-drives the gearbox, whose
@@ -848,7 +948,10 @@ class Plant:
         """
         if self._robot.turn_scrub <= 0.0:
             return
-        left, right = float(self._left.angular_velocity), float(self._right.angular_velocity)
+        left, right = (
+            float(self._left.angular_velocity),
+            float(self._right.angular_velocity),
+        )
         if abs(right - left) / 2.0 > SCRUB_BAND_RAD_S:
             return
         twist = (float(self._right.torque) - float(self._left.torque)) / 2.0
@@ -951,7 +1054,9 @@ class Plant:
         x, y = self._world(mount)
         return self._arena.on_floor(x * 100.0, y * 100.0)
 
-    def _read(self, collided: bool, noise: tuple[float, float] | None = None) -> Reading:
+    def _read(
+        self, collided: bool, noise: tuple[float, float] | None = None
+    ) -> Reading:
         robot = self._robot
         heading = self._body.angle
         position = self._body.position
@@ -983,7 +1088,8 @@ class Plant:
                 rear=self._range(robot.range_rear, noise[1]),
             ),
             floor=Floor(
-                front=self._on_floor(robot.floor_front), rear=self._on_floor(robot.floor_rear)
+                front=self._on_floor(robot.floor_front),
+                rear=self._on_floor(robot.floor_rear),
             ),
             collided=collided,
             # The robot stands while the wheels on the floor hold it up: one of
@@ -999,7 +1105,9 @@ class Plant:
         )
 
 
-def _inside(polygon: tuple[tuple[float, float], ...], x: np.ndarray, y: np.ndarray) -> np.ndarray:
+def _inside(
+    polygon: tuple[tuple[float, float], ...], x: np.ndarray, y: np.ndarray
+) -> np.ndarray:
     """Arena.on_floor() for arrays of points: the even-odd rule, element-wise."""
     inside = np.zeros(x.shape, dtype=bool)
     n = len(polygon)
@@ -1036,7 +1144,9 @@ def _expect(message: Any, kind: str, keys: tuple[str, ...]) -> Mapping:
 
 def _init(message: Any) -> Plant:
     entry = _expect(message, "init", ("seed", "arena", "start"))
-    return Plant(entry["arena"], entry["seed"], start=_parse_pose(entry["start"], "init.start"))
+    return Plant(
+        entry["arena"], entry["seed"], start=_parse_pose(entry["start"], "init.start")
+    )
 
 
 def _step(plant: Plant, message: Any) -> dict[str, Any]:
