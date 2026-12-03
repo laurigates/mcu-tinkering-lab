@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.7](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-simulation-v0.2.6...robocar-simulation-v0.2.7) (2026-12-03)
+
+
+### Miscellaneous
+
+* **deps:** lock file maintenance ([#1367](https://github.com/laurigates/mcu-tinkering-lab/issues/1367)) ([bfac8e5](https://github.com/laurigates/mcu-tinkering-lab/commit/bfac8e5b268a330c04de639c8ca6b31054b14461))
+
 ## [0.2.6](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-simulation-v0.2.5...robocar-simulation-v0.2.6) (2026-11-30)
 
 

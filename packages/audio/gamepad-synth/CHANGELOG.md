@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.17](https://github.com/laurigates/mcu-tinkering-lab/compare/gamepad-synth-v0.1.16...gamepad-synth-v0.1.17) (2026-12-03)
+
+
+### Miscellaneous
+
+* **deps:** lock file maintenance ([#1367](https://github.com/laurigates/mcu-tinkering-lab/issues/1367)) ([bfac8e5](https://github.com/laurigates/mcu-tinkering-lab/commit/bfac8e5b268a330c04de639c8ca6b31054b14461))
+
 ## [0.1.16](https://github.com/laurigates/mcu-tinkering-lab/compare/gamepad-synth-v0.1.15...gamepad-synth-v0.1.16) (2026-11-29)
 
 
