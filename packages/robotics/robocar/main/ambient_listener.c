@@ -12,6 +12,7 @@
 
 #include "ambient_audio.h"
 #include "audio_player.h"
+#include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -48,7 +49,7 @@ static const char *TAG = "ambient_listener";
 /** Frame buffer at file scope, not on the task stack: 1024 int16 is 2 KB, which is
  *  half of AMBIENT_LISTENER_TASK_STACK_SIZE. Single-reader by construction (only
  *  this task touches it), so it needs no lock of its own. */
-static int16_t s_frame[AMBIENT_FRAME_SAMPLES];
+static EXT_RAM_BSS_ATTR int16_t s_frame[AMBIENT_FRAME_SAMPLES];
 
 /** The pre-roll for hands-free voice turns (issue #616). Storage is PSRAM —
  *  1.5 s is 48 kB, far too much for internal RAM — allocated at start. Guarded

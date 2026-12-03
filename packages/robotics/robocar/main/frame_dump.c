@@ -10,6 +10,7 @@
 
 #include "base64.h"
 #include "camera.h"
+#include "esp_attr.h"
 #include "esp_log.h"
 #include "esp_rom_crc.h"
 #include "freertos/FreeRTOS.h"
@@ -37,7 +38,7 @@ static uint32_t s_seq = 0;
 
 /* Luma histogram, reused across calls — 256 ints on the planner's 8 kB stack
  * would be tight next to the thumbnail. */
-static uint16_t s_hist[256];
+static EXT_RAM_BSS_ATTR uint16_t s_hist[256];
 
 void frame_dump_arm(int frames)
 {
@@ -71,11 +72,11 @@ void frame_stats_log(const uint8_t *jpeg, size_t len, scene_fingerprint_t *out_f
 {
     /* Static rather than stack: 2400 bytes would be nearly a third of the
      * planner task's stack, next to a TLS request. */
-    static uint8_t thumb[THUMB_PIXELS * 2];
+    static EXT_RAM_BSS_ATTR uint8_t thumb[THUMB_PIXELS * 2];
     /* The luma plane the statistics and the scene fingerprint are both built
      * from. Static for the same reason, and separate from thumb[] because the
      * fingerprint needs the samples laid out as a plane, not interleaved. */
-    static uint8_t luma[THUMB_PIXELS];
+    static EXT_RAM_BSS_ATTR uint8_t luma[THUMB_PIXELS];
 
     if (out_fp) {
         memset(out_fp, 0, sizeof(*out_fp)); /* valid = false until we decode */

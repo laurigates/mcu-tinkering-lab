@@ -24,6 +24,7 @@
 #include "camera.h"
 #include "credentials_loader.h"
 #include "dialogue_style.h"
+#include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_http_client.h"
 #include "esp_log.h"
@@ -134,7 +135,7 @@ static voice_endpoint_cfg_t s_endpoint_cfg = {
 /* Per-turn state at FILE scope, not on the 8 kB stack — the same reason
  * gemini_tts.c keeps its context static. The response buffer alone would be
  * half the stack. */
-static char s_response[VOICE_TURN_RESPONSE_BUF_SIZE];
+static EXT_RAM_BSS_ATTR char s_response[VOICE_TURN_RESPONSE_BUF_SIZE];
 static char s_reply[SPEECH_TEXT_MAX];
 
 typedef struct {

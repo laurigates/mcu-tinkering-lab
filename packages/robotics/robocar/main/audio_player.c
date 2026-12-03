@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "driver/i2s_std.h"
+#include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
@@ -105,7 +106,7 @@ static uint8_t s_carry = 0;
  * every voice sample passes through, so a future second producer inherits
  * the effect instead of quietly bypassing it -- the same argument that puts
  * the activity_trace hooks inside gemini_http_post(). */
-static voice_fx_t s_fx;
+static EXT_RAM_BSS_ATTR voice_fx_t s_fx;
 static bool s_have_carry = false;
 
 /* ------------------------------------------------------------------ */

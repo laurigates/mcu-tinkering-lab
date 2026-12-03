@@ -16,6 +16,7 @@
 
 #include "ambient_audio.h"
 #include "camera.h"
+#include "esp_attr.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "event_report.h"
@@ -102,7 +103,7 @@ static gemini_note_t s_note;
  * to QUEST_CLAUSE_MAX bytes. The planner task is the only user.
  * ========================================================================= */
 
-static quest_offer_t s_quest_offer;
+static EXT_RAM_BSS_ATTR quest_offer_t s_quest_offer;
 static quest_reply_t s_quest_reply;
 static quest_ration_t s_quest_ration;
 /** The previous request's goal was `track`: evidence for `log_discovery`. */
