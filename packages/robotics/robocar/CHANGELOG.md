@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.33](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.32...robocar-v0.2.33) (2026-12-03)
+
+
+### Features
+
+* **robocar:** remote feature flags over OFREP from flagd ([#1374](https://github.com/laurigates/mcu-tinkering-lab/issues/1374)) ([a843018](https://github.com/laurigates/mcu-tinkering-lab/commit/a843018da967de4effdc9bab78369005156c9a38))
+
+
+### Miscellaneous
+
+* **deps:** lock file maintenance ([#1367](https://github.com/laurigates/mcu-tinkering-lab/issues/1367)) ([bfac8e5](https://github.com/laurigates/mcu-tinkering-lab/commit/bfac8e5b268a330c04de639c8ca6b31054b14461))
+
 ## [0.2.32](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.31...robocar-v0.2.32) (2026-12-02)
 
 
