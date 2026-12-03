@@ -6,24 +6,32 @@
 #include "mic_pdm.h"
 
 #include "driver/i2s_pdm.h"
+#include "esp_attr.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 
 static const char *TAG = "mic_pdm";
 
-/** RX DMA sizing — 4 descriptors x 512 frames = 2048 samples = 128 ms at
+/** RX DMA sizing — 8 descriptors x 512 frames = 4096 samples = 256 ms at
  *  16 kHz, which is what MIC_PDM_BACKLOG_MS states.
  *
- *  Kept SHALLOW on purpose, the opposite of the TX side's reasoning. Depth on
- *  TX buys slack against a stalled writer; depth on RX buys nothing but
- *  latency, because every buffered descriptor is a frame that will be handed
- *  to a reader describing a moment further in the past. Two to three frames of
- *  slack is enough to survive the listener losing its core briefly; more only
+ *  Depth on RX costs latency: every buffered descriptor is a frame that will
+ *  be handed to a reader describing a moment further in the past, and it
  *  widens the window in which the robot can hear its own voice after the
- *  amplifier has gone quiet. */
-#define MIC_DMA_DESC_NUM 4
+ *  amplifier has gone quiet (hence the hangover asserts in
+ *  ambient_listener.c). It was 4 (128 ms), and that dropped audio: the mic
+ *  readers run at priority 3 on core 1 under the TTS fetch and the Live
+ *  WebSocket (priority 4), which hold the core for seconds of software-AES
+ *  TLS. On the bench (2026-12-03) the listener lost about 16 % of its audio
+ *  (227 buffers in 46 s, mic_pdm_overflows()) and Live transcripts came back
+ *  garbled. At 8, a 116 s Live session lost 62 buffers (1.7 %) and the
+ *  transcripts matched what was said. */
+#define MIC_DMA_DESC_NUM 8
 #define MIC_DMA_FRAME_NUM 512
+_Static_assert(MIC_DMA_DESC_NUM *MIC_DMA_FRAME_NUM * 1000 / MIC_SAMPLE_RATE_HZ ==
+                   MIC_PDM_BACKLOG_MS,
+               "MIC_PDM_BACKLOG_MS must state the RX DMA depth as time");
 
 /** Scratch for mic_pdm_flush(). Static rather than stack: the flusher may be a
  *  4 kB task and this costs nothing to keep. */
@@ -32,6 +40,22 @@ static const char *TAG = "mic_pdm";
 static i2s_chan_handle_t s_rx_chan = NULL;
 static SemaphoreHandle_t s_lock = NULL;
 static int16_t s_flush_scratch[MIC_FLUSH_CHUNK_SAMPLES];
+static volatile uint32_t s_rx_overflows = 0;
+
+static IRAM_ATTR bool on_rx_overflow(i2s_chan_handle_t handle, i2s_event_data_t *event,
+                                     void *user_ctx)
+{
+    (void)handle;
+    (void)event;
+    (void)user_ctx;
+    s_rx_overflows++;
+    return false;
+}
+
+uint32_t mic_pdm_overflows(void)
+{
+    return s_rx_overflows;
+}
 
 esp_err_t mic_pdm_init(void)
 {
@@ -118,6 +142,15 @@ esp_err_t mic_pdm_init(void)
         i2s_del_channel(s_rx_chan);
         s_rx_chan = NULL;
         return err;
+    }
+
+    /* Count DMA buffers the driver dropped because no reader took them in
+     * time: the ring holds MIC_DMA_DESC_NUM * MIC_DMA_FRAME_NUM samples, and a
+     * reader starved past that loses audio with no other sign. */
+    const i2s_event_callbacks_t cbs = {.on_recv_q_ovf = on_rx_overflow};
+    err = i2s_channel_register_event_callback(s_rx_chan, &cbs, NULL);
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "overflow callback not registered: %s", esp_err_to_name(err));
     }
 
     err = i2s_channel_enable(s_rx_chan);

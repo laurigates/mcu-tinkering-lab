@@ -113,6 +113,12 @@ CONFIG_MEGA_CCM_SUPPORT=n
 CONFIG_MDNS_MEMORY_ALLOC_SPIRAM=y
 CONFIG_MDNS_TASK_CREATE_FROM_SPIRAM=y
 
+# The Live WebSocket client's 8 kB task stack in PSRAM (TCB stays internal).
+# Internal, it failed with `Error create websocket task` at every trigger:
+# the largest internal block was 8704 B. Needs the esp-protocols commit
+# main/idf_component.yml pins. The task must not touch flash or NVS.
+CONFIG_ESP_WS_CLIENT_TASK_STACK_IN_EXT_RAM=y
+
 # No SPI master on this board, so its ISR need not occupy IRAM.
 CONFIG_SPI_MASTER_ISR_IN_IRAM=n
 

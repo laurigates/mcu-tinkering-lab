@@ -1,0 +1,9 @@
+# what: Kconfig symbols of the component espressif/esp_websocket_client
+# component: espressif/esp_websocket_client
+# version: 1.8.0
+# command: just kconfig-symbols::component <project>/managed_components/espressif__esp_websocket_client
+ESP_WS_CLIENT_ALLOC_IN_EXT_RAM
+ESP_WS_CLIENT_ENABLE_DYNAMIC_BUFFER
+ESP_WS_CLIENT_SEPARATE_TX_LOCK
+ESP_WS_CLIENT_TASK_STACK_IN_EXT_RAM
+ESP_WS_CLIENT_TX_LOCK_TIMEOUT_MS

@@ -10,7 +10,14 @@ dependencies:
   # WebSocket client for the Gemini Live API (ADR-032). 1.7.0 is the first
   # release with task_core_id_set, which pins the client's task to core 1
   # beside the rest of the network work; core 0 is the motors'.
-  espressif/esp_websocket_client: '^1.7.0'
+  # Pinned to the esp-protocols commit that adds
+  # CONFIG_ESP_WS_CLIENT_TASK_STACK_IN_EXT_RAM (unreleased after
+  # websocket-v1.8.0): the client's 8 kB task stack goes to PSRAM, because
+  # internal RAM had no 8 kB block left when a Live session started.
+  espressif/esp_websocket_client:
+    git: https://github.com/espressif/esp-protocols.git
+    path: components/esp_websocket_client
+    version: 25129502bb11a0b8328b41bc20e656de1eea1def
   # ---------------------------------------------------------------------------
   # esp-idf-lib drivers (previously vendored under packages/robocar/main, the
   # dual-board main controller since removed, as a ~95-component snapshot of the

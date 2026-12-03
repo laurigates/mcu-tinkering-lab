@@ -468,6 +468,7 @@ esp_err_t live_session_run(const char *api_key)
     }
 
     const size_t psram_start = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
+    const uint32_t overflows_start = mic_pdm_overflows();
     s_t_start_us = esp_timer_get_time();
     s_t_setup_us = 0;
     memset(&s_down, 0, sizeof(s_down));
@@ -483,10 +484,8 @@ esp_err_t live_session_run(const char *api_key)
     xEventGroupClearBits(s_events, EV_CONNECTED | EV_SETUP_DONE | EV_FAILED);
     s_open = true;
 
-    /* Start the handshake first: it runs on the client's task while this one
-     * keeps the microphone, so nothing said during it is lost. */
-    char headers[160];
-    esp_websocket_client_handle_t client = connect_client(api_key, headers, sizeof(headers));
+    char headers[160] = {0};
+    esp_websocket_client_handle_t client = NULL;
     esp_err_t result = ESP_OK;
     bool mic_locked = false;
     size_t backlog_n = 0;
@@ -498,18 +497,26 @@ esp_err_t live_session_run(const char *api_key)
     live_end_t end = LIVE_END_ERROR;
     uint32_t speech_chunks = 0;
 
-    if (!client) {
-        note_connect_failure("client start failed");
-        result = ESP_FAIL;
-        goto out;
-    }
-
+    /* The microphone first, then the handshake. The handshake runs on the
+     * client's task, above this one and the ambient listener on core 1, and
+     * takes about 1 s of software crypto. Started first, it starved the
+     * listener while that held the mic lock from its last read, and this
+     * task's 1 s wait expired with "microphone busy" on every open. */
     if (mic_pdm_lock(1000) != ESP_OK) {
         ESP_LOGW(TAG, "microphone busy");
         result = ESP_ERR_INVALID_STATE;
         goto out;
     }
     mic_locked = true;
+
+    /* The handshake runs on the client's task while this one keeps the
+     * microphone, so nothing said during it is lost. */
+    client = connect_client(api_key, headers, sizeof(headers));
+    if (!client) {
+        note_connect_failure("client start failed");
+        result = ESP_FAIL;
+        goto out;
+    }
 
     /* The words that set off the trigger, then the DMA's continuation of them
      * (no flush, as in a VAD turn: voice_turn.c record_vad()). */
@@ -679,14 +686,15 @@ out:
             TAG,
             "session closed: %s after %u s | turns=%u waits=%u interrupts=%u | "
             "chunks sent=%u muted=%u speech=%u | reply %u ms audio | tokens=%u | "
-            "first audio %d ms after open | PSRAM low %u B (start %u)",
+            "first audio %d ms after open | PSRAM low %u B (start %u) | mic overflows %u",
             live_end_name(end), (unsigned)secs, (unsigned)s_core.turns, (unsigned)s_core.waits,
             (unsigned)s_core.interrupts, (unsigned)s_core.chunks_sent,
             (unsigned)s_core.chunks_muted, (unsigned)speech_chunks,
             (unsigned)(s_core.audio_bytes * 1000u / (LIVE_PROTO_OUTPUT_RATE_HZ * sizeof(int16_t))),
             (unsigned)s_core.total_tokens,
             s_down.first_audio_us ? (int)((s_down.first_audio_us - s_t_setup_us) / 1000) : -1,
-            (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM), (unsigned)psram_start);
+            (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM), (unsigned)psram_start,
+            (unsigned)(mic_pdm_overflows() - overflows_start));
     }
     /* The words heard have been dealt with, by the session or by its failure;
      * the latch they armed must not make the planner remark on them. */
