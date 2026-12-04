@@ -29,6 +29,10 @@ typedef enum {
     GEMINI_TOOL_GATE_NOTE = 1u << 1,            /**< note (note_gate offered a trigger) */
     GEMINI_TOOL_GATE_QUEST_DISCOVERY = 1u << 2, /**< log_discovery (quest offer) */
     GEMINI_TOOL_GATE_QUEST_DONE = 1u << 3,      /**< quest_done (quest offer) */
+    GEMINI_TOOL_GATE_TOY = 1u << 4,             /**< greet_toy (toy-greetings flag, #1380) */
+    /** greet_toy's toy_reply and answer parameters (flag `banter`); adds no
+     *  tool on its own. */
+    GEMINI_TOOL_GATE_TOY_BANTER = 1u << 5,
 } gemini_tool_gate_t;
 
 /** A parameter's JSON schema shape. */
@@ -46,9 +50,12 @@ typedef struct {
     const char *description; /**< NULL: no description key */
     /** STRING_ENUM only: the i-th value, NULL past the last. */
     const char *(*enum_at)(int i);
+    /** 0: declared whenever the tool is. Otherwise a gemini_tool_gate_t the
+     *  mask must also hold, for a parameter only some offers carry. */
+    uint32_t gate;
 } gemini_tool_param_t;
 
-/** One function declaration. Every parameter is required. */
+/** One function declaration. Every declared parameter is required. */
 typedef struct {
     const char *name;
     uint32_t gate; /**< one gemini_tool_gate_t; ALWAYS for the motion tools */

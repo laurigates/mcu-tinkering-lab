@@ -76,7 +76,7 @@ static cJSON *declared(cJSON *decls, const char *tool)
 
 #define ALL_GATES                                                                        \
     (GEMINI_TOOL_GATE_SPEAK | GEMINI_TOOL_GATE_NOTE | GEMINI_TOOL_GATE_QUEST_DISCOVERY | \
-     GEMINI_TOOL_GATE_QUEST_DONE)
+     GEMINI_TOOL_GATE_QUEST_DONE | GEMINI_TOOL_GATE_TOY | GEMINI_TOOL_GATE_TOY_BANTER)
 
 static void test_no_gate_declares_only_the_motion_tools(void)
 {
@@ -112,8 +112,9 @@ static void test_all_gates_declare_every_row_in_table_order(void)
 {
     char names[256];
     names_for(ALL_GATES, names, sizeof(names));
-    ASSERT(strcmp(names, "drive,track,rotate,stop,speak,sound,note,log_discovery,quest_done") == 0);
-    ASSERT(gemini_tools_count() == 9);
+    ASSERT(strcmp(names, "drive,track,rotate,stop,speak,sound,note,log_discovery,quest_done,"
+                         "greet_toy") == 0);
+    ASSERT(gemini_tools_count() == 10);
 }
 
 static void test_unknown_gate_bits_add_nothing(void)
@@ -121,6 +122,46 @@ static void test_unknown_gate_bits_add_nothing(void)
     char names[256];
     names_for(0xFFFFFF00u, names, sizeof(names));
     ASSERT(strcmp(names, "drive,track,rotate,stop") == 0);
+}
+
+/** The property names of @p tool declared under @p mask, comma-joined. */
+static void params_for(uint32_t mask, const char *tool, char *out, size_t cap)
+{
+    cJSON *decls = cJSON_CreateArray();
+    gemini_tools_build(decls, mask);
+    out[0] = '\0';
+    const cJSON *fn = declared(decls, tool);
+    ASSERT(fn != NULL);
+    const cJSON *props = cJSON_GetObjectItemCaseSensitive(
+        cJSON_GetObjectItemCaseSensitive(fn, "parameters"), "properties");
+    const cJSON *prop = NULL;
+    cJSON_ArrayForEach(prop, props)
+    {
+        if (out[0] != '\0') {
+            strncat(out, ",", cap - strlen(out) - 1);
+        }
+        strncat(out, prop->string, cap - strlen(out) - 1);
+    }
+    cJSON_Delete(decls);
+}
+
+/* Issue #1380: greet_toy under the toy gate; the banter bit adds the toy's
+ * reply and the robot's answer to the same declaration, and alone adds no
+ * tool. */
+static void test_toy_gate_adds_greet_toy(void)
+{
+    char names[256];
+    names_for(GEMINI_TOOL_GATE_TOY, names, sizeof(names));
+    ASSERT(strcmp(names, "drive,track,rotate,stop,greet_toy") == 0);
+    names_for(GEMINI_TOOL_GATE_TOY_BANTER, names, sizeof(names));
+    ASSERT(strcmp(names, "drive,track,rotate,stop") == 0);
+
+    char params[128];
+    params_for(GEMINI_TOOL_GATE_TOY, "greet_toy", params, sizeof(params));
+    ASSERT(strcmp(params, "toy,box_2d,line") == 0);
+    params_for(GEMINI_TOOL_GATE_TOY | GEMINI_TOOL_GATE_TOY_BANTER, "greet_toy", params,
+               sizeof(params));
+    ASSERT(strcmp(params, "toy,box_2d,line,toy_reply,answer") == 0);
 }
 
 /* Every parameter is required: a reply missing one would be a goal the parser
@@ -238,6 +279,7 @@ int main(void)
     test_run("all gates declare every row in table order",
              test_all_gates_declare_every_row_in_table_order);
     test_run("unknown gate bits add nothing", test_unknown_gate_bits_add_nothing);
+    test_run("toy gate adds greet_toy", test_toy_gate_adds_greet_toy);
     test_run("required lists every property in order", test_required_lists_every_property_in_order);
     test_run("stop takes no parameters", test_stop_takes_no_parameters);
     test_run("box is an integer array", test_box_is_an_integer_array);

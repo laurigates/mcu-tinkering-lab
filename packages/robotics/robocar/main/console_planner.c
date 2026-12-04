@@ -26,6 +26,7 @@
 #include "quest_store.h"
 #include "reactive_controller.h"
 #include "scene_change.h"
+#include "toy_greet_core.h"
 #include "wall_clock.h"
 
 /**
@@ -460,4 +461,29 @@ void handle_report_cmd(const char *buf)
     }
     printf("  core dump: %s\n", st.core_dump != NULL ? st.core_dump : "none");
     printf("  usage: report test\n");
+}
+
+/**
+ * `toys` — the toy-greetings mode and where it came from; `toys off|greet|
+ * banter` overrides the flag until its value next changes (issue #1380), as
+ * `voice live on|off` does for voice-live-at-boot. Takes effect on the next
+ * planner request.
+ */
+void handle_toys_cmd(const char *buf)
+{
+    const char *p = skip_spaces(buf + 4);
+    char word[12];
+    next_word(&p, word, sizeof(word));
+    if (word[0] == '\0') {
+        printf("toys: %s (%s)\n", toy_mode_name(toy_greet_mode()),
+               toy_source_name(toy_greet_source()));
+        return;
+    }
+    toy_mode_t mode;
+    if (!toy_mode_from_name(word, &mode) || *skip_spaces(p) != '\0') {
+        printf("toys: usage: toys | toys off|greet|banter\n");
+        return;
+    }
+    toy_greet_set_mode(mode, TOY_SOURCE_CONSOLE);
+    printf("toys: %s until the toy-greetings flag changes\n", toy_mode_name(mode));
 }

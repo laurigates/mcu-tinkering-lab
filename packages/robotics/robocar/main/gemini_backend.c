@@ -124,7 +124,8 @@ static esp_err_t http_event_handler(esp_http_client_event_t *evt)
 /* -------------------------------------------------------------------------- */
 
 static char *build_request_json(const char *b64_image, note_trigger_t note_offer,
-                                const quest_offer_t *quest)
+                                const quest_offer_t *quest, const toy_offer_t *toy,
+                                toy_mode_t *toy_offered)
 {
     /* Built per call rather than static: the spoken register follows the active
      * persona, which is switchable at runtime. The cadence is stated from
@@ -182,7 +183,10 @@ static char *build_request_json(const char *b64_image, note_trigger_t note_offer
         .view = speak.view,
         .sound = speak.sound,
         .period_s = PLANNER_LOOP_PERIOD_MS / 1000U,
+        .toy_mode = toy != NULL ? toy->mode : TOY_MODE_OFF,
+        .toy_recent = toy != NULL ? toy->recent : NULL,
     };
+    *toy_offered = gemini_request_toy_offered(&req);
     return gemini_request_plan_json(&req); /* caller must free() */
 }
 
@@ -224,7 +228,8 @@ esp_err_t gemini_backend_init(void)
 esp_err_t gemini_backend_plan(const uint8_t *jpeg, size_t jpeg_len, goal_t *out_goal,
                               uint32_t *latency_ms_out, char *out_speech, size_t speech_cap,
                               note_trigger_t note_offer, gemini_note_t *out_note,
-                              const quest_offer_t *quest, quest_reply_t *out_quest)
+                              const quest_offer_t *quest, quest_reply_t *out_quest,
+                              const toy_offer_t *toy, toy_call_t *out_toy)
 {
     if (!jpeg || jpeg_len == 0 || !out_goal) {
         return ESP_ERR_INVALID_ARG;
@@ -241,6 +246,7 @@ esp_err_t gemini_backend_plan(const uint8_t *jpeg, size_t jpeg_len, goal_t *out_
     if (out_quest) {
         quest_reply_clear(out_quest);
     }
+    toy_call_clear(out_toy);
     if (!s_response_buf) {
         ESP_LOGE(TAG, "gemini_backend_plan() called before gemini_backend_init()");
         out_goal->kind = GOAL_KIND_STOP;
@@ -296,7 +302,8 @@ esp_err_t gemini_backend_plan(const uint8_t *jpeg, size_t jpeg_len, goal_t *out_
     }
 
     /* ---- Build request body ---- */
-    char *request_body = build_request_json(b64, note_offer, quest);
+    toy_mode_t toy_offered = TOY_MODE_OFF;
+    char *request_body = build_request_json(b64, note_offer, quest, toy, &toy_offered);
     free(b64);
     b64 = NULL;
 
@@ -370,6 +377,13 @@ esp_err_t gemini_backend_plan(const uint8_t *jpeg, size_t jpeg_len, goal_t *out_
     /* Handed back as parsed: quest_prompt_apply() checks it against the offer. */
     if (out_quest) {
         gemini_parse_last_quest(out_quest);
+    }
+
+    /* Handed back with what the request offered: toy_greet_screen() drops a
+     * call the request did not declare. */
+    if (out_toy) {
+        gemini_parse_last_toy(out_toy);
+        out_toy->offered = toy_offered;
     }
 
     if (err != ESP_OK) {

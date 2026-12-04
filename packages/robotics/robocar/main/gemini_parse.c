@@ -65,6 +65,50 @@ static const char *TAG GP_MAYBE_UNUSED = "gemini_parse";
 static gemini_usage_t s_last_usage;
 static gemini_note_t s_last_note;
 static quest_reply_t s_last_quest;
+static toy_call_t s_last_toy;
+
+void gemini_parse_last_toy(toy_call_t *out)
+{
+    if (out) {
+        *out = s_last_toy;
+    }
+}
+
+/** A string argument, cleaned to one line into @p out; "" when absent. */
+static void toy_arg(const cJSON *args, const char *key, char *out, size_t cap)
+{
+    const cJSON *v = args ? cJSON_GetObjectItem(args, key) : NULL;
+    out[0] = '\0';
+    if (cJSON_IsString(v)) {
+        (void)note_text_clean(out, cap, v->valuestring);
+    }
+}
+
+static void parse_greet_toy(const cJSON *fc)
+{
+    const cJSON *args = cJSON_GetObjectItem(fc, "args");
+    s_last_toy.present = true;
+    toy_arg(args, "toy", s_last_toy.toy, sizeof(s_last_toy.toy));
+    toy_arg(args, "line", s_last_toy.line, sizeof(s_last_toy.line));
+    toy_arg(args, "toy_reply", s_last_toy.toy_reply, sizeof(s_last_toy.toy_reply));
+    toy_arg(args, "answer", s_last_toy.answer, sizeof(s_last_toy.answer));
+    const cJSON *box = args ? cJSON_GetObjectItem(args, "box_2d") : NULL;
+    if (cJSON_IsArray(box) && cJSON_GetArraySize(box) == 4) {
+        int b[4];
+        bool numbers = true;
+        for (int i = 0; i < 4; i++) {
+            const cJSON *v = cJSON_GetArrayItem(box, i);
+            numbers = numbers && cJSON_IsNumber(v);
+            b[i] = numbers ? v->valueint : -1;
+        }
+        if (numbers && toy_box_valid(b)) {
+            s_last_toy.has_box = true;
+            for (int i = 0; i < 4; i++) {
+                s_last_toy.box[i] = (uint16_t)b[i];
+            }
+        }
+    }
+}
 
 void gemini_parse_last_quest(quest_reply_t *out)
 {
@@ -113,6 +157,7 @@ esp_err_t gemini_parse_response(const char *json_text, goal_t *out_goal, char *o
     s_last_note.kind = NOTE_KIND_NONE;
     s_last_note.text[0] = '\0';
     memset(&s_last_quest, 0, sizeof(s_last_quest)); /* no link to quest_prompt.c */
+    toy_call_clear(&s_last_toy);
 
     cJSON *root = cJSON_Parse(json_text);
     if (!root) {
@@ -218,6 +263,15 @@ esp_err_t gemini_parse_response(const char *json_text, goal_t *out_goal, char *o
                     (void)note_text_clean(s_last_quest.outcome, sizeof(s_last_quest.outcome),
                                           q_outcome->valuestring);
                 }
+            }
+            continue;
+        }
+
+        /* `greet_toy` (issue #1380): a side channel too; the planner screens
+         * it against the offer and the cooldown. */
+        if (strcmp(fc_name->valuestring, "greet_toy") == 0) {
+            if (!s_last_toy.present) {
+                parse_greet_toy(fc);
             }
             continue;
         }

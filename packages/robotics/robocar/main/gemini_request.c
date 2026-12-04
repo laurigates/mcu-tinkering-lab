@@ -68,9 +68,16 @@ static const char k_prompt_recall_fmt[] =
  *        has no way to know how recently it last spoke, so "use it sparingly"
  *        is advice it cannot act on. See speech_budget.h.
  */
-static cJSON *build_tools(bool allow_speak, bool allow_note, const quest_offer_t *quest)
+static cJSON *build_tools(bool allow_speak, bool allow_note, const quest_offer_t *quest,
+                          toy_mode_t toy)
 {
     uint32_t gates = 0;
+    if (toy != TOY_MODE_OFF) {
+        gates |= GEMINI_TOOL_GATE_TOY;
+        if (toy == TOY_MODE_BANTER) {
+            gates |= GEMINI_TOOL_GATE_TOY_BANTER;
+        }
+    }
     if (allow_speak) {
         gates |= GEMINI_TOOL_GATE_SPEAK;
     }
@@ -108,6 +115,15 @@ __attribute__((format(printf, 4, 5))) static size_t append_prompt(char *buf, siz
     return (pos + (size_t)n >= cap) ? (cap - 1u) : (pos + (size_t)n);
 }
 
+toy_mode_t gemini_request_toy_offered(const gemini_plan_request_t *req)
+{
+    if (req == NULL || !req->may_speak || req->toy_mode <= TOY_MODE_OFF ||
+        req->toy_mode >= TOY_MODE_COUNT) {
+        return TOY_MODE_OFF;
+    }
+    return req->toy_mode;
+}
+
 /**
  * Build the full generateContent request body.
  *
@@ -132,6 +148,7 @@ char *gemini_request_plan_json(const gemini_plan_request_t *req)
     const note_trigger_t note_offer = req->note_offer;
     const quest_offer_t *quest = req->quest;
     const bool may_speak = req->may_speak;
+    const toy_mode_t toy = gemini_request_toy_offered(req);
 
     char system_prompt[GEMINI_SYSTEM_PROMPT_MAX];
     size_t pos = 0;
@@ -229,6 +246,34 @@ char *gemini_request_plan_json(const gemini_plan_request_t *req)
                 append_prompt(system_prompt, sizeof(system_prompt), pos, "%s ", persona->tag_brief);
         }
 
+        /* Toy greetings (issue #1380), offered only beside `speak` so the same
+         * gates and budget ration them. Before the recall list, so that list
+         * is sized against the room left. The firmware drops a greeting of a
+         * toy greeted within the cooldown; naming those toys here saves the
+         * model spending its line on one. */
+        if (toy != TOY_MODE_OFF) {
+            pos = append_prompt(
+                system_prompt, sizeof(system_prompt), pos,
+                "If a toy is plainly in view (a plush animal, a doll, a toy car, a toy figure), "
+                "you may ALSO call 'greet_toy' once: greet it as you would a small guest, say "
+                "hello and ask how it is, in the same voice as 'speak'. When you call "
+                "'greet_toy', do not call 'speak'. Toys only: never a person, a pet, or a "
+                "picture of a person; if you are not sure it is a toy, do not call it. ");
+            if (toy == TOY_MODE_BANTER) {
+                pos = append_prompt(system_prompt, sizeof(system_prompt), pos,
+                                    "Play along as a child would: write the toy's short, "
+                                    "friendly imagined reply in 'toy_reply', in your language "
+                                    "and with no delivery tags, and your answer to it in "
+                                    "'answer'. ");
+            }
+            if (req->toy_recent != NULL && req->toy_recent[0] != '\0') {
+                pos = append_prompt(system_prompt, sizeof(system_prompt), pos,
+                                    "You have already greeted these, so do not greet them "
+                                    "again: %s. ",
+                                    req->toy_recent);
+            }
+        }
+
         /* What the robot has actually said, last because it is the instruction
          * most worth having close to the answer — and the one clause that can be
          * shortened without losing anything the others carry. The avoid-list
@@ -275,7 +320,7 @@ char *gemini_request_plan_json(const gemini_plan_request_t *req)
     /* tools — one tool object containing all five function declarations */
     cJSON *tools_arr = cJSON_AddArrayToObject(root, "tools");
     cJSON *tool_obj = cJSON_CreateObject();
-    cJSON *fn_decls = build_tools(may_speak, note_offer != NOTE_TRIGGER_NONE, quest);
+    cJSON *fn_decls = build_tools(may_speak, note_offer != NOTE_TRIGGER_NONE, quest, toy);
     cJSON_AddItemToObject(tool_obj, "functionDeclarations", fn_decls);
     cJSON_AddItemToArray(tools_arr, tool_obj);
 

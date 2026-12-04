@@ -18,6 +18,7 @@
 #include "nvs.h"
 #include "ofrep_client.h"
 #include "sdkconfig.h"
+#include "toy_greet_core.h"
 
 static const char *TAG = "flags";
 
@@ -32,18 +33,56 @@ static const char *TAG = "flags";
 #define VOICE_LIVE_AT_BOOT_DEFAULT false
 #endif
 
+#if defined(CONFIG_ROBOCAR_TOY_GREETINGS_BANTER)
+#define TOY_GREETINGS_DEFAULT TOY_MODE_BANTER
+#elif defined(CONFIG_ROBOCAR_TOY_GREETINGS_GREET)
+#define TOY_GREETINGS_DEFAULT TOY_MODE_GREET
+#else
+#define TOY_GREETINGS_DEFAULT TOY_MODE_OFF
+#endif
+
 static char s_url[FEATURE_FLAGS_URL_MAX];
 static const char *s_url_source = "none";
 static char s_targeting_key[24];
 static bool s_started;
 static feature_flag_latch_t s_voice_live_latch;
+static feature_flag_int_latch_t s_toy_latch;
 
 /* ------------------------------------------------------------- consumers */
+
+/** toy-greetings: an unknown variant reads as the Kconfig default. */
+static void apply_toy_greetings(void)
+{
+    char value[16];
+    const bool found = ofrep_client_get_string(
+        FEATURE_FLAG_TOY_GREETINGS, toy_mode_name(TOY_GREETINGS_DEFAULT), value, sizeof(value));
+    toy_mode_t mode = TOY_GREETINGS_DEFAULT;
+    const bool known = toy_mode_from_name(value, &mode);
+    if (found && !known) {
+        ESP_LOGW(TAG, "%s=\"%s\" is not off|greet|banter — %s", FEATURE_FLAG_TOY_GREETINGS, value,
+                 toy_mode_name(TOY_GREETINGS_DEFAULT));
+    }
+    if (!feature_flag_int_latch_update(&s_toy_latch, (int)mode)) {
+        return;
+    }
+    toy_source_t source = TOY_SOURCE_DEFAULT;
+    if (found && known) {
+        ofrep_client_status_t st;
+        ofrep_client_get_status(&st);
+        source = st.source == OFREP_SOURCE_SERVER  ? TOY_SOURCE_REMOTE
+                 : st.source == OFREP_SOURCE_CACHE ? TOY_SOURCE_CACHE
+                                                   : TOY_SOURCE_DEFAULT;
+    }
+    toy_greet_set_mode(mode, source);
+    ESP_LOGI(TAG, "%s=%s (%s)", FEATURE_FLAG_TOY_GREETINGS, toy_mode_name(mode),
+             toy_source_name(source));
+}
 
 /* On the ofrep task (and once from ofrep_client_start()). */
 static void apply_flags(void *ctx)
 {
     (void)ctx;
+    apply_toy_greetings();
     const bool live =
         ofrep_client_get_bool(FEATURE_FLAG_VOICE_LIVE_AT_BOOT, VOICE_LIVE_AT_BOOT_DEFAULT);
     if (feature_flag_latch_update(&s_voice_live_latch, live)) {
@@ -76,6 +115,8 @@ static void load_url(void)
 
 esp_err_t feature_flags_init(void)
 {
+    /* The boot default, before any flag value; apply_flags() replaces it. */
+    toy_greet_set_mode(TOY_GREETINGS_DEFAULT, TOY_SOURCE_DEFAULT);
     load_url();
     if (s_url[0] == '\0') {
         ESP_LOGI(TAG, "no flagd URL (`flags url <uri>`) — Kconfig defaults");
@@ -118,6 +159,8 @@ static void print_status(void)
 {
     printf("flags: url %s (%s), targetingKey %s\n", s_url[0] ? s_url : "-", s_url_source,
            s_targeting_key[0] ? s_targeting_key : "-");
+    printf("  %s in effect: %s (%s)\n", FEATURE_FLAG_TOY_GREETINGS, toy_mode_name(toy_greet_mode()),
+           toy_source_name(toy_greet_source()));
     if (!s_started) {
         printf("  client not running — every flag at its Kconfig default\n");
         return;

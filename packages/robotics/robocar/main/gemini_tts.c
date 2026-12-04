@@ -22,6 +22,7 @@
 #include "pin_config.h"
 #include "sound_clips.h"
 #include "speech_queue.h"
+#include "toy_greet_core.h"
 #include "tts_request.h"
 #include "voice_persona.h"
 #include "wifi_manager.h"
@@ -218,11 +219,18 @@ static esp_err_t http_event_handler(esp_http_client_event_t *evt)
 /* Request                                                                     */
 /* -------------------------------------------------------------------------- */
 
-static char *build_request_json(const char *text)
+static char *build_request_json(const char *text, const char *second_voice)
 {
     const voice_persona_t *persona = voice_persona_get();
     char voice[VOICE_PERSONA_VOICE_MAX];
     voice_persona_effective_voice(voice, sizeof(voice));
+    if (second_voice != NULL && second_voice[0] != '\0') {
+        /* Toy banter (issue #1380): the persona speaks its own turns, the toy
+         * the second voice, in one clip. The transcript's labels are the
+         * persona's name and TOY_SPEAKER (toy_greet_dialogue()). */
+        return tts_request_build_dialogue(persona->language_code, persona->name, voice, TOY_SPEAKER,
+                                          second_voice, text);
+    }
     /* The style travels in speechMetadata, never in the text: 3.8 reads the
      * text as a verbatim transcript, so a "<style>: " prefix would be spoken.
      * See tts_request.h. */
@@ -269,7 +277,7 @@ static void play_clips_only(sound_split_t split)
     audio_player_end_utterance();
 }
 
-static void speak(const char *text, sound_split_t split)
+static void speak(const char *text, const char *second_voice, sound_split_t split)
 {
     const char *api_key = get_gemini_api_key();
     if (!api_key || api_key[0] == '\0') {
@@ -286,7 +294,7 @@ static void speak(const char *text, sound_split_t split)
         return;
     }
 
-    char *body = build_request_json(text);
+    char *body = build_request_json(text, second_voice);
     if (!body) {
         ESP_LOGE(TAG, "request JSON build failed");
         return;
@@ -363,14 +371,14 @@ static void speak(const char *text, sound_split_t split)
 }
 
 /** Take the line's sound tag out, then speak the words around the clip. */
-static void speak_line(char *text)
+static void speak_line(char *text, const char *second_voice)
 {
     const sound_split_t split = sound_clips_split(text);
     if (text[0] == '\0') {
         play_clips_only(split);
         return;
     }
-    speak(text, split);
+    speak(text, second_voice, split);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -387,7 +395,7 @@ static void tts_task(void *arg)
          * reflex (sound_clips_request()) is noticed within one period even
          * when nobody is speaking. Speech already queued goes first. */
         if (speech_queue_receive(&req, SOUND_REQUEST_POLL_MS) == ESP_OK) {
-            speak_line(req.text);
+            speak_line(req.text, req.second_voice);
             continue;
         }
         const sound_clip_t requested = sound_clips_take_request();

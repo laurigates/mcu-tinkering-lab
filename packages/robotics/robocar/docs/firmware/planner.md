@@ -284,6 +284,43 @@ Quest #3 closed as done: "found the red cup by the lamp"
 `test_quest_prompt.c` holds the offer rules, the clause at every cap, and the
 reply applied after the console changed or closed the quest.
 
+## Toy greetings
+
+With the `toy-greetings` flag ([feature-flags.md](feature-flags.md)) at
+`greet` or `banter`, a request that offers `speak` also declares
+`greet_toy(toy, box_2d, line)`, and under `banter` also `toy_reply` and
+`answer` (per-parameter gates in `gemini_tools_core.c`). The clause says toys
+only, never people, pets or pictures of people, and names the toys still in
+their cooldown. It costs no request: the model fills it in the reply it was
+already writing. `toy_greet_core.c` holds the rest, host-tested and run by
+the twin:
+
+- **Screen.** A call on a request that did not declare it is dropped and
+  logged, as an unoffered `note` is. So is one with no description, no line
+  or no usable box, and one for a toy greeted within
+  `CONFIG_ROBOCAR_TOY_COOLDOWN_S` (600 s), matched by description (case
+  ignored) or by a box centre within `TOY_NEAR` at the same dwell pose. The
+  ring holds `TOY_RECALL_N` (6) toys and forgets them on reboot.
+- **Speak.** An accepted greeting replaces any `speak` line, skips the
+  near-repeat check (greetings sound alike by design) and keeps the US-A4
+  person check (`planner_cycle_screen_greeting()`). It spends the speech
+  budget like any line. `banter` posts one transcript,
+  `Teuvo: …\nToy: …\nTeuvo: …`, which `gemini_tts.c` sends as one
+  multi-speaker request: the persona's voice and a fixed second voice
+  (`toy_greet_toy_voice()`, Puck, or Leda for a persona that is Puck). A
+  transcript longer than `SPEECH_TEXT_MAX` falls back to the greeting alone.
+- **Face it.** The goal becomes a look-only `track` at the toy's box
+  (`max_speed_pct` 0): the head aims at it, and without a head the wheels turn
+  in place only to centre it. No `drive` or `rotate` comes from a greeting.
+
+`toys` on the console prints the mode and its source; `toys off|greet|banter`
+overrides the flag until its value changes. The log reads:
+
+```
+Toy greeting (greet) to "red plush bear": "Hei pikku nalle, mitä kuuluu?"
+Toy "red plush bear" greeted within the cooldown — not again
+```
+
 ## Don't
 
 - Don't make the planner's request unconditional again, and don't "simplify" the ladder into an on/off switch. An idle board went from 240 requests an hour to zero because the request itself is gated; a binary sleep is only as good as its wake detector, and a detector that fails closed is a robot that never wakes. See ADR-022 and the planner-dormancy section above
@@ -297,4 +334,5 @@ reply applied after the console changed or closed the quest.
 - Don't add goal sources outside `planner_task.c` — structured goals keep the two layers decoupled. If a new goal source is needed, it should write `goal_state` the same way the planner does
 - Don't offer `log_discovery` on every request while a quest is active. A frame that has not changed would be noted again each cycle; the near-repeat check catches the same words, not the same view in other words. The offer waits for view evidence or a `track` (ADR-039 §3)
 - Don't write the quest log in place or append to it. `quest_store.c` writes `log.new` and renames it over `log.tsv`, so a power loss leaves either file whole, and `quest_log_parse()` still skips a torn last line rather than loading a shortened text (`a_log_cut_at_any_byte_loads_only_whole_lines`)
+- Don't declare `greet_toy` on a request that does not offer `speak`, or let a greeting through the near-repeat check instead of the toy cooldown. The speech gates ration greetings; the ring is their repeat control, and the person check still applies (#1380)
 - Don't resurrect `claude_*` or `ollama_*` source files. If a second backend becomes necessary, design an abstraction; old code paths are not a foundation

@@ -251,6 +251,27 @@ TEST(test_near_repeat_is_suppressed_before_the_person_check)
            PLANNER_SPEECH_POST);
 }
 
+/* Issue #1380: a toy greeting skips the near-repeat check (greetings sound
+ * alike by nature; the toy cooldown ring is their repeat control) but never
+ * the person check. */
+TEST(test_greeting_skips_repeat_but_not_the_person_check)
+{
+    const char greeting[] = "Hello little bear, how are you today?";
+    dialogue_style_note_spoken(greeting);
+    const planner_speech_snapshot_t at = {.speech_notes = 3, .voice_turns = 7};
+    const planner_speech_snapshot_t quiet = {.speech_notes = 3, .voice_turns = 7};
+    const planner_speech_snapshot_t turn = {.speech_notes = 3, .voice_turns = 8};
+    const planner_speech_snapshot_t busy = {
+        .speech_notes = 3, .voice_turns = 7, .voice_busy = true};
+    ASSERT(planner_cycle_screen_greeting(greeting, &at, &quiet) == PLANNER_SPEECH_POST);
+    ASSERT(planner_cycle_screen_greeting(greeting, &at, &turn) ==
+           PLANNER_SPEECH_SUPPRESS_PERSON_SPOKE);
+    ASSERT(planner_cycle_screen_greeting(greeting, &at, &busy) ==
+           PLANNER_SPEECH_SUPPRESS_PERSON_SPOKE);
+    ASSERT(planner_cycle_screen_greeting("", &at, &quiet) == PLANNER_SPEECH_NONE);
+    ASSERT(planner_cycle_screen_greeting(NULL, &at, &quiet) == PLANNER_SPEECH_NONE);
+}
+
 /* A first impression of the room and the view: both detectors novel. */
 static void stage_novel_view_and_sound(uint32_t now)
 {
@@ -523,6 +544,7 @@ int main(void)
     run_test_line_dropped_when_a_voice_turn_ran_during_the_request();
     run_test_line_dropped_when_something_was_spoken_during_the_request();
     run_test_near_repeat_is_suppressed_before_the_person_check();
+    run_test_greeting_skips_repeat_but_not_the_person_check();
     run_test_a_posted_line_re_references_the_view_and_the_soundscape();
     run_test_a_posted_line_is_marked_spoken();
     run_test_after_request_returns_the_gate_verdict_at_that_moment();

@@ -1,7 +1,8 @@
 /**
  * @file test_feature_flags_core.c
  * @brief Host tests for feature_flags_core.c: the flagd URL check and the
- *        apply-on-change latch behind the voice-live-at-boot flag.
+ *        apply-on-change latches behind the voice-live-at-boot and
+ *        toy-greetings flags.
  */
 
 #include "feature_flags_core.h"
@@ -80,12 +81,25 @@ static void latch_applies_only_changes(void)
     ASSERT(feature_flag_latch_update(&l, true));
 }
 
+static void int_latch_applies_first_and_changes(void)
+{
+    /* toy-greetings: off/greet/banter as 0/1/2. A `toys` console override
+     * lasts until the flag itself changes, as for the bool latch. */
+    feature_flag_int_latch_t l = {0};
+    ASSERT(feature_flag_int_latch_update(&l, 0));
+    ASSERT(!feature_flag_int_latch_update(&l, 0));
+    ASSERT(feature_flag_int_latch_update(&l, 2));
+    ASSERT(!feature_flag_int_latch_update(&l, 2));
+    ASSERT(feature_flag_int_latch_update(&l, 1));
+}
+
 int main(void)
 {
     RUN(url_accepts_origins);
     RUN(url_rejects_the_rest);
     RUN(latch_applies_first_value);
     RUN(latch_applies_only_changes);
+    RUN(int_latch_applies_first_and_changes);
     printf("feature_flags_core: %d tests passed\n", test_count);
     return 0;
 }
