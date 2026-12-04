@@ -49,3 +49,13 @@ bool feature_flag_latch_update(feature_flag_latch_t *latch, bool value)
     latch->value = value;
     return true;
 }
+
+bool feature_flag_int_latch_update(feature_flag_int_latch_t *latch, int value)
+{
+    if (latch->applied && latch->value == value) {
+        return false;
+    }
+    latch->applied = true;
+    latch->value = value;
+    return true;
+}

@@ -53,7 +53,7 @@ static void test_each_prefix_reaches_its_command(void)
         {"motors", CONSOLE_CMD_MOTORS}, {"ota", CONSOLE_CMD_OTA},
         {"report", CONSOLE_CMD_REPORT}, {"quest", CONSOLE_CMD_QUEST},
         {"sound", CONSOLE_CMD_PERIPH},  {"servo", CONSOLE_CMD_PERIPH},
-        {"led", CONSOLE_CMD_PERIPH},
+        {"led", CONSOLE_CMD_PERIPH},    {"toys", CONSOLE_CMD_TOYS},
     };
     for (size_t i = 0; i < sizeof(k_cases) / sizeof(k_cases[0]); i++) {
         ASSERT(console_cmd_lookup(k_cases[i].line) == k_cases[i].cmd);

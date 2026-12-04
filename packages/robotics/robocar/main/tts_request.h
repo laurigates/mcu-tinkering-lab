@@ -67,6 +67,24 @@ size_t tts_request_translate_tags(const char *in, char *out, size_t out_len);
 char *tts_request_build(const char *style, const char *language_code, const char *voice,
                         const char *text);
 
+/**
+ * @brief Build a two-speaker `:streamGenerateContent` body (issue #1380).
+ *
+ * `speechConfig.multiSpeakerVoiceConfig` with one prebuilt voice per speaker
+ * label; @p transcript labels each turn ("<speaker_a>: …\n<speaker_b>: …").
+ * Tags are translated as in tts_request_build(). No `speechMetadata.style`:
+ * a persona's style would set the second speaker's delivery too.
+ *
+ * Shape verified on the preview TTS model (gemini-tts-voice skill,
+ * "Multi-speaker"); on gemini-3.8-flash-tts it awaits the bench.
+ *
+ * @return Heap-allocated JSON (free with free()), or NULL on a NULL argument
+ *         or allocation failure.
+ */
+char *tts_request_build_dialogue(const char *language_code, const char *speaker_a,
+                                 const char *voice_a, const char *speaker_b, const char *voice_b,
+                                 const char *transcript);
+
 #ifdef __cplusplus
 }
 #endif

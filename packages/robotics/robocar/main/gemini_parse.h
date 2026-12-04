@@ -19,6 +19,7 @@
 #include "goal_state.h"
 #include "note_gate.h"
 #include "quest_prompt.h"
+#include "toy_greet_core.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -78,6 +79,18 @@ void gemini_parse_last_note(gemini_note_t *out);
  * Whether the request offered them is for quest_prompt_apply() to decide.
  */
 void gemini_parse_last_quest(quest_reply_t *out);
+
+/**
+ * @brief The `greet_toy` call from the most recent gemini_parse_response()
+ *        (issue #1380).
+ *
+ * Cleared at the start of every parse; the first call wins. Texts are cut to
+ * one line (note_text_clean()), and a box that is not four integers 0..1000
+ * with min < max leaves has_box false. `offered` is always TOY_MODE_OFF here:
+ * whether the request declared the tool is the caller's to fill in, and
+ * toy_greet_screen() drops a call it did not. Never the motion goal.
+ */
+void gemini_parse_last_toy(toy_call_t *out);
 
 /**
  * @brief Navigate candidates[0].content.parts[0].functionCall from the raw

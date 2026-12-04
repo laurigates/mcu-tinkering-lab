@@ -118,28 +118,24 @@ size_t tts_request_translate_tags(const char *in, char *out, size_t out_len)
     return w;
 }
 
-char *tts_request_build(const char *style, const char *language_code, const char *voice,
-                        const char *text)
+/** The transcript with tags translated; NULL on allocation failure. */
+static char *spoken_copy(const char *text)
 {
-    if (language_code == NULL || voice == NULL || text == NULL) {
-        return NULL;
-    }
-
     /* A translated tag is at most one byte shorter or longer than its source
      * ("[laughs]" -> "<laugh>"), so twice the input bounds the output. */
     const size_t cap = 2 * strlen(text) + 1;
     char *spoken = malloc(cap);
-    if (spoken == NULL) {
-        return NULL;
+    if (spoken != NULL) {
+        tts_request_translate_tags(text, spoken, cap);
     }
-    tts_request_translate_tags(text, spoken, cap);
+    return spoken;
+}
 
-    char *json = NULL;
-    cJSON *root = cJSON_CreateObject();
-    if (root == NULL) {
-        goto done;
-    }
-
+/** contents[0].parts[0].text = @p spoken, and responseModalities AUDIO.
+ *  @return generationConfig.speechConfig with languageCode set. */
+static cJSON *body_skeleton(cJSON *root, const char *spoken, const char *language_code,
+                            cJSON **part_out)
+{
     cJSON *contents = cJSON_AddArrayToObject(root, "contents");
     cJSON *content = cJSON_CreateObject();
     cJSON_AddItemToArray(contents, content);
@@ -147,19 +143,80 @@ char *tts_request_build(const char *style, const char *language_code, const char
     cJSON *part = cJSON_CreateObject();
     cJSON_AddItemToArray(parts, part);
     cJSON_AddStringToObject(part, "text", spoken);
-    if (style != NULL && style[0] != '\0') {
-        cJSON *meta = cJSON_AddObjectToObject(part, "speechMetadata");
-        cJSON_AddStringToObject(meta, "style", style);
+    if (part_out != NULL) {
+        *part_out = part;
     }
-
     cJSON *gen_cfg = cJSON_AddObjectToObject(root, "generationConfig");
     cJSON *modalities = cJSON_AddArrayToObject(gen_cfg, "responseModalities");
     cJSON_AddItemToArray(modalities, cJSON_CreateString("AUDIO"));
     cJSON *speech_cfg = cJSON_AddObjectToObject(gen_cfg, "speechConfig");
     cJSON_AddStringToObject(speech_cfg, "languageCode", language_code);
-    cJSON *voice_cfg = cJSON_AddObjectToObject(speech_cfg, "voiceConfig");
+    return speech_cfg;
+}
+
+static void add_prebuilt(cJSON *voice_cfg, const char *voice)
+{
     cJSON *prebuilt = cJSON_AddObjectToObject(voice_cfg, "prebuiltVoiceConfig");
     cJSON_AddStringToObject(prebuilt, "voiceName", voice);
+}
+
+char *tts_request_build_dialogue(const char *language_code, const char *speaker_a,
+                                 const char *voice_a, const char *speaker_b, const char *voice_b,
+                                 const char *transcript)
+{
+    if (language_code == NULL || speaker_a == NULL || voice_a == NULL || speaker_b == NULL ||
+        voice_b == NULL || transcript == NULL) {
+        return NULL;
+    }
+    char *spoken = spoken_copy(transcript);
+    if (spoken == NULL) {
+        return NULL;
+    }
+    char *json = NULL;
+    cJSON *root = cJSON_CreateObject();
+    if (root != NULL) {
+        cJSON *speech_cfg = body_skeleton(root, spoken, language_code, NULL);
+        cJSON *multi = cJSON_AddObjectToObject(speech_cfg, "multiSpeakerVoiceConfig");
+        cJSON *cfgs = cJSON_AddArrayToObject(multi, "speakerVoiceConfigs");
+        const char *const speakers[2][2] = {{speaker_a, voice_a}, {speaker_b, voice_b}};
+        for (int i = 0; i < 2; i++) {
+            cJSON *c = cJSON_CreateObject();
+            cJSON_AddItemToArray(cfgs, c);
+            cJSON_AddStringToObject(c, "speaker", speakers[i][0]);
+            add_prebuilt(cJSON_AddObjectToObject(c, "voiceConfig"), speakers[i][1]);
+        }
+        json = cJSON_PrintUnformatted(root);
+    }
+    cJSON_Delete(root);
+    free(spoken);
+    return json;
+}
+
+char *tts_request_build(const char *style, const char *language_code, const char *voice,
+                        const char *text)
+{
+    if (language_code == NULL || voice == NULL || text == NULL) {
+        return NULL;
+    }
+
+    char *spoken = spoken_copy(text);
+    if (spoken == NULL) {
+        return NULL;
+    }
+
+    char *json = NULL;
+    cJSON *root = cJSON_CreateObject();
+    if (root == NULL) {
+        goto done;
+    }
+
+    cJSON *part = NULL;
+    cJSON *speech_cfg = body_skeleton(root, spoken, language_code, &part);
+    if (style != NULL && style[0] != '\0') {
+        cJSON *meta = cJSON_AddObjectToObject(part, "speechMetadata");
+        cJSON_AddStringToObject(meta, "style", style);
+    }
+    add_prebuilt(cJSON_AddObjectToObject(speech_cfg, "voiceConfig"), voice);
 
     json = cJSON_PrintUnformatted(root);
 

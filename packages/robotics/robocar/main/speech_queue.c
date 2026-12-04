@@ -32,7 +32,7 @@ esp_err_t speech_queue_init(void)
     return ESP_OK;
 }
 
-esp_err_t speech_queue_post(const char *text)
+static esp_err_t post(const char *text, const char *second_voice)
 {
     if (!s_queue) {
         return ESP_ERR_INVALID_STATE;
@@ -43,6 +43,7 @@ esp_err_t speech_queue_post(const char *text)
 
     speech_request_t req;
     strlcpy(req.text, text, sizeof(req.text));
+    strlcpy(req.second_voice, second_voice, sizeof(req.second_voice));
 
     /* Single choke point for delivery-tag filtering: every producer (planner
      * `speak`, self-report narration, the console audition) posts here, so
@@ -65,6 +66,19 @@ esp_err_t speech_queue_post(const char *text)
     }
 
     return ESP_OK;
+}
+
+esp_err_t speech_queue_post(const char *text)
+{
+    return post(text, "");
+}
+
+esp_err_t speech_queue_post_dialogue(const char *transcript, const char *second_voice)
+{
+    if (!second_voice || second_voice[0] == '\0') {
+        return ESP_ERR_INVALID_ARG;
+    }
+    return post(transcript, second_voice);
 }
 
 esp_err_t speech_queue_receive(speech_request_t *out, uint32_t timeout_ms)

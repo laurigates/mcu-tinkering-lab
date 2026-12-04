@@ -41,6 +41,7 @@ typedef enum {
     CONSOLE_CMD_REPORT,
     CONSOLE_CMD_QUEST,
     CONSOLE_CMD_PERIPH, /**< `sound`, `servo` and `led`. */
+    CONSOLE_CMD_TOYS,   /**< `toys [off|greet|banter]` (issue #1380). */
     CONSOLE_CMD_COUNT,
 } console_cmd_t;
 

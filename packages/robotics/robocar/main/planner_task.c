@@ -23,6 +23,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "gemini_backend.h"
+#include "gemini_request.h" /* GEMINI_TOY_CLAUSE_MAX */
 #include "goal_state.h"
 #include "note_gate.h"
 #include "plan_activity.h"
@@ -32,9 +33,11 @@
 #include "quest_store.h"
 #include "reactive_controller.h"
 #include "scene_change.h"
+#include "sdkconfig.h"
 #include "servo_controller.h"
 #include "speech_budget.h"
 #include "speech_queue.h"
+#include "toy_greet_core.h"
 #include "voice_persona.h"
 #include "voice_turn.h"
 #include "wall_clock.h"
@@ -52,8 +55,10 @@ static const char *TAG = "planner";
  * overflow reports it. 11.5 KB since the rangefinder clause: the prompt buffer
  * grew by PLANNER_RANGE_CLAUSE_MAX and the frame gained the clause's own
  * buffer and a telemetry snapshot, about 1 KB. 12.5 KB since the quest clause
- * (ADR-039 §3): the prompt buffer grew by QUEST_CLAUSE_MAX. */
-#define PLANNER_TASK_STACK_SIZE (11776U + QUEST_CLAUSE_MAX)
+ * (ADR-039 §3): the prompt buffer grew by QUEST_CLAUSE_MAX. Plus
+ * GEMINI_TOY_CLAUSE_MAX since toy greetings (issue #1380), for the same
+ * reason. */
+#define PLANNER_TASK_STACK_SIZE (11776U + QUEST_CLAUSE_MAX + GEMINI_TOY_CLAUSE_MAX)
 #define PLANNER_TASK_PRIORITY 3U
 #define PLANNER_TASK_CORE 1
 
@@ -167,6 +172,36 @@ static void quest_reply_apply(char pose)
         ESP_LOGI(TAG, "Quest #%u closed as %s: \"%s\"", (unsigned)s_quest_offer.quest_id,
                  quest_state_name(r.closed_as), s_quest_reply.outcome);
     }
+}
+
+/* =========================================================================
+ * Toy greetings (issue #1380)
+ *
+ * File-scope like the note and the quest: the planner task is the only user,
+ * and the transcript is SPEECH_TEXT_MAX bytes the stack is not sized for.
+ * ========================================================================= */
+
+static toy_offer_t s_toy_offer;
+static toy_call_t s_toy_call;
+static toy_recall_t s_toy_recall;
+static char s_toy_dialogue[SPEECH_TEXT_MAX];
+
+/** Post an accepted greeting: banter as one two-voice clip when the
+ *  transcript fits, else the greeting line alone. */
+static esp_err_t post_greeting(toy_verdict_t verdict, const char *line)
+{
+    const voice_persona_t *persona = voice_persona_get();
+    if (verdict == TOY_VERDICT_BANTER && persona != NULL &&
+        toy_greet_dialogue(persona->name, &s_toy_call, s_toy_dialogue, sizeof(s_toy_dialogue)) >
+            0) {
+        char voice[VOICE_PERSONA_VOICE_MAX];
+        voice_persona_effective_voice(voice, sizeof(voice));
+        return speech_queue_post_dialogue(s_toy_dialogue, toy_greet_toy_voice(voice));
+    }
+    if (verdict == TOY_VERDICT_BANTER) {
+        ESP_LOGI(TAG, "Toy banter does not fit one utterance — greeting only");
+    }
+    return speech_queue_post(line);
 }
 
 /** The last EVENT_REPORT_NOTE_GOALS goals as short lines, oldest first once
@@ -327,6 +362,7 @@ static void planner_task(void *pvParameters)
     /* Backoff periods and the dormant/budget announce latches. Their reasons
      * are documented on the struct in planner_cycle_core.h. */
     planner_cycle_state_t cycle = {0};
+    toy_recall_init(&s_toy_recall, (uint32_t)CONFIG_ROBOCAR_TOY_COOLDOWN_S * 1000u);
 
     while (1) {
         /* ---- 1. Capture frame ---- */
@@ -468,6 +504,12 @@ static void planner_task(void *pvParameters)
         /* ---- 1e. The active quest's clause and tools (ADR-039 §3) ---- */
         quest_offer_prepare();
 
+        /* ---- 1f. Toy greetings (issue #1380): the flag as it stands now, and
+         * the toys still in their cooldown. gemini_backend_plan() declares
+         * greet_toy only if `speak` is offered too. */
+        s_toy_offer.mode = toy_greet_mode();
+        toy_recall_list(&s_toy_recall, now_ms, s_toy_offer.recent, sizeof(s_toy_offer.recent));
+
         /* ---- 2. Call Gemini planner ---- */
         goal_t goal = {0};
         uint32_t latency_ms = 0;
@@ -477,9 +519,9 @@ static void planner_task(void *pvParameters)
         planner_speech_snapshot_t at_request = {0};
         at_request.speech_notes = speech_budget_notes();
         at_request.voice_turns = voice_turn_count();
-        esp_err_t ret =
-            gemini_backend_plan(fb->buf, fb->len, &goal, &latency_ms, speech, sizeof(speech),
-                                note_offer, &s_note, &s_quest_offer, &s_quest_reply);
+        esp_err_t ret = gemini_backend_plan(fb->buf, fb->len, &goal, &latency_ms, speech,
+                                            sizeof(speech), note_offer, &s_note, &s_quest_offer,
+                                            &s_quest_reply, &s_toy_offer, &s_toy_call);
 
         /* Notes the call whatever the outcome, then samples which gate opened
          * (or held) THIS cycle — see planner_cycle_after_request(). */
@@ -500,17 +542,50 @@ static void planner_task(void *pvParameters)
         after_request.voice_busy = voice_turn_is_busy();
         after_request.voice_turns = voice_turn_count();
         after_request.speech_notes = speech_budget_notes();
+
+        /* A greeting the screen accepts takes the place of any `speak` line
+         * (one utterance per cycle), skips the near-repeat check and keeps the
+         * person check (planner_cycle_screen_greeting()). */
+        const uint32_t reply_ms = (uint32_t)(esp_timer_get_time() / 1000);
+        const toy_verdict_t toy_verdict =
+            toy_greet_screen(&s_toy_call, &s_toy_recall, fp.pose, reply_ms);
+        const bool greeting = toy_verdict == TOY_VERDICT_GREET || toy_verdict == TOY_VERDICT_BANTER;
+        if (toy_verdict == TOY_VERDICT_NOT_OFFERED) {
+            ESP_LOGW(TAG, "greet_toy in a reply that did not offer it — dropped");
+        } else if (toy_verdict == TOY_VERDICT_INVALID) {
+            ESP_LOGI(TAG, "greet_toy without a toy, a line or a usable box — dropped");
+        } else if (toy_verdict == TOY_VERDICT_RECENT) {
+            ESP_LOGI(TAG, "Toy \"%s\" greeted within the cooldown — not again", s_toy_call.toy);
+        }
+        if (greeting) {
+            if (speech[0] != '\0') {
+                ESP_LOGI(TAG, "Greeting replaces the speak line: \"%s\"", speech);
+            }
+            snprintf(speech, sizeof(speech), "%s", s_toy_call.line);
+        }
         const planner_speech_verdict_t speech_verdict =
-            planner_cycle_screen_speech(speech, &at_request, &after_request);
+            greeting ? planner_cycle_screen_greeting(speech, &at_request, &after_request)
+                     : planner_cycle_screen_speech(speech, &at_request, &after_request);
+        bool greeted = false;
         if (speech_verdict == PLANNER_SPEECH_SUPPRESS_REPEAT) {
             ESP_LOGI(TAG, "Suppressed near-repeat: \"%s\"", speech);
         } else if (speech_verdict == PLANNER_SPEECH_SUPPRESS_PERSON_SPOKE) {
             ESP_LOGI(TAG, "Suppressed: person spoke during the request: \"%s\"", speech);
         } else if (speech_verdict == PLANNER_SPEECH_POST) {
-            const esp_err_t sp_ret = speech_queue_post(speech);
+            const esp_err_t sp_ret =
+                greeting ? post_greeting(toy_verdict, speech) : speech_queue_post(speech);
             if (sp_ret == ESP_OK) {
-                planner_cycle_note_spoken(speech, (uint32_t)(esp_timer_get_time() / 1000));
-                ESP_LOGI(TAG, "Speech: \"%s\"", speech);
+                const uint32_t spoke_ms = (uint32_t)(esp_timer_get_time() / 1000);
+                planner_cycle_note_spoken(speech, spoke_ms);
+                if (greeting) {
+                    toy_recall_note(&s_toy_recall, s_toy_call.toy, s_toy_call.box, fp.pose,
+                                    spoke_ms);
+                    greeted = true;
+                    ESP_LOGI(TAG, "Toy greeting (%s) to \"%s\": \"%s\"",
+                             toy_verdict_name(toy_verdict), s_toy_call.toy, speech);
+                } else {
+                    ESP_LOGI(TAG, "Speech: \"%s\"", speech);
+                }
             } else if (sp_ret == ESP_ERR_NO_MEM) {
                 ESP_LOGD(TAG, "still speaking — dropped: \"%s\"", speech);
             }
@@ -518,6 +593,12 @@ static void planner_task(void *pvParameters)
 
         /* ---- 3 / 4. Write goal or force stop ---- */
         const planner_result_action_t result = planner_cycle_result(&cycle, ret);
+
+        /* A greeting faces the toy: the goal becomes a look-only track at its
+         * box, so the head aims and the wheels are not asked to drive. */
+        if (greeted && result == PLANNER_RESULT_WRITE_GOAL) {
+            toy_greet_look_goal(&s_toy_call, &goal);
+        }
 
         /* ---- 4b. Notes: record the goal, raise what this cycle supports, and
          * report a note the model wrote on an offered request. */

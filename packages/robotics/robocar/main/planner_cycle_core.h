@@ -213,6 +213,18 @@ planner_speech_verdict_t planner_cycle_screen_speech(const char *speech,
                                                      const planner_speech_snapshot_t *now);
 
 /**
+ * @brief Screen a toy greeting (issue #1380): planner_cycle_screen_speech()
+ *        without the near-repeat check.
+ *
+ * Greetings sound alike by design ("hello, how are you?"), so the recall ring
+ * would drop the second toy's; toy_recall_t is their repeat control. Whether a
+ * person spoke during the request is checked exactly as for any line.
+ */
+planner_speech_verdict_t planner_cycle_screen_greeting(const char *line,
+                                                       const planner_speech_snapshot_t *at_request,
+                                                       const planner_speech_snapshot_t *now);
+
+/**
  * @brief Record a line that speech_queue_post() accepted.
  *
  * Feeds dialogue_style's recall list, spends the speaking budget at @p now_ms,
