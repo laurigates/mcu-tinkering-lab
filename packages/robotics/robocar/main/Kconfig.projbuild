@@ -31,7 +31,7 @@ menu "Robocar Voice"
 
     choice ROBOCAR_TOY_GREETINGS
         prompt "Toy greetings at boot"
-        default ROBOCAR_TOY_GREETINGS_OFF
+        default ROBOCAR_TOY_GREETINGS_GREET
         help
             Whether the planner may greet a toy it sees (issue #1380). greet:
             hello and how are you, one voice. banter: the same, then the toy's
