@@ -29,6 +29,18 @@ menu "Robocar Voice"
             docs/firmware/feature-flags.md) overrides this default when a
             flag server is configured.
 
+    config ROBOCAR_SELF_REPORT_SPEECH
+        bool "Speak the self-introduction and health changes"
+        default n
+        help
+            The status monitor narrates a spoken self-introduction once the
+            robot can speak, and a line whenever subsystem health changes.
+            Off by default: during fast flash-and-test iteration it speaks on
+            every boot. The status line is logged and published over MQTT
+            either way. The `self-report-speech` feature flag (flagd, see
+            docs/firmware/feature-flags.md) overrides this default when a
+            flag server is configured.
+
 endmenu
 
 menu "Robocar Feature Flags"

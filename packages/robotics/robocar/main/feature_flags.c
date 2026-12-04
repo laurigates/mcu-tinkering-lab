@@ -18,6 +18,7 @@
 #include "nvs.h"
 #include "ofrep_client.h"
 #include "sdkconfig.h"
+#include "self_report.h"
 
 static const char *TAG = "flags";
 
@@ -32,11 +33,18 @@ static const char *TAG = "flags";
 #define VOICE_LIVE_AT_BOOT_DEFAULT false
 #endif
 
+#ifdef CONFIG_ROBOCAR_SELF_REPORT_SPEECH
+#define SELF_REPORT_SPEECH_DEFAULT true
+#else
+#define SELF_REPORT_SPEECH_DEFAULT false
+#endif
+
 static char s_url[FEATURE_FLAGS_URL_MAX];
 static const char *s_url_source = "none";
 static char s_targeting_key[24];
 static bool s_started;
 static feature_flag_latch_t s_voice_live_latch;
+static feature_flag_latch_t s_self_report_latch;
 
 /* ------------------------------------------------------------- consumers */
 
@@ -50,6 +58,13 @@ static void apply_flags(void *ctx)
         live_session_set_enabled(live);
         ESP_LOGI(TAG, "%s=%s — hands-free turns %s", FEATURE_FLAG_VOICE_LIVE_AT_BOOT,
                  live ? "true" : "false", live ? "open Live sessions" : "use the voice turn");
+    }
+    const bool speech =
+        ofrep_client_get_bool(FEATURE_FLAG_SELF_REPORT_SPEECH, SELF_REPORT_SPEECH_DEFAULT);
+    if (feature_flag_latch_update(&s_self_report_latch, speech)) {
+        self_report_set_speech(speech);
+        ESP_LOGI(TAG, "%s=%s — self-report %s", FEATURE_FLAG_SELF_REPORT_SPEECH,
+                 speech ? "true" : "false", speech ? "speaks" : "stays quiet");
     }
 }
 
@@ -76,6 +91,9 @@ static void load_url(void)
 
 esp_err_t feature_flags_init(void)
 {
+    /* The build default holds when no client runs; a cached or served value
+     * replaces it through apply_flags(). */
+    self_report_set_speech(SELF_REPORT_SPEECH_DEFAULT);
     load_url();
     if (s_url[0] == '\0') {
         ESP_LOGI(TAG, "no flagd URL (`flags url <uri>`) — Kconfig defaults");

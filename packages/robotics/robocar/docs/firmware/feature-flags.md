@@ -11,11 +11,16 @@ by commit, and flagd serves whatever the checkout holds. Design: [ADR-042](../..
 | Flag | Type | Default (no server, no cache) | Effect |
 |---|---|---|---|
 | `voice-live-at-boot` | bool | `CONFIG_ROBOCAR_VOICE_LIVE_AT_BOOT` (y) | Hands-free turns open Gemini Live sessions ([voice.md](voice.md), ADR-032) |
+| `self-report-speech` | bool | `CONFIG_ROBOCAR_SELF_REPORT_SPEECH` (n) | The status monitor speaks its self-introduction once the robot can speak, and a line when subsystem health changes. The status line is logged and published either way |
 
 `voice-live-at-boot` is applied at boot, from the NVS cache or the default,
 and again each time its value changes. `voice live on|off` overrides it until
 the flag changes; a poll that returns the same value does not undo the
 override (`feature_flag_latch_update()`, `test_feature_flags_core.c`).
+
+`self-report-speech` is off by default because the introduction is spoken on
+every boot, which gets in the way of flash-and-test iteration. Turning it on at
+runtime speaks the introduction then.
 
 ## Where a value comes from
 
