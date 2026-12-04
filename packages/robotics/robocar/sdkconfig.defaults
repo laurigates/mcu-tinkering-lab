@@ -63,6 +63,11 @@ CONFIG_MBEDTLS_HARDWARE_AES=n
 # OFREP feature-flag poll task (packages/components/ofrep-client) on Core 1
 # with the other network I/O, away from the 30 Hz executor on Core 0.
 CONFIG_OFREP_TASK_CORE=1
+# About 30 flags with the tunables (docs/firmware/feature-flags.md). flagd
+# sends ~150 bytes a flag, so the 4 kB body default would fail the whole
+# fetch. Both sets sit in PSRAM (2 x 48 x ~160 B); the NVS cache holds the body.
+CONFIG_OFREP_MAX_FLAGS=48
+CONFIG_OFREP_MAX_BODY_BYTES=16384
 
 # Camera (DMA on Core 1 to isolate from motor control on Core 0)
 CONFIG_CAMERA_CORE1=y

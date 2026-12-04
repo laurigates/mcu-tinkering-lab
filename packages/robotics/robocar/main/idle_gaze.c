@@ -58,10 +58,39 @@ static bool reachable(uint8_t pose, const head_limits_t *lim)
     return scene_pose_from_head(c.pan_deg, c.tilt_deg) == (scene_pose_t)pose;
 }
 
+/* Written by the flag task, read by the executor. A draw that straddles a
+ * change sees one old and one new bound; the span is recomputed so it stays
+ * non-negative, and a dwell drawn that way is still between old and new. */
+static volatile uint32_t s_dwell_min_ms = GAZE_DWELL_MIN_MS;
+static volatile uint32_t s_dwell_max_ms = GAZE_DWELL_MAX_MS;
+
+void idle_gaze_set_dwell_ms(uint32_t min_ms, uint32_t max_ms)
+{
+    if (min_ms > max_ms) {
+        const uint32_t t = min_ms;
+        min_ms = max_ms;
+        max_ms = t;
+    }
+    s_dwell_min_ms = min_ms;
+    s_dwell_max_ms = max_ms;
+}
+
+void idle_gaze_get_dwell_ms(uint32_t *min_ms, uint32_t *max_ms)
+{
+    if (min_ms != NULL) {
+        *min_ms = s_dwell_min_ms;
+    }
+    if (max_ms != NULL) {
+        *max_ms = s_dwell_max_ms;
+    }
+}
+
 static uint32_t draw_dwell_ms(idle_gaze_t *g)
 {
-    const uint32_t span = GAZE_DWELL_MAX_MS - GAZE_DWELL_MIN_MS + 1U;
-    return GAZE_DWELL_MIN_MS + (g->rng(g->rng_ctx) % span);
+    const uint32_t lo = s_dwell_min_ms;
+    const uint32_t hi = s_dwell_max_ms;
+    const uint32_t span = (hi > lo ? hi - lo : 0U) + 1U;
+    return lo + (g->rng(g->rng_ctx) % span);
 }
 
 /** A random reachable non-centre pose, or centre when none is reachable. */

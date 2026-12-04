@@ -308,13 +308,56 @@ size_t toy_greet_dialogue(const char *robot, const toy_call_t *c, char *out, siz
 
 /* Bright, youthful prebuilt voices (gemini-tts-voice skill: "Puck" upbeat,
  * "Leda" youthful). The second covers a persona that already uses the first. */
+/* Gemini TTS prebuilt voices (.claude/skills/gemini-tts-voice). A name
+ * outside this list 404s the whole clip, so a flag cannot pick one. */
+static const char *const k_prebuilt_voices[] = {
+    "Zephyr",    "Puck",          "Charon",       "Kore",      "Fenrir",     "Leda",
+    "Orus",      "Aoede",         "Callirrhoe",   "Autonoe",   "Enceladus",  "Iapetus",
+    "Umbriel",   "Algieba",       "Despina",      "Erinome",   "Algenib",    "Rasalgethi",
+    "Laomedeia", "Achernar",      "Alnilam",      "Schedar",   "Gacrux",     "Pulcherrima",
+    "Achird",    "Zubenelgenubi", "Vindemiatrix", "Sadachbia", "Sadaltager", "Sulafat",
+};
+#define PREBUILT_VOICES (sizeof(k_prebuilt_voices) / sizeof(k_prebuilt_voices[0]))
+
+static int voice_index(const char *name)
+{
+    if (name == NULL) {
+        return -1;
+    }
+    for (size_t i = 0; i < PREBUILT_VOICES; i++) {
+        if (strcmp(name, k_prebuilt_voices[i]) == 0) {
+            return (int)i;
+        }
+    }
+    return -1;
+}
+
+/* Index 1 is TOY_VOICE_DEFAULT ("Puck"). Written by the flag task, read by
+ * the planner: an int store, so a reader sees the old or the new voice. */
+static volatile int s_toy_voice = 1;
+
+bool toy_greet_voice_known(const char *name)
+{
+    return voice_index(name) >= 0;
+}
+
+bool toy_greet_set_toy_voice(const char *name)
+{
+    const int i = voice_index(name);
+    if (i < 0) {
+        return false;
+    }
+    s_toy_voice = i;
+    return true;
+}
+
 const char *toy_greet_toy_voice(const char *robot_voice)
 {
-    static const char *const k_voices[] = {"Puck", "Leda"};
-    if (robot_voice != NULL && strcmp(robot_voice, k_voices[0]) == 0) {
-        return k_voices[1];
+    const char *preferred = k_prebuilt_voices[s_toy_voice];
+    if (robot_voice == NULL || strcmp(robot_voice, preferred) != 0) {
+        return preferred;
     }
-    return k_voices[0];
+    return strcmp(preferred, "Leda") == 0 ? "Puck" : "Leda";
 }
 
 void toy_greet_look_goal(const toy_call_t *c, goal_t *g)

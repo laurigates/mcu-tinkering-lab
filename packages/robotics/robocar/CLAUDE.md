@@ -199,7 +199,8 @@ One line per rule. Each group's doc has the full reasoning and the tests that ho
 
 **Feature flags** ([why](docs/firmware/feature-flags.md#dont))
 
-- No safety path reads a flag (reflexes, motor output, budget fuses, the attended window), and every flag getter is passed a Kconfig default.
+- No safety path reads a flag (reflexes, motor output, the pack cutoff, the attended window), and every flag getter is passed a Kconfig default. A budget fuse takes a flag only through a tighten-only row of `k_int_flags`.
+- A new integer tunable is a row in `k_int_flags` (`feature_flags.c`), a Kconfig symbol and a flagd entry with `defaultVariant: null`; `test_flag_defaults.py` holds them in step.
 
 **WiFi, OTA, repo hygiene** ([why](docs/firmware/wifi-and-ota.md#dont))
 
