@@ -100,6 +100,8 @@ idf_component_register(
         "power_manager.c"
         "power_setting.c"
         "feature_flags_core.c"
+        "model_choice_core.c"
+        "model_select.c"
         "toy_greet_core.c"
         "feature_flags.c"
     INCLUDE_DIRS "."

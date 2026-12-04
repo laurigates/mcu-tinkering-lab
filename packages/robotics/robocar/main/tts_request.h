@@ -38,7 +38,9 @@
 extern "C" {
 #endif
 
-/** Speech-generation model id. */
+/** Speech-generation model id the host suites use. The firmware requests
+ *  CONFIG_ROBOCAR_MODEL_TTS or the `model-tts` flag (model_select.h);
+ *  test_flag_defaults.py holds the two equal. */
 #define TTS_MODEL "gemini-3.8-flash-tts"
 
 /**

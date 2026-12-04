@@ -66,6 +66,42 @@ default. `twin/harness/tests/test_flag_defaults.py` fails when a row, its
 Kconfig symbol, the header default the host suites use, or a flagd variant
 disagree.
 
+### Model ids
+
+Each Gemini request kind takes its model id from `model_select.h`: the
+build's id (a Kconfig string) or the one a `model-*` flag names. A preview
+model is retired on Google's schedule, and this moves the robot to its
+successor without an OTA.
+
+| Flag | Kconfig | Build's id | Falls back after |
+|---|---|---|---|
+| `model-planner` | `CONFIG_ROBOCAR_MODEL_PLANNER` | `gemini-robotics-er-2-preview` | 3 HTTP 404s in a row |
+| `model-narrate` | `CONFIG_ROBOCAR_MODEL_NARRATE` | `gemini-flash-latest` | 3 HTTP 404s |
+| `model-voice-turn` | `CONFIG_ROBOCAR_MODEL_VOICE_TURN` | `gemini-flash-latest` | 3 HTTP 404s |
+| `model-tts` | `CONFIG_ROBOCAR_MODEL_TTS` | `gemini-3.8-flash-tts` | 3 HTTP 404s |
+| `model-live` | `CONFIG_ROBOCAR_MODEL_LIVE` | `gemini-3.8-live` | 2 sessions closed after the setup was sent |
+
+A flagged id that keeps answering "not found" falls back to the build's id
+and stays there until the flag's value changes (`model_choice_core.c`), so a
+typo in the flag file costs a few requests, not the planner or the voice.
+Only a 404 counts; a 429, a 5xx or a network error does not, and a success
+resets the run. The Live threshold is below live mode's own three-failure
+switch to the old voice path, so the build's id gets a session first. An id
+that is not a bare model id (lower case, digits, `.`, `-`, `_`; no `models/`
+prefix) is ignored. `flags` prints each id in use and where it came from.
+
+Pick a model that does what the request needs: the planner sends an image,
+function calling with `mode=ANY` and `thinkingBudget=0`; the voice turn sends
+inline audio; the TTS request uses the 3.8 angle-bracket delivery tags and
+multi-speaker. To move to a successor, add a variant and select it:
+
+```json
+"model-planner": {
+  "variants": { "er-2-preview": "gemini-robotics-er-2-preview", "er-3-preview": "gemini-robotics-er-3-preview" },
+  "defaultVariant": "er-3-preview"
+}
+```
+
 `voice-live-at-boot` is applied at boot, from the NVS cache or the default,
 and again each time its value changes. `voice live on|off` overrides it until
 the flag changes; a poll that returns the same value does not undo the

@@ -906,6 +906,14 @@ add_executable(test_feature_flags_core
 )
 add_test(NAME feature_flags_core COMMAND test_feature_flags_core)
 
+# model_choice_core — the Gemini model id a flag names, and the fall back to
+# the build's id after repeated "model not found" answers
+add_executable(test_model_choice_core
+    "${MAIN_SRC_DIR}/model_choice_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_model_choice_core.c"
+)
+add_test(NAME model_choice_core COMMAND test_model_choice_core)
+
 # Toy greetings (issue #1380): the mode, the cooldown ring, the reply screen,
 # the banter transcript and the look-only goal.
 add_executable(test_toy_greet_core

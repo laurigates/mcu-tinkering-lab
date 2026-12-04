@@ -38,6 +38,9 @@ extern "C" {
 /** The retro-robot voice resonance on or off. Default CONFIG_ROBOCAR_VOICE_FX. */
 #define FEATURE_FLAG_VOICE_FX "voice-fx"
 
+/* The model-* flags (model-planner, model-narrate, model-voice-turn,
+ * model-tts, model-live) name a Gemini model id; see model_select.h. */
+
 /* The integer tunables (speech cadence, Live and endpoint timing, planner
  * wake thresholds, volume, voice fx, idle gaze, and the tighten-only fuses)
  * are a table in feature_flags.c: key, Kconfig default, range and setter. */
