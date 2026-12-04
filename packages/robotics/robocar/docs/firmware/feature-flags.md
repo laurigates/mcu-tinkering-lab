@@ -11,7 +11,7 @@ by commit, and flagd serves whatever the checkout holds. Design: [ADR-042](../..
 | Flag | Type | Default (no server, no cache) | Effect |
 |---|---|---|---|
 | `voice-live-at-boot` | bool | `CONFIG_ROBOCAR_VOICE_LIVE_AT_BOOT` (y) | Hands-free turns open Gemini Live sessions ([voice.md](voice.md), ADR-032) |
-| `toy-greetings` | string `off` · `greet` · `banter` | `CONFIG_ROBOCAR_TOY_GREETINGS_*` (`greet`) | The planner may greet a toy it sees; `banter` adds the toy's imagined reply in a second voice ([planner.md](planner.md#toy-greetings), #1380) |
+| `toy-greetings` | string `off` · `greet` · `banter` | `CONFIG_ROBOCAR_TOY_GREETINGS_*` (`banter`) | The planner may greet a toy it sees; `banter` adds the toy's imagined reply in a second voice ([planner.md](planner.md#toy-greetings), #1380) |
 
 `voice-live-at-boot` is applied at boot, from the NVS cache or the default,
 and again each time its value changes. `voice live on|off` overrides it until
