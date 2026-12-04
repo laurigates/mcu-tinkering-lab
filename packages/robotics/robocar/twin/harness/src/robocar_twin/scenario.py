@@ -28,6 +28,7 @@ EVENT_KINDS = (
     "voice_turn",
     "console",
     "link",
+    "flag",
 )
 # Removed event kinds, with what to write instead (ADR-036 section 1).
 REMOVED_EVENT_KINDS = {
@@ -49,6 +50,11 @@ RANGE_MAX_CM = 400
 # whole and refuses a negative one, so only this range means the same to both.
 SEED_MAX = 2**32 - 1
 NOTE_KINDS = ("difficulty", "behaviour", "suggestion")
+# The remote flags a scenario may set, with their variants (flags/robocar.flagd.json).
+# A `flag` event drives the same latch feature_flags.c's apply_flags() does.
+FLAGS = {"toy-greetings": ("off", "greet", "banter")}
+GREET_TOY_KEYS = ("toy", "box_2d", "line")
+GREET_TOY_BANTER_KEYS = ("toy_reply", "answer")
 CONFIG_INT_KEYS = (
     "planner_period_ms",
     "plan_budget_max_requests",
@@ -308,6 +314,19 @@ def _event_fields(
                 path, f"{where}: console expects a non-empty line, got {spec!r}"
             )
         return {"line": spec}
+    if kind == "flag":
+        if not isinstance(spec, dict) or len(spec) != 1:
+            raise _fail(
+                path, f"{where}: expected one {{flag-key: variant}}, got {spec!r}"
+            )
+        ((key, value),) = spec.items()
+        if key not in FLAGS:
+            raise _fail(path, f"{where}: unknown flag {key!r}; flags: {sorted(FLAGS)}")
+        if value not in FLAGS[key]:
+            raise _fail(
+                path, f"{where}.{key}: expected one of {FLAGS[key]}, got {value!r}"
+            )
+        return {"key": key, "value": value}
     if kind == "link":
         d = _require_keys(path, spec, where, {"wifi", "key"}, set())
         return {
@@ -444,6 +463,7 @@ def build_body(
     speak: str | None = None,
     tokens: dict[str, int] | int | None = None,
     note: dict[str, str] | None = None,
+    greet_toy: dict[str, Any] | None = None,
 ) -> str:
     """A Gemini generateContent body in the shape gemini_parse_response() reads.
 
@@ -458,6 +478,8 @@ def build_body(
         parts.append({"functionCall": {"name": "speak", "args": {"text": speak}}})
     if note is not None:
         parts.append({"functionCall": {"name": "note", "args": dict(note)}})
+    if greet_toy is not None:
+        parts.append({"functionCall": {"name": "greet_toy", "args": dict(greet_toy)}})
     if isinstance(tokens, int):
         prompt, output = tokens, 0
     elif isinstance(tokens, dict):
@@ -483,7 +505,7 @@ def _parse_response(path: Path, raw: object, where: str) -> InlineResponse:
         raw,
         where,
         {"status"},
-        {"latency", "body", "call", "args", "speak", "tokens", "note"},
+        {"latency", "body", "call", "args", "speak", "tokens", "note", "greet_toy"},
     )
     status = _int(path, d["status"], f"{where}.status")
     if status not in (200, 429, 500, -1) and not 100 <= status <= 599:
@@ -491,7 +513,7 @@ def _parse_response(path: Path, raw: object, where: str) -> InlineResponse:
             path, f"{where}.status: expected an HTTP status or -1, got {status}"
         )
     latency = _ms(path, d.get("latency", "1s"), f"{where}.latency")
-    shorthand = {"call", "args", "speak", "tokens", "note"} & set(d)
+    shorthand = {"call", "args", "speak", "tokens", "note", "greet_toy"} & set(d)
     if "body" in d and shorthand:
         raise _fail(
             path, f"{where}: give either 'body' or {sorted(shorthand)}, not both"
@@ -527,7 +549,25 @@ def _parse_response(path: Path, raw: object, where: str) -> InlineResponse:
                 )
             if not isinstance(note["text"], str) or not note["text"]:
                 raise _fail(path, f"{where}.note.text: expected a non-empty string")
-        body = build_body(call, args, speak, tokens, note)
+        greet_toy = d.get("greet_toy")
+        if greet_toy is not None:
+            greet_toy = _require_keys(
+                path,
+                greet_toy,
+                f"{where}.greet_toy",
+                set(GREET_TOY_KEYS),
+                set(GREET_TOY_BANTER_KEYS),
+            )
+            box = greet_toy["box_2d"]
+            if not (
+                isinstance(box, list)
+                and len(box) == 4
+                and all(isinstance(v, int) for v in box)
+            ):
+                raise _fail(
+                    path, f"{where}.greet_toy.box_2d: expected four integers 0..1000"
+                )
+        body = build_body(call, args, speak, tokens, note, greet_toy)
     else:
         if shorthand:
             raise _fail(

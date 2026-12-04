@@ -179,6 +179,40 @@ expect: [{requests: {max: 9}}]
             ),
             "config.cliff",
         ),
+        # Toy greetings (issue #1380): a known flag with a known variant only.
+        (
+            ("{at: 0s, frame: {scene: room}}", "{at: 0s, flag: {toy-greetings: loud}}"),
+            "toy-greetings: expected one of",
+        ),
+        (
+            ("{at: 0s, frame: {scene: room}}", "{at: 0s, flag: {voice-live: on}}"),
+            "unknown flag",
+        ),
+        (
+            ("{at: 0s, frame: {scene: room}}", "{at: 0s, flag: greet}"),
+            "flag-key: variant",
+        ),
+        (
+            (
+                "default: {status: 200, call: stop}",
+                "default: {status: 200, greet_toy: {toy: bear, line: hi}}",
+            ),
+            "box_2d",
+        ),
+        (
+            (
+                "default: {status: 200, call: stop}",
+                "default: {status: 200, greet_toy: {toy: bear, box_2d: [1, 2], line: hi}}",
+            ),
+            "four integers",
+        ),
+        (
+            (
+                "default: {status: 200, call: stop}",
+                "default: {status: 200, greet_toy: {toy: b, box_2d: [0,0,9,9], line: h, x: 1}}",
+            ),
+            "unknown key",
+        ),
         (("seed: 1", "seed: 1\nconfig: {head: 1}"), "true/false"),
         (("seed: 1", "seed: 1\nconfig: {plant: external}"), "unknown key"),
         # The twin reads the seed as a uint32 and the plant refuses a negative
@@ -260,6 +294,38 @@ def test_build_body_carries_a_note_call():
         "functionCall": {
             "name": "note",
             "args": {"kind": "suggestion", "text": "Slow down."},
+        }
+    }
+
+
+def test_flag_event_and_greet_toy_reply(write_scenario):
+    body = MINIMAL.replace(
+        "{at: 0s, frame: {scene: room}}",
+        "{at: 0s, frame: {scene: room}}\n  - {at: 2s, flag: {toy-greetings: banter}}",
+    ).replace(
+        "default: {status: 200, call: stop}",
+        "default: {status: 200, call: stop, greet_toy: {toy: bear, box_2d: [1, 2, 9, 9], "
+        "line: hi, toy_reply: hello, answer: good}}",
+    )
+    s = load_scenario(write_scenario("toy", body))
+    flag = next(e for e in s.world if e.kind == "flag")
+    assert flag.to_protocol() == {
+        "t": "flag",
+        "at_ms": 2000,
+        "key": "toy-greetings",
+        "value": "banter",
+    }
+    parts = json.loads(s.default_response.body)["candidates"][0]["content"]["parts"]
+    assert parts[-1] == {
+        "functionCall": {
+            "name": "greet_toy",
+            "args": {
+                "toy": "bear",
+                "box_2d": [1, 2, 9, 9],
+                "line": "hi",
+                "toy_reply": "hello",
+                "answer": "good",
+            },
         }
     }
 

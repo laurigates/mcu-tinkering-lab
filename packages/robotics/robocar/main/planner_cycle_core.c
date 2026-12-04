@@ -141,6 +141,15 @@ const char *planner_cycle_after_request(uint32_t request_ms, uint32_t now_ms)
     return planner_cycle_gate_verdict(now_ms);
 }
 
+/** A voice turn is running, one began since the request, or something was
+ *  spoken (see planner_cycle_screen_speech()). */
+static bool person_spoke(const planner_speech_snapshot_t *at_request,
+                         const planner_speech_snapshot_t *now)
+{
+    return now->voice_busy || now->voice_turns != at_request->voice_turns ||
+           now->speech_notes != at_request->speech_notes;
+}
+
 planner_speech_verdict_t planner_cycle_screen_speech(const char *speech,
                                                      const planner_speech_snapshot_t *at_request,
                                                      const planner_speech_snapshot_t *now)
@@ -162,11 +171,19 @@ planner_speech_verdict_t planner_cycle_screen_speech(const char *speech,
      * (2026-11-05: turn recorded at 138.6 s, request at ~139.7 s, noise line at
      * 144.9 s, the turn's reply at 146.4 s). The goal still applies; only the
      * line is dropped. */
-    if (now->voice_busy || now->voice_turns != at_request->voice_turns ||
-        now->speech_notes != at_request->speech_notes) {
-        return PLANNER_SPEECH_SUPPRESS_PERSON_SPOKE;
+    return person_spoke(at_request, now) ? PLANNER_SPEECH_SUPPRESS_PERSON_SPOKE
+                                         : PLANNER_SPEECH_POST;
+}
+
+planner_speech_verdict_t planner_cycle_screen_greeting(const char *line,
+                                                       const planner_speech_snapshot_t *at_request,
+                                                       const planner_speech_snapshot_t *now)
+{
+    if (line == NULL || line[0] == '\0') {
+        return PLANNER_SPEECH_NONE;
     }
-    return PLANNER_SPEECH_POST;
+    return person_spoke(at_request, now) ? PLANNER_SPEECH_SUPPRESS_PERSON_SPOKE
+                                         : PLANNER_SPEECH_POST;
 }
 
 void planner_cycle_note_spoken(const char *speech, uint32_t now_ms)

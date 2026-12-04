@@ -100,6 +100,7 @@ idf_component_register(
         "power_manager.c"
         "power_setting.c"
         "feature_flags_core.c"
+        "toy_greet_core.c"
         "feature_flags.c"
     INCLUDE_DIRS "."
     # Prebuilt clips, 24 kHz mono int16 (sounds/manifest.toml, tools/build-sounds.py).

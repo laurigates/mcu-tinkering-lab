@@ -147,6 +147,7 @@ One line per rule. Each group's doc has the full reasoning and the tests that ho
 - Request bodies are built in `gemini_request.c` from inputs passed in; `gemini_backend.c` reads the clock, telemetry and persona, takes the speech gates from `planner_cycle_speak_inputs()`, and sends. The twin builds the same body from the same calls (ADR-030 §2, ADR-041 §7).
 - The persona table lives in `voice_persona_table.c`, with no NVS or RTOS dependency, so the twin and the host tests build prompts from the shipped personas.
 - The `note` tool is declared only when `note_gate` offers a trigger (`planner_cycle_note_offer()`); the gate's per-boot count stays spent until `plan resume` or a reboot (ADR-033).
+- `greet_toy` is declared only when `toy-greetings` is not `off` and `speak` is offered; a greeting is screened by the toy cooldown ring and the person check, not the near-repeat check (`toy_greet_core.c`, #1380).
 
 **Pan/tilt head** ([why](docs/firmware/head-aiming.md#dont))
 

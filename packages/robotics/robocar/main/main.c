@@ -749,6 +749,9 @@ static void execute_console_line(const char *buf)
         case CONSOLE_CMD_PERIPH:
             handle_periph_cmd(buf);
             break;
+        case CONSOLE_CMD_TOYS:
+            handle_toys_cmd(buf);
+            break;
     }
 }
 

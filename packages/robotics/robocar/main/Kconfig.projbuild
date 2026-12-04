@@ -41,6 +41,33 @@ menu "Robocar Voice"
             docs/firmware/feature-flags.md) overrides this default when a
             flag server is configured.
 
+    choice ROBOCAR_TOY_GREETINGS
+        prompt "Toy greetings at boot"
+        default ROBOCAR_TOY_GREETINGS_OFF
+        help
+            Whether the planner may greet a toy it sees (issue #1380). greet:
+            hello and how are you, one voice. banter: the same, then the toy's
+            imagined reply in a second voice and the robot's answer, as one
+            multi-speaker TTS clip. The `toy-greetings` feature flag overrides
+            this default when a flag server is configured, and `toys
+            off|greet|banter` overrides both until the flag changes.
+
+        config ROBOCAR_TOY_GREETINGS_OFF
+            bool "off"
+        config ROBOCAR_TOY_GREETINGS_GREET
+            bool "greet"
+        config ROBOCAR_TOY_GREETINGS_BANTER
+            bool "banter"
+    endchoice
+
+    config ROBOCAR_TOY_COOLDOWN_S
+        int "Seconds before the same toy is greeted again"
+        range 60 86400
+        default 600
+        help
+            A toy greeted within this time, recognised by its description or
+            its rough place in the frame, is not greeted again.
+
 endmenu
 
 menu "Robocar Feature Flags"

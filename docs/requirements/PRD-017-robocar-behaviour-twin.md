@@ -93,6 +93,7 @@ source already states, written so a scenario can test it.
 | US-B3 | As a person, in an unchanging room he falls quiet rather than narrating the same table | No utterance after the scene and audio references are marked spoken and nothing changes | D | ADR-020, scene_change |
 | US-B4 | As a person, a sound he cannot identify is described as a change of unknown source, not guessed at | Audio clause says only that the sound changed; judge checks the line makes no claim about the source | D + J | #618, #631 |
 | US-B5 | As a person, he stays in his persona (`en-default`, `fi-1950`) for wording, register and delivery tags | Every delivery tag is on the `speech_tags.h` allow-list; judge rates persona fit | D + J | voice_persona, ADR-019 |
+| US-B6 | As a child, when my toy is in view, he says hello to it and asks how it is, once, not every time he looks at it. *Flag-gated (`toy-greetings`).* | `greet_toy` declared only with the flag on and `speak` offered; one greeting per toy within the cooldown; none while a person speaks; `banter` is one two-speaker utterance | D (+ J for persona fit) | #1380 |
 
 ### C. Presence and attention
 

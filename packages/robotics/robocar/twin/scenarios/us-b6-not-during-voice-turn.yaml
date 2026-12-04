@@ -1,0 +1,40 @@
+# US-B6 (issue #1380): no greeting while a person is talking. Flag `greet`.
+#
+# As us-a4-question-during-plan: the 15 s request is in flight for 4 s, and a
+# voice turn starts at 16 s, inside it. The request offered greet_toy (it was
+# built before anyone spoke), and the reply greets the bear; the planner drops
+# the greeting because a voice turn ran during the request
+# (planner_cycle_screen_greeting(), the US-A4 rule), and the bear is not noted
+# in the cooldown ring, so a later cycle may still greet it. The voice turn's
+# own reply is spoken.
+id: us-b6-not-during-voice-turn
+stories: [US-B6]
+seed: 7
+duration: 25s
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, flag: {toy-greetings: greet}}
+  - {at: 5s, console: status}
+  - {at: 16s, voice_turn: {dur: 2s, record: 1s, reply: "I am right here, thank you."}}
+models:
+  planner: inline
+plant:
+  physics:
+    arena: arenas/toy-on-floor.yaml
+    start: {x_cm: 0, y_cm: 0, heading_deg: 0}
+responses:
+  - status: 200
+    latency: 4s
+    call: stop
+    greet_toy:
+      toy: red plush bear
+      box_2d: [300, 450, 700, 550]
+      line: "Hello, little bear, how are you today?"
+default: {status: 200, latency: 1s, call: stop}
+expect:
+  - model_request: {between: [15s, 15s], speak_allowed: true, toy: greet, count: 1}
+  - toy_greeting: {verdict: person_spoke, between: [15s, 20s], count: 1}
+  - toy_greeting: {verdict: greet, count: 0}
+  - no_utterance: {source: planner}
+  - utterance: {source: voice_turn, after: "voice_turn[0]", within: 4s, count: 1, text_contains: right here}
+  - goal: {kind: track, count: 0}

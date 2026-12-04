@@ -1,0 +1,25 @@
+# The walled bay (walled-bay.yaml) with one toy on the floor: a small red
+# cylinder, 8 cm in radius, 60 cm straight ahead of the robot at the origin and
+# so near the middle of the head camera's view while it faces +x. The toy
+# greetings scenarios (us-b6-*, issue #1380) stand in front of it.
+#
+# The plant draws every obstacle at the wall height, so the "toy" is a red
+# column rather than a plush; what the scenarios need is something new and
+# distinct in the frame, which it is. Units, axes and surfaces as in
+# walled-bay.yaml (robocar_sim.arena owns the schema).
+floor:
+  - [-100, -50]
+  - [300, -50]
+  - [300, 50]
+  - [-100, 50]
+walls:
+  - {from: [30, 50], to: [-100, 50], rgb: [150, 172, 140]}
+  - {from: [-100, 50], to: [-100, -50]}
+  - {from: [-100, -50], to: [30, -50]}
+obstacles:
+  - {cylinder: {center: [60, 0], radius_cm: 8}, rgb: [200, 40, 40]}
+surfaces:
+  floor: {rgb: [172, 126, 80], pattern: planks, tile_cm: 14, plank_cm: 120, tile_contrast: 28, grain: 10}
+  wall: {rgb: [226, 220, 206], height_cm: 250, grain: 6}
+  ground: {}
+  ceiling: {rgb: [238, 234, 226], height_cm: 250}

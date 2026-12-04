@@ -36,6 +36,16 @@ typedef struct {
  *  different from the last one applied. Records @p value. */
 bool feature_flag_latch_update(feature_flag_latch_t *latch, bool value);
 
+/** feature_flag_latch_t for a flag with more than two values (a string
+ *  flag's variant as an enum, such as toy-greetings). Zero-initialise. */
+typedef struct {
+    bool applied;
+    int value;
+} feature_flag_int_latch_t;
+
+/** As feature_flag_latch_update(), for an int value. */
+bool feature_flag_int_latch_update(feature_flag_int_latch_t *latch, int value);
+
 #ifdef __cplusplus
 }
 #endif

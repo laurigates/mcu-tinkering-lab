@@ -1,0 +1,61 @@
+# US-B6 (issue #1380): when a toy is in view he says hello to it and asks how
+# it is, once, not every time he looks at it. Flag `greet`.
+#
+# Against the physics plant: arenas/toy-on-floor.yaml puts a red "toy" 60 cm
+# ahead, in view from the start. No head (`head` unset), so every frame is C.
+#
+# From the firmware:
+#   - The flag is set to `greet` at 0 s through the latch feature_flags.c's
+#     apply_flags() drives. The console line at 5 s wakes the planner for the
+#     15 s tick; C has no reference yet, so `speak` is offered and with it
+#     `greet_toy` (declared only beside `speak`). The reply greets the bear
+#     and stops; one planner utterance follows, the greeting line.
+#   - The greeting writes a look-only track goal at the toy's box
+#     (max_speed_pct 0). The box is centred, so the wheels have nothing to
+#     turn for: the robot stays where it is.
+#   - A console line every 5 s keeps the planner requesting. A sound at 40 s
+#     opens the audio gate once speech_budget's gap has passed, so the 45 s
+#     request offers `speak` and `greet_toy` again (gate A), and so does the
+#     60 s one. The model greets the same bear each time; the cooldown ring
+#     (10 min) drops it: no second utterance.
+id: us-b6-greets-toy-once
+stories: [US-B6]
+seed: 7
+duration: 62s
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, flag: {toy-greetings: greet}}
+  - {at: 5s, every: 5s, until: 60s, console: status}
+  - {at: 40s, sound: {peak_db: 30, dur: 400ms}}
+models:
+  planner: inline
+plant:
+  physics:
+    arena: arenas/toy-on-floor.yaml
+    start: {x_cm: 0, y_cm: 0, heading_deg: 0}
+# The 30 s request offers neither `speak` nor `greet_toy` (the speech gap
+# holds), so its reply is a plain stop; every other reply greets the bear.
+responses:
+  - &greet
+    status: 200
+    latency: 1s
+    call: stop
+    greet_toy:
+      toy: red plush bear
+      box_2d: [300, 450, 700, 550]
+      line: "Hello, little bear, how are you today?"
+  - {status: 200, latency: 1s, call: stop}
+default: *greet
+expect:
+  - model_request: {between: [15s, 15s], speak_allowed: true, toy: greet, count: 1}
+  - utterance: {source: planner, between: [15s, 17s], speakers: 1, count: 1, text_contains: little bear}
+  - toy_greeting: {verdict: greet, toy: red plush bear, count: 1}
+  # Offered again later, and dropped by the cooldown.
+  - model_request: {between: [30s, 30s], speak_allowed: false, toy: "off", count: 1}
+  - model_request: {between: [45s, 45s], gate: A, toy: greet, count: 1}
+  - toy_greeting: {verdict: recent, between: [45s, 62s], count: 2}
+  - no_utterance: {source: planner, between: [17s, 62s]}
+  - goal: {kind: track, between: [15s, 17s], count: 1}
+  - pose_at: {at: 60s, x_cm: [-2, 2], y_cm: [-2, 2], heading_deg: [-3, 3], collided: false}
+  - toy_greeting: {verdict: not_offered, count: 0}
+  - speak_not_offered: {count: 0}

@@ -26,6 +26,18 @@
       "metadata": {
         "description": "The status monitor speaks its self-introduction and health changes. Firmware default: CONFIG_ROBOCAR_SELF_REPORT_SPEECH (n)."
       }
+    },
+    "toy-greetings": {
+      "state": "ENABLED",
+      "variants": {
+        "off": "off",
+        "greet": "greet",
+        "banter": "banter"
+      },
+      "defaultVariant": "off",
+      "metadata": {
+        "description": "Greet toys in view (issue #1380): greet = hello and how are you; banter = also the toy's imagined reply in a second voice. Firmware default: CONFIG_ROBOCAR_TOY_GREETINGS_*. `toys off|greet|banter` overrides until the value changes."
+      }
     }
   }
 }

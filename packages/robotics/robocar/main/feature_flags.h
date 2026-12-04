@@ -29,6 +29,11 @@ extern "C" {
  *  Applied at boot and whenever its value changes. */
 #define FEATURE_FLAG_SELF_REPORT_SPEECH "self-report-speech"
 
+/** Toy greetings (issue #1380): "off", "greet" or "banter". Default
+ *  CONFIG_ROBOCAR_TOY_GREETINGS_*; applied whenever its value changes, and
+ *  `toys off|greet|banter` overrides it until then. */
+#define FEATURE_FLAG_TOY_GREETINGS "toy-greetings"
+
 /** Start the client when a URL is configured. Call after nvs_flash_init().
  *  Non-fatal: returns ESP_ERR_NOT_FOUND with no URL, else the client's error. */
 esp_err_t feature_flags_init(void);

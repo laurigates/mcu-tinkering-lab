@@ -275,6 +275,57 @@ static void test_parse_note_before_motion_is_not_the_goal(void)
     ASSERT(strcmp(note.text, "The chair leg keeps stopping me.") == 0);
 }
 
+/* Issue #1380: `greet_toy` is a side channel. Placed first it is not the
+ * motion goal, it is never `speak`, and its text is cleaned to one line. */
+static void test_parse_greet_toy_is_a_side_channel(void)
+{
+    const char *json = "{\"candidates\":[{\"content\":{\"parts\":["
+                       "{\"functionCall\":{\"name\":\"greet_toy\",\"args\":{"
+                       "\"toy\":\"red plush bear\",\"box_2d\":[400,450,700,600],"
+                       "\"line\":\"Hello bear,\\nhow are you?\",\"toy_reply\":\"Fine!\","
+                       "\"answer\":\"Good.\"}}},"
+                       "{\"functionCall\":{\"name\":\"stop\",\"args\":{}}}"
+                       "]}}]}";
+    goal_t goal;
+    char speech[160];
+    ASSERT(gemini_parse_response(json, &goal, speech, sizeof(speech)) == ESP_OK);
+    ASSERT(goal.kind == GOAL_KIND_STOP);
+    ASSERT(speech[0] == '\0');
+    toy_call_t c;
+    gemini_parse_last_toy(&c);
+    ASSERT(c.present && c.has_box);
+    ASSERT(c.box[0] == 400 && c.box[1] == 450 && c.box[2] == 700 && c.box[3] == 600);
+    ASSERT(strcmp(c.toy, "red plush bear") == 0);
+    ASSERT(strcmp(c.line, "Hello bear, how are you?") == 0);
+    ASSERT(strcmp(c.toy_reply, "Fine!") == 0);
+    ASSERT(strcmp(c.answer, "Good.") == 0);
+    ASSERT(c.offered == TOY_MODE_OFF); /* the caller says what was offered */
+
+    /* A greeting alone keeps the fail-safe STOP. */
+    const char *alone = "{\"candidates\":[{\"content\":{\"parts\":["
+                        "{\"functionCall\":{\"name\":\"greet_toy\",\"args\":{"
+                        "\"toy\":\"doll\",\"box_2d\":[0,0,10,10],\"line\":\"Hi\"}}}"
+                        "]}}]}";
+    ASSERT(gemini_parse_response(alone, &goal, NULL, 0) == ESP_FAIL);
+    gemini_parse_last_toy(&c);
+    ASSERT(c.present && strcmp(c.toy, "doll") == 0 && c.toy_reply[0] == '\0');
+
+    /* A bad box is kept as no box; the next parse clears the slot. */
+    const char *bad_box = "{\"candidates\":[{\"content\":{\"parts\":["
+                          "{\"functionCall\":{\"name\":\"greet_toy\",\"args\":{"
+                          "\"toy\":\"car\",\"box_2d\":[500,0,100,10],\"line\":\"Hi\"}}},"
+                          "{\"functionCall\":{\"name\":\"stop\",\"args\":{}}}"
+                          "]}}]}";
+    ASSERT(gemini_parse_response(bad_box, &goal, NULL, 0) == ESP_OK);
+    gemini_parse_last_toy(&c);
+    ASSERT(c.present && !c.has_box);
+    const char *none = "{\"candidates\":[{\"content\":{\"parts\":["
+                       "{\"functionCall\":{\"name\":\"stop\",\"args\":{}}}]}}]}";
+    ASSERT(gemini_parse_response(none, &goal, NULL, 0) == ESP_OK);
+    gemini_parse_last_toy(&c);
+    ASSERT(!c.present);
+}
+
 /* A note alone is not a motion goal: the fail-safe STOP still applies. */
 static void test_parse_note_only_still_fails_safe(void)
 {
@@ -908,6 +959,7 @@ int main(void)
     test_run("voice_reply_truncates_without_overrunning",
              test_voice_reply_truncates_without_overrunning);
     test_run("text_still_joins_every_part", test_text_still_joins_every_part);
+    test_run("parse_greet_toy_is_a_side_channel", test_parse_greet_toy_is_a_side_channel);
 
     printf("\n=== Results ===\n");
     printf("Passed: %d / %d\n", test_pass, test_count);

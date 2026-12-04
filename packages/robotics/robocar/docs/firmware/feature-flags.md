@@ -12,11 +12,17 @@ by commit, and flagd serves whatever the checkout holds. Design: [ADR-042](../..
 |---|---|---|---|
 | `voice-live-at-boot` | bool | `CONFIG_ROBOCAR_VOICE_LIVE_AT_BOOT` (y) | Hands-free turns open Gemini Live sessions ([voice.md](voice.md), ADR-032) |
 | `self-report-speech` | bool | `CONFIG_ROBOCAR_SELF_REPORT_SPEECH` (n) | The status monitor speaks its self-introduction once the robot can speak, and a line when subsystem health changes. The status line is logged and published either way |
+| `toy-greetings` | string `off` · `greet` · `banter` | `CONFIG_ROBOCAR_TOY_GREETINGS_*` (`off`) | The planner may greet a toy it sees; `banter` adds the toy's imagined reply in a second voice ([planner.md](planner.md#toy-greetings), #1380) |
 
 `voice-live-at-boot` is applied at boot, from the NVS cache or the default,
 and again each time its value changes. `voice live on|off` overrides it until
 the flag changes; a poll that returns the same value does not undo the
 override (`feature_flag_latch_update()`, `test_feature_flags_core.c`).
+`toy-greetings` works the same way through `feature_flag_int_latch_update()`,
+with `toys off|greet|banter` as the override; an unknown variant reads as the
+Kconfig default. `flags` prints the mode in effect and where it came from
+(`default`, `cache`, `remote` or `console`), and it applies from the next
+planner request.
 
 `self-report-speech` is off by default because the introduction is spoken on
 every boot, which gets in the way of flash-and-test iteration. Turning it on at
