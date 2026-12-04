@@ -79,6 +79,9 @@ add_executable(robocar-twin
     "${MAIN_SRC_DIR}/gemini_tools_core.c"
     "${MAIN_SRC_DIR}/planner_range.c"
     "${MAIN_SRC_DIR}/voice_persona_table.c"
+    # Toy greetings (issue #1380) and the flag latch a `flag` event drives.
+    "${MAIN_SRC_DIR}/toy_greet_core.c"
+    "${MAIN_SRC_DIR}/feature_flags_core.c"
     # The executor, compiled unmodified (ADR-036 §1). main/ultrasonic.c is left
     # out: src/twin_exec.c supplies ultrasonic.h over ultrasonic_core.c, so a
     # reading takes the firmware's read cycle, and the PCA9685 write and STBY

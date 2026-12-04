@@ -29,6 +29,9 @@ from .timeparse import format_ms
 
 MAX_CITED = 8
 UTTERANCE_SOURCES = ("planner", "voice_turn")
+# toy_verdict_name() in main/toy_greet_core.c, plus the twin's person_spoke.
+TOY_VERDICTS = ("greet", "banter", "recent", "invalid", "not_offered", "person_spoke")
+TOY_MODES = ("off", "greet", "banter")
 SUPPRESS_REASONS = ("repeat", "person_spoke")
 ANNOUNCE_WHAT = ("dormant", "budget", "waking")
 NOTE_TRIGGERS = ("reflex", "cliff", "blind", "track_stuck", "repeats", "reflect")
@@ -427,11 +430,19 @@ class _Spec:
 
 
 REGISTRY: dict[str, _Spec] = {
+    # `speakers` is 2 for a toy banter clip (one request, two voices).
     "utterance": _Spec(
-        _WINDOW | _COUNTS | {"source", "text_contains"},
+        _WINDOW | _COUNTS | {"source", "text_contains", "speakers"},
         set(),
-        _counted("utterance", ("source", "text_contains"), 1),
+        _counted("utterance", ("source", "text_contains", "speakers"), 1),
         {"source": UTTERANCE_SOURCES},
+    ),
+    # Toy greetings (issue #1380): what the planner did with a greet_toy call.
+    "toy_greeting": _Spec(
+        _WINDOW | _COUNTS | {"verdict", "toy"},
+        set(),
+        _counted("toy_greeting", ("verdict", "toy"), 1),
+        {"verdict": TOY_VERDICTS},
     ),
     "no_utterance": _Spec(
         _WINDOW | {"source", "text_contains"},
@@ -498,12 +509,16 @@ REGISTRY: dict[str, _Spec] = {
         set(),
         _counted("note_not_offered", ("text_contains",), 1),
     ),
+    # `toy` is the mode greet_toy was declared under: off when it was not.
     "model_request": _Spec(
-        _WINDOW | _COUNTS | {"gate", "speak_allowed", "scene", "pose", "note"},
+        _WINDOW | _COUNTS | {"gate", "speak_allowed", "scene", "pose", "note", "toy"},
         set(),
         _counted(
-            "model_request", ("gate", "speak_allowed", "scene", "pose", "note"), 1
+            "model_request",
+            ("gate", "speak_allowed", "scene", "pose", "note", "toy"),
+            1,
         ),
+        {"toy": TOY_MODES},
     ),
     # `pose` is the dwell pose of the frame the cycle captured: C, L, R, F, or
     # "-" for a frame taken off every pose or before the head settled.
