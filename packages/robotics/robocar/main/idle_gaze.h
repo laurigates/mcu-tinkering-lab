@@ -44,6 +44,13 @@ extern "C" {
 #define GAZE_DWELL_MIN_MS 3000U
 #define GAZE_DWELL_MAX_MS 8000U
 
+/** Set the dwell bounds every gaze draws from (the gaze-dwell flags); reversed
+ *  bounds are put in order. Takes effect from the next dwell. */
+void idle_gaze_set_dwell_ms(uint32_t min_ms, uint32_t max_ms);
+
+/** The bounds in effect; either pointer may be NULL. */
+void idle_gaze_get_dwell_ms(uint32_t *min_ms, uint32_t *max_ms);
+
 /** Random source: any uniformly distributed 32-bit value. */
 typedef uint32_t (*idle_gaze_rng_t)(void *ctx);
 

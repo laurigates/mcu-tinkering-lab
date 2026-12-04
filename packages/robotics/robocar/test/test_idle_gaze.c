@@ -155,6 +155,31 @@ static void test_dwell_is_drawn_within_bounds(void)
     ASSERT(pose_of(pose) != SCENE_POSE_CENTRE);
 }
 
+/* The gaze-dwell flags move both bounds; reversed bounds are put in order. */
+static void test_dwell_bounds_can_be_set(void)
+{
+    static const uint32_t k_rng[] = {7u};
+    script_t sc = {k_rng, 1, 0};
+    idle_gaze_set_dwell_ms(2000u, 1000u); /* swapped: 1000..2000 */
+    uint32_t lo = 0;
+    uint32_t hi = 0;
+    idle_gaze_get_dwell_ms(&lo, &hi);
+    ASSERT(lo == 1000u && hi == 2000u);
+
+    idle_gaze_t g;
+    idle_gaze_init(&g, script_next, &sc);
+    uint32_t t = 0u;
+    head_pose_t pose = {0, 0};
+    pose = run(&g, pose, &k_boot_limits, &t, 1007u - 33u, 33u);
+    ASSERT(pose_of(pose) == SCENE_POSE_CENTRE);
+    pose = run(&g, pose, &k_boot_limits, &t, 1007u + 100u, 33u);
+    ASSERT(pose_of(pose) != SCENE_POSE_CENTRE);
+
+    idle_gaze_set_dwell_ms(GAZE_DWELL_MIN_MS, GAZE_DWELL_MAX_MS);
+    idle_gaze_get_dwell_ms(&lo, &hi);
+    ASSERT(lo == GAZE_DWELL_MIN_MS && hi == GAZE_DWELL_MAX_MS);
+}
+
 /* While told to face forward the gaze holds centre, and when released it dwells
  * there afresh before moving, so a turn's end is not followed by a snap away. */
 static void test_face_forward_holds_centre_then_dwells_afresh(void)
@@ -258,6 +283,7 @@ int main(void)
     test_run("poses the limits cut off are skipped", test_poses_the_limits_cut_off_are_skipped);
     test_run("dwell survives the millisecond wrap", test_dwell_survives_the_millisecond_wrap);
     test_run("restart returns to centre", test_restart_returns_to_centre);
+    test_run("dwell bounds can be set", test_dwell_bounds_can_be_set);
     printf("\n=== %d/%d passed ===\n", test_pass, test_count);
     return (test_pass == test_count) ? 0 : 1;
 }

@@ -2,12 +2,14 @@
  * @file test_feature_flags_core.c
  * @brief Host tests for feature_flags_core.c: the flagd URL check and the
  *        apply-on-change latches behind the voice-live-at-boot and
- *        toy-greetings flags.
+ *        toy-greetings flags, and the range check behind the tunable
+ *        integer flags.
  */
 
 #include "feature_flags_core.h"
 
 #include <assert.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -93,6 +95,85 @@ static void int_latch_applies_first_and_changes(void)
     ASSERT(feature_flag_int_latch_update(&l, 1));
 }
 
+static const feature_flag_int_spec_t k_gap = {"speech-min-gap-s", 20, 0, 600, false};
+
+static void int_flag_missing_reads_default(void)
+{
+    bool rejected = true;
+    ASSERT(feature_flag_int_resolve(&k_gap, false, 0, &rejected) == 20);
+    ASSERT(!rejected);
+}
+
+static void int_flag_in_range_is_used(void)
+{
+    bool rejected = true;
+    ASSERT(feature_flag_int_resolve(&k_gap, true, 45, &rejected) == 45);
+    ASSERT(!rejected);
+    ASSERT(feature_flag_int_resolve(&k_gap, true, 0, &rejected) == 0);
+    ASSERT(feature_flag_int_resolve(&k_gap, true, 600, &rejected) == 600);
+    ASSERT(!rejected);
+}
+
+static void int_flag_out_of_range_reads_default(void)
+{
+    /* Rejected, not clamped: 20000 is a gap typed in ms, and clamping it to
+     * 600 s would silence the robot for ten minutes. The NVS cache keeps a
+     * bad value across reboots, so the check sits in the getter. */
+    bool rejected = false;
+    ASSERT(feature_flag_int_resolve(&k_gap, true, 20000, &rejected) == 20);
+    ASSERT(rejected);
+    rejected = false;
+    ASSERT(feature_flag_int_resolve(&k_gap, true, -1, &rejected) == 20);
+    ASSERT(rejected);
+    rejected = false;
+    ASSERT(feature_flag_int_resolve(&k_gap, true, INT64_MAX, &rejected) == 20);
+    ASSERT(rejected);
+    /* rejected may be NULL. */
+    ASSERT(feature_flag_int_resolve(&k_gap, true, 601, NULL) == 20);
+}
+
+static void tighten_only_flag_cannot_raise_the_default(void)
+{
+    /* A fuse: the flag may lower the ceiling, never raise or remove it. */
+    const feature_flag_int_spec_t fuse = {"plan-max-requests", 500, 1, 100000, true};
+    int32_t lo = 0;
+    int32_t hi = 0;
+    feature_flag_int_range(&fuse, &lo, &hi);
+    ASSERT(lo == 1 && hi == 500);
+    bool rejected = true;
+    ASSERT(feature_flag_int_resolve(&fuse, true, 50, &rejected) == 50);
+    ASSERT(!rejected);
+    ASSERT(feature_flag_int_resolve(&fuse, true, 500, &rejected) == 500);
+    ASSERT(feature_flag_int_resolve(&fuse, true, 501, &rejected) == 500);
+    ASSERT(rejected);
+    /* 0 means "no ceiling" to the fuse, so it is out of range. */
+    ASSERT(feature_flag_int_resolve(&fuse, true, 0, &rejected) == 500);
+    ASSERT(rejected);
+}
+
+static void tighten_only_with_no_ceiling_takes_any_ceiling(void)
+{
+    /* A build with the fuse off (default 0): any ceiling in range tightens. */
+    const feature_flag_int_spec_t fuse = {"plan-max-requests", 0, 1, 100000, true};
+    int32_t lo = 0;
+    int32_t hi = 0;
+    feature_flag_int_range(&fuse, &lo, &hi);
+    ASSERT(lo == 1 && hi == 100000);
+    bool rejected = true;
+    ASSERT(feature_flag_int_resolve(&fuse, true, 300, &rejected) == 300);
+    ASSERT(!rejected);
+    ASSERT(feature_flag_int_resolve(&fuse, true, 0, &rejected) == 0);
+    ASSERT(rejected);
+}
+
+static void plain_range_is_the_spec(void)
+{
+    int32_t lo = -1;
+    int32_t hi = -1;
+    feature_flag_int_range(&k_gap, &lo, &hi);
+    ASSERT(lo == 0 && hi == 600);
+}
+
 int main(void)
 {
     RUN(url_accepts_origins);
@@ -100,6 +181,12 @@ int main(void)
     RUN(latch_applies_first_value);
     RUN(latch_applies_only_changes);
     RUN(int_latch_applies_first_and_changes);
+    RUN(int_flag_missing_reads_default);
+    RUN(int_flag_in_range_is_used);
+    RUN(int_flag_out_of_range_reads_default);
+    RUN(tighten_only_flag_cannot_raise_the_default);
+    RUN(tighten_only_with_no_ceiling_takes_any_ceiling);
+    RUN(plain_range_is_the_spec);
     printf("feature_flags_core: %d tests passed\n", test_count);
     return 0;
 }

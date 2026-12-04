@@ -256,6 +256,27 @@ static void toy_voice_is_never_the_robots(void)
     ASSERT(toy_greet_toy_voice(NULL) != NULL);
 }
 
+static void toy_voice_follows_the_preference(void)
+{
+    /* The toy-voice flag: a known prebuilt voice is taken, anything else is
+     * refused and the preference stays. */
+    ASSERT(toy_greet_set_toy_voice("Fenrir"));
+    ASSERT(strcmp(toy_greet_toy_voice("Schedar"), "Fenrir") == 0);
+    ASSERT(strcmp(toy_greet_toy_voice(NULL), "Fenrir") == 0);
+    ASSERT(!toy_greet_set_toy_voice("fi-FI-Chirp3-HD-Aoede"));
+    ASSERT(!toy_greet_set_toy_voice("fenrir"));
+    ASSERT(!toy_greet_set_toy_voice(""));
+    ASSERT(!toy_greet_set_toy_voice(NULL));
+    ASSERT(strcmp(toy_greet_toy_voice("Schedar"), "Fenrir") == 0);
+    /* Still never the robot's own. */
+    ASSERT(strcmp(toy_greet_toy_voice("Fenrir"), "Fenrir") != 0);
+    ASSERT(toy_greet_set_toy_voice("Leda"));
+    ASSERT(strcmp(toy_greet_toy_voice("Leda"), "Leda") != 0);
+    ASSERT(toy_greet_voice_known("Sulafat"));
+    ASSERT(!toy_greet_voice_known("Sulafa"));
+    ASSERT(toy_greet_set_toy_voice(TOY_VOICE_DEFAULT));
+}
+
 static void look_goal_aims_without_driving(void)
 {
     const toy_call_t c = bear_call(TOY_MODE_GREET);
@@ -288,6 +309,7 @@ int main(void)
     RUN(dialogue_three_labelled_lines);
     RUN(dialogue_refuses_what_does_not_fit);
     RUN(toy_voice_is_never_the_robots);
+    RUN(toy_voice_follows_the_preference);
     RUN(look_goal_aims_without_driving);
     printf("\nAll %d toy_greet_core tests passed.\n", test_count);
     return 0;
