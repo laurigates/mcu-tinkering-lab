@@ -171,7 +171,19 @@ toy_verdict_t toy_greet_screen(const toy_call_t *c, const toy_recall_t *r, uint8
  */
 size_t toy_greet_dialogue(const char *robot, const toy_call_t *c, char *out, size_t cap);
 
-/** The prebuilt voice the toy speaks in: never the robot's own. */
+/** The toy's preferred voice at boot (CONFIG_ROBOCAR_TOY_VOICE and the
+ *  `toy-voice` flag override it). */
+#define TOY_VOICE_DEFAULT "Puck"
+
+/** True when @p name is one of Gemini TTS's prebuilt voices (exact case). */
+bool toy_greet_voice_known(const char *name);
+
+/** Set the voice the toy prefers. False, and no change, when @p name is not a
+ *  prebuilt voice. Safe from any task: stored as an index. */
+bool toy_greet_set_toy_voice(const char *name);
+
+/** The prebuilt voice the toy speaks in: the preferred one, but never the
+ *  robot's own (then Leda, or Puck when the preference is Leda). */
 const char *toy_greet_toy_voice(const char *robot_voice);
 
 /** Turn @p g into a look-only track goal at the toy's box (max_speed_pct 0):

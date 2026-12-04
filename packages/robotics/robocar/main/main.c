@@ -1804,6 +1804,10 @@ void app_main(void)
     }
     self_report_note_init(SELF_REPORT_SUBSYS_AUDIO, audio_player_is_ready());
 
+    /* The flag tunables (speech cadence, endpoint, volume, fuses, ...) now
+     * that their subsystems are up: from the NVS cache, else Kconfig. */
+    feature_flags_apply_tunables();
+
     esp_err_t tasks_ret = create_tasks();
     if (tasks_ret != ESP_OK) {
         ESP_LOGE(TAG, "Task creation failed (%s) — console and manual control unavailable",
