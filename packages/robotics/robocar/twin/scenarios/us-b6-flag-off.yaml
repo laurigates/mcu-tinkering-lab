@@ -1,0 +1,36 @@
+# US-B6 (issue #1380), control: the same arena, seed and wake with the flag at
+# its default, `off`. No request declares greet_toy, and a reply that calls it
+# anyway (as if the model ignored the tool list) is dropped as not offered,
+# the way gemini_parse's note handling drops an unoffered note. What is left
+# is what us-b1 would say: the `speak` line.
+id: us-b6-flag-off
+stories: [US-B6]
+seed: 7
+duration: 20s
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 5s, console: status}
+models:
+  planner: inline
+plant:
+  physics:
+    arena: arenas/toy-on-floor.yaml
+    start: {x_cm: 0, y_cm: 0, heading_deg: 0}
+responses:
+  - status: 200
+    latency: 1s
+    call: stop
+    speak: "Something red stands ahead."
+    greet_toy:
+      toy: red plush bear
+      box_2d: [300, 450, 700, 550]
+      line: "Hello, little bear, how are you today?"
+default: {status: 200, latency: 1s, call: stop}
+expect:
+  - model_request: {between: [15s, 15s], speak_allowed: true, toy: "off", count: 1}
+  - model_request: {toy: greet, count: 0}
+  - model_request: {toy: banter, count: 0}
+  - toy_greeting: {verdict: not_offered, between: [15s, 17s], count: 1}
+  - utterance: {source: planner, between: [15s, 17s], count: 1, text_contains: Something red}
+  - no_utterance: {source: planner, text_contains: little bear}
+  - goal: {kind: track, count: 0}

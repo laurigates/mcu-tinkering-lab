@@ -572,3 +572,45 @@ def test_pose_at_before_the_first_reading_fails(physics_scenario_with):
 def test_pose_assertion_validation(physics_scenario_with, bad, match):
     with pytest.raises(ScenarioError, match=match):
         physics_scenario_with(bad)
+
+
+def test_toy_greeting_and_speakers_are_counted(scenario_with):
+    """Issue #1380: the toy_greeting verdicts, utterance speakers and the
+    model_request's toy mode."""
+    scn = scenario_with(
+        {"toy_greeting": {"verdict": "recent", "toy": "bear", "count": 1}},
+        {"utterance": {"source": "planner", "speakers": 2, "count": 1}},
+        {"model_request": {"toy": "banter", "count": 1}},
+    )
+    trace = [
+        {**req(15000), "descriptor": {"toy": "banter"}},
+        {
+            "t": "utterance",
+            "at_ms": 16000,
+            "source": "planner",
+            "speakers": 2,
+            "text": "x",
+        },
+        {
+            "t": "utterance",
+            "at_ms": 31000,
+            "source": "planner",
+            "speakers": 1,
+            "text": "y",
+        },
+        {"t": "toy_greeting", "at_ms": 46000, "verdict": "recent", "toy": "bear"},
+        {"t": "toy_greeting", "at_ms": 47000, "verdict": "recent", "toy": "car"},
+    ]
+    assert all(o.passed for o in evaluate(scn, trace))
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"toy_greeting": {"verdict": "waved"}},
+        {"model_request": {"toy": "loud"}},
+    ],
+)
+def test_toy_enums_are_validated(scenario_with, bad):
+    with pytest.raises(ScenarioError):
+        evaluate(scenario_with(bad), [])
