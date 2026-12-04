@@ -198,6 +198,24 @@ Two hardware consequences worth knowing before touching this:
 Claude and Ollama backends have been removed from this project. If an alternative planner becomes necessary in the future, it should be designed as a clean abstraction, not a resurrection of deleted code. See ADR-016 for the rationale.
 
 
+### Speaking to the robot from a laptop
+
+macOS `say` can stand in for a person at the bench, with limits measured on
+2026-12-04 (Teuvo, laptop speakers about 30 cm away):
+
+- **Use an enhanced voice.** The compact Finnish voices mostly failed the speech
+  trigger; `say -v "Satu (Enhanced)"` (System Settings, Accessibility, Spoken
+  Content, Manage Voices) is the clearest. Only Flo among the compact voices
+  passed it once, and Live then transcribed its Finnish as Spanish.
+- **Check the output device.** A line played on Bluetooth headphones reaches the
+  robot as silence.
+- **Stop the head first** (`idle gaze off`): frames during a servo move are
+  muted (`muted by head servos` in `mic`).
+- **The hands-free trigger is unreliable from a speaker.** The voice-band share
+  reached 65–85 %, but runs rarely held 150 ms. Read `mic`'s `speech:` line to see how close
+  it came. A push-to-talk turn is reliable: send `listen 5` and start `say` about
+  1.5 s later, after the start cue.
+
 ## Don't
 
 - Don't send mic audio up a Live session from the first reply audio until the playback hangover has passed. The speaker is centimetres from the mic: the server's VAD hears the robot, interrupts the reply and answers itself. `live_session_upstream_allowed()` holds the rule and `test_live_session_core` pins it, including the gap before the amp starts while the preroll banks. Barge-in waits for echo cancellation (ADR-032 phase 2)
