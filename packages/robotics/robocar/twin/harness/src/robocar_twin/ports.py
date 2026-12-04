@@ -202,7 +202,7 @@ class RecordPort:
         self,
         directory: Path,
         *,
-        model: str = "gemini-robotics-er-2-preview",  # GEMINI_MODEL in gemini_backend.c
+        model: str = "gemini-robotics-er-2-preview",  # CONFIG_ROBOCAR_MODEL_PLANNER
         request_builder: RequestBuilder = _no_builder,
         transport: Transport = _urllib_transport,
         api_key: str | None = None,

@@ -131,3 +131,31 @@ def test_toy_voice_variants_are_prebuilt_voices():
     for value in FLAGD["toy-voice"]["variants"].values():
         assert value in voices
     assert KCONF["ROBOCAR_TOY_VOICE"]["default"].strip('"') in voices
+
+
+# The build's model ids: the Kconfig string, the header id the host suites
+# use, and a flagd variant that names it.
+MODEL_IDS = {
+    "model-planner": ("ROBOCAR_MODEL_PLANNER", None),
+    "model-narrate": ("ROBOCAR_MODEL_NARRATE", None),
+    "model-voice-turn": ("ROBOCAR_MODEL_VOICE_TURN", None),
+    "model-tts": ("ROBOCAR_MODEL_TTS", ("tts_request.h", "TTS_MODEL")),
+    "model-live": ("ROBOCAR_MODEL_LIVE", ("live_proto.h", "LIVE_PROTO_MODEL")),
+}
+MODEL_ID = re.compile(r"[a-z][a-z0-9._-]{0,46}")
+
+
+@pytest.mark.parametrize("key", MODEL_IDS)
+def test_model_ids_agree(key):
+    sym, header = MODEL_IDS[key]
+    built = KCONF[sym]["default"].strip('"')
+    assert MODEL_ID.fullmatch(built)
+    if header:
+        text = (MAIN / header[0]).read_text()
+        m = re.search(rf'#define {header[1]} "([^"]+)"', text)
+        assert m and m.group(1) == built
+    variants = FLAGD[key]["variants"].values()
+    assert built in variants, f"{key} has no variant for the build's {built}"
+    assert all(MODEL_ID.fullmatch(v) for v in variants)
+    assert FLAGD[key]["defaultVariant"] is None
+    assert key in (MAIN / "model_select.c").read_text()
