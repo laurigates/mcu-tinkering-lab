@@ -46,6 +46,7 @@
 #include "live_proto.h"
 #include "live_session_core.h"
 #include "mic_pdm.h"
+#include "model_select.h"
 #include "sdkconfig.h"
 #include "speech_budget.h"
 #include "voice_budget.h"
@@ -386,7 +387,10 @@ static char *build_setup(void)
     if (!instruction) {
         return NULL;
     }
-    char *setup = live_proto_build_setup(LIVE_PROTO_MODEL, voice, instruction);
+    /* CONFIG_ROBOCAR_MODEL_LIVE, or the `model-live` flag (model_select.h). */
+    char model[MODEL_ID_MAX];
+    model_select_get(MODEL_ROLE_LIVE, model, sizeof(model));
+    char *setup = live_proto_build_setup(model, voice, instruction);
     free(instruction);
     return setup;
 }
@@ -455,6 +459,7 @@ esp_err_t live_session_run(const char *api_key)
     }
 
     const size_t msg_cap = live_proto_audio_msg_size(LIVE_CHUNK_SAMPLES * sizeof(int16_t));
+    bool setup_sent = false; /* for model_select: a close after it is a refusal */
     char *msg = heap_caps_malloc(msg_cap, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     int16_t *backlog = heap_caps_malloc(LIVE_BACKLOG_SAMPLES * sizeof(int16_t),
                                         MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
@@ -540,6 +545,7 @@ esp_err_t live_session_run(const char *api_key)
                 result = ESP_FAIL;
                 goto out;
             }
+            setup_sent = true;
         }
         if ((uint32_t)((esp_timer_get_time() - s_t_start_us) / 1000) > LIVE_CONNECT_TIMEOUT_MS) {
             note_connect_failure("timed out before setupComplete");
@@ -563,10 +569,16 @@ esp_err_t live_session_run(const char *api_key)
 
     if (!(xEventGroupGetBits(s_events) & EV_SETUP_DONE)) {
         note_connect_failure("closed before setupComplete");
+        /* A server that takes the socket and the setup, then closes, is
+         * refusing the setup; an unknown model id is the usual reason. A
+         * close before the setup went out is the network. */
+        model_select_note(MODEL_ROLE_LIVE,
+                          setup_sent ? MODEL_RESULT_NOT_FOUND : MODEL_RESULT_OTHER);
         result = ESP_FAIL;
         goto out;
     }
 
+    model_select_note(MODEL_ROLE_LIVE, MODEL_RESULT_OK);
     s_t_setup_us = esp_timer_get_time();
     s_connect_failures = 0;
     s_total_sessions++;

@@ -20,6 +20,7 @@
 #include "freertos/semphr.h"
 #include "idle_gaze.h"
 #include "live_session.h"
+#include "model_select.h"
 #include "nvs.h"
 #include "ofrep_client.h"
 #include "pin_config.h"
@@ -361,6 +362,23 @@ static void apply_toy_voice(void)
     }
 }
 
+/* Not gated on s_tunables_ready: model_select is ready at any time, and the
+ * planner, TTS and voice tasks should start on the flagged ids. An invalid
+ * id reads as none (the build's id). */
+static void apply_models(void)
+{
+    for (int r = 0; r < MODEL_ROLE_COUNT; r++) {
+        char id[MODEL_ID_MAX + 1];
+        const bool found =
+            ofrep_client_get_string(model_role_flag((model_role_t)r), "", id, sizeof(id));
+        if (found && id[0] != '\0' && !model_id_valid(id)) {
+            ESP_LOGW(TAG, "%s=\"%s\" is not a model id — the build's",
+                     model_role_flag((model_role_t)r), id);
+        }
+        model_select_set_flag((model_role_t)r, found ? id : NULL);
+    }
+}
+
 static void apply_tunables(void)
 {
     apply_int_flags();
@@ -378,6 +396,7 @@ static void apply_flags(void *ctx)
     if (s_apply_mutex != NULL) {
         xSemaphoreTake(s_apply_mutex, portMAX_DELAY);
     }
+    apply_models();
     if (s_tunables_ready) {
         apply_tunables();
     }
@@ -477,6 +496,7 @@ static void print_status(void)
            s_targeting_key[0] ? s_targeting_key : "-");
     printf("  %s in effect: %s (%s)\n", FEATURE_FLAG_TOY_GREETINGS, toy_mode_name(toy_greet_mode()),
            toy_source_name(toy_greet_source()));
+    model_select_print();
     printf("  tunables as last applied (a console command overrides until the flag changes):\n");
     for (size_t i = 0; i < INT_FLAGS; i++) {
         const int_flag_state_t *st = &s_int_state[i];

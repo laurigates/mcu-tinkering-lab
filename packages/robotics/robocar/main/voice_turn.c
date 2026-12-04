@@ -37,6 +37,7 @@
 #include "http_timing.h"
 #include "live_session.h"
 #include "mic_pdm.h"
+#include "model_select.h"
 #include "motor_controller.h"
 #include "pin_config.h"
 #include "reactive_controller.h"
@@ -53,10 +54,8 @@ static const char *TAG = "voice_turn";
 
 /** A flash model, NOT the planner's Robotics-ER: quota is per model, and the
  *  planner already saturates ER's 5 req/min. Verified reachable and verified to
- *  accept an inline audio part (2026-07). */
-#define VOICE_TURN_MODEL "gemini-flash-latest"
-#define VOICE_TURN_URL \
-    "https://generativelanguage.googleapis.com/v1beta/models/" VOICE_TURN_MODEL ":generateContent"
+ *  accept an inline audio part (2026-07). CONFIG_ROBOCAR_MODEL_VOICE_TURN, or
+ *  the `model-voice-turn` flag (model_select.h). */
 
 /** 30 s, not the planner's 15 s: a ~170 kB upload over a domestic uplink can
  *  spend most of a planner timeout still sending. */
@@ -539,9 +538,13 @@ static void run_turn(uint32_t window_ms, bool vad)
     int status = 0;
     const uint32_t post_start_ms = uptime_ms();
     http_timing_start(&acc.timing, post_start_ms);
+    /* Static: only the voice-turn task posts here. */
+    static char url[MODEL_URL_MAX];
+    model_select_url(MODEL_ROLE_VOICE_TURN, ":generateContent", url, sizeof(url));
     const esp_err_t err =
-        gemini_http_post(ACTIVITY_EP_VOICE_TURN, VOICE_TURN_URL, api_key, body,
-                         VOICE_TURN_TIMEOUT_MS, http_event_handler, &acc, &status);
+        gemini_http_post(ACTIVITY_EP_VOICE_TURN, url, api_key, body, VOICE_TURN_TIMEOUT_MS,
+                         http_event_handler, &acc, &status);
+    model_select_note_http(MODEL_ROLE_VOICE_TURN, status);
     free(body);
     /* No ON_FINISH on a failed request; perform() returning ends it. A no-op
      * when ON_FINISH already stamped. */
@@ -676,7 +679,11 @@ static void run_live(void)
 static void voice_turn_task(void *arg)
 {
     (void)arg;
-    ESP_LOGI(TAG, "Voice turn task started (model %s)", VOICE_TURN_MODEL);
+    {
+        char model[MODEL_ID_MAX];
+        model_select_get(MODEL_ROLE_VOICE_TURN, model, sizeof(model));
+        ESP_LOGI(TAG, "Voice turn task started (model %s)", model);
+    }
 
     for (;;) {
         voice_turn_req_t req;

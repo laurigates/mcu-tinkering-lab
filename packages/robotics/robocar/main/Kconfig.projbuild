@@ -251,6 +251,47 @@ menu "Robocar Tunables (flag defaults)"
 
 endmenu
 
+menu "Robocar Gemini Models"
+
+    comment "The build's model ids. A model-* flag can name another; after repeated"
+    comment "'not found' answers the robot falls back to these until the flag changes."
+
+    config ROBOCAR_MODEL_PLANNER
+        string "Planner model (Robotics-ER)"
+        default "gemini-robotics-er-2-preview"
+        help
+            Flag `model-planner`. Must take an image and function calling with
+            mode=ANY and thinkingBudget=0. Falls back after 3 HTTP 404s in a row.
+
+    config ROBOCAR_MODEL_NARRATE
+        string "Narrate model (spoken self-report line)"
+        default "gemini-flash-latest"
+        help
+            Flag `model-narrate`. A text generateContent model.
+
+    config ROBOCAR_MODEL_VOICE_TURN
+        string "Voice-turn model"
+        default "gemini-flash-latest"
+        help
+            Flag `model-voice-turn`. Must accept an inline audio part. Keep it off
+            the planner's model: quota is per model.
+
+    config ROBOCAR_MODEL_TTS
+        string "TTS model"
+        default "gemini-3.8-flash-tts"
+        help
+            Flag `model-tts`. The request uses the 3.8 angle-bracket delivery tags
+            (tts_request.h) and multi-speaker for toy banter.
+
+    config ROBOCAR_MODEL_LIVE
+        string "Live API model"
+        default "gemini-3.8-live"
+        help
+            Flag `model-live`. Falls back after 2 sessions closed after the setup
+            was sent, before live mode's own 3-failure switch to the old path.
+
+endmenu
+
 menu "Robocar Feature Flags"
 
     config ROBOCAR_FLAGS_URL

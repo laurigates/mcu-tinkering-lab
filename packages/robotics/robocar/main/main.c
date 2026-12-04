@@ -66,6 +66,7 @@
  * executor's job, and nothing here writes the motors directly. */
 #include "feature_flags.h"
 #include "live_session.h"
+#include "model_select.h"
 #include "motor_controller.h"
 #include "mqtt_command.h"
 #include "mqtt_logger.h"
@@ -1788,6 +1789,7 @@ void app_main(void)
     /* Remote flags (OFREP, flagd). Before the AI phase so the voice mode is
      * set from the NVS cache or its default before the first hands-free turn.
      * Non-fatal, and nothing waits on the network. */
+    model_select_init();
     const esp_err_t flags_ret = feature_flags_init();
     if (flags_ret != ESP_OK && flags_ret != ESP_ERR_NOT_FOUND) {
         ESP_LOGW(TAG, "feature flags unavailable (%s) — Kconfig defaults",

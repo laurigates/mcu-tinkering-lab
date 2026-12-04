@@ -88,12 +88,11 @@ esp_err_t gemini_backend_plan(const uint8_t *jpeg, size_t jpeg_len, goal_t *out_
 /**
  * @brief Phrase on-device status facts into one short spoken line via Gemini.
  *
- * A text-only generateContent call to a flash text model (NARRATE_MODEL) that
- * turns @p facts into a single friendly spoken sentence naming anything that is
- * not working. Self-contained: it allocates its own HTTP client and response
- * buffer per call and reads the API key via get_gemini_api_key(), so it does
- * NOT depend on gemini_backend_init() and is safe to call from a task other
- * than the planner.
+ * A text-only generateContent call to a flash text model (CONFIG_ROBOCAR_MODEL_NARRATE,
+ * `model-narrate`) that turns @p facts into a single friendly spoken sentence naming anything that
+ * is not working. Self-contained: it allocates its own HTTP client and response buffer per call and
+ * reads the API key via get_gemini_api_key(), so it does NOT depend on gemini_backend_init() and is
+ * safe to call from a task other than the planner.
  *
  * @param facts    NUL-terminated compact facts string (see self_report).
  * @param is_update true when re-announcing after a health change — the prompt

@@ -320,6 +320,56 @@
       "metadata": {
         "description": "Tighten-only fuse: voice-turn requests per boot. A value above CONFIG_ROBOCAR_VOICE_MAX_REQUESTS (200), or 0, is ignored. defaultVariant null: the firmware's Kconfig default."
       }
+    },
+    "model-planner": {
+      "state": "ENABLED",
+      "variants": {
+        "er-2-preview": "gemini-robotics-er-2-preview"
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Planner model id. Kconfig CONFIG_ROBOCAR_MODEL_PLANNER. Needs image input, function calling (mode=ANY) and thinkingBudget=0. Add a variant for a successor and select it. defaultVariant null: the build's id. A flagged id that keeps answering 'not found' falls back to the build's until this flag changes (model_select.h)."
+      }
+    },
+    "model-narrate": {
+      "state": "ENABLED",
+      "variants": {
+        "flash-latest": "gemini-flash-latest"
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Narrate (spoken self-report) model id. Kconfig CONFIG_ROBOCAR_MODEL_NARRATE. defaultVariant null: the build's id. A flagged id that keeps answering 'not found' falls back to the build's until this flag changes (model_select.h)."
+      }
+    },
+    "model-voice-turn": {
+      "state": "ENABLED",
+      "variants": {
+        "flash-latest": "gemini-flash-latest"
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Voice-turn model id; must take inline audio. Kconfig CONFIG_ROBOCAR_MODEL_VOICE_TURN. defaultVariant null: the build's id. A flagged id that keeps answering 'not found' falls back to the build's until this flag changes (model_select.h)."
+      }
+    },
+    "model-tts": {
+      "state": "ENABLED",
+      "variants": {
+        "flash-tts-3.8": "gemini-3.8-flash-tts"
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "TTS model id. Kconfig CONFIG_ROBOCAR_MODEL_TTS. The request uses 3.8 angle-bracket delivery tags. defaultVariant null: the build's id. A flagged id that keeps answering 'not found' falls back to the build's until this flag changes (model_select.h)."
+      }
+    },
+    "model-live": {
+      "state": "ENABLED",
+      "variants": {
+        "live-3.8": "gemini-3.8-live"
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Live API model id. Kconfig CONFIG_ROBOCAR_MODEL_LIVE. defaultVariant null: the build's id. A flagged id that keeps answering 'not found' falls back to the build's until this flag changes (model_select.h)."
+      }
     }
   }
 }

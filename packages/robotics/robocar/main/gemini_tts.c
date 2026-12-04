@@ -19,6 +19,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "gemini_http.h"
+#include "model_select.h"
 #include "pin_config.h"
 #include "sound_clips.h"
 #include "speech_queue.h"
@@ -33,7 +34,8 @@ static const char *TAG = "gemini_tts";
 /* Constants                                                                   */
 /* -------------------------------------------------------------------------- */
 
-/* TTS_MODEL and the request shape live in tts_request.h (issue #844). */
+/* The request shape lives in tts_request.h (issue #844); the model id is
+ * CONFIG_ROBOCAR_MODEL_TTS or the `model-tts` flag (model_select.h). */
 
 /** Streaming endpoint, not `:generateContent`.
  *
@@ -48,9 +50,7 @@ static const char *TAG = "gemini_tts";
  *  each event as `data: <json>\n\n`, and every event carries its own
  *  `inlineData.data` chunk of the same 24 kHz PCM, so the streaming decoder
  *  consumes it unchanged (see base64.h on multi-payload bodies). */
-#define TTS_URL                                                          \
-    "https://generativelanguage.googleapis.com/v1beta/models/" TTS_MODEL \
-    ":streamGenerateContent?alt=sse"
+#define TTS_URL_SUFFIX ":streamGenerateContent?alt=sse"
 
 /* Voice name and language now come from the active persona (voice_persona.h),
  * so they can be switched at runtime rather than pinned here. */
@@ -316,8 +316,12 @@ static void speak(const char *text, const char *second_voice, sound_split_t spli
 
     const int64_t t_start = esp_timer_get_time();
     int status = 0;
-    const esp_err_t err = gemini_http_post(ACTIVITY_EP_TTS, TTS_URL, api_key, body, TTS_TIMEOUT_MS,
+    /* Static: only the TTS task posts here. */
+    static char url[MODEL_URL_MAX];
+    model_select_url(MODEL_ROLE_TTS, TTS_URL_SUFFIX, url, sizeof(url));
+    const esp_err_t err = gemini_http_post(ACTIVITY_EP_TTS, url, api_key, body, TTS_TIMEOUT_MS,
                                            http_event_handler, ctx, &status);
+    model_select_note_http(MODEL_ROLE_TTS, status);
 
     /* Whatever the decoder left in the accumulator is still real audio — the
      * tail of the utterance. Flush before judging the result, so pcm_bytes and
@@ -418,7 +422,9 @@ esp_err_t gemini_tts_start(void)
 
     char voice[VOICE_PERSONA_VOICE_MAX];
     voice_persona_effective_voice(voice, sizeof(voice));
-    ESP_LOGI(TAG, "TTS task started (model=%s persona=%s lang=%s voice=%s)", TTS_MODEL,
+    char model[MODEL_ID_MAX];
+    model_select_get(MODEL_ROLE_TTS, model, sizeof(model));
+    ESP_LOGI(TAG, "TTS task started (model=%s persona=%s lang=%s voice=%s)", model,
              voice_persona_get()->slug, voice_persona_get()->language_code, voice);
     return ESP_OK;
 }
