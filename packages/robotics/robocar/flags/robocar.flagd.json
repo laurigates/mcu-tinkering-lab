@@ -34,7 +34,7 @@
         "greet": "greet",
         "banter": "banter"
       },
-      "defaultVariant": "off",
+      "defaultVariant": "banter",
       "metadata": {
         "description": "Greet toys in view (issue #1380): greet = hello and how are you; banter = also the toy's imagined reply in a second voice. Firmware default: CONFIG_ROBOCAR_TOY_GREETINGS_*. `toys off|greet|banter` overrides until the value changes."
       }
