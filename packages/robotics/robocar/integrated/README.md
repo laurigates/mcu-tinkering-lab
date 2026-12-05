@@ -257,7 +257,11 @@ The circuit choices that are not a copy of a breakout:
   whose Table 7-2 gives 54.9 kΩ for 4.98 V). VFB is 0.768 V (749-787 mV), so
   5V is 5.07 V (4.94-5.19 V). At typical VFB, less the trunk's roughly 50 mV
   at 2 A, VM stays in the TB6612FNG's VM >= 5 V row (1.0 A per channel); at
-  VFB's minimum, 4.94 V, it falls in the 0.4 A row. Either way it stays under
+  VFB's minimum, 4.94 V, it falls in the 0.4 A row. Those rows are the
+  datasheet's 2007-06-30 revision, read as the conservative case: the
+  2026-05-13 revision starts the 1.0 A row at 4.5 V, which puts 4.94 V in it,
+  but still prints a 4.5 V minimum on p. 7 (`docs/reference/datasheets/driver--tb6612fng.md`).
+  Either way it stays under
   the MAX98357A's 5.5 V. The 5 V and 6.5 V rows share L1 and Cout. L1 4.7 µH ±20 % (Bourns SRN6045TA-4R7M: Isat 6.8 A, Irms 4.5 A,
   above the 5.5 A peak at the 5.1 A maximum current limit), since the 3.3 µH
   part is ±30 % and can fall below the table's 3.3 µH minimum; 3 x 22 µF 0805
