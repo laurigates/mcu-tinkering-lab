@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.37](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.36...robocar-v0.2.37) (2026-12-05)
+
+
+### Features
+
+* **robocar:** put the spoken self-report behind a feature flag, off ([#1381](https://github.com/laurigates/mcu-tinkering-lab/issues/1381)) ([dacd5c0](https://github.com/laurigates/mcu-tinkering-lab/commit/dacd5c0b270b71ee9c7c8fae919144ef372b132e))
+
 ## [0.2.36](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.35...robocar-v0.2.36) (2026-12-05)
 
 
