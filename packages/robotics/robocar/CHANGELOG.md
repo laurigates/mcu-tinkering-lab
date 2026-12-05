@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.36](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.35...robocar-v0.2.36) (2026-12-05)
+
+
+### Documentation
+
+* **robocar:** bench notes on OTA-boot resets and speaking to the robot with say ([#1382](https://github.com/laurigates/mcu-tinkering-lab/issues/1382)) ([fdda1d4](https://github.com/laurigates/mcu-tinkering-lab/commit/fdda1d49d0780270870533ae16a7a892591f4d6c))
+
 ## [0.2.35](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.34...robocar-v0.2.35) (2026-12-04)
 
 
