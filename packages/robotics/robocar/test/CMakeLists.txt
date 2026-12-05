@@ -1173,6 +1173,6 @@ target_include_directories(test_mqtt_logger BEFORE PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include/mqtt_logger_host"
     "${MQTT_LOGGER_FIXTURE_DIR}"
 )
-# strdup, vasprintf and gettimeofday are outside strict C11.
+# strdup and gettimeofday are outside strict C11.
 target_compile_definitions(test_mqtt_logger PRIVATE _GNU_SOURCE CREDENTIALS_FIXTURE_NO_MQTT=1)
 add_test(NAME mqtt_logger COMMAND test_mqtt_logger)

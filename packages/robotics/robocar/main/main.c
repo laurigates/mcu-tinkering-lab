@@ -1452,10 +1452,8 @@ static bool create_mqtt_client(void)
         .log_topic = MQTT_LOG_TOPIC_BASE,
         .status_topic = MQTT_STATUS_TOPIC,
         .command_topic = MQTT_COMMAND_TOPIC,
-        .buffer_size = MQTT_LOG_BUFFER_SIZE,
         .keepalive_interval = MQTT_KEEPALIVE_INTERVAL,
         .qos_level = MQTT_QOS_LEVEL,
-        .min_level = MQTT_MIN_LOG_LEVEL,
         .retain_status = MQTT_RETAIN_STATUS,
     };
     const esp_err_t mqtt_ret = mqtt_logger_init(&mqtt_cfg);

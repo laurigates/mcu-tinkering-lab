@@ -2,8 +2,8 @@
  * @file test_mqtt_logger.c
  * @brief mqtt_logger.c's client lifecycle against a recording esp-mqtt (#1054).
  *
- * mqtt_logger.c is compiled unmodified; mqtt_client.h, the queue and the
- * cJSON/esp_system/esp_wifi pieces come from test/include/mqtt_logger_host.
+ * mqtt_logger.c is compiled unmodified; mqtt_client.h comes from
+ * test/include/mqtt_logger_host.
  *
  * The defect: ota_manager_init() registers the OTA check-now topic on the
  * first link-up, and the client used to be created and started in the same
@@ -18,11 +18,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "cJSON.h"
 #include "config.h"
-#include "esp_system.h"
-#include "esp_wifi.h"
-#include "freertos/queue.h"
+#include "freertos/task.h"
 #include "mqtt_client.h"
 #include "mqtt_logger.h"
 
@@ -123,99 +120,6 @@ int esp_mqtt_client_subscribe(esp_mqtt_client_handle_t client, const char *topic
 }
 
 /* -------------------------------------------------------------------------- */
-/* Inert pieces the log task would use (it never runs here)                     */
-/* -------------------------------------------------------------------------- */
-
-static int s_queue_object;
-
-QueueHandle_t xQueueCreate(UBaseType_t length, UBaseType_t item_size)
-{
-    (void)length;
-    (void)item_size;
-    return &s_queue_object;
-}
-
-void vQueueDelete(QueueHandle_t queue)
-{
-    (void)queue;
-}
-
-BaseType_t xQueueReceive(QueueHandle_t queue, void *item, TickType_t wait)
-{
-    (void)queue;
-    (void)item;
-    (void)wait;
-    return pdFALSE;
-}
-
-BaseType_t xQueueSend(QueueHandle_t queue, const void *item, TickType_t wait)
-{
-    (void)queue;
-    (void)item;
-    (void)wait;
-    return pdTRUE;
-}
-
-BaseType_t xQueueSendToFront(QueueHandle_t queue, const void *item, TickType_t wait)
-{
-    return xQueueSend(queue, item, wait);
-}
-
-BaseType_t xQueueSendToBack(QueueHandle_t queue, const void *item, TickType_t wait)
-{
-    return xQueueSend(queue, item, wait);
-}
-
-UBaseType_t uxQueueMessagesWaiting(QueueHandle_t queue)
-{
-    (void)queue;
-    return 0;
-}
-
-uint32_t esp_get_free_heap_size(void)
-{
-    return 0;
-}
-
-esp_err_t esp_wifi_sta_get_ap_info(wifi_ap_record_t *ap_info)
-{
-    (void)ap_info;
-    return ESP_FAIL;
-}
-
-cJSON *cJSON_CreateObject(void)
-{
-    return NULL;
-}
-
-cJSON *cJSON_AddNumberToObject(cJSON *object, const char *name, double number)
-{
-    (void)object;
-    (void)name;
-    (void)number;
-    return NULL;
-}
-
-cJSON *cJSON_AddStringToObject(cJSON *object, const char *name, const char *string)
-{
-    (void)object;
-    (void)name;
-    (void)string;
-    return NULL;
-}
-
-char *cJSON_Print(const cJSON *item)
-{
-    (void)item;
-    return NULL;
-}
-
-void cJSON_Delete(cJSON *item)
-{
-    (void)item;
-}
-
-/* -------------------------------------------------------------------------- */
 /* Harness                                                                      */
 /* -------------------------------------------------------------------------- */
 
@@ -249,10 +153,8 @@ static const mqtt_logger_config_t k_cfg = {
     .log_topic = MQTT_LOG_TOPIC_BASE,
     .status_topic = MQTT_STATUS_TOPIC,
     .command_topic = MQTT_COMMAND_TOPIC,
-    .buffer_size = 4096,
     .keepalive_interval = 30,
     .qos_level = 1,
-    .min_level = ESP_LOG_INFO,
     .retain_status = true,
 };
 
@@ -311,7 +213,11 @@ static void test_subscribe_before_init_is_refused(void)
 static void test_init_creates_client_without_starting_it(void)
 {
     reset_recorder();
+    const int tasks_before = host_task_create_count();
     ASSERT(mqtt_logger_init(&k_cfg) == ESP_OK);
+    /* No task of its own: the log queue and its task had no producer and held
+     * a 4 kB internal stack for nothing (#1300). esp-mqtt runs its own. */
+    ASSERT(host_task_create_count() == tasks_before);
     ASSERT(s_init_calls == 1);
     ASSERT(s_start_calls == 0);
     ASSERT(!mqtt_logger_is_connected());
