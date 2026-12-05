@@ -6,36 +6,9 @@ FROM espressif/idf:v5.5.6
 LABEL maintainer="MCU Tinkering Lab"
 LABEL description="ESP32 development environment with tooling"
 
-# Install additional development tools
-RUN apt-get update && apt-get install -y \
-    clang-format \
-    cppcheck \
-    git \
-    make \
-    cmake \
-    ninja-build \
-    python3-pip \
-    python3-venv \
-    vim \
-    nano \
-    curl \
-    wget \
-    # For serial port access
-    minicom \
-    screen \
-    # For debugging
-    gdb \
-    gdb-multiarch \
-    && rm -rf /var/lib/apt/lists/*
-
-# Install Python development tools (base image is externally-managed)
-RUN pip install --no-cache-dir --break-system-packages \
-    pre-commit \
-    pytest \
-    pytest-cov \
-    ruff \
-    mypy \
-    uv
+# No extra packages: the base image has git, ninja, make and Python, and
+# export.sh puts ESP-IDF's own cmake and gdb on PATH. Linters, formatters
+# and test tools run on the host through pre-commit, at its pinned versions.
 
 # Create a non-root user matching the host UID/GID so build outputs in the
 # bind-mounted workspace are owned by the developer, not root. See issue #318.
