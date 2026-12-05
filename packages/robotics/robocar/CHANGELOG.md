@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.35](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.34...robocar-v0.2.35) (2026-12-04)
+
+
+### Features
+
+* **robocar:** banter with toys by default ([#1384](https://github.com/laurigates/mcu-tinkering-lab/issues/1384)) ([01a9dc0](https://github.com/laurigates/mcu-tinkering-lab/commit/01a9dc02edf8c0ef9a5e28763f9deb8134842894))
+* **robocar:** Gemini model ids as flags with a fall back to the build's ([#1387](https://github.com/laurigates/mcu-tinkering-lab/issues/1387)) ([c5b618a](https://github.com/laurigates/mcu-tinkering-lab/commit/c5b618a31fa943d9ad0905972062a44d85ffb733))
+* **robocar:** greet toys in view behind the toy-greetings flag ([5cc000b](https://github.com/laurigates/mcu-tinkering-lab/commit/5cc000ba6749c9215114caca7f64c97b40f85e56)), closes [#1380](https://github.com/laurigates/mcu-tinkering-lab/issues/1380)
+* **robocar:** tunables as feature flags with Kconfig defaults ([78a785e](https://github.com/laurigates/mcu-tinkering-lab/commit/78a785e9f450ac9573fd8732564fcb5b837ebc24))
+
 ## [0.2.34](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.33...robocar-v0.2.34) (2026-12-03)
 
 
