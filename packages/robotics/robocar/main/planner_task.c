@@ -16,11 +16,13 @@
 
 #include "ambient_audio.h"
 #include "camera.h"
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "event_report.h"
 #include "frame_dump.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/idf_additions.h"
 #include "freertos/task.h"
 #include "gemini_backend.h"
 #include "gemini_request.h" /* GEMINI_TOY_CLAUSE_MAX */
@@ -707,9 +709,11 @@ esp_err_t planner_task_init(void)
         return ret;
     }
 
-    BaseType_t created =
-        xTaskCreatePinnedToCore(planner_task, "planner", PLANNER_TASK_STACK_SIZE, NULL,
-                                PLANNER_TASK_PRIORITY, &s_planner_task_handle, PLANNER_TASK_CORE);
+    /* Stack in PSRAM: internal RAM is the scarce pool. The task must never
+     * touch flash or NVS (the Gemini key is loaded in app_main first). */
+    BaseType_t created = xTaskCreatePinnedToCoreWithCaps(
+        planner_task, "planner", PLANNER_TASK_STACK_SIZE, NULL, PLANNER_TASK_PRIORITY,
+        &s_planner_task_handle, PLANNER_TASK_CORE, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
 
     if (created != pdPASS) {
         ESP_LOGE(TAG, "Failed to create planner task");
@@ -731,7 +735,7 @@ esp_err_t planner_task_stop(void)
     /* Force stop first so the executor falls back to safe hold immediately */
     goal_state_force_stop();
 
-    vTaskDelete(s_planner_task_handle);
+    vTaskDeleteWithCaps(s_planner_task_handle);
     s_planner_task_handle = NULL;
 
     gemini_backend_deinit();

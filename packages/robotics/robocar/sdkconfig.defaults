@@ -15,6 +15,11 @@ CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=32768
 # a few hundred bytes (DMA-capable free 19 B): handshakes, DNS and MQTT writes
 # failed and MQTT dropped about once a minute (#1312, 2026-11-28 bench).
 CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
+# The planner, gemini_tts and voice_turn stacks are allocated in PSRAM
+# (xTaskCreatePinnedToCoreWithCaps). Such a task must never touch flash or NVS:
+# a flash operation disables the cache, and with it PSRAM, and asserts first.
+CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY=y
+CONFIG_FREERTOS_TASK_CREATE_ALLOW_EXT_MEM=y
 
 # WiFi Configuration
 CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=10
