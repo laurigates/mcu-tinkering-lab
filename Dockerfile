@@ -61,10 +61,12 @@ RUN set -eux; \
         useradd --create-home --uid "${USER_UID}" --gid "${USER_GID}" --shell /bin/bash dev; \
     fi; \
     install -d -o "${USER_UID}" -g "${USER_GID}" /home/dev /home/dev/.cache; \
-    # ESP-IDF's entrypoint sources export.sh which writes into /opt/esp
-    # (deactivate scripts, tool detection, ccache). Give dev ownership so the
-    # toolchain can initialize without root.
-    chown -R "${USER_UID}:${USER_GID}" /opt/esp /home/dev
+    # The component manager writes /opt/esp/root_managed_components during
+    # every build; nothing else under /opt/esp needs to be writable. A
+    # recursive chown of /opt/esp would copy the whole toolchain into a new
+    # layer (8.8 GB).
+    install -d -o "${USER_UID}" -g "${USER_GID}" /opt/esp/root_managed_components; \
+    chown -R "${USER_UID}:${USER_GID}" /home/dev
 
 # Set working directory
 WORKDIR /workspace
