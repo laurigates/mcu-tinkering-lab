@@ -19,9 +19,11 @@ typedef void (*TaskFunction_t)(void *);
 
 BaseType_t xTaskCreatePinnedToCore(TaskFunction_t fn, const char *name, uint32_t stack, void *arg,
                                    UBaseType_t prio, TaskHandle_t *out, BaseType_t core);
-/* Unpinned variant, same inert behaviour (mqtt_logger.c's log task). */
+/* Unpinned variant, same inert behaviour. */
 BaseType_t xTaskCreate(TaskFunction_t fn, const char *name, uint32_t stack, void *arg,
                        UBaseType_t prio, TaskHandle_t *out);
+/* Host-only: tasks created through either call since start (none run). */
+int host_task_create_count(void);
 void vTaskDelay(TickType_t ticks);
 /* Declared here rather than in a portmacro shim: it is the only piece of the
  * port layer any host-tested module touches (self_report.c logs its core). */
