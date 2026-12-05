@@ -165,7 +165,7 @@
     #box(fill: white, inset: (x: 6pt, y: 4pt))[
       #align(center)[
         #text(10pt, weight: "bold")[TB6612FNG] \
-        #text(7.5pt, fill: theme.muted)[dual H-bridge · 1.2 A avg / 3.2 A peak]
+        #text(7.5pt, fill: theme.muted)[dual H-bridge · 1.0 A per channel]
       ]
     ]
   ]

@@ -166,6 +166,7 @@ static char *build_request_json(const char *b64_image, note_trigger_t note_offer
     const planner_range_t range = {
         .front_cm = tele.distance_cm,
         .front_failed = tele.sensor_failed,
+        .front_unread = !tele.distance_valid,
         .reflex_active = tele.reflex_active,
         .rear_cm = tele.distance_rear_cm,
         .rear_failed = tele.rear_failed,
@@ -339,7 +340,13 @@ esp_err_t gemini_backend_plan(const uint8_t *jpeg, size_t jpeg_len, goal_t *out_
              acc.len);
 
     if (err != ESP_OK) {
-        ESP_LOGE(TAG, "request failed: %s status=%d", esp_err_to_name(err), status);
+        if (err == ESP_ERR_NOT_ALLOWED) {
+            /* The attended gate refused it and logged that once (gemini_gate.h);
+             * at ERROR this line repeated every cycle while idle (#1353). */
+            ESP_LOGD(TAG, "request refused by the Gemini gate");
+        } else {
+            ESP_LOGE(TAG, "request failed: %s status=%d", esp_err_to_name(err), status);
+        }
         if (acc.len > 0) {
             ESP_LOGE(TAG, "error body: %.*s", (int)acc.len, acc.buf);
         }
@@ -451,7 +458,11 @@ static esp_err_t text_request_send(char *request_body, char *out, size_t out_len
     model_select_note_http(MODEL_ROLE_NARRATE, status);
 
     if (err != ESP_OK) {
-        ESP_LOGW(TAG, "narrate request failed: %s status=%d", esp_err_to_name(err), status);
+        if (err == ESP_ERR_NOT_ALLOWED) {
+            ESP_LOGD(TAG, "narrate request refused by the Gemini gate");
+        } else {
+            ESP_LOGW(TAG, "narrate request failed: %s status=%d", esp_err_to_name(err), status);
+        }
         if (acc.len > 0) {
             /* Error at E, matching the planner path: at D this body is hidden
              * at the default log level, which left a 400 showing only its

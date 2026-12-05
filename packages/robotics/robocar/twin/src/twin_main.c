@@ -1189,6 +1189,7 @@ static char *build_plan_body(uint64_t request_ms, bool speak_allowed, note_trigg
     const planner_range_t range = {
         .front_cm = tele.distance_cm,
         .front_failed = tele.sensor_failed,
+        .front_unread = !tele.distance_valid,
         .reflex_active = tele.reflex_active,
         .rear_cm = tele.distance_rear_cm,
         .rear_failed = tele.rear_failed,

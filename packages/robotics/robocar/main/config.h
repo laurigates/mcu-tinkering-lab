@@ -89,10 +89,8 @@
 // them from NVS (`mqtt auth` on the serial console) or from MQTT_USERNAME /
 // MQTT_PASSWORD in credentials.h. Without both, the command topic accepts only
 // read-only status commands — see mqtt_command.h (issue #626).
-#define MQTT_LOG_BUFFER_SIZE 2048
 #define MQTT_KEEPALIVE_INTERVAL 60
 #define MQTT_QOS_LEVEL 1
-#define MQTT_MIN_LOG_LEVEL ESP_LOG_INFO
 #define MQTT_RETAIN_STATUS true
 
 // ========================================

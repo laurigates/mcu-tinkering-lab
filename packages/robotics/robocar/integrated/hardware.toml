@@ -92,7 +92,10 @@ ref = "U9"
 # - fb_top (R12) is 56 kΩ: 5.07 V typical, 4.94-5.19 V over VFB's tolerance.
 #   At typical VFB, less the trunk's roughly 50 mV at 2 A, VM stays in the
 #   TB6612FNG's VM >= 5 V operating row (1.0 A per channel; 0.4 A below 5 V);
-#   at VFB's minimum it does not. It stays under the MAX98357A's 5.5 V.
+#   at VFB's minimum it does not. Those rows are the 2007-06-30 datasheet
+#   revision, kept as the conservative case; the 2026-05-13 revision starts
+#   the 1.0 A row at 4.5 V (docs/reference/datasheets/driver--tb6612fng.md).
+#   It stays under the MAX98357A's 5.5 V.
 # - The bulk capacitors on 5V (C1, C2, C3 below) are MnO2 tantalums, as the
 #   block requires; the input side carries the electrolytic bulk (C19, below).
 # - The forced-continuous part matters here: the TB6612FNG's body diodes push

@@ -66,6 +66,20 @@ static void test_failed_sensor_is_unavailable_not_clear(void)
     ASSERT(strstr(out, "no echo") == NULL);
 }
 
+/* Before the first good front reading the executor reports max range as a
+ * placeholder (#1300). Passed on, it reads as a measured clear path. */
+static void test_unread_front_is_not_yet_measured(void)
+{
+    planner_range_t r = k_clear;
+    r.front_cm = ULTRASONIC_MAX_RANGE_CM;
+    r.front_unread = true;
+    char out[PLANNER_RANGE_CLAUSE_MAX];
+    ASSERT(planner_range_clause(&r, out, sizeof(out)) > 0);
+    ASSERT(strstr(out, "ahead not measured yet") != NULL);
+    ASSERT(strstr(out, "no echo") == NULL);
+    ASSERT(strstr(out, "behind 45 cm") != NULL);
+}
+
 static void test_max_range_is_no_echo(void)
 {
     planner_range_t r = k_clear;
@@ -81,6 +95,7 @@ static void test_longest_clause_fits_the_max(void)
 {
     planner_range_t r = k_clear;
     r.front_failed = true;
+    r.front_unread = true;
     r.rear_failed = true;
     r.reflex_active = true;
     char out[PLANNER_RANGE_CLAUSE_MAX];
@@ -102,6 +117,7 @@ int main(void)
     test_states_both_distances();
     test_reflex_names_what_it_holds();
     test_failed_sensor_is_unavailable_not_clear();
+    test_unread_front_is_not_yet_measured();
     test_max_range_is_no_echo();
     test_longest_clause_fits_the_max();
     test_short_buffer_writes_nothing();
