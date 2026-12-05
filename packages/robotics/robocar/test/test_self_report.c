@@ -343,6 +343,19 @@ static int test_collect_reads_live_state(void)
     return 0;
 }
 
+/** The self-report is quiet until told to speak (feature_flags.c applies the
+ *  `self-report-speech` flag or its Kconfig default), and the setter is the
+ *  only switch. Runs first, so it sees the module's initial state. */
+static int test_speech_is_off_until_enabled(void)
+{
+    CHECK(!self_report_speech_enabled());
+    self_report_set_speech(true);
+    CHECK(self_report_speech_enabled());
+    self_report_set_speech(false);
+    CHECK(!self_report_speech_enabled());
+    return 0;
+}
+
 /* -------------------------------------------------------------------------- */
 
 int main(void)
@@ -351,6 +364,7 @@ int main(void)
         const char *name;
         int (*fn)(void);
     } tests[] = {
+        {"speech_is_off_until_enabled", test_speech_is_off_until_enabled},
         {"healthy_board_reports_ok", test_healthy_board_reports_ok},
         {"absent_bus_still_reads_not_responding", test_absent_bus_still_reads_not_responding},
         {"single_failed_peripheral_is_named", test_single_failed_peripheral_is_named},

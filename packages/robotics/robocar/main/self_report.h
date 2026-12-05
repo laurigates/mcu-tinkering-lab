@@ -138,13 +138,26 @@ uint32_t self_report_health_signature(const robocar_status_t *status);
 /**
  * @brief Start the status monitor task (Core 1).
  *
- * Polls ~every 3 s: logs (and MQTT-publishes) the facts, and — when voice-able
- * and either announcing for the first time or the health signature changed —
- * narrates a spoken line and posts it to the speech_queue. Idempotent.
+ * Polls ~every 3 s: logs (and MQTT-publishes) the facts, and — when speech is
+ * enabled (self_report_set_speech()), the robot is voice-able, and it is either
+ * announcing for the first time or the health signature changed — narrates a
+ * spoken line and posts it to the speech_queue. Idempotent.
  *
  * @return ESP_OK, or ESP_FAIL if the task could not be created.
  */
 esp_err_t self_report_start(void);
+
+/**
+ * @brief Allow or silence the spoken self-introduction and health lines.
+ *
+ * Off until called. feature_flags.c sets it from the `self-report-speech` flag,
+ * or CONFIG_ROBOCAR_SELF_REPORT_SPEECH without one. Turning it on later speaks
+ * the introduction then, once the robot is voice-able.
+ */
+void self_report_set_speech(bool enabled);
+
+/** @brief Whether the self-report may speak (see self_report_set_speech()). */
+bool self_report_speech_enabled(void);
 
 #ifdef __cplusplus
 }

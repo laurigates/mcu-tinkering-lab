@@ -11,8 +11,8 @@ by commit, and flagd serves whatever the checkout holds. Design: [ADR-042](../..
 | Flag | Type | Default (no server, no cache) | Effect |
 |---|---|---|---|
 | `voice-live-at-boot` | bool | `CONFIG_ROBOCAR_VOICE_LIVE_AT_BOOT` (y) | Hands-free turns open Gemini Live sessions ([voice.md](voice.md), ADR-032) |
+| `self-report-speech` | bool | `CONFIG_ROBOCAR_SELF_REPORT_SPEECH` (n) | The status monitor speaks its self-introduction once the robot can speak, and a line when subsystem health changes. The status line is logged and published either way |
 | `toy-greetings` | string `off` · `greet` · `banter` | `CONFIG_ROBOCAR_TOY_GREETINGS_*` (`banter`) | The planner may greet a toy it sees; `banter` adds the toy's imagined reply in a second voice ([planner.md](planner.md#toy-greetings), #1380) |
-
 | `toy-voice` | string, a prebuilt voice | `CONFIG_ROBOCAR_TOY_VOICE` (`Puck`) | The toy's voice in banter; never the robot's own (then Leda, or Puck). An unknown name is ignored |
 | `voice-fx` | bool | `CONFIG_ROBOCAR_VOICE_FX` (n) | Retro-robot resonance; console `voice fx on\|off` |
 
@@ -111,6 +111,10 @@ with `toys off|greet|banter` as the override; an unknown variant reads as the
 Kconfig default. `flags` prints the mode in effect and where it came from
 (`default`, `cache`, `remote` or `console`), and it applies from the next
 planner request.
+
+`self-report-speech` is off by default because the introduction is spoken on
+every boot, which gets in the way of flash-and-test iteration. Turning it on at
+runtime speaks the introduction then.
 
 ## Where a value comes from
 

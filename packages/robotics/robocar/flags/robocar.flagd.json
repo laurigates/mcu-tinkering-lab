@@ -16,6 +16,17 @@
         "description": "Hands-free turns open Gemini Live sessions (ADR-032). Firmware default: CONFIG_ROBOCAR_VOICE_LIVE_AT_BOOT."
       }
     },
+    "self-report-speech": {
+      "state": "ENABLED",
+      "variants": {
+        "on": true,
+        "off": false
+      },
+      "defaultVariant": "off",
+      "metadata": {
+        "description": "The status monitor speaks its self-introduction and health changes. Firmware default: CONFIG_ROBOCAR_SELF_REPORT_SPEECH (n)."
+      }
+    },
     "toy-greetings": {
       "state": "ENABLED",
       "variants": {

@@ -31,6 +31,20 @@
 
 static const char *TAG = "self_report";
 
+/* Written by the flag consumer, read by the monitor task; a single aligned
+ * bool, so no lock. Quiet until feature_flags.c says otherwise. */
+static volatile bool s_speech_enabled = false;
+
+void self_report_set_speech(bool enabled)
+{
+    s_speech_enabled = enabled;
+}
+
+bool self_report_speech_enabled(void)
+{
+    return s_speech_enabled;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Task tuning                                                                 */
 /* -------------------------------------------------------------------------- */
@@ -374,10 +388,10 @@ static void status_monitor_task(void *arg)
             mqtt_logger_publish_status(facts);
         }
 
-        if (!self_report_voice_able(&status)) {
-            /* Not able to speak yet. Drop any armed change so we don't fire a
-             * stale "update" the instant voice comes up — the first-announce
-             * path already covers "here is my status" at that moment. */
+        if (!s_speech_enabled || !self_report_voice_able(&status)) {
+            /* Silenced, or not able to speak yet. Drop any armed change so we
+             * don't fire a stale "update" the instant voice comes up — the
+             * first-announce path already covers "here is my status" then. */
             have_pending = false;
             continue;
         }

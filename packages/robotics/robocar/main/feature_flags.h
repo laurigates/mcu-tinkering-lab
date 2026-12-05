@@ -26,6 +26,10 @@ extern "C" {
  *  `voice live on|off` overrides it until then. */
 #define FEATURE_FLAG_VOICE_LIVE_AT_BOOT "voice-live-at-boot"
 
+/** The status monitor speaks its self-introduction and health changes.
+ *  Applied at boot and whenever its value changes. */
+#define FEATURE_FLAG_SELF_REPORT_SPEECH "self-report-speech"
+
 /** Toy greetings (issue #1380): "off", "greet" or "banter". Default
  *  CONFIG_ROBOCAR_TOY_GREETINGS_*; applied whenever its value changes, and
  *  `toys off|greet|banter` overrides it until then. */

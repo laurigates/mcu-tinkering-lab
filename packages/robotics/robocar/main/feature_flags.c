@@ -28,6 +28,7 @@
 #include "plan_budget.h"
 #include "scene_change.h"
 #include "sdkconfig.h"
+#include "self_report.h"
 #include "speech_budget.h"
 #include "speech_trigger.h"
 #include "toy_greet_core.h"
@@ -46,6 +47,12 @@ static const char *TAG = "flags";
 #define VOICE_LIVE_AT_BOOT_DEFAULT true
 #else
 #define VOICE_LIVE_AT_BOOT_DEFAULT false
+#endif
+
+#ifdef CONFIG_ROBOCAR_SELF_REPORT_SPEECH
+#define SELF_REPORT_SPEECH_DEFAULT true
+#else
+#define SELF_REPORT_SPEECH_DEFAULT false
 #endif
 
 #if defined(CONFIG_ROBOCAR_TOY_GREETINGS_BANTER)
@@ -67,6 +74,7 @@ static const char *s_url_source = "none";
 static char s_targeting_key[24];
 static bool s_started;
 static feature_flag_latch_t s_voice_live_latch;
+static feature_flag_latch_t s_self_report_latch;
 static feature_flag_int_latch_t s_toy_latch;
 
 /* ------------------------------------------------------------- tunables */
@@ -411,6 +419,13 @@ static void apply_flags(void *ctx)
         ESP_LOGI(TAG, "%s=%s — hands-free turns %s", FEATURE_FLAG_VOICE_LIVE_AT_BOOT,
                  live ? "true" : "false", live ? "open Live sessions" : "use the voice turn");
     }
+    const bool speech =
+        ofrep_client_get_bool(FEATURE_FLAG_SELF_REPORT_SPEECH, SELF_REPORT_SPEECH_DEFAULT);
+    if (feature_flag_latch_update(&s_self_report_latch, speech)) {
+        self_report_set_speech(speech);
+        ESP_LOGI(TAG, "%s=%s — self-report %s", FEATURE_FLAG_SELF_REPORT_SPEECH,
+                 speech ? "true" : "false", speech ? "speaks" : "stays quiet");
+    }
 }
 
 /* ------------------------------------------------------------------ setup */
@@ -450,7 +465,9 @@ esp_err_t feature_flags_init(void)
     if (s_apply_mutex == NULL) {
         s_apply_mutex = xSemaphoreCreateMutex();
     }
-    /* The boot default, before any flag value; apply_flags() replaces it. */
+    /* The build defaults hold when no client runs; a cached or served value
+     * replaces them through apply_flags(). */
+    self_report_set_speech(SELF_REPORT_SPEECH_DEFAULT);
     toy_greet_set_mode(TOY_GREETINGS_DEFAULT, TOY_SOURCE_DEFAULT);
     load_url();
     if (s_url[0] == '\0') {
