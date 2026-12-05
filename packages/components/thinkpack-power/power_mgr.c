@@ -40,6 +40,7 @@ typedef struct {
 
 static power_mgr_ctx_t s_ctx;
 
+#if CONFIG_THINKPACK_POWER_ENABLE
 static uint16_t read_vbat_mv(void)
 {
     if (!s_ctx.initialised || !s_ctx.adc) {
@@ -81,6 +82,7 @@ static void periodic_tick(void *arg)
          * the battery is low. For now the classification is logged only. */
     }
 }
+#endif /* CONFIG_THINKPACK_POWER_ENABLE */
 
 esp_err_t thinkpack_power_init(const power_config_t *config)
 {
