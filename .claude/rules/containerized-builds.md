@@ -19,18 +19,24 @@ paths:
 
 ## Architecture
 
-All ESP-IDF projects build inside Docker containers using the shared `espressif/idf:v5.5.6` image. No local ESP-IDF installation is required.
+All ESP-IDF projects build inside Docker containers. Locally that is the
+`Dockerfile` image: a stripped copy of `espressif/idf:v5.5.6` that keeps only
+the chips and features its build arguments ask for (`IDF_TARGETS`,
+`WITH_ULP_RISCV`, `WITH_PICOLIBC`, `WITH_QEMU`, set in `docker-compose.yml`).
+`tools/kconfig_symbols/test_dev_image.py` fails when a project's sdkconfig or
+justfile needs a part they leave out, and names the argument to set. CI builds
+in the unmodified `espressif/idf` image. No local ESP-IDF installation is
+required.
 
 ### Changing the ESP-IDF version
 
-The version is set in six places: the `Dockerfile`'s `FROM` line, the
-`docker-compose.yml` image tag and `esp-idf-tools` volume name, and
-`IDF_VERSION` in `_ci-build-esp32.yml`, `build-firmware.yml` and
-`refresh-idf-locks.yml`. The compose volume is mounted over `/opt/esp`, and
-Docker fills a named volume from the image only when it creates the volume, so
-its name carries the version; reusing the old name keeps local builds on the old
-IDF. `tools/kconfig_symbols/test_kconfig_symbols.py` fails when any of the six
-disagree. Then regenerate what is pinned to the version, each behind its own
+The version is set in five places: the `Dockerfile`'s `FROM` line, the
+`docker-compose.yml` image tag, and `IDF_VERSION` in `_ci-build-esp32.yml`,
+`build-firmware.yml` and `refresh-idf-locks.yml`.
+`tools/kconfig_symbols/test_kconfig_symbols.py` fails when any of the five
+disagree. The second stage of the `Dockerfile` copies `/opt/esp` onto the
+Ubuntu release the new `espressif/idf` is built on; its Python venv needs that
+release's Python, so move the `FROM ubuntu:` line with it. Then regenerate what is pinned to the version, each behind its own
 tripwire: `just kconfig-symbols::idf` (delete the old `idf-v*.txt`) and
 `tools/lib/idf-partition-tables/regenerate.sh` after setting its `IDF_VERSION`.
 Refresh the tracked locks with `just refresh-idf-locks`
