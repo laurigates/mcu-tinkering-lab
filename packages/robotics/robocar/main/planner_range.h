@@ -9,7 +9,9 @@
  * RCWL-1601s measured, and says "unavailable" for a sensor that stopped
  * answering: the executor then holds its last good mean, so reporting the
  * number would tell the model a distance nothing measured
- * (stateless-model-gating.md §4).
+ * (stateless-model-gating.md §4). Before the first good front reading the
+ * executor reports max range as a placeholder; the clause says "not measured
+ * yet" rather than pass that on as a clear path (#1300).
  */
 #ifndef PLANNER_RANGE_H
 #define PLANNER_RANGE_H
@@ -22,6 +24,8 @@
 typedef struct {
     uint16_t front_cm;  /**< Front running mean (telemetry distance_cm).      */
     bool front_failed;  /**< Front sensor failed a streak of reads.           */
+    bool front_unread;  /**< No good front reading since boot (telemetry
+                         *   distance_valid false): front_cm is a placeholder. */
     bool reflex_active; /**< The obstacle reflex is holding forward motion.   */
     uint16_t rear_cm;   /**< Rear latest reading; ULTRASONIC_DIST_ERROR if none. */
     bool rear_failed;   /**< Rear sensor failed a streak of reads.            */

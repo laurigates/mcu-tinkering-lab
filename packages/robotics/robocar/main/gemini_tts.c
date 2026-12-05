@@ -344,6 +344,9 @@ static void speak(const char *text, const char *second_voice, sound_split_t spli
          * re-open the gate on an empty ring and let the NEXT utterance start
          * playing with nothing banked. */
         audio_player_abort();
+    } else if (err == ESP_ERR_NOT_ALLOWED) {
+        /* Refused by the attended gate, which logs the refusal itself (#1353). */
+        ESP_LOGD(TAG, "TTS request refused by the Gemini gate");
     } else if (err != ESP_OK || status != 200) {
         ESP_LOGE(TAG, "TTS request failed: %s status=%d%s%s", esp_err_to_name(err), status,
                  ctx->err_len ? " body=" : "", ctx->err_len ? ctx->err : "");
