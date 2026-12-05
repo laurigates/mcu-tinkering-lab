@@ -9,10 +9,12 @@
 #include "ultrasonic_core.h"
 
 /** One sensor's reading as the model should read it. */
-static void describe(uint16_t cm, bool failed, char *out, size_t out_size)
+static void describe(uint16_t cm, bool failed, bool unread, char *out, size_t out_size)
 {
     if (failed || cm == ULTRASONIC_DIST_ERROR) {
         snprintf(out, out_size, "unavailable (the sensor is not answering)");
+    } else if (unread) {
+        snprintf(out, out_size, "not measured yet");
     } else if (cm >= ULTRASONIC_MAX_RANGE_CM) {
         snprintf(out, out_size, "no echo within %u cm", (unsigned)ULTRASONIC_MAX_RANGE_CM);
     } else {
@@ -32,8 +34,8 @@ size_t planner_range_clause(const planner_range_t *r, char *out, size_t out_size
 
     char ahead[48];
     char behind[48];
-    describe(r->front_cm, r->front_failed, ahead, sizeof(ahead));
-    describe(r->rear_cm, r->rear_failed, behind, sizeof(behind));
+    describe(r->front_cm, r->front_failed, r->front_unread, ahead, sizeof(ahead));
+    describe(r->rear_cm, r->rear_failed, false, behind, sizeof(behind));
 
     const int n = snprintf(
         out, out_size,
