@@ -172,6 +172,19 @@ add_executable(test_context_core
 )
 add_test(NAME context_core COMMAND test_context_core)
 
+# -----------------------------------------------------------------------------
+# live_tools_core (the Live body tools' look goals, ADR-043 step 3)
+#
+# A look never asks the wheels for speed and stops before head_aim would turn
+# the body; directions are relative to the head; "ahead" returns toward the
+# body axis inside the frame.
+# -----------------------------------------------------------------------------
+add_executable(test_live_tools_core
+    "${MAIN_SRC_DIR}/live_tools_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_live_tools_core.c"
+)
+add_test(NAME live_tools_core COMMAND test_live_tools_core)
+
 add_executable(test_gemini_gate_core
     "${MAIN_SRC_DIR}/gemini_gate_core.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/test_gemini_gate_core.c"

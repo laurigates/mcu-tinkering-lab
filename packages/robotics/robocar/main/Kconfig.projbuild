@@ -29,6 +29,18 @@ menu "Robocar Voice"
             docs/firmware/feature-flags.md) overrides this default when a
             flag server is configured.
 
+    config ROBOCAR_LIVE_BODY_TOOLS
+        bool "Live sessions can look, stop and describe the view"
+        default y
+        help
+            Declares three tools in the Live setup beside `wait` (ADR-043
+            step 3): `look` turns the head (never the wheels), `stop` halts,
+            and `describe_view` sends one camera frame and the question to
+            the planner's model over HTTP and hands the answer back to the
+            session, which stays audio-only. Describe is charged to the
+            planner budget. A goal from a tool holds the planner's own goals
+            off for 20 s; reflexes outrank both.
+
     config ROBOCAR_GEMINI_VOICE_PRESENCE_CAP_MIN
         int "Speech keeps the robot attended for at most (min)"
         range 0 1440

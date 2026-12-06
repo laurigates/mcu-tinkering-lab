@@ -137,7 +137,7 @@ One line per rule. Each group's doc has the full reasoning and the tests that ho
 - Both gates keep one reference per dwell pose and neither compare nor adopt a frame taken off one (ADR-029 §2).
 - A response whose `usageMetadata` cannot be read is charged `PLAN_BUDGET_ASSUMED_TOKENS`.
 - The planner and voice-turn budget fuses stay tripped until `plan resume`/`voice resume` or a reboot.
-- `planner_task.c` is the only goal source; a new source writes `goal_state` the same way.
+- Goals have two sources, both through `goal_state_write()`: `planner_task.c` and the Live body tools in `live_session.c` (ADR-043 step 3). A Live goal is look-only (`track`, max speed 0, inside the body-turn edge) or STOP, and holds the planner's goals off for `ATTENTION_LIVE_GOAL_HOLD_MS`; reflexes outrank both. A new source writes `goal_state` the same way.
 - A second AI backend is a newly designed abstraction; the removed `claude_*`/`ollama_*` code stays removed.
 - Per-cycle decision logic goes in `planner_cycle_core.c`, not `planner_task.c`, so the behaviour twin (`packages/robotics/robocar/twin`, ADR-030) runs it.
 - The quest log's records, caps and file format live in `quest_log_core.c`; `quest_store.c` rewrites the file whole through `log.new` and a rename (ADR-039).
@@ -189,6 +189,7 @@ One line per rule. Each group's doc has the full reasoning and the tests that ho
 - A Live session (on at boot, `voice live on|off`) sends nothing upstream from the first reply audio until the playback hangover ends, declares only the `wait` tool, and runs on the voice-turn task (ADR-032).
 - The attention state (`attention_core.c`, ADR-043) is reported by `voice_turn.c` and `planner_cycle_decide()` and read by `planner_cycle_speak_inputs()`: no planner `speak` or `greet_toy` while a session runs or within `ATTENTION_QUIET_AFTER_MS` of its end. Live replies do not spend `speech_budget`; an answered Live turn extends the attended window only through `gemini_gate_note_voice_presence()`, capped by `CONFIG_ROBOCAR_GEMINI_VOICE_PRESENCE_CAP_MIN`.
 - The shared context ring (`context_core.c`, ADR-043 step 2) takes only what happened: an answered Live turn's transcript and answer, posted planner lines and toy greetings; a `wait` turn leaves nothing. The planner clause and the Live snapshot both render it with `context_ring_lines()`, and the follow-up evidence is offered once per session.
+- Live body tools (`look`, `stop`, `describe_view`) are declared only with `CONFIG_ROBOCAR_LIVE_BODY_TOOLS`. `describe_view` goes through `gemini_backend_describe()`, which takes the planner's fuse, link, key and gate checks and charges `plan_budget`; the Live session stays audio-only.
 
 **Camera and log mirror** ([why](docs/firmware/camera-and-log.md#dont))
 

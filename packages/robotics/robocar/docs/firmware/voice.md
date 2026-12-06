@@ -120,7 +120,7 @@ None of this survives a reboot: the rings are `.bss`. Persisting them is worth d
 - A session that got an answer wakes the planner (`plan_activity_wake()`), so the first follow-up cycle plans at once.
 - An answered Live turn (one with a transcript; `wait` has none) extends the attended window, within `CONFIG_ROBOCAR_GEMINI_VOICE_PRESENCE_CAP_MIN` (240 min) of the last console line, authenticated MQTT command or attended reset. A session cannot open outside the window, so speech never reopens a closed one, and after an OTA or panic reboot it does not count until one of those happens.
 
-`voice` prints `attention: <state> | planner speech allowed|withheld | sessions N, answered N`. Pinned by `test_attention_core.c` and cases in `test_planner_cycle_core.c`.
+`voice` prints `attention: <state> | planner speech allowed|withheld | planner goals written|held by a Live goal | sessions N, answered N`. Pinned by `test_attention_core.c` and cases in `test_planner_cycle_core.c`.
 
 **The shared context ring** (`context_core.c` behind `context.c`, ADR-043 step 2) keeps the last 8 lines said near the robot, up to 5 min old: a person's words from an answered Live turn (the input transcript), the robot's answers, planner remarks and toy greetings. Words the model answered with `wait` are dropped in `live_session_core.c` and never recorded, so talk not meant for the robot does not become something to follow up on.
 
@@ -129,6 +129,14 @@ None of this survives a reboot: the rings are `.bss`. Persisting them is worth d
 - Each Live session's system instruction ends with the same lines, so the conversation knows what the planner said and which toys it greeted.
 
 `voice` prints the lines as `context: …`. Pinned by `test_context_core.c`, a case in `test_live_session_core.c` and one in `test_gemini_request.c`.
+
+**Body tools in a Live session** (`live_tools_core.c`, ADR-043 step 3, `CONFIG_ROBOCAR_LIVE_BODY_TOOLS`, default on). The setup declares three blocking tools beside `wait`, so the model hears what each did before it answers:
+
+- `look(direction)`: ahead, left, right, up or down. A look-only `track` goal (max speed 0) stepping 21 deg of pan or 16 deg of tilt from where the head points, or back to the body axis for ahead. The pan target stays one degree inside the point where `head_aim` would turn the body (`HEAD_PAN_ENGAGE_PCT` of the live limit), so a look never moves the wheels; a look past that stops at the edge.
+- `stop`: a STOP goal.
+- `describe_view(question)`: waits up to 1.5 s for the head to settle, copies one frame, and sends it with the question to the planner's model over HTTP (`gemini_backend_describe()`, `gemini_request_describe_json()`, thinking 0, at most 160 output tokens). The answer goes back as the tool result and into the ring as "you saw". It is charged to `plan_budget` and refused like a planner request (fuse, link, key, attended window). The session itself stays audio-only.
+
+Look and stop goals are written through `goal_state_write()` with a 20 s TTL, and for those 20 s the planner does not write its own (`attention_planner_may_steer()`), so the next cycle does not undo what the person asked for. The planner's own STOP on a failure still goes through, and the reflexes outrank both. `voice` shows `planner goals written|held by a Live goal` on the attention line. Pinned by `test_live_tools_core.c`, cases in `test_attention_core.c`, `test_live_proto.c`, `test_live_session_core.c`, `test_gemini_request.c` and `test_gemini_parse.c`.
 
 ### Sound clips
 

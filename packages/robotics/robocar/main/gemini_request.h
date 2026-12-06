@@ -92,6 +92,23 @@ char *gemini_request_narrate_json(const voice_persona_t *persona, const char *fa
 /** The pre-OTA announcement's body; @p persona may be NULL. Caller frees. */
 char *gemini_request_announce_json(const voice_persona_t *persona, const char *facts);
 
+/** describe_view's answer is one or two sentences; with thinking at 0 this
+ *  is all reply (ADR-043 step 3). */
+#define GEMINI_DESCRIBE_MAX_OUTPUT_TOKENS 160
+
+/**
+ * @brief The body that asks the planner's model about one frame, for the Live
+ *        session's `describe_view` tool (ADR-043 step 3).
+ *
+ * The frame and the question, a request for one or two short plain-text
+ * sentences about what is visible, thinking at GEMINI_THINKING_BUDGET. No
+ * tools: the answer is prose, which the Live model then says in its own words.
+ * @p question may be NULL or empty (a general look).
+ *
+ * @return malloc'd JSON, or NULL on a NULL image. Caller frees.
+ */
+char *gemini_request_describe_json(const char *b64_image, const char *question);
+
 #ifdef __cplusplus
 }
 #endif

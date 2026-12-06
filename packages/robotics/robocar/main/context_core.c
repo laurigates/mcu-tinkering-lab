@@ -66,6 +66,8 @@ static const char *who(uint8_t kind)
             return "you remarked";
         case CONTEXT_SAID_TOY:
             return "you greeted a toy";
+        case CONTEXT_SAW:
+            return "you saw";
         default:
             return "?";
     }
@@ -164,6 +166,8 @@ const char *context_kind_name(context_kind_t kind)
             return "remark";
         case CONTEXT_SAID_TOY:
             return "toy";
+        case CONTEXT_SAW:
+            return "saw";
         default:
             return "?";
     }

@@ -124,6 +124,7 @@ unsigned live_session_note_server(live_session_t *s, const live_server_msg_t *m,
         s->tool_pending = true;
         memcpy(s->tool_id, m->tool_id, sizeof(s->tool_id));
         memcpy(s->tool_name, m->tool_name, sizeof(s->tool_name));
+        memcpy(s->tool_arg, m->tool_arg, sizeof(s->tool_arg));
         ev |= LIVE_EV_TOOL;
         if (strcmp(m->tool_name, LIVE_PROTO_WAIT_TOOL) == 0) {
             /* No reaction needed: those words are not part of any exchange. */
@@ -145,6 +146,11 @@ unsigned live_session_note_server(live_session_t *s, const live_server_msg_t *m,
 void live_session_tool_sent(live_session_t *s)
 {
     s->tool_pending = false;
+}
+
+void live_session_tool_done(live_session_t *s, uint32_t now_ms)
+{
+    s->last_activity_ms = now_ms;
 }
 
 void live_session_fail(live_session_t *s)

@@ -175,6 +175,35 @@ static void test_unknown_tool_is_answered_but_not_a_wait(void)
     ASSERT(s.waits == 0);
 }
 
+static void test_a_body_tool_keeps_its_argument_and_the_heard_words(void)
+{
+    live_session_t s;
+    live_session_begin(&s, &k_cfg, 0);
+    live_server_msg_t h = {0};
+    snprintf(h.input_text, sizeof(h.input_text), "look left");
+    live_session_note_server(&s, &h, 5);
+    live_server_msg_t m = {0};
+    m.tool_call = true;
+    snprintf(m.tool_id, sizeof(m.tool_id), "fc-3");
+    snprintf(m.tool_name, sizeof(m.tool_name), "look");
+    snprintf(m.tool_arg, sizeof(m.tool_arg), "left");
+    const unsigned ev = live_session_note_server(&s, &m, 10);
+    ASSERT((ev & LIVE_EV_TOOL) && !(ev & LIVE_EV_WAIT));
+    ASSERT(strcmp(s.tool_arg, "left") == 0);
+    /* The reply that follows the tool still answers those words. */
+    ASSERT(strcmp(s.heard_text, "look left") == 0);
+}
+
+static void test_a_finished_tool_call_counts_as_activity(void)
+{
+    live_session_t s;
+    live_session_begin(&s, &k_cfg, 0);
+    /* A describe call held the loop for six seconds. */
+    live_session_tool_done(&s, 6500);
+    ASSERT(live_session_should_end(&s, false, 13499) == LIVE_END_NONE);
+    ASSERT(live_session_should_end(&s, false, 13500) == LIVE_END_IDLE);
+}
+
 static void test_interrupted_ends_the_turn(void)
 {
     live_session_t s;
@@ -419,6 +448,9 @@ int main(void)
     test_run("turnComplete without audio", test_turn_complete_without_audio_is_not_a_spoken_turn);
     test_run("wait queues a SILENT response", test_wait_queues_a_silent_tool_response);
     test_run("unknown tool answered, not a wait", test_unknown_tool_is_answered_but_not_a_wait);
+    test_run("body tool keeps its argument",
+             test_a_body_tool_keeps_its_argument_and_the_heard_words);
+    test_run("finished tool call is activity", test_a_finished_tool_call_counts_as_activity);
     test_run("interrupted ends the turn", test_interrupted_ends_the_turn);
     test_run("idle closes", test_idle_closes_after_silence);
     test_run("local speech keeps it open", test_local_speech_keeps_it_open);

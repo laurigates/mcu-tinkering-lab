@@ -20,6 +20,10 @@ static _Atomic uint32_t s_opened_ms;
 static _Atomic bool s_followed_up;
 static _Atomic uint32_t s_sessions;
 static _Atomic uint32_t s_answered;
+/** A Live goal whose hold has not yet been seen to end; cleared like
+ *  s_follow_pending so the day-49 wrap cannot revive it. */
+static _Atomic bool s_live_goal_pending;
+static _Atomic uint32_t s_live_goal_ms;
 
 void attention_init(void)
 {
@@ -31,6 +35,8 @@ void attention_init(void)
     atomic_store(&s_followed_up, false);
     atomic_store(&s_sessions, 0u);
     atomic_store(&s_answered, 0u);
+    atomic_store(&s_live_goal_pending, false);
+    atomic_store(&s_live_goal_ms, 0u);
 }
 
 void attention_session_opened(uint32_t now_ms)
@@ -121,6 +127,24 @@ void attention_stats(uint32_t *sessions, uint32_t *answered)
     if (answered != NULL) {
         *answered = atomic_load(&s_answered);
     }
+}
+
+void attention_note_live_goal(uint32_t now_ms)
+{
+    atomic_store(&s_live_goal_ms, now_ms);
+    atomic_store(&s_live_goal_pending, true);
+}
+
+bool attention_planner_may_steer(uint32_t now_ms)
+{
+    if (!atomic_load(&s_live_goal_pending)) {
+        return true;
+    }
+    if (now_ms - atomic_load(&s_live_goal_ms) >= ATTENTION_LIVE_GOAL_HOLD_MS) {
+        atomic_store(&s_live_goal_pending, false);
+        return true;
+    }
+    return false;
 }
 
 const char *attention_state_name(attention_state_t state)

@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "ambient_audio.h"
+#include "attention_core.h"
 #include "camera.h"
 #include "context.h"
 #include "esp_log.h"
@@ -624,9 +625,17 @@ static void planner_task(void *pvParameters)
         if (result == PLANNER_RESULT_WRITE_GOAL) {
             goal.head_pan_deg = head_at_capture.pan_angle;
             goal.head_tilt_deg = head_at_capture.tilt_angle;
-            esp_err_t write_ret = goal_state_write(&goal, 0 /* use default TTL */);
-            if (write_ret != ESP_OK) {
-                ESP_LOGW(TAG, "goal_state_write failed: %d", write_ret);
+            /* A goal from the Live session (look, stop) holds this one off
+             * for a while, so the next cycle does not undo what a person just
+             * asked for (ADR-043 step 3). Reflexes outrank both. */
+            if (!attention_planner_may_steer((uint32_t)(esp_timer_get_time() / 1000))) {
+                ESP_LOGI(TAG, "Live goal holds — planner goal %s not written",
+                         goal_kind_name(goal.kind));
+            } else {
+                esp_err_t write_ret = goal_state_write(&goal, 0 /* use default TTL */);
+                if (write_ret != ESP_OK) {
+                    ESP_LOGW(TAG, "goal_state_write failed: %d", write_ret);
+                }
             }
             /* Every gate's live score sits beside its own threshold, so all of
              * them can be chosen from real numbers in a monitor log rather than

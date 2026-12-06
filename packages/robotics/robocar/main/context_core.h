@@ -39,6 +39,7 @@ typedef enum {
     CONTEXT_SAID_LIVE,    /**< the robot's answer in a Live session or voice turn */
     CONTEXT_SAID_PLANNER, /**< a planner remark posted to the speaker */
     CONTEXT_SAID_TOY,     /**< a toy greeting: "<toy>: <line>" */
+    CONTEXT_SAW,          /**< a describe_view answer: what the camera showed */
     CONTEXT_KIND_COUNT,
 } context_kind_t;
 
@@ -72,7 +73,7 @@ size_t context_ring_lines(const context_ring_t *ring, uint32_t now_ms, char *out
  *  @p since_ms and are no older than CONTEXT_MAX_AGE_MS. */
 bool context_ring_heard_since(const context_ring_t *ring, uint32_t since_ms, uint32_t now_ms);
 
-/** "heard", "live", "remark", "toy", or "?". */
+/** "heard", "live", "remark", "toy", "saw", or "?". */
 const char *context_kind_name(context_kind_t kind);
 
 #endif /* CONTEXT_CORE_H */

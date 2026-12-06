@@ -79,6 +79,8 @@ extern "C" {
  *  server answers by ignoring it — the `wait` was silent anyway. */
 #define LIVE_PROTO_TOOL_ID_MAX 64
 #define LIVE_PROTO_TOOL_NAME_MAX 32
+/** The call's string argument (a look direction or a describe question). */
+#define LIVE_PROTO_TOOL_ARG_MAX 200
 
 /** Transcription text carried out of one message. Fragments are a few words;
  *  a longer one is truncated at a UTF-8 boundary. */
@@ -106,9 +108,13 @@ char *live_proto_build_instruction(const char *name, const char *text_brief, con
  * @param model        Bare model id (LIVE_PROTO_MODEL); "models/" is prefixed.
  * @param voice        Prebuilt voice name; NULL or empty leaves the server's.
  * @param instruction  System instruction text.
+ * @param body_tools   Also declare `look`, `stop` and `describe_view`
+ *                     (ADR-043 step 3), beside `wait`. They block: the model
+ *                     hears what they did before it answers.
  * @return malloc'd JSON, or NULL on a NULL model or instruction.
  */
-char *live_proto_build_setup(const char *model, const char *voice, const char *instruction);
+char *live_proto_build_setup(const char *model, const char *voice, const char *instruction,
+                             bool body_tools);
 
 /**
  * @brief Exact buffer size (terminator included) for an audio message of
@@ -136,6 +142,13 @@ const char *live_proto_audio_stream_end(void);
  */
 char *live_proto_build_tool_response(const char *id, const char *name);
 
+/**
+ * @brief Build the `tool_response` for a blocking call, with @p result as its
+ *        text. No scheduling: the model reads the result and goes on.
+ * @return malloc'd JSON, or NULL on a NULL argument.
+ */
+char *live_proto_build_tool_result(const char *id, const char *name, const char *result);
+
 /** What one server message said. Zeroed by the parser before it fills it. */
 typedef struct {
     bool setup_complete;
@@ -160,6 +173,8 @@ typedef struct {
     bool tool_call;
     char tool_id[LIVE_PROTO_TOOL_ID_MAX];
     char tool_name[LIVE_PROTO_TOOL_NAME_MAX];
+    /** args.direction or args.question when a string, else "". */
+    char tool_arg[LIVE_PROTO_TOOL_ARG_MAX];
 
     bool go_away;
     uint32_t go_away_ms; /**< goAway.timeLeft; 0 when absent or unparseable. */

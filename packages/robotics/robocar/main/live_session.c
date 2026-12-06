@@ -33,6 +33,7 @@
 #include "attention_core.h"
 #include "audio_clip.h"
 #include "audio_player.h"
+#include "camera.h"
 #include "context.h"
 #include "dialogue_style.h"
 #include "esp_crt_bundle.h"
@@ -44,12 +45,16 @@
 #include "freertos/event_groups.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
+#include "gemini_backend.h"
 #include "gemini_gate.h"
+#include "goal_state.h"
 #include "live_proto.h"
 #include "live_session_core.h"
+#include "live_tools_core.h"
 #include "mic_pdm.h"
 #include "model_select.h"
 #include "sdkconfig.h"
+#include "servo_controller.h"
 #include "voice_budget.h"
 #include "voice_history.h"
 #include "voice_persona.h"
@@ -394,6 +399,118 @@ static void turn_bookkeeping(const char *text, const char *heard)
     ambient_audio_mark_spoken();
 }
 
+/* ------------------------------------------------------------ body tools */
+
+#ifdef CONFIG_ROBOCAR_LIVE_BODY_TOOLS
+#define LIVE_BODY_TOOLS true
+#else
+#define LIVE_BODY_TOOLS false
+#endif
+
+/** Longest describe_view answer handed back to the model. */
+#define LIVE_DESCRIBE_MAX 320
+/** A frame is taken once the head has been still this long, so a describe
+ *  right after a look sees where the head ended up, not the slew. */
+#define LIVE_DESCRIBE_SETTLE_MS 300u
+#define LIVE_DESCRIBE_SETTLE_WAIT_MS 1500u
+
+/** Write a goal from a Live tool and hold the planner's goals off it. */
+static void write_live_goal(const goal_t *g)
+{
+    if (goal_state_write(g, ATTENTION_LIVE_GOAL_HOLD_MS) == ESP_OK) {
+        attention_note_live_goal(now_ms());
+    }
+}
+
+static void tool_look(const char *arg, char *result, size_t cap)
+{
+    const live_look_dir_t dir = live_look_parse(arg);
+    servo_position_t pos = {0};
+    int16_t pan_min = 0;
+    int16_t pan_max = 0;
+    if (!servo_is_initialized() || servo_get_position(&pos) != ESP_OK ||
+        servo_get_limits(SERVO_PAN, &pan_min, &pan_max) != ESP_OK) {
+        snprintf(result, cap, "Your head cannot move right now.");
+        return;
+    }
+    goal_t g;
+    if (!live_look_goal(dir, pos.pan_angle, pos.tilt_angle, pan_min, pan_max, &g)) {
+        snprintf(result, cap, "Unknown direction; use ahead, left, right, up or down.");
+        return;
+    }
+    write_live_goal(&g);
+    ESP_LOGI(TAG, "look %s (head at %d/%d)", live_look_name(dir), pos.pan_angle, pos.tilt_angle);
+    snprintf(result, cap, "Turning your head %s.", live_look_name(dir));
+}
+
+static void tool_stop(char *result, size_t cap)
+{
+    goal_t g = {.kind = GOAL_KIND_STOP};
+    write_live_goal(&g);
+    ESP_LOGI(TAG, "stop (asked in conversation)");
+    snprintf(result, cap, "Stopped.");
+}
+
+static void tool_describe(const char *question, char *result, size_t cap)
+{
+    const uint32_t asked = now_ms();
+    while (now_ms() - servo_last_move_ms() < LIVE_DESCRIBE_SETTLE_MS &&
+           now_ms() - asked < LIVE_DESCRIBE_SETTLE_WAIT_MS) {
+        vTaskDelay(pdMS_TO_TICKS(50));
+    }
+    /* Copied out at once: the camera has two frame buffers and the planner
+     * may hold the other through its own request. */
+    camera_fb_t *fb = camera_capture();
+    if (!fb) {
+        snprintf(result, cap, "Your camera did not take a picture.");
+        return;
+    }
+    const size_t len = fb->len;
+    uint8_t *jpeg = heap_caps_malloc(len, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (jpeg) {
+        memcpy(jpeg, fb->buf, len);
+    }
+    camera_return_fb(fb);
+    if (!jpeg) {
+        snprintf(result, cap, "Your camera did not take a picture.");
+        return;
+    }
+    static char answer[LIVE_DESCRIBE_MAX]; /* voice-turn task only */
+    const esp_err_t err = gemini_backend_describe(jpeg, len, question, answer, sizeof(answer));
+    heap_caps_free(jpeg);
+    if (err == ESP_OK && answer[0] != '\0') {
+        context_note(CONTEXT_SAW, answer);
+        snprintf(result, cap, "%s", answer);
+    } else if (err == ESP_ERR_NOT_ALLOWED) {
+        snprintf(result, cap, "You have used up your looking for now.");
+    } else {
+        snprintf(result, cap, "You could not make out the picture just now.");
+    }
+}
+
+/**
+ * Carry out a body tool on the voice task (ADR-043 step 3) and build its
+ * response. Look and stop write look-only or stop goals through goal_state,
+ * under the reactive executor's reflexes; describe blocks for one ER request.
+ * @return malloc'd tool_response JSON, or NULL for a tool this is not.
+ */
+static char *run_body_tool(const char *id, const char *name, const char *arg)
+{
+    /* Off the stack: the voice-turn task is 8 kB and the describe path runs
+     * TLS on it. Only this task calls here. */
+    static char result[LIVE_DESCRIBE_MAX + 16];
+    if (strcmp(name, LIVE_TOOL_LOOK) == 0) {
+        tool_look(arg, result, sizeof(result));
+    } else if (strcmp(name, LIVE_TOOL_STOP) == 0) {
+        tool_stop(result, sizeof(result));
+    } else if (strcmp(name, LIVE_TOOL_DESCRIBE) == 0) {
+        tool_describe(arg, result, sizeof(result));
+    } else {
+        return NULL;
+    }
+    return live_proto_build_tool_result(id, name, result);
+}
+
 static char *build_setup(void)
 {
     const voice_persona_t *p = voice_persona_get();
@@ -425,7 +542,7 @@ static char *build_setup(void)
     /* CONFIG_ROBOCAR_MODEL_LIVE, or the `model-live` flag (model_select.h). */
     char model[MODEL_ID_MAX];
     model_select_get(MODEL_ROLE_LIVE, model, sizeof(model));
-    char *setup = live_proto_build_setup(model, voice, instruction);
+    char *setup = live_proto_build_setup(model, voice, instruction, LIVE_BODY_TOOLS);
     free(instruction);
     return setup;
 }
@@ -648,6 +765,8 @@ esp_err_t live_session_run(const char *api_key)
 
         char tool_id[LIVE_PROTO_TOOL_ID_MAX] = {0};
         char tool_name[LIVE_PROTO_TOOL_NAME_MAX] = {0};
+        static char tool_arg[LIVE_PROTO_TOOL_ARG_MAX]; /* this task only; off its stack */
+        tool_arg[0] = '\0';
         bool turn_done = false;
 
         xSemaphoreTake(s_lock, portMAX_DELAY);
@@ -662,6 +781,7 @@ esp_err_t live_session_run(const char *api_key)
         if (s_core.tool_pending) {
             memcpy(tool_id, s_core.tool_id, sizeof(tool_id));
             memcpy(tool_name, s_core.tool_name, sizeof(tool_name));
+            memcpy(tool_arg, s_core.tool_arg, sizeof(tool_arg));
             live_session_tool_sent(&s_core);
         }
         if (s_turn_done) {
@@ -686,7 +806,16 @@ esp_err_t live_session_run(const char *api_key)
         was_allowed = allowed;
 
         if (ok && tool_id[0] != '\0') {
-            char *resp = live_proto_build_tool_response(tool_id, tool_name);
+            char *resp = LIVE_BODY_TOOLS ? run_body_tool(tool_id, tool_name, tool_arg) : NULL;
+            if (resp) {
+                /* describe may have held this loop for seconds: the idle
+                 * close counts from the answer, not from the question. */
+                xSemaphoreTake(s_lock, portMAX_DELAY);
+                live_session_tool_done(&s_core, now_ms());
+                xSemaphoreGive(s_lock);
+            } else {
+                resp = live_proto_build_tool_response(tool_id, tool_name);
+            }
             ok = resp && send_text(client, resp, strlen(resp));
             free(resp);
             if (strcmp(tool_name, LIVE_PROTO_WAIT_TOOL) == 0) {

@@ -59,6 +59,16 @@ TEST(test_lines_come_oldest_first_with_age_and_speaker)
     ASSERT(heard < said && said < toy);
 }
 
+TEST(test_what_the_robot_saw_reads_as_its_own_observation)
+{
+    context_ring_add(&g_ring, CONTEXT_SAW, "a mug on a desk", 1000);
+    char out[CONTEXT_CLAUSE_MAX];
+    context_ring_lines(&g_ring, 6000, out, sizeof(out));
+    ASSERT(strstr(out, "5 s ago, you saw: \"a mug on a desk\"") != NULL);
+    /* Not a person's words. */
+    ASSERT(!context_ring_heard_since(&g_ring, 0, 6000));
+}
+
 TEST(test_entries_past_the_age_limit_are_left_out)
 {
     context_ring_add(&g_ring, CONTEXT_SAID_PLANNER, "old remark", 1000);
@@ -165,6 +175,7 @@ TEST(test_kind_names)
     ASSERT(strcmp(context_kind_name(CONTEXT_SAID_LIVE), "live") == 0);
     ASSERT(strcmp(context_kind_name(CONTEXT_SAID_PLANNER), "remark") == 0);
     ASSERT(strcmp(context_kind_name(CONTEXT_SAID_TOY), "toy") == 0);
+    ASSERT(strcmp(context_kind_name(CONTEXT_SAW), "saw") == 0);
     ASSERT(strcmp(context_kind_name((context_kind_t)42), "?") == 0);
 }
 
@@ -182,6 +193,7 @@ int main(void)
     run_test_heard_since_sees_only_the_person();
     run_test_the_day_49_wrap_keeps_ages_right();
     run_test_kind_names();
+    run_test_what_the_robot_saw_reads_as_its_own_observation();
     if (g_failures) {
         printf("%d failure(s)\n", g_failures);
         return 1;

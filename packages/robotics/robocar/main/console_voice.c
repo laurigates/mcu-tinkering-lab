@@ -103,10 +103,12 @@ static void print_live_status(const char *indent)
     uint32_t att_sessions = 0;
     uint32_t att_answered = 0;
     attention_stats(&att_sessions, &att_answered);
-    printf("%sattention: %s | planner speech %s | sessions %u, answered %u (ADR-043)\n", indent,
-           attention_state_name(attention_state(now)),
-           attention_planner_may_speak(now) ? "allowed" : "withheld", (unsigned)att_sessions,
-           (unsigned)att_answered);
+    printf("%sattention: %s | planner speech %s | planner goals %s | sessions %u, answered %u "
+           "(ADR-043)\n",
+           indent, attention_state_name(attention_state(now)),
+           attention_planner_may_speak(now) ? "allowed" : "withheld",
+           attention_planner_may_steer(now) ? "written" : "held by a Live goal",
+           (unsigned)att_sessions, (unsigned)att_answered);
     static char lines[CONTEXT_CLAUSE_MAX]; /* console task only */
     printf("%scontext: %s\n", indent,
            context_lines(lines, sizeof(lines)) > 0u ? lines : "(nothing said in the last 5 min)");

@@ -51,6 +51,14 @@ typedef struct {
  */
 void gemini_parse_last_usage(gemini_usage_t *out);
 
+/**
+ * @brief Token usage of any response body (a text reply too), without touching
+ *        the planner's slot above. Safe from any task.
+ *
+ * Each field -1 and @c present false on NULL, unparseable JSON or no block.
+ */
+void gemini_parse_usage(const char *json_text, gemini_usage_t *out);
+
 /** A `note` call from the planner (note_gate.h, ADR-033). */
 typedef struct {
     /** NOTE_KIND_NONE when the response carried no usable note. */

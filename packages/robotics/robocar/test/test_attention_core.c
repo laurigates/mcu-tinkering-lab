@@ -171,6 +171,36 @@ TEST(test_state_names)
     ASSERT(strcmp(attention_state_name((attention_state_t)99), "?") == 0);
 }
 
+TEST(test_a_live_goal_holds_the_planner_off_the_wheels_and_head)
+{
+    ASSERT(attention_planner_may_steer(0));
+    attention_note_live_goal(10000);
+    ASSERT(!attention_planner_may_steer(10000));
+    ASSERT(!attention_planner_may_steer(10000 + ATTENTION_LIVE_GOAL_HOLD_MS - 1));
+    ASSERT(attention_planner_may_steer(10000 + ATTENTION_LIVE_GOAL_HOLD_MS));
+    /* A newer Live goal restarts the hold. */
+    attention_note_live_goal(40000);
+    attention_note_live_goal(50000);
+    ASSERT(!attention_planner_may_steer(40000 + ATTENTION_LIVE_GOAL_HOLD_MS));
+    ASSERT(attention_planner_may_steer(50000 + ATTENTION_LIVE_GOAL_HOLD_MS));
+}
+
+TEST(test_a_live_goal_hold_does_not_return_after_the_wrap)
+{
+    attention_note_live_goal(0xFFFFF000u);
+    ASSERT(!attention_planner_may_steer(0x00000100u)); /* across the wrap, inside */
+    ASSERT(attention_planner_may_steer(0xFFFFF000u + ATTENTION_LIVE_GOAL_HOLD_MS));
+    /* Weeks later the counter passes the same value: no hold. */
+    ASSERT(attention_planner_may_steer(0xFFFFF000u + 10u));
+}
+
+TEST(test_init_clears_a_live_goal_hold)
+{
+    attention_note_live_goal(1000);
+    attention_init();
+    ASSERT(attention_planner_may_steer(1000));
+}
+
 int main(void)
 {
     printf("attention_core host tests\n");
@@ -186,6 +216,9 @@ int main(void)
     run_test_answered_turns_and_sessions_are_counted();
     run_test_one_planner_line_spends_the_follow_up();
     run_test_state_names();
+    run_test_a_live_goal_holds_the_planner_off_the_wheels_and_head();
+    run_test_a_live_goal_hold_does_not_return_after_the_wrap();
+    run_test_init_clears_a_live_goal_hold();
     if (g_failures) {
         printf("%d failure(s)\n", g_failures);
         return 1;

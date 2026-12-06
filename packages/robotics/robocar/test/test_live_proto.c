@@ -55,7 +55,7 @@ static cJSON *path(cJSON *root, const char *const *keys)
 
 static void test_setup_has_the_sdk_shape(void)
 {
-    char *json = live_proto_build_setup(LIVE_PROTO_MODEL, "Schedar", "SYS");
+    char *json = live_proto_build_setup(LIVE_PROTO_MODEL, "Schedar", "SYS", false);
     ASSERT(json != NULL);
     cJSON *root = cJSON_Parse(json);
     ASSERT(root != NULL);
@@ -95,20 +95,20 @@ static void test_setup_has_the_sdk_shape(void)
 
 static void test_setup_without_voice_leaves_speech_config_out(void)
 {
-    char *json = live_proto_build_setup(LIVE_PROTO_MODEL, "", "SYS");
+    char *json = live_proto_build_setup(LIVE_PROTO_MODEL, "", "SYS", false);
     ASSERT(json != NULL);
     cJSON *root = cJSON_Parse(json);
     ASSERT(PATH(root, "setup", "generationConfig", "speechConfig") == NULL);
     cJSON_Delete(root);
     free(json);
-    ASSERT(live_proto_build_setup(NULL, "x", "SYS") == NULL);
-    ASSERT(live_proto_build_setup(LIVE_PROTO_MODEL, "x", NULL) == NULL);
+    ASSERT(live_proto_build_setup(NULL, "x", "SYS", false) == NULL);
+    ASSERT(live_proto_build_setup(LIVE_PROTO_MODEL, "x", NULL, false) == NULL);
 }
 
 static void test_setup_escapes_the_instruction(void)
 {
     const char *sys = "Rivi \"lainaus\"\nja kenoviiva \\ äö";
-    char *json = live_proto_build_setup(LIVE_PROTO_MODEL, "Kore", sys);
+    char *json = live_proto_build_setup(LIVE_PROTO_MODEL, "Kore", sys, false);
     cJSON *root = cJSON_Parse(json);
     ASSERT(root != NULL);
     cJSON *parts = PATH(root, "setup", "systemInstruction", "parts");
@@ -199,6 +199,75 @@ static void test_stream_end_and_tool_response(void)
     cJSON_Delete(root);
     free(json);
     ASSERT(live_proto_build_tool_response(NULL, "wait") == NULL);
+}
+
+static cJSON *find_decl(cJSON *decls, const char *name)
+{
+    cJSON *d = NULL;
+    cJSON_ArrayForEach(d, decls)
+    {
+        if (strcmp(cJSON_GetStringValue(PATH(d, "name")), name) == 0) {
+            return d;
+        }
+    }
+    return NULL;
+}
+
+static void test_setup_with_body_tools_declares_look_stop_describe(void)
+{
+    char *json = live_proto_build_setup(LIVE_PROTO_MODEL, "Kore", "SYS", true);
+    cJSON *root = cJSON_Parse(json);
+    cJSON *decls =
+        PATH(cJSON_GetArrayItem(PATH(root, "setup", "tools"), 0), "functionDeclarations");
+    ASSERT(cJSON_GetArraySize(decls) == 4);
+
+    cJSON *wait = find_decl(decls, "wait");
+    ASSERT(wait && strcmp(cJSON_GetStringValue(PATH(wait, "behavior")), "NON_BLOCKING") == 0);
+
+    /* The body tools block: the model waits for what they did before it speaks. */
+    cJSON *look = find_decl(decls, "look");
+    cJSON *stop = find_decl(decls, "stop");
+    cJSON *describe = find_decl(decls, "describe_view");
+    ASSERT(look && stop && describe);
+    ASSERT(PATH(look, "behavior") == NULL && PATH(stop, "behavior") == NULL &&
+           PATH(describe, "behavior") == NULL);
+
+    cJSON *dir = PATH(look, "parameters", "properties", "direction");
+    ASSERT(strcmp(cJSON_GetStringValue(PATH(dir, "type")), "STRING") == 0);
+    cJSON *values = PATH(dir, "enum");
+    ASSERT(cJSON_GetArraySize(values) == 5);
+    ASSERT(strcmp(cJSON_GetStringValue(cJSON_GetArrayItem(values, 0)), "ahead") == 0);
+    ASSERT(strcmp(cJSON_GetStringValue(cJSON_GetArrayItem(PATH(look, "parameters", "required"), 0)),
+                  "direction") == 0);
+
+    cJSON *q = PATH(describe, "parameters", "properties", "question");
+    ASSERT(strcmp(cJSON_GetStringValue(PATH(q, "type")), "STRING") == 0);
+    ASSERT(strcmp(cJSON_GetStringValue(
+                      cJSON_GetArrayItem(PATH(describe, "parameters", "required"), 0)),
+                  "question") == 0);
+
+    /* Stop takes nothing; a look never claims to drive. */
+    ASSERT(PATH(stop, "parameters") == NULL);
+    ASSERT(strstr(cJSON_GetStringValue(PATH(look, "description")), "wheels") != NULL);
+
+    cJSON_Delete(root);
+    free(json);
+}
+
+static void test_tool_result_carries_text_and_is_not_silent(void)
+{
+    char *json = live_proto_build_tool_result("fc-2", "describe_view", "A \"red\" mug.");
+    cJSON *root = cJSON_Parse(json);
+    ASSERT(root != NULL);
+    cJSON *fr = cJSON_GetArrayItem(PATH(root, "tool_response", "functionResponses"), 0);
+    ASSERT(strcmp(cJSON_GetStringValue(PATH(fr, "id")), "fc-2") == 0);
+    ASSERT(strcmp(cJSON_GetStringValue(PATH(fr, "name")), "describe_view") == 0);
+    ASSERT(strcmp(cJSON_GetStringValue(PATH(fr, "response", "result")), "A \"red\" mug.") == 0);
+    ASSERT(PATH(fr, "scheduling") == NULL);
+    cJSON_Delete(root);
+    free(json);
+    ASSERT(live_proto_build_tool_result("fc-2", "x", NULL) == NULL);
+    ASSERT(live_proto_build_tool_result(NULL, "x", "ok") == NULL);
 }
 
 /* --------------------------------------------------------------- parser */
@@ -327,6 +396,25 @@ static void test_parse_tool_call(void)
                  &m, NULL) == 0);
     ASSERT(m.tool_call);
     ASSERT(strcmp(m.tool_id, "fc-9") == 0 && strcmp(m.tool_name, "wait") == 0);
+    ASSERT(m.tool_arg[0] == '\0');
+}
+
+static void test_parse_tool_call_argument(void)
+{
+    live_server_msg_t m;
+    ASSERT(parse("{\"toolCall\":{\"functionCalls\":[{\"id\":\"fc-3\",\"name\":\"look\","
+                 "\"args\":{\"direction\":\"left\"}}]}}",
+                 &m, NULL) == 0);
+    ASSERT(strcmp(m.tool_name, "look") == 0 && strcmp(m.tool_arg, "left") == 0);
+    ASSERT(parse("{\"toolCall\":{\"functionCalls\":[{\"id\":\"fc-4\","
+                 "\"name\":\"describe_view\",\"args\":{\"question\":\"what colour?\"}}]}}",
+                 &m, NULL) == 0);
+    ASSERT(strcmp(m.tool_arg, "what colour?") == 0);
+    /* A number is not a string argument. */
+    ASSERT(parse("{\"toolCall\":{\"functionCalls\":[{\"id\":\"fc-5\",\"name\":\"look\","
+                 "\"args\":{\"direction\":7}}]}}",
+                 &m, NULL) == 0);
+    ASSERT(m.tool_arg[0] == '\0');
 }
 
 static void test_parse_go_away_and_usage(void)
@@ -390,6 +478,9 @@ int main(void)
     test_run("parse truncates on UTF-8 boundary",
              test_parse_truncates_long_text_on_a_utf8_boundary);
     test_run("parse tool call", test_parse_tool_call);
+    test_run("parse tool call argument", test_parse_tool_call_argument);
+    test_run("setup with body tools", test_setup_with_body_tools_declares_look_stop_describe);
+    test_run("tool result with text", test_tool_result_carries_text_and_is_not_silent);
     test_run("parse goAway + usage", test_parse_go_away_and_usage);
     test_run("parse rejects non-objects", test_parse_rejects_non_objects);
     test_run("parse honours length", test_parse_length_bounds_the_input);

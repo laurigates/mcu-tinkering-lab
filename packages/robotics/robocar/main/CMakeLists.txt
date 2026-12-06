@@ -52,6 +52,7 @@ idf_component_register(
         "voice_turn.c"
         "live_proto.c"
         "live_session_core.c"
+        "live_tools_core.c"
         "live_session.c"
         "gemini_tts.c"
         "tts_request.c"

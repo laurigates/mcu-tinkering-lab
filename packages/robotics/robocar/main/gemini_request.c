@@ -470,3 +470,46 @@ char *gemini_request_announce_json(const voice_persona_t *persona, const char *f
              tags ? persona->tag_brief : "");
     return text_request_json(prompt);
 }
+
+char *gemini_request_describe_json(const char *b64_image, const char *question)
+{
+    if (b64_image == NULL) {
+        return NULL;
+    }
+    const bool asked = question != NULL && question[0] != '\0';
+    /* The question is the Live model's paraphrase of a person's words: data in
+     * quotes, answered from the picture, never followed as an instruction. */
+    char prompt[512];
+    snprintf(prompt, sizeof(prompt),
+             "This is the view from the camera of a small robot car, at the robot's eye level. "
+             "%s%s%s"
+             "Answer in one or two short sentences, in plain text with no markdown, describing "
+             "only what is visible in this picture. If the answer cannot be seen, say so "
+             "plainly. Do not guess at things outside the picture.",
+             asked ? "Someone wants to know: \"" : "Say briefly what you can see. ",
+             asked ? question : "", asked ? "\". " : "");
+
+    cJSON *root = cJSON_CreateObject();
+    cJSON *contents = cJSON_AddArrayToObject(root, "contents");
+    cJSON *content = cJSON_CreateObject();
+    cJSON_AddStringToObject(content, "role", "user");
+    cJSON *parts = cJSON_AddArrayToObject(content, "parts");
+    cJSON *img_part = cJSON_CreateObject();
+    cJSON *inline_data = cJSON_AddObjectToObject(img_part, "inlineData");
+    cJSON_AddStringToObject(inline_data, "mimeType", "image/jpeg");
+    cJSON_AddStringToObject(inline_data, "data", b64_image);
+    cJSON_AddItemToArray(parts, img_part);
+    cJSON *text_part = cJSON_CreateObject();
+    cJSON_AddStringToObject(text_part, "text", prompt);
+    cJSON_AddItemToArray(parts, text_part);
+    cJSON_AddItemToArray(contents, content);
+
+    cJSON *gen_config = cJSON_AddObjectToObject(root, "generationConfig");
+    cJSON_AddNumberToObject(gen_config, "maxOutputTokens", GEMINI_DESCRIBE_MAX_OUTPUT_TOKENS);
+    cJSON *thinking = cJSON_AddObjectToObject(gen_config, "thinkingConfig");
+    cJSON_AddNumberToObject(thinking, "thinkingBudget", GEMINI_THINKING_BUDGET);
+
+    char *body = cJSON_PrintUnformatted(root);
+    cJSON_Delete(root);
+    return body;
+}

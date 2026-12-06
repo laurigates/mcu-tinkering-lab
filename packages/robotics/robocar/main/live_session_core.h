@@ -114,6 +114,7 @@ typedef struct {
     bool tool_pending;
     char tool_id[LIVE_PROTO_TOOL_ID_MAX];
     char tool_name[LIVE_PROTO_TOOL_NAME_MAX];
+    char tool_arg[LIVE_PROTO_TOOL_ARG_MAX];
 
     uint32_t chunks_sent;
     uint32_t chunks_muted;
@@ -143,6 +144,10 @@ unsigned live_session_note_server(live_session_t *s, const live_server_msg_t *m,
 
 /** @brief The pending tool response was sent. */
 void live_session_tool_sent(live_session_t *s);
+
+/** @brief A blocking tool call finished at @p now_ms (it may have held the
+ *  loop for seconds): counts as activity, so the idle close starts from here. */
+void live_session_tool_done(live_session_t *s, uint32_t now_ms);
 
 /** @brief The transport failed; the session ends at the next check. */
 void live_session_fail(live_session_t *s);

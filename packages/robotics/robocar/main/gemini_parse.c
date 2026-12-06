@@ -124,6 +124,45 @@ void gemini_parse_last_note(gemini_note_t *out)
     }
 }
 
+/** Fill @p out from root.usageMetadata; -1 / not present where absent.
+ *  @return true when the block exists. */
+static bool read_usage(const cJSON *root, gemini_usage_t *out)
+{
+    *out = (gemini_usage_t){.prompt = -1, .output = -1, .total = -1, .present = false};
+    const cJSON *usage = cJSON_GetObjectItem(root, "usageMetadata");
+    if (!usage) {
+        return false;
+    }
+    const cJSON *pt = cJSON_GetObjectItem(usage, "promptTokenCount");
+    const cJSON *ot = cJSON_GetObjectItem(usage, "candidatesTokenCount");
+    const cJSON *tt = cJSON_GetObjectItem(usage, "totalTokenCount");
+    out->prompt = cJSON_IsNumber(pt) ? pt->valueint : -1;
+    out->output = cJSON_IsNumber(ot) ? ot->valueint : -1;
+    out->total = cJSON_IsNumber(tt) ? tt->valueint : -1;
+    /* `present` tracks the TOTAL specifically, not the object: a usageMetadata
+     * block that has lost the one field the budget charges against is no more
+     * useful than no block at all, and treating it as present would charge
+     * zero. */
+    out->present = (out->total >= 0);
+    return true;
+}
+
+void gemini_parse_usage(const char *json_text, gemini_usage_t *out)
+{
+    if (out == NULL) {
+        return;
+    }
+    *out = (gemini_usage_t){.prompt = -1, .output = -1, .total = -1, .present = false};
+    if (json_text == NULL) {
+        return;
+    }
+    cJSON *root = cJSON_Parse(json_text);
+    if (root != NULL) {
+        (void)read_usage(root, out);
+        cJSON_Delete(root);
+    }
+}
+
 void gemini_parse_last_usage(gemini_usage_t *out)
 {
     if (out) {
@@ -170,19 +209,7 @@ esp_err_t gemini_parse_response(const char *json_text, goal_t *out_goal, char *o
      * live) meant a response that parsed as JSON but carried no recognisable
      * functionCall logged no token count at all — exactly the response you most
      * want the cost of. */
-    cJSON *usage = cJSON_GetObjectItem(root, "usageMetadata");
-    if (usage) {
-        cJSON *pt = cJSON_GetObjectItem(usage, "promptTokenCount");
-        cJSON *ot = cJSON_GetObjectItem(usage, "candidatesTokenCount");
-        cJSON *tt = cJSON_GetObjectItem(usage, "totalTokenCount");
-        s_last_usage.prompt = cJSON_IsNumber(pt) ? pt->valueint : -1;
-        s_last_usage.output = cJSON_IsNumber(ot) ? ot->valueint : -1;
-        s_last_usage.total = cJSON_IsNumber(tt) ? tt->valueint : -1;
-        /* `present` tracks the TOTAL specifically, not the object: a
-         * usageMetadata block that has lost the one field the budget charges
-         * against is no more useful than no block at all, and treating it as
-         * present would charge zero. */
-        s_last_usage.present = (s_last_usage.total >= 0);
+    if (read_usage(root, &s_last_usage)) {
         ESP_LOGI(TAG, "tokens: prompt=%d output=%d total=%d", (int)s_last_usage.prompt,
                  (int)s_last_usage.output, (int)s_last_usage.total);
     }
