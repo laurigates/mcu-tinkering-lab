@@ -86,7 +86,15 @@ the active quest, a range summary.
 - Each Live setup gets a short snapshot in its system instruction: what the
   planner last saw, what the body is doing, toys in view.
 
-### 3. Live tools (`look_at`, `stop`, `describe_view`)
+### 3. Live tools (`look`, `stop`, `describe_view`)
+
+As built (2026-12-06, after the ER 2 input below): `describe_view` takes a
+new frame and asks the planner model over HTTP rather than reading the ring,
+and the tool is `look(direction)` with ahead, left, right, up or down. A look
+stays inside the pan where the executor would turn the body, so "look-only"
+holds for the wheels too. A Live goal holds the planner's goals off for 20 s
+(`ATTENTION_LIVE_GOAL_HOLD_MS`); the planner's own STOP on a failure is not
+held. Points (a box in the describe answer) are not used yet.
 
 While a session is open, Live declares these beside `wait`:
 
@@ -136,5 +144,12 @@ While a session is open, Live declares these beside `wait`:
       evidence (`speech_evidence_follow_up()`), offered once per session
       through `attention_follow_up_open()`; the Live setup snapshot; the
       `context:` line in `voice`.
-- [ ] Step 3: the Live tools and the goal-source rule change.
+- [x] Step 3: `live_tools_core.c` (look goals, head only); `look`, `stop`
+      and `describe_view` declared in `live_proto.c` behind
+      `CONFIG_ROBOCAR_LIVE_BODY_TOOLS`, blocking; the handler in
+      `live_session.c`; `gemini_backend_describe()` (one frame and the
+      question to the planner model over HTTP, `plan_budget`, the same
+      refusals as a planner request); `attention_planner_may_steer()` holding
+      planner goals off for 20 s after a Live goal; `CONTEXT_SAW` in the ring;
+      the goal-source rule in the robocar CLAUDE.md.
 - Bench: a line per step on the robocar bench queue.
