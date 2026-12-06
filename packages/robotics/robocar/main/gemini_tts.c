@@ -14,10 +14,12 @@
 #include "cJSON.h"
 #include "credentials_loader.h"
 #include "esp_attr.h"
+#include "esp_heap_caps.h"
 #include "esp_http_client.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/idf_additions.h"
 #include "freertos/task.h"
 #include "gemini_http.h"
 #include "model_select.h"
@@ -416,9 +418,10 @@ static void tts_task(void *arg)
 
 esp_err_t gemini_tts_start(void)
 {
-    const BaseType_t ok =
-        xTaskCreatePinnedToCore(tts_task, "gemini_tts", TTS_FETCH_TASK_STACK_SIZE, NULL,
-                                TTS_FETCH_TASK_PRIORITY, NULL, TTS_FETCH_TASK_CORE);
+    /* Stack in PSRAM: the task must never touch flash or NVS. */
+    const BaseType_t ok = xTaskCreatePinnedToCoreWithCaps(
+        tts_task, "gemini_tts", TTS_FETCH_TASK_STACK_SIZE, NULL, TTS_FETCH_TASK_PRIORITY, NULL,
+        TTS_FETCH_TASK_CORE, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     if (ok != pdPASS) {
         ESP_LOGE(TAG, "failed to create TTS task");
         return ESP_FAIL;

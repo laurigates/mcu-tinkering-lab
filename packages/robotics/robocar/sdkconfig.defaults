@@ -20,6 +20,11 @@ CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
 # thumbnail) sat in internal .bss while internal free idled near 19 kB with no
 # 8 kB block left, and a Gemini Live session failed on that (2026-12).
 CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
+# The planner, gemini_tts and voice_turn stacks are allocated in PSRAM
+# (xTaskCreatePinnedToCoreWithCaps). Such a task must never touch flash or NVS:
+# a flash operation disables the cache, and with it PSRAM, and asserts first.
+CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY=y
+CONFIG_FREERTOS_TASK_CREATE_ALLOW_EXT_MEM=y
 
 # WiFi Configuration
 CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=10
