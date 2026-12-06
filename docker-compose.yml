@@ -9,16 +9,20 @@ services:
         # workspace are owned by the developer, not root. See issue #318.
         USER_UID: ${USER_UID:-1000}
         USER_GID: ${USER_GID:-1000}
+        # What the image keeps (Dockerfile, tools/docker/strip-idf.sh).
+        # tools/kconfig_symbols/test_dev_image.py fails when a project needs
+        # a chip or feature these leave out.
+        IDF_TARGETS: esp32,esp32s3
+        WITH_ULP_RISCV: "0"
+        WITH_PICOLIBC: "0"
+        WITH_QEMU: "0"
     image: mcu-tinkering-lab/esp-idf:v5.5.6
+    # /opt/esp comes from the image, not a volume: a build writes nothing
+    # there worth keeping, and a volume keeps serving the old toolchain after
+    # the image changes (#1397).
     volumes:
       # Mount the entire workspace (build output stays on host for flashing)
       - .:/workspace
-      # Cache ESP-IDF tools. Docker fills a named volume from the image only
-      # when it creates the volume, so the name carries the ESP-IDF version:
-      # an unversioned volume would keep serving the old /opt/esp after the
-      # image moves (#734). test_kconfig_symbols.py checks the version here
-      # against the Dockerfile's.
-      - mcu-tinkering-lab-esp-idf-tools-v5.5.6:/opt/esp
     # Uncomment to access USB devices (adjust device paths as needed)
     # devices:
     #   - /dev/ttyUSB0:/dev/ttyUSB0
@@ -56,8 +60,3 @@ services:
     working_dir: /workspace
     stdin_open: true
     tty: true
-
-volumes:
-  # Persistent volumes for caching
-  mcu-tinkering-lab-esp-idf-tools-v5.5.6:
-    name: mcu-tinkering-lab-esp-idf-tools-v5.5.6
