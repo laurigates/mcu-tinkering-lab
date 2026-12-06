@@ -32,6 +32,7 @@
 #include "activity_trace.h"
 #include "ambient_audio.h"
 #include "ambient_listener.h"
+#include "attention_core.h"
 #include "audio_clip.h"
 #include "audio_player.h"
 #include "buzzer.h"
@@ -83,6 +84,7 @@
 #include "quest_store.h"
 #include "reactive_controller.h"
 #include "scene_change.h"
+#include "sdkconfig.h"
 #include "self_report.h"
 #include "servo_controller.h"
 #include "sound_clips_core.h"
@@ -950,6 +952,9 @@ static void handle_gemini_cmd(const char *buf)
                (unsigned)(gemini_gate_window_ms() / 60000u),
                (unsigned)(gemini_gate_remaining() / 1000u), (unsigned)gemini_gate_allowed_count(),
                (unsigned)gemini_gate_denied_count());
+        printf("gemini: an answered Live turn extends the window for up to %u min after the "
+               "last console line, MQTT command or reset (ADR-043)\n",
+               (unsigned)CONFIG_ROBOCAR_GEMINI_VOICE_PRESENCE_CAP_MIN);
         printf("  usage: gemini auth <key> | gemini auth clear   (applied now; NVS wins over\n");
         printf("         credentials.h; max %d chars, no spaces)\n", MAX_API_KEY_LENGTH - 1);
         printf("         gemini gate auto|on|off   (auto: only within the window after a\n");
@@ -1342,6 +1347,7 @@ static esp_err_t init_hierarchical_ai(void)
     // reset before the planner task starts, since it reads them while building
     // its first request.
     speech_budget_init();
+    attention_init(); /* ADR-043 */
     scene_change_init();
     ambient_audio_init();
 

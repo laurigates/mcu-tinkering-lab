@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "ambient_audio.h"
+#include "attention_core.h"
 #include "dialogue_style.h"
 #include "note_gate.h"
 #include "plan_activity.h"
@@ -41,6 +42,7 @@ static void reset_modules(void)
     speech_budget_init();
     dialogue_style_reset_recent();
     note_gate_init();
+    attention_init();
 }
 
 #define TEST(name)               \
@@ -525,6 +527,36 @@ TEST(test_an_offline_request_gives_the_offer_back)
     ASSERT(planner_cycle_note_offer(&st, &in, 15000) == NOTE_TRIGGER_REFLEX);
 }
 
+TEST(test_speak_is_withheld_while_a_session_is_open)
+{
+    /* ADR-043 §1: during a conversation the request offers no speech at all,
+     * rather than paying for a line the screen then drops (ADR-032 §5). */
+    const uint32_t now = 100000;
+    stage_novel_view_and_sound(now);
+    attention_session_opened(now);
+    planner_speak_inputs_t in = planner_cycle_speak_inputs(now);
+    ASSERT(!in.may_speak);
+    attention_session_closed(now + 1000u);
+    in = planner_cycle_speak_inputs(now + 1000u + ATTENTION_QUIET_AFTER_MS - 1u);
+    ASSERT(!in.may_speak);
+    /* After the quiet gap the usual gates decide again. */
+    in = planner_cycle_speak_inputs(now + 1000u + ATTENTION_QUIET_AFTER_MS);
+    ASSERT(in.may_speak);
+}
+
+TEST(test_decide_reports_dormancy_to_attention)
+{
+    /* plan_activity boots dormant: no evidence, no request. */
+    planner_cycle_state_t st = {0};
+    const plan_evidence_t ev = {0};
+    (void)planner_cycle_decide(&st, &ev, 1000);
+    ASSERT(attention_state(1000) == ATTENTION_DORMANT);
+    plan_activity_wake();
+    const planner_cycle_decision_t d = planner_cycle_decide(&st, &ev, 2000);
+    ASSERT(d.action == PLANNER_CYCLE_REQUEST);
+    ASSERT(attention_state(2000) == ATTENTION_AMBIENT);
+}
+
 int main(void)
 {
     printf("planner_cycle_core host tests\n");
@@ -550,6 +582,8 @@ int main(void)
     run_test_after_request_returns_the_gate_verdict_at_that_moment();
     run_test_speak_inputs_before_any_measurement_offer_nothing();
     run_test_speak_inputs_follow_the_gate_verdict();
+    run_test_speak_is_withheld_while_a_session_is_open();
+    run_test_decide_reports_dormancy_to_attention();
     run_test_after_request_notes_the_call();
     run_test_a_reflex_trip_offers_a_note_once_then_waits_for_the_window();
     run_test_a_cliff_trip_offers_a_note_with_its_own_reason();

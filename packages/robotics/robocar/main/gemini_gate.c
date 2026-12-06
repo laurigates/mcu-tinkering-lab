@@ -10,6 +10,7 @@
 #include "esp_system.h"
 #include "esp_timer.h"
 #include "nvs.h"
+#include "sdkconfig.h"
 
 #define GATE_NVS_NAMESPACE "gemini_gate"
 #define GATE_NVS_KEY_MODE "mode"
@@ -23,6 +24,9 @@ static _Atomic uint32_t s_window_ms = GEMINI_GATE_WINDOW_MS_DEFAULT;
  * to 0 (boot is presence) only for a reset a person causes; otherwise nobody
  * has been seen. */
 static _Atomic uint32_t s_last_presence_s = GEMINI_GATE_NO_PRESENCE;
+/* The last presence a person proved by hand (console, MQTT, attended reset):
+ * what voice presence is capped against (ADR-043 §1). */
+static _Atomic uint32_t s_last_hard_presence_s = GEMINI_GATE_NO_PRESENCE;
 static _Atomic int s_last_verdict = -1;
 static _Atomic uint32_t s_allowed = 0;
 static _Atomic uint32_t s_denied = 0;
@@ -62,6 +66,7 @@ void gemini_gate_init(void)
         reason == ESP_RST_POWERON || reason == ESP_RST_EXT || reason == ESP_RST_USB;
     if (attended_boot) {
         atomic_store(&s_last_presence_s, 0u);
+        atomic_store(&s_last_hard_presence_s, 0u);
     }
     ESP_LOGI(TAG, "Gemini gate: mode %s, window %u min, boot %s",
              gemini_gate_mode_name((gemini_gate_mode_t)atomic_load(&s_mode)),
@@ -71,7 +76,21 @@ void gemini_gate_init(void)
 
 void gemini_gate_note_presence(void)
 {
+    const uint32_t now_s = (uint32_t)(now_ms() / 1000u);
+    atomic_store(&s_last_presence_s, now_s);
+    atomic_store(&s_last_hard_presence_s, now_s);
+}
+
+bool gemini_gate_note_voice_presence(void)
+{
+    const uint32_t cap_ms = (uint32_t)CONFIG_ROBOCAR_GEMINI_VOICE_PRESENCE_CAP_MIN * 60000u;
+    const uint32_t since_hard =
+        gemini_gate_elapsed_ms(now_ms(), atomic_load(&s_last_hard_presence_s));
+    if (!gemini_gate_voice_counts(since_hard, cap_ms)) {
+        return false;
+    }
     atomic_store(&s_last_presence_s, (uint32_t)(now_ms() / 1000u));
+    return true;
 }
 
 gemini_gate_mode_t gemini_gate_mode(void)

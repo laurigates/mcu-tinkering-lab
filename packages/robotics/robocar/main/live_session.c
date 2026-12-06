@@ -30,6 +30,7 @@
 
 #include "ambient_audio.h"
 #include "ambient_listener.h"
+#include "attention_core.h"
 #include "audio_clip.h"
 #include "audio_player.h"
 #include "dialogue_style.h"
@@ -48,7 +49,6 @@
 #include "mic_pdm.h"
 #include "model_select.h"
 #include "sdkconfig.h"
-#include "speech_budget.h"
 #include "voice_budget.h"
 #include "voice_history.h"
 #include "voice_persona.h"
@@ -370,9 +370,18 @@ static void turn_bookkeeping(const char *text)
     if (text[0] != '\0') {
         voice_history_record(text, t);
         dialogue_style_note_spoken(text);
+        /* The model answered (a `wait` turn has no transcript): a person is
+         * talking to the robot. Extends the attended window within its cap
+         * (ADR-043 §1, gemini_gate.h). */
+        attention_session_answered(t);
+        if (gemini_gate_note_voice_presence()) {
+            ESP_LOGD(TAG, "answered turn extends the attended window");
+        }
     }
     voice_history_mark_conversation_active(t);
-    speech_budget_note(t);
+    /* No speech_budget_note(): that is the planner's ration, and the attention
+     * state already keeps the planner quiet during and just after a session
+     * (ADR-043 §1). The session is rationed by voice_budget. */
     ambient_audio_mark_spoken();
 }
 

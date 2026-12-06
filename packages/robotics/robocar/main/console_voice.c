@@ -15,6 +15,7 @@
 
 #include "ambient_audio.h"
 #include "ambient_listener.h"
+#include "attention_core.h"
 #include "audio_clip.h"
 #include "audio_player.h"
 #include "config.h"
@@ -97,6 +98,14 @@ static void print_live_status(const char *indent)
            live_session_is_open() ? " (session open)" : "", (unsigned)(idle_ms / 1000u),
            (unsigned)(max_ms / 1000u), (unsigned)sessions, (unsigned)failures, (unsigned)turns,
            (unsigned)waits);
+    const uint32_t now = (uint32_t)(esp_timer_get_time() / 1000);
+    uint32_t att_sessions = 0;
+    uint32_t att_answered = 0;
+    attention_stats(&att_sessions, &att_answered);
+    printf("%sattention: %s | planner speech %s | sessions %u, answered %u (ADR-043)\n", indent,
+           attention_state_name(attention_state(now)),
+           attention_planner_may_speak(now) ? "allowed" : "withheld", (unsigned)att_sessions,
+           (unsigned)att_answered);
 }
 
 /**

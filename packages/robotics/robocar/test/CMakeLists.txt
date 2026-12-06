@@ -148,6 +148,18 @@ add_test(NAME power_core COMMAND test_power_core)
 # -----------------------------------------------------------------------------
 # Attended window on Gemini requests: every request asks it (gemini_gate.c).
 # -----------------------------------------------------------------------------
+# -----------------------------------------------------------------------------
+# attention_core (dormant / ambient / engaged / follow-up, ADR-043)
+#
+# The follow-up and quiet windows' edges, a close across the day-49 wrap, and
+# that the wrap cannot bring back a follow-up that ended weeks ago.
+# -----------------------------------------------------------------------------
+add_executable(test_attention_core
+    "${MAIN_SRC_DIR}/attention_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_attention_core.c"
+)
+add_test(NAME attention_core COMMAND test_attention_core)
+
 add_executable(test_gemini_gate_core
     "${MAIN_SRC_DIR}/gemini_gate_core.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/test_gemini_gate_core.c"
@@ -463,6 +475,7 @@ add_test(NAME note_gate COMMAND test_note_gate)
 # -----------------------------------------------------------------------------
 add_executable(test_planner_cycle_core
     "${MAIN_SRC_DIR}/planner_cycle_core.c"
+    "${MAIN_SRC_DIR}/attention_core.c"
     "${MAIN_SRC_DIR}/speech_evidence.c"
     "${MAIN_SRC_DIR}/note_gate.c"
     "${MAIN_SRC_DIR}/plan_activity.c"

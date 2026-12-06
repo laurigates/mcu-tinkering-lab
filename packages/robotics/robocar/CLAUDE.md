@@ -187,6 +187,7 @@ One line per rule. Each group's doc has the full reasoning and the tests that ho
 - Playback waits for `AUDIO_PREROLL_BYTES` or the end of the fetch, and PCM is batched (`TTS_PCM_BATCH_BYTES`) before `audio_player_write()`.
 - `s_written_total` counts each successful `ring_send()`.
 - A Live session (on at boot, `voice live on|off`) sends nothing upstream from the first reply audio until the playback hangover ends, declares only the `wait` tool, and runs on the voice-turn task (ADR-032).
+- The attention state (`attention_core.c`, ADR-043) is reported by `voice_turn.c` and `planner_cycle_decide()` and read by `planner_cycle_speak_inputs()`: no planner `speak` or `greet_toy` while a session runs or within `ATTENTION_QUIET_AFTER_MS` of its end. Live replies do not spend `speech_budget`; an answered Live turn extends the attended window only through `gemini_gate_note_voice_presence()`, capped by `CONFIG_ROBOCAR_GEMINI_VOICE_PRESENCE_CAP_MIN`.
 
 **Camera and log mirror** ([why](docs/firmware/camera-and-log.md#dont))
 
