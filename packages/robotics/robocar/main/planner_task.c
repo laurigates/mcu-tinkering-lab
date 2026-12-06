@@ -584,13 +584,10 @@ static void planner_task(void *pvParameters)
                 planner_cycle_note_spoken(speech, spoke_ms);
                 if (greeting) {
                     char toy_line[CONTEXT_TEXT_MAX];
-                    /* Cut to the ring's line length on purpose; the return
-                     * value is read so -Wformat-truncation accepts that. */
-                    if (snprintf(toy_line, sizeof(toy_line), "%s: %s", s_toy_call.toy, speech) >=
-                        (int)sizeof(toy_line)) {
-                        ESP_LOGD(TAG, "toy line cut to %u bytes for the context ring",
-                                 (unsigned)sizeof(toy_line));
-                    }
+                    /* Bounded precisions (40 + 2 + 110 < CONTEXT_TEXT_MAX):
+                     * the ring cuts long lines anyway, and the build's
+                     * -Wformat-truncation=2 rejects an unbounded %s here. */
+                    snprintf(toy_line, sizeof(toy_line), "%.40s: %.110s", s_toy_call.toy, speech);
                     context_note(CONTEXT_SAID_TOY, toy_line);
                     toy_recall_note(&s_toy_recall, s_toy_call.toy, s_toy_call.box, fp.pose,
                                     spoke_ms);
