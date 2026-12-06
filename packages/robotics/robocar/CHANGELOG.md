@@ -1,5 +1,51 @@
 # Changelog
 
+## [0.2.37](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.36...robocar-v0.2.37) (2026-12-05)
+
+
+### Features
+
+* **robocar:** put the spoken self-report behind a feature flag, off ([#1381](https://github.com/laurigates/mcu-tinkering-lab/issues/1381)) ([dacd5c0](https://github.com/laurigates/mcu-tinkering-lab/commit/dacd5c0b270b71ee9c7c8fae919144ef372b132e))
+
+
+### Bug Fixes
+
+* **robocar:** tell the planner the front range is not measured yet ([2a539c2](https://github.com/laurigates/mcu-tinkering-lab/commit/2a539c2fb7f551e6bf4845a79c3e51fe778c10ee))
+
+
+### Performance Improvements
+
+* **robocar:** drop the MQTT log queue and task that had no producer ([49181c5](https://github.com/laurigates/mcu-tinkering-lab/commit/49181c588ed431bc04fe49a58702bf63b8789917))
+
+
+### Documentation
+
+* **robocar:** name the TB6612FNG datasheet revision behind each rating ([875baff](https://github.com/laurigates/mcu-tinkering-lab/commit/875baff666e214856aa62ff920837a2309b2522b))
+
+## [0.2.36](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.35...robocar-v0.2.36) (2026-12-05)
+
+
+### Documentation
+
+* **robocar:** bench notes on OTA-boot resets and speaking to the robot with say ([#1382](https://github.com/laurigates/mcu-tinkering-lab/issues/1382)) ([fdda1d4](https://github.com/laurigates/mcu-tinkering-lab/commit/fdda1d49d0780270870533ae16a7a892591f4d6c))
+
+## [0.2.35](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.34...robocar-v0.2.35) (2026-12-04)
+
+
+### Features
+
+* **robocar:** banter with toys by default ([#1384](https://github.com/laurigates/mcu-tinkering-lab/issues/1384)) ([01a9dc0](https://github.com/laurigates/mcu-tinkering-lab/commit/01a9dc02edf8c0ef9a5e28763f9deb8134842894))
+* **robocar:** Gemini model ids as flags with a fall back to the build's ([#1387](https://github.com/laurigates/mcu-tinkering-lab/issues/1387)) ([c5b618a](https://github.com/laurigates/mcu-tinkering-lab/commit/c5b618a31fa943d9ad0905972062a44d85ffb733))
+* **robocar:** greet toys in view behind the toy-greetings flag ([5cc000b](https://github.com/laurigates/mcu-tinkering-lab/commit/5cc000ba6749c9215114caca7f64c97b40f85e56)), closes [#1380](https://github.com/laurigates/mcu-tinkering-lab/issues/1380)
+* **robocar:** tunables as feature flags with Kconfig defaults ([78a785e](https://github.com/laurigates/mcu-tinkering-lab/commit/78a785e9f450ac9573fd8732564fcb5b837ebc24))
+
+## [0.2.34](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.33...robocar-v0.2.34) (2026-12-03)
+
+
+### Bug Fixes
+
+* **robocar:** make Gemini Live sessions open and hear whole words ([#1378](https://github.com/laurigates/mcu-tinkering-lab/issues/1378)) ([d2080cc](https://github.com/laurigates/mcu-tinkering-lab/commit/d2080ccf8cc122a12e1792eaef0e9f531fcd8d38))
+
 ## [0.2.33](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.32...robocar-v0.2.33) (2026-12-03)
 
 

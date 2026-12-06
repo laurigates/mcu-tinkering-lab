@@ -24,6 +24,7 @@
 #include "planner_range.h"
 #include "quest_prompt.h"
 #include "speech_evidence.h"
+#include "toy_greet_core.h"
 #include "voice_persona.h"
 
 #ifdef __cplusplus
@@ -37,10 +38,16 @@ extern "C" {
  *  rangefinder clause (up to PLANNER_RANGE_CLAUSE_MAX), plus the persona's
  *  text_brief (~450) and tag_brief (~420 with the sound-effect tags), plus a
  *  variation directive (up to DIALOGUE_STYLE_MAX), the recalled-lines clause
- *  (768) and the active quest's clause (QUEST_CLAUSE_MAX, ADR-039 §3).
+ *  (768), the active quest's clause (QUEST_CLAUSE_MAX, ADR-039 §3) and the
+ *  toy-greeting clause (GEMINI_TOY_CLAUSE_MAX, issue #1380).
  *  PLANNER_TASK_STACK_SIZE is set with this frame in mind — grow them together.
  */
-#define GEMINI_SYSTEM_PROMPT_MAX (3072 + PLANNER_RANGE_CLAUSE_MAX + QUEST_CLAUSE_MAX)
+/** The toy-greeting clause at its longest: the banter wording (~560 bytes)
+ *  plus the recently greeted list (TOY_RECENT_LIST_MAX). */
+#define GEMINI_TOY_CLAUSE_MAX 768
+
+#define GEMINI_SYSTEM_PROMPT_MAX \
+    (3072 + PLANNER_RANGE_CLAUSE_MAX + QUEST_CLAUSE_MAX + GEMINI_TOY_CLAUSE_MAX)
 
 /** The planner body's thinkingConfig.thinkingBudget (Robotics-ER honours 0). */
 #define GEMINI_THINKING_BUDGET 0
@@ -56,7 +63,14 @@ typedef struct {
     speech_sense_t view;            /**< speech_sense_from_gate(scene gate)      */
     speech_sense_t sound;           /**< speech_sense_from_gate(ambient gate)    */
     uint32_t period_s;              /**< the cadence the prompt states           */
+    toy_mode_t toy_mode;            /**< the toy-greetings flag (#1380)          */
+    const char *toy_recent;         /**< toy_recall_list(); NULL or "": none     */
 } gemini_plan_request_t;
+
+/** The mode greet_toy is offered under in @p req: its toy_mode when the
+ *  request may speak, else TOY_MODE_OFF. The caller screens the reply's call
+ *  against this (toy_call_t.offered). */
+toy_mode_t gemini_request_toy_offered(const gemini_plan_request_t *req);
 
 /** The planner's body, unformatted JSON. NULL on a missing image, a missing
  *  persona with may_speak, or an allocation failure. Caller frees. */

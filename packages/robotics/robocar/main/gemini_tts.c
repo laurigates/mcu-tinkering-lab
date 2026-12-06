@@ -13,6 +13,7 @@
 #include "base64.h"
 #include "cJSON.h"
 #include "credentials_loader.h"
+#include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_http_client.h"
 #include "esp_log.h"
@@ -21,9 +22,11 @@
 #include "freertos/idf_additions.h"
 #include "freertos/task.h"
 #include "gemini_http.h"
+#include "model_select.h"
 #include "pin_config.h"
 #include "sound_clips.h"
 #include "speech_queue.h"
+#include "toy_greet_core.h"
 #include "tts_request.h"
 #include "voice_persona.h"
 #include "wifi_manager.h"
@@ -34,7 +37,8 @@ static const char *TAG = "gemini_tts";
 /* Constants                                                                   */
 /* -------------------------------------------------------------------------- */
 
-/* TTS_MODEL and the request shape live in tts_request.h (issue #844). */
+/* The request shape lives in tts_request.h (issue #844); the model id is
+ * CONFIG_ROBOCAR_MODEL_TTS or the `model-tts` flag (model_select.h). */
 
 /** Streaming endpoint, not `:generateContent`.
  *
@@ -49,9 +53,7 @@ static const char *TAG = "gemini_tts";
  *  each event as `data: <json>\n\n`, and every event carries its own
  *  `inlineData.data` chunk of the same 24 kHz PCM, so the streaming decoder
  *  consumes it unchanged (see base64.h on multi-payload bodies). */
-#define TTS_URL                                                          \
-    "https://generativelanguage.googleapis.com/v1beta/models/" TTS_MODEL \
-    ":streamGenerateContent?alt=sse"
+#define TTS_URL_SUFFIX ":streamGenerateContent?alt=sse"
 
 /* Voice name and language now come from the active persona (voice_persona.h),
  * so they can be switched at runtime rather than pinned here. */
@@ -220,11 +222,18 @@ static esp_err_t http_event_handler(esp_http_client_event_t *evt)
 /* Request                                                                     */
 /* -------------------------------------------------------------------------- */
 
-static char *build_request_json(const char *text)
+static char *build_request_json(const char *text, const char *second_voice)
 {
     const voice_persona_t *persona = voice_persona_get();
     char voice[VOICE_PERSONA_VOICE_MAX];
     voice_persona_effective_voice(voice, sizeof(voice));
+    if (second_voice != NULL && second_voice[0] != '\0') {
+        /* Toy banter (issue #1380): the persona speaks its own turns, the toy
+         * the second voice, in one clip. The transcript's labels are the
+         * persona's name and TOY_SPEAKER (toy_greet_dialogue()). */
+        return tts_request_build_dialogue(persona->language_code, persona->name, voice, TOY_SPEAKER,
+                                          second_voice, text);
+    }
     /* The style travels in speechMetadata, never in the text: 3.8 reads the
      * text as a verbatim transcript, so a "<style>: " prefix would be spoken.
      * See tts_request.h. */
@@ -234,7 +243,7 @@ static char *build_request_json(const char *text)
 /* File scope rather than a speak() local: the batch accumulator makes
  * tts_ctx_t ~2 kB, which does not belong on the 8 kB stack of a task that also
  * runs a TLS handshake. Only the single TTS task ever touches it. */
-static tts_ctx_t s_tts_ctx;
+static EXT_RAM_BSS_ATTR tts_ctx_t s_tts_ctx;
 
 /* Bounded so a wedged ring cannot hang the TTS task; the ring is 512 kB and a
  * clip under 50 kB, so this only expires behind ~10 s of undrained speech. */
@@ -271,7 +280,7 @@ static void play_clips_only(sound_split_t split)
     audio_player_end_utterance();
 }
 
-static void speak(const char *text, sound_split_t split)
+static void speak(const char *text, const char *second_voice, sound_split_t split)
 {
     const char *api_key = get_gemini_api_key();
     if (!api_key || api_key[0] == '\0') {
@@ -288,7 +297,7 @@ static void speak(const char *text, sound_split_t split)
         return;
     }
 
-    char *body = build_request_json(text);
+    char *body = build_request_json(text, second_voice);
     if (!body) {
         ESP_LOGE(TAG, "request JSON build failed");
         return;
@@ -310,8 +319,12 @@ static void speak(const char *text, sound_split_t split)
 
     const int64_t t_start = esp_timer_get_time();
     int status = 0;
-    const esp_err_t err = gemini_http_post(ACTIVITY_EP_TTS, TTS_URL, api_key, body, TTS_TIMEOUT_MS,
+    /* Static: only the TTS task posts here. */
+    static char url[MODEL_URL_MAX];
+    model_select_url(MODEL_ROLE_TTS, TTS_URL_SUFFIX, url, sizeof(url));
+    const esp_err_t err = gemini_http_post(ACTIVITY_EP_TTS, url, api_key, body, TTS_TIMEOUT_MS,
                                            http_event_handler, ctx, &status);
+    model_select_note_http(MODEL_ROLE_TTS, status);
 
     /* Whatever the decoder left in the accumulator is still real audio — the
      * tail of the utterance. Flush before judging the result, so pcm_bytes and
@@ -334,6 +347,9 @@ static void speak(const char *text, sound_split_t split)
          * re-open the gate on an empty ring and let the NEXT utterance start
          * playing with nothing banked. */
         audio_player_abort();
+    } else if (err == ESP_ERR_NOT_ALLOWED) {
+        /* Refused by the attended gate, which logs the refusal itself (#1353). */
+        ESP_LOGD(TAG, "TTS request refused by the Gemini gate");
     } else if (err != ESP_OK || status != 200) {
         ESP_LOGE(TAG, "TTS request failed: %s status=%d%s%s", esp_err_to_name(err), status,
                  ctx->err_len ? " body=" : "", ctx->err_len ? ctx->err : "");
@@ -365,14 +381,14 @@ static void speak(const char *text, sound_split_t split)
 }
 
 /** Take the line's sound tag out, then speak the words around the clip. */
-static void speak_line(char *text)
+static void speak_line(char *text, const char *second_voice)
 {
     const sound_split_t split = sound_clips_split(text);
     if (text[0] == '\0') {
         play_clips_only(split);
         return;
     }
-    speak(text, split);
+    speak(text, second_voice, split);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -389,7 +405,7 @@ static void tts_task(void *arg)
          * reflex (sound_clips_request()) is noticed within one period even
          * when nobody is speaking. Speech already queued goes first. */
         if (speech_queue_receive(&req, SOUND_REQUEST_POLL_MS) == ESP_OK) {
-            speak_line(req.text);
+            speak_line(req.text, req.second_voice);
             continue;
         }
         const sound_clip_t requested = sound_clips_take_request();
@@ -413,7 +429,9 @@ esp_err_t gemini_tts_start(void)
 
     char voice[VOICE_PERSONA_VOICE_MAX];
     voice_persona_effective_voice(voice, sizeof(voice));
-    ESP_LOGI(TAG, "TTS task started (model=%s persona=%s lang=%s voice=%s)", TTS_MODEL,
+    char model[MODEL_ID_MAX];
+    model_select_get(MODEL_ROLE_TTS, model, sizeof(model));
+    ESP_LOGI(TAG, "TTS task started (model=%s persona=%s lang=%s voice=%s)", model,
              voice_persona_get()->slug, voice_persona_get()->language_code, voice);
     return ESP_OK;
 }

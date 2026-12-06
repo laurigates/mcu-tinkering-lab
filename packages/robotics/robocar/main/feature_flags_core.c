@@ -49,3 +49,44 @@ bool feature_flag_latch_update(feature_flag_latch_t *latch, bool value)
     latch->value = value;
     return true;
 }
+
+bool feature_flag_int_latch_update(feature_flag_int_latch_t *latch, int value)
+{
+    if (latch->applied && latch->value == value) {
+        return false;
+    }
+    latch->applied = true;
+    latch->value = value;
+    return true;
+}
+
+void feature_flag_int_range(const feature_flag_int_spec_t *spec, int32_t *lo, int32_t *hi)
+{
+    int32_t top = spec->max;
+    if (spec->tighten_only && spec->def != 0 && spec->def < top) {
+        top = spec->def;
+    }
+    *lo = spec->min;
+    *hi = top;
+}
+
+int32_t feature_flag_int_resolve(const feature_flag_int_spec_t *spec, bool found, int64_t raw,
+                                 bool *rejected)
+{
+    if (rejected != NULL) {
+        *rejected = false;
+    }
+    if (!found) {
+        return spec->def;
+    }
+    int32_t lo = 0;
+    int32_t hi = 0;
+    feature_flag_int_range(spec, &lo, &hi);
+    if (raw < lo || raw > hi) {
+        if (rejected != NULL) {
+            *rejected = true;
+        }
+        return spec->def;
+    }
+    return (int32_t)raw;
+}

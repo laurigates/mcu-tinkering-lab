@@ -489,6 +489,7 @@ if(CJSON_FOUND)
         "${MAIN_SRC_DIR}/gemini_parse.c"
         "${MAIN_SRC_DIR}/note_gate.c"
         "${MAIN_SRC_DIR}/sound_clips_core.c"
+        "${MAIN_SRC_DIR}/toy_greet_core.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/test_gemini_parse.c"
     )
     target_include_directories(test_gemini_parse PRIVATE ${CJSON_INCLUDE_DIRS})
@@ -527,6 +528,7 @@ if(CJSON_FOUND)
         "${MAIN_SRC_DIR}/speech_evidence.c"
         "${MAIN_SRC_DIR}/planner_range.c"
         "${MAIN_SRC_DIR}/ultrasonic_core.c"
+        "${MAIN_SRC_DIR}/toy_greet_core.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/test_gemini_request.c"
     )
     target_include_directories(test_gemini_request PRIVATE ${CJSON_INCLUDE_DIRS})
@@ -904,6 +906,24 @@ add_executable(test_feature_flags_core
 )
 add_test(NAME feature_flags_core COMMAND test_feature_flags_core)
 
+# model_choice_core — the Gemini model id a flag names, and the fall back to
+# the build's id after repeated "model not found" answers
+add_executable(test_model_choice_core
+    "${MAIN_SRC_DIR}/model_choice_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_model_choice_core.c"
+)
+add_test(NAME model_choice_core COMMAND test_model_choice_core)
+
+# Toy greetings (issue #1380): the mode, the cooldown ring, the reply screen,
+# the banter transcript and the look-only goal.
+add_executable(test_toy_greet_core
+    "${MAIN_SRC_DIR}/toy_greet_core.c"
+    "${MAIN_SRC_DIR}/goal_state.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_toy_greet_core.c"
+)
+target_link_libraries(test_toy_greet_core PRIVATE Threads::Threads m)
+add_test(NAME toy_greet_core COMMAND test_toy_greet_core)
+
 # -----------------------------------------------------------------------------
 # mqtt_command (issue #524) — MQTT command-topic validator/dispatcher
 #
@@ -1153,6 +1173,6 @@ target_include_directories(test_mqtt_logger BEFORE PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include/mqtt_logger_host"
     "${MQTT_LOGGER_FIXTURE_DIR}"
 )
-# strdup, vasprintf and gettimeofday are outside strict C11.
+# strdup and gettimeofday are outside strict C11.
 target_compile_definitions(test_mqtt_logger PRIVATE _GNU_SOURCE CREDENTIALS_FIXTURE_NO_MQTT=1)
 add_test(NAME mqtt_logger COMMAND test_mqtt_logger)

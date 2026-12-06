@@ -121,6 +121,7 @@ World events, each with `at:` and optionally `every:` + `until:`:
 | `voice_turn` | `{dur, reply, record}`; `record` is how long the microphone is held, default the whole turn |
 | `console` | a console line |
 | `link` | `{wifi, key}` |
+| `flag` | `{toy-greetings: off \| greet \| banter}`: a remote flag value, applied through the latch `feature_flags.c` uses (issue #1380) |
 
 A `range` should be held for at least 165 ms, one rangefinder read cycle, or a
 trigger may never see it. There is no `reflex` event: the loader refuses one
@@ -136,14 +137,18 @@ is one the robot could never receive: the twin drops it and emits a
 `speak_not_offered` record, so check for that rather than relying on it.
 `note: {kind, text}` adds a planner `note` call (ADR-033); the same rule
 applies, with `note_not_offered` when the request offered no note (descriptor
-`note: none`).
+`note: none`). `greet_toy: {toy, box_2d, line}`, with `toy_reply` and `answer`
+for banter, adds a `greet_toy` call (issue #1380); the twin screens it as the
+planner does and writes a `toy_greeting` record with its verdict (`greet`,
+`banter`, `recent`, `invalid`, `not_offered`, `person_spoke`).
 
-Assertions: `utterance`, `no_utterance`, `suppressed`, `requests`,
+Assertions: `utterance` (filters `source`, `text_contains`, `speakers`), `no_utterance`, `suppressed`, `requests`,
 `request_intervals`, `request_ladder`, `announce`, `force_stop`, `backoff`,
-`goal`, `goals`, `speak_not_offered`, `note_offered` (filter `trigger`),
+`goal`, `goals`, `speak_not_offered`, `toy_greeting` (filters `verdict`,
+`toy`), `note_offered` (filter `trigger`),
 `note` (filters `trigger`, `kind`, `text_contains`), `note_not_offered`,
-`model_request` (filters `gate`, `speak_allowed`, `scene`, `pose`, `note` from
-the descriptor) and `cycle` (filters
+`model_request` (filters `gate`, `speak_allowed`, `scene`, `pose`, `note`,
+`toy` from the descriptor) and `cycle` (filters
 `cause`, `requested`, `gate`, `pose`, `spent_req`, `spent_tok`). Each failure
 names the trace records it is about.
 

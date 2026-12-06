@@ -29,6 +29,279 @@ menu "Robocar Voice"
             docs/firmware/feature-flags.md) overrides this default when a
             flag server is configured.
 
+    config ROBOCAR_SELF_REPORT_SPEECH
+        bool "Speak the self-introduction and health changes"
+        default n
+        help
+            The status monitor narrates a spoken self-introduction once the
+            robot can speak, and a line whenever subsystem health changes.
+            Off by default: during fast flash-and-test iteration it speaks on
+            every boot. The status line is logged and published over MQTT
+            either way. The `self-report-speech` feature flag (flagd, see
+            docs/firmware/feature-flags.md) overrides this default when a
+            flag server is configured.
+
+    choice ROBOCAR_TOY_GREETINGS
+        prompt "Toy greetings at boot"
+        default ROBOCAR_TOY_GREETINGS_BANTER
+        help
+            Whether the planner may greet a toy it sees (issue #1380). greet:
+            hello and how are you, one voice. banter: the same, then the toy's
+            imagined reply in a second voice and the robot's answer, as one
+            multi-speaker TTS clip. The `toy-greetings` feature flag overrides
+            this default when a flag server is configured, and `toys
+            off|greet|banter` overrides both until the flag changes.
+
+        config ROBOCAR_TOY_GREETINGS_OFF
+            bool "off"
+        config ROBOCAR_TOY_GREETINGS_GREET
+            bool "greet"
+        config ROBOCAR_TOY_GREETINGS_BANTER
+            bool "banter"
+    endchoice
+
+    config ROBOCAR_TOY_COOLDOWN_S
+        int "Seconds before the same toy is greeted again"
+        range 60 86400
+        default 600
+        help
+            A toy greeted within this time, recognised by its description or
+            its rough place in the frame, is not greeted again.
+
+    config ROBOCAR_TOY_VOICE
+        string "Voice the toy speaks in"
+        default "Puck"
+        help
+            A Gemini TTS prebuilt voice (case matters). When the robot's own
+            voice is this one, the toy speaks as Leda (or Puck, when this is
+            Leda). The `toy-voice` flag overrides it; an unknown name is
+            ignored and logged.
+
+endmenu
+
+menu "Robocar Tunables (flag defaults)"
+
+    comment "Each value here is a feature flag's default (docs/firmware/feature-flags.md)."
+    comment "The console command named in its help overrides it until the flag changes."
+
+    config ROBOCAR_SPEECH_MIN_GAP_S
+        int "Least time between spoken lines (s)"
+        range 0 600
+        default 20
+        help
+            Flag `speech-min-gap-s`; console `voice quiet <s>`.
+
+    config ROBOCAR_SPEECH_MAX_PER_WINDOW
+        int "Most spoken lines per window"
+        range 0 12
+        default 6
+        help
+            Flag `speech-max-per-window`; console `voice budget <n> <s>`. 0 mutes
+            unprompted speech. 12 is the history ring.
+
+    config ROBOCAR_SPEECH_WINDOW_S
+        int "Spoken-line window (s)"
+        range 10 3600
+        default 300
+        help
+            Flag `speech-window-s`; console `voice budget <n> <s>`.
+
+    config ROBOCAR_DIALOGUE_REPEAT_PCT
+        int "Word overlap that counts as a repeat (%)"
+        range 1 100
+        default 60
+        help
+            Flag `dialogue-repeat-pct`; console `voice repeat <pct>`.
+
+    config ROBOCAR_LIVE_IDLE_S
+        int "Live session closes after this much quiet (s)"
+        range 2 120
+        default 7
+        help
+            Flag `live-idle-s`; console `voice live idle <s>`.
+
+    config ROBOCAR_LIVE_MAX_S
+        int "Longest Live session (s)"
+        range 30 540
+        default 300
+        help
+            Flag `live-max-s`; console `voice live cap <s>`. 540 s keeps a session
+            inside the ~10 min connection limit.
+
+    config ROBOCAR_ENDPOINT_SILENCE_MS
+        int "Quiet that ends a hands-free recording (ms)"
+        range 100 5000
+        default 700
+        help
+            Flag `endpoint-silence-ms`; console `voice endpoint <ms> <dB>`.
+
+    config ROBOCAR_ENDPOINT_MARGIN_DB
+        int "Endpoint margin over the noise floor (dB)"
+        range 0 40
+        default 6
+        help
+            Flag `endpoint-margin-db`; console `voice endpoint <ms> <dB>`. 0
+            records to the ceiling.
+
+    config ROBOCAR_TRIGGER_SHARE_PCT
+        int "Voice-band share that starts a turn (%)"
+        range 0 100
+        default 65
+        help
+            Flag `trigger-share-pct`; console `voice trigger <%> <dB> <ms>`. 0
+            drops the check.
+
+    config ROBOCAR_TRIGGER_MARGIN_DB
+        int "Trigger margin over the noise floor (dB)"
+        range 0 40
+        default 9
+        help
+            Flag `trigger-margin-db`; console `voice trigger`.
+
+    config ROBOCAR_TRIGGER_SUSTAIN_MS
+        int "Speech run that starts a turn (ms)"
+        range 0 2000
+        default 150
+        help
+            Flag `trigger-sustain-ms`; console `voice trigger`.
+
+    config ROBOCAR_PLAN_WAKE_SCENE
+        int "View change that wakes a dormant planner"
+        range 0 255
+        default 6
+        help
+            Flag `plan-wake-scene`; console `plan scene <n>`. 0: the view never
+            wakes it.
+
+    config ROBOCAR_PLAN_WAKE_RANGE_CM
+        int "Range change that wakes a dormant planner (cm)"
+        range 0 255
+        default 20
+        help
+            Flag `plan-wake-range-cm`; console `plan range <cm>`. 0: the
+            rangefinder never wakes it.
+
+    config ROBOCAR_VOICE_SCENE_THRESHOLD
+        int "View change that lets the robot speak unprompted"
+        range 0 255
+        default 8
+        help
+            Flag `voice-scene-threshold`; console `voice scene <n>`. 0: the gate is
+            off (every view counts as new).
+
+    config ROBOCAR_VOICE_VOLUME_PCT
+        int "Output gain (% of full scale)"
+        range 0 100
+        default 30
+        help
+            Flag `voice-volume-pct`; console `voice volume <pct>`. Halving is -6 dB.
+
+    config ROBOCAR_VOICE_FX
+        bool "Retro-robot voice resonance on at boot"
+        default n
+        help
+            Flag `voice-fx`; console `voice fx on|off`.
+
+    config ROBOCAR_VOICE_FX_BODY
+        int "Voice resonance body (tenths of a ms)"
+        range 10 200
+        default 65
+        help
+            Flag `voice-fx-body`; console `voice fx body <n>`.
+
+    config ROBOCAR_VOICE_FX_METAL
+        int "Voice resonance feedback (%)"
+        range 0 85
+        default 72
+        help
+            Flag `voice-fx-metal`; console `voice fx metal <n>`.
+
+    config ROBOCAR_VOICE_FX_DRIVE
+        int "Voice resonance drive (%)"
+        range 10 400
+        default 150
+        help
+            Flag `voice-fx-drive`; console `voice fx drive <n>`.
+
+    config ROBOCAR_GAZE_DWELL_MIN_MS
+        int "Shortest idle-gaze dwell (ms)"
+        range 500 60000
+        default 3000
+        help
+            Flag `gaze-dwell-min-ms`. Reversed bounds are put in order.
+
+    config ROBOCAR_GAZE_DWELL_MAX_MS
+        int "Longest idle-gaze dwell (ms)"
+        range 500 60000
+        default 8000
+        help
+            Flag `gaze-dwell-max-ms`.
+
+    comment "Fuses: a flag may lower these, never raise or remove them."
+
+    config ROBOCAR_PLAN_MAX_REQUESTS
+        int "Planner requests per boot (0: no ceiling)"
+        range 0 1000000
+        default 500
+        help
+            Flag `plan-max-requests` (tighten-only); console `plan requests <n>`.
+            A flag value above this, or 0, is ignored.
+
+    config ROBOCAR_PLAN_MAX_TOKENS
+        int "Planner tokens per boot (0: no ceiling)"
+        range 0 2000000000
+        default 2000000
+        help
+            Flag `plan-max-tokens` (tighten-only); console `plan tokens <n>`.
+
+    config ROBOCAR_VOICE_MAX_REQUESTS
+        int "Voice-turn requests per boot (0: no ceiling)"
+        range 0 1000000
+        default 200
+        help
+            Flag `voice-max-requests` (tighten-only); console `voice turns <n>`.
+
+endmenu
+
+menu "Robocar Gemini Models"
+
+    comment "The build's model ids. A model-* flag can name another; after repeated"
+    comment "'not found' answers the robot falls back to these until the flag changes."
+
+    config ROBOCAR_MODEL_PLANNER
+        string "Planner model (Robotics-ER)"
+        default "gemini-robotics-er-2-preview"
+        help
+            Flag `model-planner`. Must take an image and function calling with
+            mode=ANY and thinkingBudget=0. Falls back after 3 HTTP 404s in a row.
+
+    config ROBOCAR_MODEL_NARRATE
+        string "Narrate model (spoken self-report line)"
+        default "gemini-flash-latest"
+        help
+            Flag `model-narrate`. A text generateContent model.
+
+    config ROBOCAR_MODEL_VOICE_TURN
+        string "Voice-turn model"
+        default "gemini-flash-latest"
+        help
+            Flag `model-voice-turn`. Must accept an inline audio part. Keep it off
+            the planner's model: quota is per model.
+
+    config ROBOCAR_MODEL_TTS
+        string "TTS model"
+        default "gemini-3.8-flash-tts"
+        help
+            Flag `model-tts`. The request uses the 3.8 angle-bracket delivery tags
+            (tts_request.h) and multi-speaker for toy banter.
+
+    config ROBOCAR_MODEL_LIVE
+        string "Live API model"
+        default "gemini-3.8-live"
+        help
+            Flag `model-live`. Falls back after 2 sessions closed after the setup
+            was sent, before live mode's own 3-failure switch to the old path.
+
 endmenu
 
 menu "Robocar Feature Flags"

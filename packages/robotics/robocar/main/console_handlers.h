@@ -24,6 +24,7 @@ void handle_plan_cmd(const char *buf);
 void handle_idle_cmd(const char *buf);
 void handle_quest_cmd(const char *buf);
 void handle_report_cmd(const char *buf);
+void handle_toys_cmd(const char *buf);
 
 /* console_devices.c */
 void handle_gpio_cmd(const char *buf);

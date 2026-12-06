@@ -78,7 +78,7 @@ extern "C" {
 /** Upper bound on how far behind real time a returned frame can be, in
  *  milliseconds — the RX DMA depth expressed as time at MIC_SAMPLE_RATE_HZ.
  *  Sized small on purpose; see the staleness note above. */
-#define MIC_PDM_BACKLOG_MS 128
+#define MIC_PDM_BACKLOG_MS 256
 
 /**
  * @brief Allocate and start the I2S0 PDM RX channel.
@@ -94,6 +94,9 @@ esp_err_t mic_pdm_init(void);
 
 /** True once the RX channel exists and is enabled. */
 bool mic_pdm_is_ready(void);
+
+/** DMA buffers dropped since boot because no reader took them in time. */
+uint32_t mic_pdm_overflows(void);
 
 /**
  * @brief Take exclusive use of the microphone.

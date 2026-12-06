@@ -66,6 +66,7 @@
  * executor's job, and nothing here writes the motors directly. */
 #include "feature_flags.h"
 #include "live_session.h"
+#include "model_select.h"
 #include "motor_controller.h"
 #include "mqtt_command.h"
 #include "mqtt_logger.h"
@@ -748,6 +749,9 @@ static void execute_console_line(const char *buf)
             break;
         case CONSOLE_CMD_PERIPH:
             handle_periph_cmd(buf);
+            break;
+        case CONSOLE_CMD_TOYS:
+            handle_toys_cmd(buf);
             break;
     }
 }
@@ -1448,10 +1452,8 @@ static bool create_mqtt_client(void)
         .log_topic = MQTT_LOG_TOPIC_BASE,
         .status_topic = MQTT_STATUS_TOPIC,
         .command_topic = MQTT_COMMAND_TOPIC,
-        .buffer_size = MQTT_LOG_BUFFER_SIZE,
         .keepalive_interval = MQTT_KEEPALIVE_INTERVAL,
         .qos_level = MQTT_QOS_LEVEL,
-        .min_level = MQTT_MIN_LOG_LEVEL,
         .retain_status = MQTT_RETAIN_STATUS,
     };
     const esp_err_t mqtt_ret = mqtt_logger_init(&mqtt_cfg);
@@ -1785,6 +1787,7 @@ void app_main(void)
     /* Remote flags (OFREP, flagd). Before the AI phase so the voice mode is
      * set from the NVS cache or its default before the first hands-free turn.
      * Non-fatal, and nothing waits on the network. */
+    model_select_init();
     const esp_err_t flags_ret = feature_flags_init();
     if (flags_ret != ESP_OK && flags_ret != ESP_ERR_NOT_FOUND) {
         ESP_LOGW(TAG, "feature flags unavailable (%s) — Kconfig defaults",
@@ -1800,6 +1803,10 @@ void app_main(void)
                  esp_err_to_name(ai_ret));
     }
     self_report_note_init(SELF_REPORT_SUBSYS_AUDIO, audio_player_is_ready());
+
+    /* The flag tunables (speech cadence, endpoint, volume, fuses, ...) now
+     * that their subsystems are up: from the NVS cache, else Kconfig. */
+    feature_flags_apply_tunables();
 
     esp_err_t tasks_ret = create_tasks();
     if (tasks_ret != ESP_OK) {

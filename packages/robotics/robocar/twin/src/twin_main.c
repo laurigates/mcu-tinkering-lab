@@ -44,6 +44,7 @@
 #include "dialogue_style.h"
 #include "esp_err.h"
 #include "esp_timer.h"
+#include "feature_flags_core.h"
 #include "gemini_parse.h"
 #include "gemini_request.h"
 #include "goal_state.h"
@@ -56,6 +57,7 @@
 #include "servo_controller.h"
 #include "speech_budget.h"
 #include "speech_queue.h" /* SPEECH_TEXT_MAX */
+#include "toy_greet_core.h"
 #include "twin_exec.h"
 #include "twin_sha256.h"
 #include "twin_signals.h"
@@ -197,6 +199,7 @@ typedef enum {
     EV_CONSOLE,
     EV_LINK,
     EV_FLOOR,
+    EV_FLAG,
 } ev_kind_t;
 
 typedef struct {
@@ -215,6 +218,7 @@ typedef struct {
     ultrasonic_id_t sensor; /* range, range_fail: which rangefinder */
     bool floor_front;       /* floor: floor present under each sensor */
     bool floor_rear;
+    toy_mode_t toy_mode; /* flag: the toy-greetings variant */
 } world_event_t;
 
 static world_event_t *s_events;
@@ -551,6 +555,19 @@ static void read_setup(void)
             str_field(obj, "reply", ev.reply, sizeof(ev.reply), t);
         } else if (strcmp(t, "console") == 0) {
             ev.kind = EV_CONSOLE;
+        } else if (strcmp(t, "flag") == 0) {
+            /* Only toy-greetings is modelled (flags/robocar.flagd.json). */
+            ev.kind = EV_FLAG;
+            char key[32];
+            char value[16];
+            str_field(obj, "key", key, sizeof(key), t);
+            str_field(obj, "value", value, sizeof(value), t);
+            if (strcmp(key, "toy-greetings") != 0) {
+                die(2, "flag '%s' is not modelled (toy-greetings only)", key);
+            }
+            if (!toy_mode_from_name(value, &ev.toy_mode)) {
+                die(2, "flag toy-greetings: '%s' is not off|greet|banter", value);
+            }
         } else if (strcmp(t, "link") == 0) {
             ev.kind = EV_LINK;
             ev.wifi = bool_field(obj, "wifi", t);
@@ -660,6 +677,13 @@ static void voice_turn_begin(const world_event_t *ev)
     s_voice_next = *ev;
 }
 
+/* Toy greetings (issue #1380): the flag latch feature_flags.c keeps, and the
+ * planner task's offer, call and cooldown ring (planner_task.c). */
+static feature_flag_int_latch_t s_toy_latch;
+static toy_offer_t s_toy_offer;
+static toy_call_t s_toy_call;
+static toy_recall_t s_toy_recall;
+
 static void apply_event(const world_event_t *ev)
 {
     switch (ev->kind) {
@@ -704,6 +728,13 @@ static void apply_event(const world_event_t *ev)
         case EV_LINK:
             s_wifi = ev->wifi;
             s_key = ev->key;
+            break;
+        case EV_FLAG:
+            /* feature_flags.c apply_toy_greetings(): the same latch, so a
+             * repeated value is not re-applied. */
+            if (feature_flag_int_latch_update(&s_toy_latch, (int)ev->toy_mode)) {
+                toy_greet_set_mode(ev->toy_mode, TOY_SOURCE_REMOTE);
+            }
             break;
     }
 }
@@ -1117,7 +1148,7 @@ static model_reply_t await_response(uint32_t id)
  * the same cassette whenever it occurs.
  */
 static void build_descriptor(char *out, size_t cap, const char *gate, bool speak_allowed,
-                             note_trigger_t note_offer)
+                             note_trigger_t note_offer, toy_mode_t toy_offered)
 {
     size_t pos = 0;
     pos += (size_t)snprintf(out + pos, cap - pos, "{\"gate\":");
@@ -1129,8 +1160,8 @@ static void build_descriptor(char *out, size_t cap, const char *gate, bool speak
     pos = json_escape(out, cap, pos, pose);
     pos += (size_t)snprintf(out + pos, cap - pos, ",\"scene\":");
     pos = json_escape(out, cap, pos, s_frame_scene);
-    pos += (size_t)snprintf(out + pos, cap - pos, ",\"speak_allowed\":%s}",
-                            speak_allowed ? "true" : "false");
+    pos += (size_t)snprintf(out + pos, cap - pos, ",\"speak_allowed\":%s,\"toy\":\"%s\"}",
+                            speak_allowed ? "true" : "false", toy_mode_name(toy_offered));
     if (pos >= cap) {
         die(4, "descriptor too long");
     }
@@ -1145,7 +1176,8 @@ static void build_descriptor(char *out, size_t cap, const char *gate, bool speak
  * may_speak from the same gates the verdict string encodes, so a disagreement
  * is a twin defect and stops the run.
  */
-static char *build_plan_body(uint64_t request_ms, bool speak_allowed, note_trigger_t note_offer)
+static char *build_plan_body(uint64_t request_ms, bool speak_allowed, note_trigger_t note_offer,
+                             const toy_offer_t *toy)
 {
     const planner_speak_inputs_t speak = planner_cycle_speak_inputs((uint32_t)request_ms);
     if (speak.may_speak != speak_allowed) {
@@ -1157,6 +1189,7 @@ static char *build_plan_body(uint64_t request_ms, bool speak_allowed, note_trigg
     const planner_range_t range = {
         .front_cm = tele.distance_cm,
         .front_failed = tele.sensor_failed,
+        .front_unread = !tele.distance_valid,
         .reflex_active = tele.reflex_active,
         .rear_cm = tele.distance_rear_cm,
         .rear_failed = tele.rear_failed,
@@ -1171,6 +1204,8 @@ static char *build_plan_body(uint64_t request_ms, bool speak_allowed, note_trigg
         .view = speak.view,
         .sound = speak.sound,
         .period_s = s_cfg.period_ms / 1000U,
+        .toy_mode = toy->mode,
+        .toy_recent = toy->recent,
     };
     char *body = gemini_request_plan_json(&req);
     if (!body) {
@@ -1214,9 +1249,11 @@ static void emit_body_request(uint32_t id, uint64_t request_ms, const char *desc
  * planner's after-request snapshot exactly as on the robot.
  */
 static esp_err_t backend_plan(uint64_t request_ms, goal_t *goal, char *speech, size_t cap,
-                              note_trigger_t note_offer, gemini_note_t *note)
+                              note_trigger_t note_offer, gemini_note_t *note,
+                              const toy_offer_t *toy, toy_call_t *toy_call)
 {
     speech[0] = '\0';
+    toy_call_clear(toy_call);    /* gemini_backend_plan() clears it on every path */
     note->kind = NOTE_KIND_NONE; /* gemini_backend_plan() clears it on every path */
     note->text[0] = '\0';
     if (!plan_budget_allows()) {
@@ -1233,10 +1270,13 @@ static esp_err_t backend_plan(uint64_t request_ms, goal_t *goal, char *speech, s
      * string encodes the same budget && (scene || audio). */
     const char *gate = planner_cycle_gate_verdict((uint32_t)request_ms);
     const bool speak_allowed = (gate[0] == 'V' || gate[0] == 'A');
+    /* gemini_request_toy_offered(): the flag's mode when the request may speak. */
+    const toy_mode_t toy_offered = speak_allowed ? toy->mode : TOY_MODE_OFF;
     char descriptor[512];
-    build_descriptor(descriptor, sizeof(descriptor), gate, speak_allowed, note_offer);
+    build_descriptor(descriptor, sizeof(descriptor), gate, speak_allowed, note_offer, toy_offered);
     char key[65];
-    char *body = s_frame_jpeg_b64 ? build_plan_body(request_ms, speak_allowed, note_offer) : NULL;
+    char *body =
+        s_frame_jpeg_b64 ? build_plan_body(request_ms, speak_allowed, note_offer, toy) : NULL;
     if (body) {
         twin_sha256_hex(body, strlen(body), key);
     } else {
@@ -1285,6 +1325,9 @@ static esp_err_t backend_plan(uint64_t request_ms, goal_t *goal, char *speech, s
             note->kind = NOTE_KIND_NONE;
             note->text[0] = '\0';
         }
+        /* gemini_backend_plan(): the call as parsed, with what was offered. */
+        gemini_parse_last_toy(toy_call);
+        toy_call->offered = toy_offered;
     }
     free(reply.body);
     return err;
@@ -1475,6 +1518,10 @@ static uint64_t planner_tick(uint64_t tick_ms)
              (unsigned)note_gate_offers());
     }
 
+    /* ---- 1f. Toy greetings (planner_task.c step 1f) ---- */
+    s_toy_offer.mode = toy_greet_mode();
+    toy_recall_list(&s_toy_recall, now_ms, s_toy_offer.recent, sizeof(s_toy_offer.recent));
+
     /* ---- 2. Call the planner model ---- */
     goal_t goal = {0};
     char speech[SPEECH_TEXT_MAX] = {0};
@@ -1482,7 +1529,8 @@ static uint64_t planner_tick(uint64_t tick_ms)
     planner_speech_snapshot_t at_request = {0};
     at_request.speech_notes = speech_budget_notes();
     at_request.voice_turns = s_voice_turns;
-    const esp_err_t ret = backend_plan(now_ms, &goal, speech, sizeof(speech), note_offer, &note);
+    const esp_err_t ret = backend_plan(now_ms, &goal, speech, sizeof(speech), note_offer, &note,
+                                       &s_toy_offer, &s_toy_call);
 
     const char *const gate_verdict =
         planner_cycle_after_request(now_ms, (uint32_t)(esp_timer_get_time() / 1000));
@@ -1492,8 +1540,28 @@ static uint64_t planner_tick(uint64_t tick_ms)
     after_request.voice_busy = s_voice_busy;
     after_request.voice_turns = s_voice_turns;
     after_request.speech_notes = speech_budget_notes();
+
+    /* planner_task.c step 2b: a greeting the screen accepts replaces any
+     * `speak` line and skips the near-repeat check. */
+    const uint32_t reply_ms = (uint32_t)(esp_timer_get_time() / 1000);
+    const toy_verdict_t toy_verdict =
+        toy_greet_screen(&s_toy_call, &s_toy_recall, fp.pose, reply_ms);
+    const bool greeting = toy_verdict == TOY_VERDICT_GREET || toy_verdict == TOY_VERDICT_BANTER;
+    if (toy_verdict != TOY_VERDICT_NONE && !greeting) {
+        emit("{\"t\":\"toy_greeting\",\"at_ms\":%llu,\"verdict\":\"%s\",\"toy\":%s}",
+             (unsigned long long)s_now_ms, toy_verdict_name(toy_verdict), jstr(s_toy_call.toy));
+    }
+    if (greeting) {
+        snprintf(speech, sizeof(speech), "%s", s_toy_call.line);
+    }
     const planner_speech_verdict_t speech_verdict =
-        planner_cycle_screen_speech(speech, &at_request, &after_request);
+        greeting ? planner_cycle_screen_greeting(speech, &at_request, &after_request)
+                 : planner_cycle_screen_speech(speech, &at_request, &after_request);
+    bool greeted = false;
+    if (greeting && speech_verdict == PLANNER_SPEECH_SUPPRESS_PERSON_SPOKE) {
+        emit("{\"t\":\"toy_greeting\",\"at_ms\":%llu,\"verdict\":\"person_spoke\",\"toy\":%s}",
+             (unsigned long long)s_now_ms, jstr(s_toy_call.toy));
+    }
     if (speech_verdict == PLANNER_SPEECH_SUPPRESS_REPEAT) {
         emit("{\"t\":\"suppressed\",\"at_ms\":%llu,\"reason\":\"repeat\",\"text\":%s}",
              (unsigned long long)s_now_ms, jstr(speech));
@@ -1504,12 +1572,30 @@ static uint64_t planner_tick(uint64_t tick_ms)
         /* speech_queue_post() always accepts in phase 1: TTS playback time is
          * not modelled, so the queue is never found still speaking. */
         planner_cycle_note_spoken(speech, (uint32_t)(esp_timer_get_time() / 1000));
-        emit("{\"t\":\"utterance\",\"at_ms\":%llu,\"source\":\"planner\",\"text\":%s}",
-             (unsigned long long)s_now_ms, jstr(speech));
+        /* post_greeting(): banter as one two-voice transcript when it fits. */
+        char dialogue[SPEECH_TEXT_MAX];
+        const voice_persona_t *persona = voice_persona_at(s_cfg.persona);
+        const bool two_voices =
+            greeting && toy_verdict == TOY_VERDICT_BANTER &&
+            toy_greet_dialogue(persona->name, &s_toy_call, dialogue, sizeof(dialogue)) > 0;
+        emit("{\"t\":\"utterance\",\"at_ms\":%llu,\"source\":\"planner\",\"speakers\":%d,"
+             "\"text\":%s}",
+             (unsigned long long)s_now_ms, two_voices ? 2 : 1,
+             jstr(two_voices ? dialogue : speech));
+        if (greeting) {
+            toy_recall_note(&s_toy_recall, s_toy_call.toy, s_toy_call.box, fp.pose,
+                            (uint32_t)(esp_timer_get_time() / 1000));
+            greeted = true;
+            emit("{\"t\":\"toy_greeting\",\"at_ms\":%llu,\"verdict\":\"%s\",\"toy\":%s}",
+                 (unsigned long long)s_now_ms, toy_verdict_name(toy_verdict), jstr(s_toy_call.toy));
+        }
     }
 
     /* ---- 3 / 4. Write goal or force stop ---- */
     const planner_result_action_t result = planner_cycle_result(&s_cycle, ret);
+    if (greeted && result == PLANNER_RESULT_WRITE_GOAL) {
+        toy_greet_look_goal(&s_toy_call, &goal); /* planner_task.c: face the toy */
+    }
 
     /* ---- 4b. Notes (planner_task.c step 4b); event_report is not compiled
      * in, so the note is a trace record. */
@@ -1587,6 +1673,9 @@ int main(void)
     }
     plan_activity_init(s_cfg.period_ms);
     note_gate_init();
+    /* feature_flags_init(): the Kconfig default (off) until a flag event. */
+    toy_greet_set_mode(TOY_MODE_OFF, TOY_SOURCE_DEFAULT);
+    toy_recall_init(&s_toy_recall, TOY_COOLDOWN_MS_DEFAULT);
 
     /* The executor: motors and servos from init_hardware(), then
      * reactive_controller_init() (main.c:2396), which planner_task_init()

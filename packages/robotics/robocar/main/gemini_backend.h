@@ -72,22 +72,27 @@ esp_err_t gemini_backend_init(void);
  * @param out_quest     Receives the reply's `log_discovery`/`quest_done` calls
  *                      as parsed, unfiltered (quest_prompt_apply() checks them
  *                      against the offer); cleared on every path. May be NULL.
+ * @param toy           The toy-greetings offer (issue #1380); NULL or mode OFF
+ *                      leaves greet_toy out. Offered only when `speak` is.
+ * @param out_toy       Receives the reply's greet_toy call, with `offered` set
+ *                      to the mode the request declared it under (OFF if not);
+ *                      cleared on every path. May be NULL.
  * @return ESP_OK on success, ESP_FAIL on recoverable error.
  */
 esp_err_t gemini_backend_plan(const uint8_t *jpeg, size_t jpeg_len, goal_t *out_goal,
                               uint32_t *latency_ms_out, char *out_speech, size_t speech_cap,
                               note_trigger_t note_offer, gemini_note_t *out_note,
-                              const quest_offer_t *quest, quest_reply_t *out_quest);
+                              const quest_offer_t *quest, quest_reply_t *out_quest,
+                              const toy_offer_t *toy, toy_call_t *out_toy);
 
 /**
  * @brief Phrase on-device status facts into one short spoken line via Gemini.
  *
- * A text-only generateContent call to a flash text model (NARRATE_MODEL) that
- * turns @p facts into a single friendly spoken sentence naming anything that is
- * not working. Self-contained: it allocates its own HTTP client and response
- * buffer per call and reads the API key via get_gemini_api_key(), so it does
- * NOT depend on gemini_backend_init() and is safe to call from a task other
- * than the planner.
+ * A text-only generateContent call to a flash text model (CONFIG_ROBOCAR_MODEL_NARRATE,
+ * `model-narrate`) that turns @p facts into a single friendly spoken sentence naming anything that
+ * is not working. Self-contained: it allocates its own HTTP client and response buffer per call and
+ * reads the API key via get_gemini_api_key(), so it does NOT depend on gemini_backend_init() and is
+ * safe to call from a task other than the planner.
  *
  * @param facts    NUL-terminated compact facts string (see self_report).
  * @param is_update true when re-announcing after a health change — the prompt

@@ -52,6 +52,8 @@ extern "C" {
 /** The Live model (ADR-032 §6). Same rule as every model id here
  *  (.claude/rules/gemini-api.md §1): when it 404s or closes 1008, check
  *  `just robocar::live-probe-models`, never guess a suffix. */
+/* The firmware requests CONFIG_ROBOCAR_MODEL_LIVE or the `model-live` flag
+ * (model_select.h); test_flag_defaults.py holds it equal to this. */
 #define LIVE_PROTO_MODEL "gemini-3.8-live"
 
 /** The URI google-genai builds for an API-key session (live.py). The key goes

@@ -15,6 +15,11 @@ CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=32768
 # a few hundred bytes (DMA-capable free 19 B): handshakes, DNS and MQTT writes
 # failed and MQTT dropped about once a minute (#1312, 2026-11-28 bench).
 CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
+# Lets EXT_RAM_BSS_ATTR place a static buffer in PSRAM. About 22 kB of app
+# buffers (voice-turn response, Live mic chunks, TTS batch, voice FX line, frame
+# thumbnail) sat in internal .bss while internal free idled near 19 kB with no
+# 8 kB block left, and a Gemini Live session failed on that (2026-12).
+CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
 # The planner, gemini_tts and voice_turn stacks are allocated in PSRAM
 # (xTaskCreatePinnedToCoreWithCaps). Such a task must never touch flash or NVS:
 # a flash operation disables the cache, and with it PSRAM, and asserts first.
@@ -68,6 +73,11 @@ CONFIG_MBEDTLS_HARDWARE_AES=n
 # OFREP feature-flag poll task (packages/components/ofrep-client) on Core 1
 # with the other network I/O, away from the 30 Hz executor on Core 0.
 CONFIG_OFREP_TASK_CORE=1
+# About 30 flags with the tunables (docs/firmware/feature-flags.md). flagd
+# sends ~150 bytes a flag, so the 4 kB body default would fail the whole
+# fetch. Both sets sit in PSRAM (2 x 48 x ~160 B); the NVS cache holds the body.
+CONFIG_OFREP_MAX_FLAGS=48
+CONFIG_OFREP_MAX_BODY_BYTES=16384
 
 # Camera (DMA on Core 1 to isolate from motor control on Core 0)
 CONFIG_CAMERA_CORE1=y
@@ -117,6 +127,12 @@ CONFIG_MEGA_CCM_SUPPORT=n
 # from internal RAM with 7 MB of PSRAM free (#1312).
 CONFIG_MDNS_MEMORY_ALLOC_SPIRAM=y
 CONFIG_MDNS_TASK_CREATE_FROM_SPIRAM=y
+
+# The Live WebSocket client's 8 kB task stack in PSRAM (TCB stays internal).
+# Internal, it failed with `Error create websocket task` at every trigger:
+# the largest internal block was 8704 B. Needs the esp-protocols commit
+# main/idf_component.yml pins. The task must not touch flash or NVS.
+CONFIG_ESP_WS_CLIENT_TASK_STACK_IN_EXT_RAM=y
 
 # No SPI master on this board, so its ISR need not occupy IRAM.
 CONFIG_SPI_MASTER_ISR_IN_IRAM=n

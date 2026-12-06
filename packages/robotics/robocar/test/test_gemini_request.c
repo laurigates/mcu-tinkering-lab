@@ -226,6 +226,85 @@ static void test_the_closing_constraint_survives_a_long_persona(void)
     cJSON_Delete(root);
 }
 
+/** The property names of @p tool in @p root's declarations, comma-joined. */
+static void tool_params(cJSON *root, const char *tool, char *out, size_t cap)
+{
+    const cJSON *decls = cJSON_GetObjectItemCaseSensitive(
+        cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(root, "tools"), 0),
+        "functionDeclarations");
+    out[0] = '\0';
+    const cJSON *fn = NULL;
+    cJSON_ArrayForEach(fn, decls)
+    {
+        const cJSON *n = cJSON_GetObjectItemCaseSensitive(fn, "name");
+        if (!cJSON_IsString(n) || strcmp(n->valuestring, tool) != 0) {
+            continue;
+        }
+        const cJSON *props = cJSON_GetObjectItemCaseSensitive(
+            cJSON_GetObjectItemCaseSensitive(fn, "parameters"), "properties");
+        const cJSON *p = NULL;
+        cJSON_ArrayForEach(p, props)
+        {
+            if (out[0] != '\0') {
+                strncat(out, ",", cap - strlen(out) - 1);
+            }
+            strncat(out, p->string, cap - strlen(out) - 1);
+        }
+    }
+}
+
+/* Issue #1380: greet_toy and its clause only when the flag is on AND the
+ * request may speak; banter adds the reply parameters; the recently greeted
+ * toys are named so the model leaves them alone. */
+static void test_toy_greeting_follows_flag_and_speech_gate(void)
+{
+    gemini_plan_request_t req = base_request();
+    req.may_speak = true;
+    req.view = SPEECH_SENSE_CHANGED;
+
+    req.toy_mode = TOY_MODE_OFF;
+    cJSON *root = build(&req);
+    ASSERT(!declares(root, "greet_toy"));
+    ASSERT(strstr(plan_text(root), "greet_toy") == NULL);
+    ASSERT(strstr(plan_text(root), "toy") == NULL);
+    ASSERT(gemini_request_toy_offered(&req) == TOY_MODE_OFF);
+    cJSON_Delete(root);
+
+    req.toy_mode = TOY_MODE_GREET;
+    req.toy_recent = "blue toy car";
+    root = build(&req);
+    ASSERT(declares(root, "greet_toy"));
+    ASSERT(declares(root, "speak"));
+    char params[128];
+    tool_params(root, "greet_toy", params, sizeof(params));
+    ASSERT(strcmp(params, "toy,box_2d,line") == 0);
+    const char *text = plan_text(root);
+    ASSERT(strstr(text, "'greet_toy'") != NULL);
+    ASSERT(strstr(text, "never a person") != NULL);
+    ASSERT(strstr(text, "blue toy car") != NULL);
+    ASSERT(strstr(text, "toy_reply") == NULL);
+    ASSERT(gemini_request_toy_offered(&req) == TOY_MODE_GREET);
+    cJSON_Delete(root);
+
+    req.toy_mode = TOY_MODE_BANTER;
+    req.toy_recent = NULL;
+    root = build(&req);
+    tool_params(root, "greet_toy", params, sizeof(params));
+    ASSERT(strcmp(params, "toy,box_2d,line,toy_reply,answer") == 0);
+    ASSERT(strstr(plan_text(root), "'toy_reply'") != NULL);
+    ASSERT(strstr(plan_text(root), "already greeted") == NULL);
+    ASSERT(gemini_request_toy_offered(&req) == TOY_MODE_BANTER);
+    cJSON_Delete(root);
+
+    /* No speech this cycle: no greeting either, whatever the flag says. */
+    req.may_speak = false;
+    root = build(&req);
+    ASSERT(!declares(root, "greet_toy"));
+    ASSERT(strstr(plan_text(root), "greet_toy") == NULL);
+    ASSERT(gemini_request_toy_offered(&req) == TOY_MODE_OFF);
+    cJSON_Delete(root);
+}
+
 static void test_the_same_seed_builds_the_same_bytes(void)
 {
     gemini_plan_request_t req = base_request();
@@ -319,6 +398,8 @@ int main(void)
              test_range_and_note_clauses_follow_their_inputs);
     test_run("the_closing_constraint_survives_a_long_persona",
              test_the_closing_constraint_survives_a_long_persona);
+    test_run("toy_greeting_follows_flag_and_speech_gate",
+             test_toy_greeting_follows_flag_and_speech_gate);
     test_run("the_same_seed_builds_the_same_bytes", test_the_same_seed_builds_the_same_bytes);
     test_run("refuses_a_missing_image_or_persona", test_refuses_a_missing_image_or_persona);
     test_run("narrate_and_announce_bodies", test_narrate_and_announce_bodies);

@@ -70,7 +70,7 @@ seqlock snapshot, so the control loop never blocks and never prints.
   - A 10 kΩ pull-up holds the DRV8825s' shared nENABLE high, so the drivers are
     *disabled* while the XIAO boots, resets or sits in BOOTSEL. Firmware also
     drives nENABLE high as its very first action.
-  - Tilt cutoff: |pitch| > 45° disables the drivers (FAULT); it clears after
+  - Tilt cutoff: |pitch| > 30° disables the drivers (FAULT); it clears after
     2 s upright within 5°.
   - A 100 ms hardware watchdog, fed only by the control loop and enabled at
     first arm, reboots a wedged loop into motors-off.
@@ -387,7 +387,7 @@ in FAULT.
   ([☐], [Gyro cal], [After `cal`, no visible drift over a minute]),
   ([☐], [Vref], [Set on both drivers before the first `arm`]),
   ([☐], [Motors], [`rate l 400` / `rate r 400`: both wheels turn the same way; `-400` reverses]),
-  ([☐], [Tilt cutoff], [Tipped past 45° the drivers drop out and the LED blinks fast]),
+  ([☐], [Tilt cutoff], [Tipped past 30° the drivers drop out and the LED blinks fast]),
   ([☐], [Arm], [`arm`, or held upright 3 s, enters RUN with the LED steady]),
   aligns: (center, left, left),
 )
@@ -483,7 +483,7 @@ Then, on the console:
   ([Wheels turn opposite ways on `rate l` / `rate r`], [One motor's coil pair is reversed. Swap one coil pair on that motor; firmware already inverts the right DIR line.]),
   ([Skipped steps or loss of balance under load], [Current limit too low. Raise Vref gradually (limit = 2 × Vref) and cool the drivers.]),
   ([`stat` shows `imu: NOT RESPONDING`], [No I²C answer from the MPU6050. Check SDA on GPIO#PIN_IMU_SDA, SCL on GPIO#PIN_IMU_SCL, VCC on 3V3 and ground. Without the IMU the hold-upright gesture never arms, and `arm` drops straight to FAULT.]),
-  ([Drops out to FAULT mid-balance], [Pitch passed the 45° tilt cutoff. It clears after 2 s held upright within 5°.]),
+  ([Drops out to FAULT mid-balance], [Pitch passed the 30° tilt cutoff. It clears after 2 s held upright within 5°.]),
   ([An undriven input reads HIGH (\~2.2 V)], [RP2350-E9 on the A2 stepping: internal pull-downs do not hold. Use an external resistor or a driven line.]),
   ([`ctrl lqr` answers `refused`], [No valid LQR gains: the last solve failed (the message says why). `q_x` 0 is refused on purpose — nothing would hold position. Correct the parameter with `set`.]),
   ([Robot jerks when switching back to `ctrl pid`], [With `ki` 0 the PID has no integral to absorb the difference. Set a small `ki`, or switch while the robot is calm.]),

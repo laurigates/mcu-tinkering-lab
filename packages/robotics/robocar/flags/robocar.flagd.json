@@ -15,6 +15,372 @@
       "metadata": {
         "description": "Hands-free turns open Gemini Live sessions (ADR-032). Firmware default: CONFIG_ROBOCAR_VOICE_LIVE_AT_BOOT."
       }
+    },
+    "self-report-speech": {
+      "state": "ENABLED",
+      "variants": {
+        "on": true,
+        "off": false
+      },
+      "defaultVariant": "off",
+      "metadata": {
+        "description": "The status monitor speaks its self-introduction and health changes. Firmware default: CONFIG_ROBOCAR_SELF_REPORT_SPEECH (n)."
+      }
+    },
+    "toy-greetings": {
+      "state": "ENABLED",
+      "variants": {
+        "off": "off",
+        "greet": "greet",
+        "banter": "banter"
+      },
+      "defaultVariant": "banter",
+      "metadata": {
+        "description": "Greet toys in view (issue #1380): greet = hello and how are you; banter = also the toy's imagined reply in a second voice. Firmware default: CONFIG_ROBOCAR_TOY_GREETINGS_*. `toys off|greet|banter` overrides until the value changes."
+      }
+    },
+    "toy-voice": {
+      "state": "ENABLED",
+      "variants": {
+        "puck": "Puck",
+        "fenrir": "Fenrir",
+        "kore": "Kore",
+        "leda": "Leda"
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "The toy's TTS voice in banter (a Gemini prebuilt voice; never the robot's own). Kconfig CONFIG_ROBOCAR_TOY_VOICE (Puck). defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "speech-min-gap-s": {
+      "state": "ENABLED",
+      "variants": {
+        "chatty": 10,
+        "normal": 20,
+        "quiet": 60
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Least seconds between unprompted lines. Kconfig CONFIG_ROBOCAR_SPEECH_MIN_GAP_S (20), range 0..600; console `voice quiet`. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "speech-max-per-window": {
+      "state": "ENABLED",
+      "variants": {
+        "chatty": 10,
+        "normal": 6,
+        "quiet": 2,
+        "mute": 0
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Most unprompted lines per window. Kconfig CONFIG_ROBOCAR_SPEECH_MAX_PER_WINDOW (6), range 0..12; console `voice budget`. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "speech-window-s": {
+      "state": "ENABLED",
+      "variants": {
+        "five-min": 300,
+        "fifteen-min": 900
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "The window speech-max-per-window counts over. Kconfig CONFIG_ROBOCAR_SPEECH_WINDOW_S (300), range 10..3600. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "dialogue-repeat-pct": {
+      "state": "ENABLED",
+      "variants": {
+        "lenient": 80,
+        "normal": 60,
+        "strict": 40
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Word overlap with a recent line that counts as a repeat. Kconfig CONFIG_ROBOCAR_DIALOGUE_REPEAT_PCT (60), range 1..100; console `voice repeat`. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "live-idle-s": {
+      "state": "ENABLED",
+      "variants": {
+        "short": 5,
+        "normal": 7,
+        "patient": 15
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Quiet that closes a Live session. Kconfig CONFIG_ROBOCAR_LIVE_IDLE_S (7), range 2..120; console `voice live idle`. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "live-max-s": {
+      "state": "ENABLED",
+      "variants": {
+        "short": 120,
+        "normal": 300,
+        "long": 540
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Longest Live session. Kconfig CONFIG_ROBOCAR_LIVE_MAX_S (300), range 30..540; console `voice live cap`. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "endpoint-silence-ms": {
+      "state": "ENABLED",
+      "variants": {
+        "snappy": 500,
+        "normal": 700,
+        "patient": 1200
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Quiet that ends a hands-free recording. Kconfig CONFIG_ROBOCAR_ENDPOINT_SILENCE_MS (700), range 100..5000; console `voice endpoint`. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "endpoint-margin-db": {
+      "state": "ENABLED",
+      "variants": {
+        "normal": 6,
+        "noisy-room": 10
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Endpoint margin over the noise floor. Kconfig CONFIG_ROBOCAR_ENDPOINT_MARGIN_DB (6), range 0..40. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "trigger-share-pct": {
+      "state": "ENABLED",
+      "variants": {
+        "eager": 55,
+        "normal": 65,
+        "strict": 75
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Voice-band share that starts a hands-free turn. Kconfig CONFIG_ROBOCAR_TRIGGER_SHARE_PCT (65), range 0..100; console `voice trigger`. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "trigger-margin-db": {
+      "state": "ENABLED",
+      "variants": {
+        "normal": 9,
+        "noisy-room": 14
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Trigger margin over the noise floor. Kconfig CONFIG_ROBOCAR_TRIGGER_MARGIN_DB (9), range 0..40. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "trigger-sustain-ms": {
+      "state": "ENABLED",
+      "variants": {
+        "eager": 100,
+        "normal": 150,
+        "strict": 300
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Speech run that starts a hands-free turn. Kconfig CONFIG_ROBOCAR_TRIGGER_SUSTAIN_MS (150), range 0..2000. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "plan-wake-scene": {
+      "state": "ENABLED",
+      "variants": {
+        "light-sleeper": 4,
+        "normal": 6,
+        "heavy-sleeper": 10
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "View change that wakes a dormant planner. Kconfig CONFIG_ROBOCAR_PLAN_WAKE_SCENE (6), range 0..255; console `plan scene`. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "plan-wake-range-cm": {
+      "state": "ENABLED",
+      "variants": {
+        "normal": 20,
+        "heavy-sleeper": 40
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Range change (cm) that wakes a dormant planner. Kconfig CONFIG_ROBOCAR_PLAN_WAKE_RANGE_CM (20), range 0..255; console `plan range`. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "voice-scene-threshold": {
+      "state": "ENABLED",
+      "variants": {
+        "talkative": 5,
+        "normal": 8,
+        "reserved": 14
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "View change that lets the robot speak unprompted. Kconfig CONFIG_ROBOCAR_VOICE_SCENE_THRESHOLD (8), range 0..255; console `voice scene`. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "voice-volume-pct": {
+      "state": "ENABLED",
+      "variants": {
+        "night": 12,
+        "normal": 30,
+        "loud": 60
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Output gain, % of full scale. Kconfig CONFIG_ROBOCAR_VOICE_VOLUME_PCT (30), range 0..100; console `voice volume`. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "voice-fx": {
+      "state": "ENABLED",
+      "variants": {
+        "on": true,
+        "off": false
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Retro-robot voice resonance. Kconfig CONFIG_ROBOCAR_VOICE_FX (n); console `voice fx on|off`. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "voice-fx-body": {
+      "state": "ENABLED",
+      "variants": {
+        "normal": 65,
+        "small": 40,
+        "big": 120
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Resonance body, tenths of a ms. Kconfig CONFIG_ROBOCAR_VOICE_FX_BODY (65), range 10..200. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "voice-fx-metal": {
+      "state": "ENABLED",
+      "variants": {
+        "normal": 72,
+        "soft": 40
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Resonance feedback %. Kconfig CONFIG_ROBOCAR_VOICE_FX_METAL (72), range 0..85. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "voice-fx-drive": {
+      "state": "ENABLED",
+      "variants": {
+        "normal": 150,
+        "gentle": 100,
+        "crunchy": 250
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Resonance drive %. Kconfig CONFIG_ROBOCAR_VOICE_FX_DRIVE (150), range 10..400. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "gaze-dwell-min-ms": {
+      "state": "ENABLED",
+      "variants": {
+        "restless": 1500,
+        "normal": 3000,
+        "calm": 6000
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Shortest idle-gaze dwell. Kconfig CONFIG_ROBOCAR_GAZE_DWELL_MIN_MS (3000), range 500..60000. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "gaze-dwell-max-ms": {
+      "state": "ENABLED",
+      "variants": {
+        "restless": 4000,
+        "normal": 8000,
+        "calm": 15000
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Longest idle-gaze dwell. Kconfig CONFIG_ROBOCAR_GAZE_DWELL_MAX_MS (8000), range 500..60000. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "plan-max-requests": {
+      "state": "ENABLED",
+      "variants": {
+        "tight": 100,
+        "half": 250
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Tighten-only fuse: planner requests per boot. A value above CONFIG_ROBOCAR_PLAN_MAX_REQUESTS (500), or 0, is ignored. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "plan-max-tokens": {
+      "state": "ENABLED",
+      "variants": {
+        "tight": 400000,
+        "half": 1000000
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Tighten-only fuse: planner tokens per boot. A value above CONFIG_ROBOCAR_PLAN_MAX_TOKENS (2000000), or 0, is ignored. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "voice-max-requests": {
+      "state": "ENABLED",
+      "variants": {
+        "tight": 50,
+        "half": 100
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Tighten-only fuse: voice-turn requests per boot. A value above CONFIG_ROBOCAR_VOICE_MAX_REQUESTS (200), or 0, is ignored. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "model-planner": {
+      "state": "ENABLED",
+      "variants": {
+        "er-2-preview": "gemini-robotics-er-2-preview"
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Planner model id. Kconfig CONFIG_ROBOCAR_MODEL_PLANNER. Needs image input, function calling (mode=ANY) and thinkingBudget=0. Add a variant for a successor and select it. defaultVariant null: the build's id. A flagged id that keeps answering 'not found' falls back to the build's until this flag changes (model_select.h)."
+      }
+    },
+    "model-narrate": {
+      "state": "ENABLED",
+      "variants": {
+        "flash-latest": "gemini-flash-latest"
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Narrate (spoken self-report) model id. Kconfig CONFIG_ROBOCAR_MODEL_NARRATE. defaultVariant null: the build's id. A flagged id that keeps answering 'not found' falls back to the build's until this flag changes (model_select.h)."
+      }
+    },
+    "model-voice-turn": {
+      "state": "ENABLED",
+      "variants": {
+        "flash-latest": "gemini-flash-latest"
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Voice-turn model id; must take inline audio. Kconfig CONFIG_ROBOCAR_MODEL_VOICE_TURN. defaultVariant null: the build's id. A flagged id that keeps answering 'not found' falls back to the build's until this flag changes (model_select.h)."
+      }
+    },
+    "model-tts": {
+      "state": "ENABLED",
+      "variants": {
+        "flash-tts-3.8": "gemini-3.8-flash-tts"
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "TTS model id. Kconfig CONFIG_ROBOCAR_MODEL_TTS. The request uses 3.8 angle-bracket delivery tags. defaultVariant null: the build's id. A flagged id that keeps answering 'not found' falls back to the build's until this flag changes (model_select.h)."
+      }
+    },
+    "model-live": {
+      "state": "ENABLED",
+      "variants": {
+        "live-3.8": "gemini-3.8-live"
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Live API model id. Kconfig CONFIG_ROBOCAR_MODEL_LIVE. defaultVariant null: the build's id. A flagged id that keeps answering 'not found' falls back to the build's until this flag changes (model_select.h)."
+      }
     }
   }
 }

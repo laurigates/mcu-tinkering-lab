@@ -12,6 +12,7 @@
 
 #include "ambient_audio.h"
 #include "audio_player.h"
+#include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -24,6 +25,14 @@
 #include "speech_trigger.h"
 #include "voice_preroll.h"
 #include "voice_turn.h"
+
+/* A frame can be up to MIC_PDM_BACKLOG_MS old when it is read (mic_pdm.h), so
+ * every hangover that keeps the robot's own noise out of the gate must outlast
+ * it, or a frame of that noise reaches the gate after the hangover ends. */
+_Static_assert(AMBIENT_PLAYBACK_HANGOVER_MS_DEFAULT > MIC_PDM_BACKLOG_MS,
+               "playback hangover must exceed the mic DMA backlog");
+_Static_assert(AMBIENT_SERVO_HANGOVER_MS_DEFAULT > MIC_PDM_BACKLOG_MS,
+               "servo hangover must exceed the mic DMA backlog");
 
 static const char *TAG = "ambient_listener";
 
@@ -48,7 +57,7 @@ static const char *TAG = "ambient_listener";
 /** Frame buffer at file scope, not on the task stack: 1024 int16 is 2 KB, which is
  *  half of AMBIENT_LISTENER_TASK_STACK_SIZE. Single-reader by construction (only
  *  this task touches it), so it needs no lock of its own. */
-static int16_t s_frame[AMBIENT_FRAME_SAMPLES];
+static EXT_RAM_BSS_ATTR int16_t s_frame[AMBIENT_FRAME_SAMPLES];
 
 /** The pre-roll for hands-free voice turns (issue #616). Storage is PSRAM —
  *  1.5 s is 48 kB, far too much for internal RAM — allocated at start. Guarded

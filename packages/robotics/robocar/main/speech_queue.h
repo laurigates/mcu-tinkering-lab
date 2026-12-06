@@ -49,9 +49,16 @@ extern "C" {
 /** Pending utterances held before the TTS fetch. Small on purpose. */
 #define SPEECH_QUEUE_DEPTH 2
 
+/** Room for a prebuilt voice name (voice_persona.h VOICE_PERSONA_VOICE_MAX). */
+#define SPEECH_VOICE_MAX 24
+
 /** One queued line of speech. */
 typedef struct {
     char text[SPEECH_TEXT_MAX];
+    /** "" for the persona's single voice. Otherwise @c text is a two-speaker
+     *  transcript (toy_greet_dialogue(), issue #1380) whose second speaker,
+     *  TOY_SPEAKER, speaks in this prebuilt voice. */
+    char second_voice[SPEECH_VOICE_MAX];
 } speech_request_t;
 
 /**
@@ -70,6 +77,15 @@ esp_err_t speech_queue_init(void);
  *         ESP_ERR_INVALID_STATE if not initialised.
  */
 esp_err_t speech_queue_post(const char *text);
+
+/**
+ * @brief Enqueue a two-speaker transcript (toy banter, issue #1380). Never
+ *        blocks; filtered and dropped like speech_queue_post().
+ *
+ * @param transcript   "<persona name>: …\nToy: …\n<persona name>: …".
+ * @param second_voice Prebuilt voice for the second speaker; must be non-empty.
+ */
+esp_err_t speech_queue_post_dialogue(const char *transcript, const char *second_voice);
 
 /**
  * @brief Block until an utterance is available.

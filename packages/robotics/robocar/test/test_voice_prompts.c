@@ -195,6 +195,45 @@ static void test_tts_request_without_style_omits_metadata(void)
     ASSERT(tts_request_build("x", "en-US", "Kore", NULL) == NULL);
 }
 
+/* Issue #1380: banter is one request with two named speakers and two
+ * prebuilt voices; the transcript is sent as written, tags translated, with no
+ * persona style (it would set the toy's delivery too). */
+static void test_tts_dialogue_body_has_two_speakers(void)
+{
+    const char *transcript = "Teuvo: [laughs] Hei nalle!\nToy: Hei!\nTeuvo: Hyvä.";
+    char *body = tts_request_build_dialogue("fi-FI", "Teuvo", "Schedar", "Toy", "Puck", transcript);
+    ASSERT(body != NULL);
+    cJSON *root = cJSON_Parse(body);
+    ASSERT(root != NULL);
+    const char *text = json_text_at(root, "contents", "text");
+    ASSERT(text != NULL);
+    ASSERT(strcmp(text, "Teuvo: <laugh> Hei nalle!\nToy: Hei!\nTeuvo: Hyvä.") == 0);
+    ASSERT(strstr(body, "speechMetadata") == NULL);
+
+    const cJSON *speech =
+        cJSON_GetObjectItem(cJSON_GetObjectItem(root, "generationConfig"), "speechConfig");
+    ASSERT(strcmp(cJSON_GetObjectItem(speech, "languageCode")->valuestring, "fi-FI") == 0);
+    ASSERT(cJSON_GetObjectItem(speech, "voiceConfig") == NULL);
+    const cJSON *cfgs = cJSON_GetObjectItem(cJSON_GetObjectItem(speech, "multiSpeakerVoiceConfig"),
+                                            "speakerVoiceConfigs");
+    ASSERT(cJSON_GetArraySize(cfgs) == 2);
+    const char *want[2][2] = {{"Teuvo", "Schedar"}, {"Toy", "Puck"}};
+    for (int i = 0; i < 2; i++) {
+        const cJSON *c = cJSON_GetArrayItem(cfgs, i);
+        ASSERT(strcmp(cJSON_GetObjectItem(c, "speaker")->valuestring, want[i][0]) == 0);
+        const cJSON *v = cJSON_GetObjectItem(
+            cJSON_GetObjectItem(cJSON_GetObjectItem(c, "voiceConfig"), "prebuiltVoiceConfig"),
+            "voiceName");
+        ASSERT(strcmp(v->valuestring, want[i][1]) == 0);
+    }
+    cJSON_Delete(root);
+    free(body);
+
+    ASSERT(tts_request_build_dialogue(NULL, "A", "Kore", "B", "Puck", "A: hi") == NULL);
+    ASSERT(tts_request_build_dialogue("en-US", "A", "Kore", "B", NULL, "A: hi") == NULL);
+    ASSERT(tts_request_build_dialogue("en-US", "A", "Kore", "B", "Puck", NULL) == NULL);
+}
+
 static void check_translate(const char *in, const char *want)
 {
     char out[256];
@@ -259,6 +298,7 @@ int main(void)
              test_tts_request_without_style_omits_metadata);
     test_run("every_allowed_tag_has_a_3_8_form", test_every_allowed_tag_has_a_3_8_form);
     test_run("translates_square_tags", test_translates_square_tags);
+    test_run("tts_dialogue_body_has_two_speakers", test_tts_dialogue_body_has_two_speakers);
     test_run("drops_tags_with_no_3_8_form", test_drops_tags_with_no_3_8_form);
     test_run("translation_never_splits_a_character", test_translation_never_splits_a_character);
     printf("\n%d tests passed\n", test_count);

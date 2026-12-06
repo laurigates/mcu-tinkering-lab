@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.19](https://github.com/laurigates/mcu-tinkering-lab/compare/balancebot-v0.1.18...balancebot-v0.1.19) (2026-12-05)
+
+
+### Documentation
+
+* **balancebot:** build guide states the 30° tilt cutoff ([00a0407](https://github.com/laurigates/mcu-tinkering-lab/commit/00a0407306402154ddae1553106adada6602e3b6))
+
 ## [0.1.18](https://github.com/laurigates/mcu-tinkering-lab/compare/balancebot-v0.1.17...balancebot-v0.1.18) (2026-11-27)
 
 

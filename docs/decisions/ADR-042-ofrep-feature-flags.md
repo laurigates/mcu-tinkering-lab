@@ -46,7 +46,18 @@ There is no OpenFeature SDK for ESP-IDF C.
    suite under ASan/UBSan (`just components::test`). `ofrep_client.c` adds only
    the task, HTTP, NVS and the mutex.
 5. **Safety paths never read a flag.** The obstacle, cliff and ToF reflexes,
-   motor output, the budget fuses and the Gemini attended window take no flag.
+   motor output and the Gemini attended window take no flag. The budget fuses
+   read one only to lower their ceiling (amended 2026-12-04: the flag's range
+   is [1, Kconfig default], so a flag cannot raise or remove a fuse).
+8. **Tunables are a typed table** (amended 2026-12-04). Each integer tunable
+   is one row in `feature_flags.c`: key, Kconfig default, range, and the
+   setter its console command already calls. A value outside the range reads
+   as the default rather than being clamped, because the NVS cache keeps a bad
+   value across reboots and a clamped typo still acts.
+   `twin/harness/tests/test_flag_defaults.py` holds the row, the Kconfig
+   symbol, the header default and the flagd variants in step. flagd lists the
+   tunables with `defaultVariant: null`, so the robot keeps its own Kconfig
+   value until a variant is chosen.
 6. **Flags apply on change.** A consumer applies a flag at boot and whenever
    its value changes, so a console override lasts until the flag itself
    changes. The first consumer is `voice-live-at-boot`, defaulting to
@@ -70,4 +81,4 @@ There is no OpenFeature SDK for ESP-IDF C.
 
 - [ ] SSE change notifications (`eventStreams`), instead of polling
 - [ ] `flags` over MQTT as a read-only line, once its handler is reviewed for the allow-list
-- [ ] A check that every `FEATURE_FLAG_*` key exists in `flags/robocar.flagd.json`
+- [x] A check that every tunable key exists in `flags/robocar.flagd.json` (`test_flag_defaults.py`)

@@ -31,6 +31,7 @@
 #include "gemini_parse.h"
 #include "gemini_request.h"
 #include "goal_state.h"
+#include "model_select.h"
 #include "plan_budget.h"
 #include "planner_cycle_core.h"
 #include "planner_range.h"
@@ -52,16 +53,13 @@ static const char *TAG = "gemini_backend";
  * gemini-robotics-er-2-streaming-preview (Live API only). The previous id,
  * gemini-robotics-er-1.6-preview, was shut down at the end of August 2026 and
  * now 404s with the same message. Probed live with this request shape: ER 2
- * honours thinkingBudget=0 (0 thought tokens) and mode=ANY function calling. */
-#define GEMINI_MODEL "gemini-robotics-er-2-preview"
-#define GEMINI_BASE_URL \
-    "https://generativelanguage.googleapis.com/v1beta/models/" GEMINI_MODEL ":generateContent"
-
-/** Text model that phrases self-report facts into a spoken line. A cheap flash
- *  text model — this is a short one-sentence completion, not vision. */
-#define NARRATE_MODEL "gemini-flash-latest"
-#define NARRATE_BASE_URL \
-    "https://generativelanguage.googleapis.com/v1beta/models/" NARRATE_MODEL ":generateContent"
+ * honours thinkingBudget=0 (0 thought tokens) and mode=ANY function calling.
+ *
+ * The id is CONFIG_ROBOCAR_MODEL_PLANNER, and the `model-planner` flag can
+ * name another (model_select.h). The narrate line uses a cheap flash text
+ * model, CONFIG_ROBOCAR_MODEL_NARRATE / `model-narrate`: a short one-sentence
+ * completion, not vision. */
+#define GENERATE_SUFFIX ":generateContent"
 
 /** Narrate uses its own small buffer (not s_response_buf) so it can run
  *  concurrently with the planner on another task without racing the shared
@@ -124,7 +122,8 @@ static esp_err_t http_event_handler(esp_http_client_event_t *evt)
 /* -------------------------------------------------------------------------- */
 
 static char *build_request_json(const char *b64_image, note_trigger_t note_offer,
-                                const quest_offer_t *quest)
+                                const quest_offer_t *quest, const toy_offer_t *toy,
+                                toy_mode_t *toy_offered)
 {
     /* Built per call rather than static: the spoken register follows the active
      * persona, which is switchable at runtime. The cadence is stated from
@@ -167,6 +166,7 @@ static char *build_request_json(const char *b64_image, note_trigger_t note_offer
     const planner_range_t range = {
         .front_cm = tele.distance_cm,
         .front_failed = tele.sensor_failed,
+        .front_unread = !tele.distance_valid,
         .reflex_active = tele.reflex_active,
         .rear_cm = tele.distance_rear_cm,
         .rear_failed = tele.rear_failed,
@@ -182,7 +182,10 @@ static char *build_request_json(const char *b64_image, note_trigger_t note_offer
         .view = speak.view,
         .sound = speak.sound,
         .period_s = PLANNER_LOOP_PERIOD_MS / 1000U,
+        .toy_mode = toy != NULL ? toy->mode : TOY_MODE_OFF,
+        .toy_recent = toy != NULL ? toy->recent : NULL,
     };
+    *toy_offered = gemini_request_toy_offered(&req);
     return gemini_request_plan_json(&req); /* caller must free() */
 }
 
@@ -216,15 +219,17 @@ esp_err_t gemini_backend_init(void)
         return ESP_ERR_NO_MEM;
     }
 
-    ESP_LOGI(TAG, "initialised — model=%s thinking_budget=%d", GEMINI_MODEL,
-             GEMINI_THINKING_BUDGET);
+    char model[MODEL_ID_MAX];
+    model_select_get(MODEL_ROLE_PLANNER, model, sizeof(model));
+    ESP_LOGI(TAG, "initialised — model=%s thinking_budget=%d", model, GEMINI_THINKING_BUDGET);
     return ESP_OK;
 }
 
 esp_err_t gemini_backend_plan(const uint8_t *jpeg, size_t jpeg_len, goal_t *out_goal,
                               uint32_t *latency_ms_out, char *out_speech, size_t speech_cap,
                               note_trigger_t note_offer, gemini_note_t *out_note,
-                              const quest_offer_t *quest, quest_reply_t *out_quest)
+                              const quest_offer_t *quest, quest_reply_t *out_quest,
+                              const toy_offer_t *toy, toy_call_t *out_toy)
 {
     if (!jpeg || jpeg_len == 0 || !out_goal) {
         return ESP_ERR_INVALID_ARG;
@@ -241,6 +246,7 @@ esp_err_t gemini_backend_plan(const uint8_t *jpeg, size_t jpeg_len, goal_t *out_
     if (out_quest) {
         quest_reply_clear(out_quest);
     }
+    toy_call_clear(out_toy);
     if (!s_response_buf) {
         ESP_LOGE(TAG, "gemini_backend_plan() called before gemini_backend_init()");
         out_goal->kind = GOAL_KIND_STOP;
@@ -296,7 +302,8 @@ esp_err_t gemini_backend_plan(const uint8_t *jpeg, size_t jpeg_len, goal_t *out_
     }
 
     /* ---- Build request body ---- */
-    char *request_body = build_request_json(b64, note_offer, quest);
+    toy_mode_t toy_offered = TOY_MODE_OFF;
+    char *request_body = build_request_json(b64, note_offer, quest, toy, &toy_offered);
     free(b64);
     b64 = NULL;
 
@@ -306,8 +313,10 @@ esp_err_t gemini_backend_plan(const uint8_t *jpeg, size_t jpeg_len, goal_t *out_
         return ESP_ERR_NO_MEM;
     }
 
-    ESP_LOGI(TAG, "POST %s (body=%zu bytes, jpeg=%zu bytes)", GEMINI_BASE_URL, strlen(request_body),
-             jpeg_len);
+    /* Static: only the planner task calls this, and its stack is tight. */
+    static char url[MODEL_URL_MAX];
+    model_select_url(MODEL_ROLE_PLANNER, GENERATE_SUFFIX, url, sizeof(url));
+    ESP_LOGI(TAG, "POST %s (body=%zu bytes, jpeg=%zu bytes)", url, strlen(request_body), jpeg_len);
 
     /* ---- HTTP client ---- */
     response_acc_t acc = {
@@ -318,8 +327,9 @@ esp_err_t gemini_backend_plan(const uint8_t *jpeg, size_t jpeg_len, goal_t *out_
     acc.buf[0] = '\0';
 
     int status = 0;
-    err = gemini_http_post(ACTIVITY_EP_PLANNER, GEMINI_BASE_URL, api_key, request_body,
-                           GEMINI_TIMEOUT_MS, http_event_handler, &acc, &status);
+    err = gemini_http_post(ACTIVITY_EP_PLANNER, url, api_key, request_body, GEMINI_TIMEOUT_MS,
+                           http_event_handler, &acc, &status);
+    model_select_note_http(MODEL_ROLE_PLANNER, status);
 
     const int64_t t_end = esp_timer_get_time();
     const uint32_t latency_ms = (uint32_t)((t_end - t_start) / 1000);
@@ -330,7 +340,13 @@ esp_err_t gemini_backend_plan(const uint8_t *jpeg, size_t jpeg_len, goal_t *out_
              acc.len);
 
     if (err != ESP_OK) {
-        ESP_LOGE(TAG, "request failed: %s status=%d", esp_err_to_name(err), status);
+        if (err == ESP_ERR_NOT_ALLOWED) {
+            /* The attended gate refused it and logged that once (gemini_gate.h);
+             * at ERROR this line repeated every cycle while idle (#1353). */
+            ESP_LOGD(TAG, "request refused by the Gemini gate");
+        } else {
+            ESP_LOGE(TAG, "request failed: %s status=%d", esp_err_to_name(err), status);
+        }
         if (acc.len > 0) {
             ESP_LOGE(TAG, "error body: %.*s", (int)acc.len, acc.buf);
         }
@@ -372,6 +388,13 @@ esp_err_t gemini_backend_plan(const uint8_t *jpeg, size_t jpeg_len, goal_t *out_
         gemini_parse_last_quest(out_quest);
     }
 
+    /* Handed back with what the request offered: toy_greet_screen() drops a
+     * call the request did not declare. */
+    if (out_toy) {
+        gemini_parse_last_toy(out_toy);
+        out_toy->offered = toy_offered;
+    }
+
     if (err != ESP_OK) {
         /* gemini_parse_response already set out_goal->kind = GOAL_KIND_STOP.
          * out_speech may still be populated — a speech-only response is not a
@@ -399,7 +422,7 @@ esp_err_t gemini_backend_narrate(const char *facts, bool is_update, char *out, s
                              out, out_len);
 }
 
-/** Post a text-only body to NARRATE_MODEL and parse the spoken line. Takes
+/** Post a text-only body to the narrate model and parse the spoken line. Takes
  *  ownership of @p request_body (NULL means the build failed). */
 static esp_err_t text_request_send(char *request_body, char *out, size_t out_len)
 {
@@ -428,11 +451,18 @@ static esp_err_t text_request_send(char *request_body, char *out, size_t out_len
     response_acc_t acc = {.buf = resp, .len = 0, .cap = NARRATE_RESPONSE_BUF_SIZE};
 
     int status = 0;
-    esp_err_t err = gemini_http_post(ACTIVITY_EP_NARRATE, NARRATE_BASE_URL, api_key, request_body,
+    char url[MODEL_URL_MAX];
+    model_select_url(MODEL_ROLE_NARRATE, GENERATE_SUFFIX, url, sizeof(url));
+    esp_err_t err = gemini_http_post(ACTIVITY_EP_NARRATE, url, api_key, request_body,
                                      NARRATE_TIMEOUT_MS, http_event_handler, &acc, &status);
+    model_select_note_http(MODEL_ROLE_NARRATE, status);
 
     if (err != ESP_OK) {
-        ESP_LOGW(TAG, "narrate request failed: %s status=%d", esp_err_to_name(err), status);
+        if (err == ESP_ERR_NOT_ALLOWED) {
+            ESP_LOGD(TAG, "narrate request refused by the Gemini gate");
+        } else {
+            ESP_LOGW(TAG, "narrate request failed: %s status=%d", esp_err_to_name(err), status);
+        }
         if (acc.len > 0) {
             /* Error at E, matching the planner path: at D this body is hidden
              * at the default log level, which left a 400 showing only its

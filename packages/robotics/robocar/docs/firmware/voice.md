@@ -198,9 +198,28 @@ Two hardware consequences worth knowing before touching this:
 Claude and Ollama backends have been removed from this project. If an alternative planner becomes necessary in the future, it should be designed as a clean abstraction, not a resurrection of deleted code. See ADR-016 for the rationale.
 
 
+### Speaking to the robot from a laptop
+
+macOS `say` can stand in for a person at the bench, with limits measured on
+2026-12-04 (Teuvo, laptop speakers about 30 cm away):
+
+- **Use an enhanced voice.** The compact Finnish voices mostly failed the speech
+  trigger; `say -v "Satu (Enhanced)"` (System Settings, Accessibility, Spoken
+  Content, Manage Voices) is the clearest. Only Flo among the compact voices
+  passed it once, and Live then transcribed its Finnish as Spanish.
+- **Check the output device.** A line played on Bluetooth headphones reaches the
+  robot as silence.
+- **Stop the head first** (`idle gaze off`): frames during a servo move are
+  muted (`muted by head servos` in `mic`).
+- **The hands-free trigger is unreliable from a speaker.** The voice-band share
+  reached 65–85 %, but runs rarely held 150 ms. Read `mic`'s `speech:` line to see how close
+  it came. A push-to-talk turn is reliable: send `listen 5` and start `say` about
+  1.5 s later, after the start cue.
+
 ## Don't
 
 - Don't send mic audio up a Live session from the first reply audio until the playback hangover has passed. The speaker is centimetres from the mic: the server's VAD hears the robot, interrupts the reply and answers itself. `live_session_upstream_allowed()` holds the rule and `test_live_session_core` pins it, including the gap before the amp starts while the preroll banks. Barge-in waits for echo cancellation (ADR-032 phase 2)
+- Don't start the Live handshake before `live_session_run()` holds the mic lock. The handshake runs on the WebSocket client's task (priority 4, core 1) and takes about 1 s of software crypto; started first, it starved the ambient listener while the listener held the lock, and every open failed with `microphone busy` within 2 ms of `Certificate validated` (2026-12-03). The client's 8 kB task stack is in PSRAM (`CONFIG_ESP_WS_CLIENT_TASK_STACK_IN_EXT_RAM`), so nothing that task or `ws_event()` runs may touch flash or NVS, reads included: `cache_utils.c` asserts the stack is internal on every flash operation
 - Don't declare a tool in the Live setup that moves the body, or put the API key in the Live URI. The first lets the model promise movement it cannot check (#947); the second puts the key in the log. `wait` is the only tool and the key rides in `x-goog-api-key`
 - Don't ration hands-free turns with `speech_budget`. It counts utterances, so the `__IGNORE__` replies that make up most VAD traffic never charge it, and its 20 s gap would refuse every follow-up in the 7 s conversation window. `voice_budget` counts requests for this reason (issue #623)
 - Don't fold speech into `goal_t` — see the Voice section above and `speech_queue.h`

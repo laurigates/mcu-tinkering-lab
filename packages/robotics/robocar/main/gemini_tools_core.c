@@ -33,20 +33,20 @@ static const char *note_kind_at(int i)
 
 static const gemini_tool_param_t k_drive_params[] = {
     {"heading_deg", GEMINI_PARAM_INTEGER,
-     "Heading in degrees (0=forward, 90=right, -90=left, 180=backward).", NULL},
-    {"distance_cm", GEMINI_PARAM_INTEGER, "Distance to travel in centimetres (>0).", NULL},
-    {"speed_pct", GEMINI_PARAM_INTEGER, "Motor speed as a percentage 0..100.", NULL},
+     "Heading in degrees (0=forward, 90=right, -90=left, 180=backward).", NULL, 0},
+    {"distance_cm", GEMINI_PARAM_INTEGER, "Distance to travel in centimetres (>0).", NULL, 0},
+    {"speed_pct", GEMINI_PARAM_INTEGER, "Motor speed as a percentage 0..100.", NULL, 0},
 };
 
 static const gemini_tool_param_t k_track_params[] = {
     {"box_2d", GEMINI_PARAM_INTEGER_ARRAY,
-     "Bounding box [ymin, xmin, ymax, xmax] integers 0..1000.", NULL},
-    {"max_speed_pct", GEMINI_PARAM_INTEGER, "Maximum motor speed as a percentage 0..100.", NULL},
+     "Bounding box [ymin, xmin, ymax, xmax] integers 0..1000.", NULL, 0},
+    {"max_speed_pct", GEMINI_PARAM_INTEGER, "Maximum motor speed as a percentage 0..100.", NULL, 0},
 };
 
 static const gemini_tool_param_t k_rotate_params[] = {
     {"angle_deg", GEMINI_PARAM_INTEGER,
-     "Angle in degrees. Positive = clockwise, negative = counter-clockwise.", NULL},
+     "Angle in degrees. Positive = clockwise, negative = counter-clockwise.", NULL, 0},
 };
 
 /* ---- speak / sound ----
@@ -57,11 +57,12 @@ static const gemini_tool_param_t k_rotate_params[] = {
 
 static const gemini_tool_param_t k_speak_params[] = {
     {"text", GEMINI_PARAM_STRING,
-     "One short spoken sentence, at most 20 words. Plain text only — no markdown, no emoji.", NULL},
+     "One short spoken sentence, at most 20 words. Plain text only — no markdown, no emoji.", NULL,
+     0},
 };
 
 static const gemini_tool_param_t k_sound_params[] = {
-    {"name", GEMINI_PARAM_STRING_ENUM, NULL, sound_name_at},
+    {"name", GEMINI_PARAM_STRING_ENUM, NULL, sound_name_at, 0},
 };
 
 /* ---- note ----
@@ -74,11 +75,11 @@ static const gemini_tool_param_t k_note_params[] = {
     {"kind", GEMINI_PARAM_STRING_ENUM,
      "difficulty = something stopped you doing what you meant to; behaviour = something you "
      "notice about how you act; suggestion = a change that would help you.",
-     note_kind_at},
+     note_kind_at, 0},
     {"text", GEMINI_PARAM_STRING,
      "At most 280 characters of plain English: what you saw, what you tried and what happened. "
      "No markdown.",
-     NULL},
+     NULL, 0},
 };
 
 /* ---- log_discovery / quest_done ----
@@ -88,13 +89,35 @@ static const gemini_tool_param_t k_note_params[] = {
 
 static const gemini_tool_param_t k_discovery_params[] = {
     {"text", GEMINI_PARAM_STRING,
-     "At most 160 characters of plain English about what is in view. No markdown.", NULL},
+     "At most 160 characters of plain English about what is in view. No markdown.", NULL, 0},
 };
 
 static const gemini_tool_param_t k_quest_done_params[] = {
     {"achieved", GEMINI_PARAM_BOOLEAN,
-     "true when the quest is done; false when it cannot be done from here.", NULL},
-    {"outcome", GEMINI_PARAM_STRING, "At most 120 characters: what you found, or why not.", NULL},
+     "true when the quest is done; false when it cannot be done from here.", NULL, 0},
+    {"outcome", GEMINI_PARAM_STRING, "At most 120 characters: what you found, or why not.", NULL,
+     0},
+};
+
+/* ---- greet_toy (issue #1380) ----
+ * Offered only when the toy-greetings flag is not `off` and `speak` is offered
+ * too, so the speech gates and budget ration greetings like any line. The
+ * banter parameters are declared only under the banter gate. Word limits keep
+ * a three-turn banter transcript inside SPEECH_TEXT_MAX in Finnish. */
+
+static const gemini_tool_param_t k_greet_toy_params[] = {
+    {"toy", GEMINI_PARAM_STRING,
+     "What the toy is, at most 40 characters of plain English, e.g. \"red plush bear\".", NULL, 0},
+    {"box_2d", GEMINI_PARAM_INTEGER_ARRAY,
+     "The toy's bounding box [ymin, xmin, ymax, xmax] integers 0..1000.", NULL, 0},
+    {"line", GEMINI_PARAM_STRING,
+     "What you say to the toy: hello, and ask how it is. At most 12 words, plain text.", NULL, 0},
+    {"toy_reply", GEMINI_PARAM_STRING,
+     "The toy's imagined friendly reply, in the language you speak, at most 10 words, plain "
+     "text with no tags.",
+     NULL, GEMINI_TOOL_GATE_TOY_BANTER},
+    {"answer", GEMINI_PARAM_STRING, "Your answer to the toy's reply, at most 10 words, plain text.",
+     NULL, GEMINI_TOOL_GATE_TOY_BANTER},
 };
 
 #define TOOL(name_, gate_, desc_, params_) {name_, gate_, desc_, params_, COUNT_OF(params_)}
@@ -131,6 +154,11 @@ static const gemini_tool_t k_tools[] = {
     TOOL("quest_done", GEMINI_TOOL_GATE_QUEST_DONE,
          "Close the active quest. Call this IN ADDITION to a movement function.",
          k_quest_done_params),
+    TOOL("greet_toy", GEMINI_TOOL_GATE_TOY,
+         "Greet a toy you can see (a plush animal, a doll, a toy car, a toy figure) the way you "
+         "would greet a small guest. Call this IN ADDITION to a movement function, and instead "
+         "of 'speak'.",
+         k_greet_toy_params),
 };
 
 size_t gemini_tools_count(void)
@@ -193,7 +221,7 @@ static cJSON *param_schema(const gemini_tool_param_t *p)
     return schema;
 }
 
-static cJSON *declaration(const gemini_tool_t *t)
+static cJSON *declaration(const gemini_tool_t *t, uint32_t gate_mask)
 {
     cJSON *fn = cJSON_CreateObject();
     cJSON_AddStringToObject(fn, "name", t->name);
@@ -203,6 +231,9 @@ static cJSON *declaration(const gemini_tool_t *t)
     cJSON *props = cJSON_AddObjectToObject(params, "properties");
     cJSON *required = cJSON_CreateArray();
     for (size_t i = 0; i < t->param_count; i++) {
+        if (t->params[i].gate != 0 && (t->params[i].gate & gate_mask) == 0) {
+            continue;
+        }
         cJSON_AddItemToObject(props, t->params[i].name, param_schema(&t->params[i]));
         cJSON_AddItemToArray(required, cJSON_CreateString(t->params[i].name));
     }
@@ -221,7 +252,7 @@ size_t gemini_tools_build(cJSON *decls, uint32_t gate_mask)
         if (gate != GEMINI_TOOL_GATE_ALWAYS && (gate & gate_mask) == 0) {
             continue;
         }
-        cJSON_AddItemToArray(decls, declaration(&k_tools[i]));
+        cJSON_AddItemToArray(decls, declaration(&k_tools[i], gate_mask));
         n++;
     }
     return n;

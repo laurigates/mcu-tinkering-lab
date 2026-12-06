@@ -1,0 +1,42 @@
+# US-B6 (issue #1380), flag `banter`: the greeting, the toy's imagined reply in
+# a second voice and his answer, as one utterance with two speakers.
+#
+# Same arena, seed and wake as us-b6-greets-toy-once. With `banter` the 15 s
+# request declares greet_toy with toy_reply and answer; the reply fills all
+# three, and the planner posts one transcript (toy_greet_dialogue()): the
+# persona's name on its turns, "Toy" on the toy's, at most three lines. The
+# scenario's persona is the default fi-1950, so the robot's speaker is Teuvo.
+# The TTS request itself is not modelled (the speech queue is the twin's edge);
+# test_voice_prompts.c pins its multi-speaker body.
+id: us-b6-banter
+stories: [US-B6]
+seed: 7
+duration: 20s
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, flag: {toy-greetings: banter}}
+  - {at: 5s, console: status}
+models:
+  planner: inline
+plant:
+  physics:
+    arena: arenas/toy-on-floor.yaml
+    start: {x_cm: 0, y_cm: 0, heading_deg: 0}
+responses:
+  - status: 200
+    latency: 1s
+    call: stop
+    greet_toy:
+      toy: red plush bear
+      box_2d: [300, 450, 700, 550]
+      line: "Hei pikku nalle, mitä sinulle kuuluu?"
+      toy_reply: "Oikein hyvää, kiitos kysymästä!"
+      answer: "No sepä mainiota kuulla."
+default: {status: 200, latency: 1s, call: stop}
+expect:
+  - model_request: {between: [15s, 15s], speak_allowed: true, toy: banter, count: 1}
+  - utterance: {source: planner, speakers: 2, between: [15s, 17s], count: 1, text_contains: "Toy: Oikein hyvää"}
+  - utterance: {source: planner, speakers: 2, count: 1, text_contains: "Teuvo: Hei pikku nalle"}
+  - utterance: {source: planner, speakers: 2, count: 1, text_contains: "Teuvo: No sepä"}
+  - toy_greeting: {verdict: banter, count: 1}
+  - goal: {kind: track, between: [15s, 17s], count: 1}

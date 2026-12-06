@@ -33,6 +33,7 @@
 #include "audio_clip.h"
 #include "audio_player.h"
 #include "dialogue_style.h"
+#include "esp_attr.h"
 #include "esp_crt_bundle.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -46,6 +47,7 @@
 #include "live_proto.h"
 #include "live_session_core.h"
 #include "mic_pdm.h"
+#include "model_select.h"
 #include "sdkconfig.h"
 #include "speech_budget.h"
 #include "voice_budget.h"
@@ -126,11 +128,11 @@ typedef struct {
     bool ring_stalled;
     int64_t first_audio_us;
 } downstream_t;
-static downstream_t s_down;
+static EXT_RAM_BSS_ATTR downstream_t s_down;
 
 /** Mic chunks at file scope, not on the voice-turn task's 8 kB stack, which
  *  the TLS write inside every send also needs. One session at a time. */
-static int16_t s_chunk[LIVE_CHUNK_SAMPLES];
+static EXT_RAM_BSS_ATTR int16_t s_chunk[LIVE_CHUNK_SAMPLES];
 static char s_said[LIVE_SESSION_TURN_TEXT_MAX];
 
 /** Per-session timing for the summary line. */
@@ -386,7 +388,10 @@ static char *build_setup(void)
     if (!instruction) {
         return NULL;
     }
-    char *setup = live_proto_build_setup(LIVE_PROTO_MODEL, voice, instruction);
+    /* CONFIG_ROBOCAR_MODEL_LIVE, or the `model-live` flag (model_select.h). */
+    char model[MODEL_ID_MAX];
+    model_select_get(MODEL_ROLE_LIVE, model, sizeof(model));
+    char *setup = live_proto_build_setup(model, voice, instruction);
     free(instruction);
     return setup;
 }
@@ -455,6 +460,7 @@ esp_err_t live_session_run(const char *api_key)
     }
 
     const size_t msg_cap = live_proto_audio_msg_size(LIVE_CHUNK_SAMPLES * sizeof(int16_t));
+    bool setup_sent = false; /* for model_select: a close after it is a refusal */
     char *msg = heap_caps_malloc(msg_cap, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     int16_t *backlog = heap_caps_malloc(LIVE_BACKLOG_SAMPLES * sizeof(int16_t),
                                         MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
@@ -468,6 +474,7 @@ esp_err_t live_session_run(const char *api_key)
     }
 
     const size_t psram_start = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
+    const uint32_t overflows_start = mic_pdm_overflows();
     s_t_start_us = esp_timer_get_time();
     s_t_setup_us = 0;
     memset(&s_down, 0, sizeof(s_down));
@@ -483,10 +490,8 @@ esp_err_t live_session_run(const char *api_key)
     xEventGroupClearBits(s_events, EV_CONNECTED | EV_SETUP_DONE | EV_FAILED);
     s_open = true;
 
-    /* Start the handshake first: it runs on the client's task while this one
-     * keeps the microphone, so nothing said during it is lost. */
-    char headers[160];
-    esp_websocket_client_handle_t client = connect_client(api_key, headers, sizeof(headers));
+    char headers[160] = {0};
+    esp_websocket_client_handle_t client = NULL;
     esp_err_t result = ESP_OK;
     bool mic_locked = false;
     size_t backlog_n = 0;
@@ -498,18 +503,26 @@ esp_err_t live_session_run(const char *api_key)
     live_end_t end = LIVE_END_ERROR;
     uint32_t speech_chunks = 0;
 
-    if (!client) {
-        note_connect_failure("client start failed");
-        result = ESP_FAIL;
-        goto out;
-    }
-
+    /* The microphone first, then the handshake. The handshake runs on the
+     * client's task, above this one and the ambient listener on core 1, and
+     * takes about 1 s of software crypto. Started first, it starved the
+     * listener while that held the mic lock from its last read, and this
+     * task's 1 s wait expired with "microphone busy" on every open. */
     if (mic_pdm_lock(1000) != ESP_OK) {
         ESP_LOGW(TAG, "microphone busy");
         result = ESP_ERR_INVALID_STATE;
         goto out;
     }
     mic_locked = true;
+
+    /* The handshake runs on the client's task while this one keeps the
+     * microphone, so nothing said during it is lost. */
+    client = connect_client(api_key, headers, sizeof(headers));
+    if (!client) {
+        note_connect_failure("client start failed");
+        result = ESP_FAIL;
+        goto out;
+    }
 
     /* The words that set off the trigger, then the DMA's continuation of them
      * (no flush, as in a VAD turn: voice_turn.c record_vad()). */
@@ -533,6 +546,7 @@ esp_err_t live_session_run(const char *api_key)
                 result = ESP_FAIL;
                 goto out;
             }
+            setup_sent = true;
         }
         if ((uint32_t)((esp_timer_get_time() - s_t_start_us) / 1000) > LIVE_CONNECT_TIMEOUT_MS) {
             note_connect_failure("timed out before setupComplete");
@@ -556,10 +570,16 @@ esp_err_t live_session_run(const char *api_key)
 
     if (!(xEventGroupGetBits(s_events) & EV_SETUP_DONE)) {
         note_connect_failure("closed before setupComplete");
+        /* A server that takes the socket and the setup, then closes, is
+         * refusing the setup; an unknown model id is the usual reason. A
+         * close before the setup went out is the network. */
+        model_select_note(MODEL_ROLE_LIVE,
+                          setup_sent ? MODEL_RESULT_NOT_FOUND : MODEL_RESULT_OTHER);
         result = ESP_FAIL;
         goto out;
     }
 
+    model_select_note(MODEL_ROLE_LIVE, MODEL_RESULT_OK);
     s_t_setup_us = esp_timer_get_time();
     s_connect_failures = 0;
     s_total_sessions++;
@@ -679,14 +699,15 @@ out:
             TAG,
             "session closed: %s after %u s | turns=%u waits=%u interrupts=%u | "
             "chunks sent=%u muted=%u speech=%u | reply %u ms audio | tokens=%u | "
-            "first audio %d ms after open | PSRAM low %u B (start %u)",
+            "first audio %d ms after open | PSRAM low %u B (start %u) | mic overflows %u",
             live_end_name(end), (unsigned)secs, (unsigned)s_core.turns, (unsigned)s_core.waits,
             (unsigned)s_core.interrupts, (unsigned)s_core.chunks_sent,
             (unsigned)s_core.chunks_muted, (unsigned)speech_chunks,
             (unsigned)(s_core.audio_bytes * 1000u / (LIVE_PROTO_OUTPUT_RATE_HZ * sizeof(int16_t))),
             (unsigned)s_core.total_tokens,
             s_down.first_audio_us ? (int)((s_down.first_audio_us - s_t_setup_us) / 1000) : -1,
-            (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM), (unsigned)psram_start);
+            (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM), (unsigned)psram_start,
+            (unsigned)(mic_pdm_overflows() - overflows_start));
     }
     /* The words heard have been dealt with, by the session or by its failure;
      * the latch they armed must not make the planner remark on them. */
