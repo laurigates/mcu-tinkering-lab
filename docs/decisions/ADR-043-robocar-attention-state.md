@@ -129,6 +129,12 @@ While a session is open, Live declares these beside `wait`:
 - [x] Step 1: `attention_core.c`, `test_attention_core.c`, the voice presence
       cap in `gemini_gate_core.c`, wiring in `voice_turn.c`, `live_session.c`
       and `planner_cycle_core.c`, the `attention:` line in `voice`.
-- [ ] Step 2: the context ring, the planner clause, the Live snapshot.
+- [x] Step 2: `context_core.c` (8 lines, 5 min, whole lines dropped oldest
+      first) behind `context.c`; heard text captured per answered Live turn
+      in `live_session_core.c` (a `wait` drops it); the planner's
+      "Said near you" clause on every request with lines; the follow-up
+      evidence (`speech_evidence_follow_up()`), offered once per session
+      through `attention_follow_up_open()`; the Live setup snapshot; the
+      `context:` line in `voice`.
 - [ ] Step 3: the Live tools and the goal-source rule change.
 - Bench: a line per step on the robocar bench queue.
