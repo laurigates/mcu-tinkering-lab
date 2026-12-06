@@ -476,7 +476,7 @@ static void tool_describe(const char *question, char *result, size_t cap)
         snprintf(result, cap, "Your camera did not take a picture.");
         return;
     }
-    static char answer[LIVE_DESCRIBE_MAX]; /* voice-turn task only */
+    static EXT_RAM_BSS_ATTR char answer[LIVE_DESCRIBE_MAX]; /* voice-turn task only */
     const esp_err_t err = gemini_backend_describe(jpeg, len, question, answer, sizeof(answer));
     heap_caps_free(jpeg);
     if (err == ESP_OK && answer[0] != '\0') {
@@ -499,7 +499,7 @@ static char *run_body_tool(const char *id, const char *name, const char *arg)
 {
     /* Off the stack: the voice-turn task is 8 kB and the describe path runs
      * TLS on it. Only this task calls here. */
-    static char result[LIVE_DESCRIBE_MAX + 16];
+    static EXT_RAM_BSS_ATTR char result[LIVE_DESCRIBE_MAX + 16];
     if (strcmp(name, LIVE_TOOL_LOOK) == 0) {
         tool_look(arg, result, sizeof(result));
     } else if (strcmp(name, LIVE_TOOL_STOP) == 0) {
@@ -526,7 +526,8 @@ static char *build_setup(void)
     /* What was said near the robot before this session (ADR-043 step 2): the
      * planner's remarks, toy greetings, earlier exchanges. After the persona
      * lines, as context the session may draw on, not a script. */
-    static char lines[CONTEXT_CLAUSE_MAX]; /* voice-turn task only; off its stack */
+    static EXT_RAM_BSS_ATTR char
+        lines[CONTEXT_CLAUSE_MAX]; /* voice-turn task only; off its stack */
     if (context_lines(lines, sizeof(lines)) > 0u) {
         static const char k_head[] =
             "\nSaid near you in the last few minutes, oldest first (for context; do not "
@@ -766,7 +767,8 @@ esp_err_t live_session_run(const char *api_key)
 
         char tool_id[LIVE_PROTO_TOOL_ID_MAX] = {0};
         char tool_name[LIVE_PROTO_TOOL_NAME_MAX] = {0};
-        static char tool_arg[LIVE_PROTO_TOOL_ARG_MAX]; /* this task only; off its stack */
+        static EXT_RAM_BSS_ATTR char
+            tool_arg[LIVE_PROTO_TOOL_ARG_MAX]; /* this task only; off its stack */
         tool_arg[0] = '\0';
         bool turn_done = false;
 

@@ -25,6 +25,7 @@
 #include "cJSON.h"
 #include "context.h"
 #include "credentials_loader.h"
+#include "esp_attr.h"
 #include "esp_http_client.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -162,7 +163,7 @@ static char *build_request_json(const char *b64_image, note_trigger_t note_offer
      * runs too, so the twin's request bodies offer `speak` on the same cycles. */
     /* What was said near the robot (ADR-043 step 2). File scope: the planner
      * task is the only caller, and its stack is sized for the prompt frame. */
-    static char s_context[CONTEXT_CLAUSE_MAX];
+    static EXT_RAM_BSS_ATTR char s_context[CONTEXT_CLAUSE_MAX];
     (void)context_lines(s_context, sizeof(s_context));
     const bool heard_in_session = context_heard_since(attention_session_opened_ms());
     const planner_speak_inputs_t speak = planner_cycle_speak_inputs(now_ms, heard_in_session);
@@ -548,7 +549,7 @@ esp_err_t gemini_backend_describe(const uint8_t *jpeg, size_t jpeg_len, const ch
 
     /* Static: only the voice-turn task calls this, and its 8 kB stack also
      * carries the TLS handshake. */
-    static char url[MODEL_URL_MAX];
+    static EXT_RAM_BSS_ATTR char url[MODEL_URL_MAX];
     model_select_url(MODEL_ROLE_PLANNER, GENERATE_SUFFIX, url, sizeof(url));
     const int64_t t_start = esp_timer_get_time();
     int status = 0;

@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "esp_attr.h"
 #include "esp_err.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -109,7 +110,7 @@ static void print_live_status(const char *indent)
            attention_planner_may_speak(now) ? "allowed" : "withheld",
            attention_planner_may_steer(now) ? "written" : "held by a Live goal",
            (unsigned)att_sessions, (unsigned)att_answered);
-    static char lines[CONTEXT_CLAUSE_MAX]; /* console task only */
+    static EXT_RAM_BSS_ATTR char lines[CONTEXT_CLAUSE_MAX]; /* console task only */
     printf("%scontext: %s\n", indent,
            context_lines(lines, sizeof(lines)) > 0u ? lines : "(nothing said in the last 5 min)");
 }
