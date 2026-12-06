@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.38](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.37...robocar-v0.2.38) (2026-12-06)
+
+
+### Features
+
+* **robocar:** attention state, shared context and Live body tools ([#1400](https://github.com/laurigates/mcu-tinkering-lab/issues/1400)) ([f822522](https://github.com/laurigates/mcu-tinkering-lab/commit/f8225224dca0ffd4189309cebea707ecb791d585))
+
+
+### Performance Improvements
+
+* **robocar:** move large static buffers to PSRAM ([#1376](https://github.com/laurigates/mcu-tinkering-lab/issues/1376)) ([fef20f6](https://github.com/laurigates/mcu-tinkering-lab/commit/fef20f689abe12c8cc6ec9cc7a81fda2e9892f7b))
+* **robocar:** put three task stacks in PSRAM ([#1377](https://github.com/laurigates/mcu-tinkering-lab/issues/1377)) ([28c9029](https://github.com/laurigates/mcu-tinkering-lab/commit/28c90294929585e091740c745aa0507e6bfe27bc))
+
 ## [0.2.37](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.36...robocar-v0.2.37) (2026-12-05)
 
 
