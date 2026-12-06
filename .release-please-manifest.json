@@ -1,5 +1,5 @@
 {
-  "packages/robotics/robocar": "0.2.38",
+  "packages/robotics/robocar": "0.2.39",
   "packages/audio/audiobook-player": "0.1.2",
   "packages/camera-vision/cam-i2s-audio": "0.1.7",
   "packages/camera-vision/cam-webserver": "0.1.10",
@@ -9,7 +9,7 @@
   "packages/networking/it-troubleshooter": "0.1.14",
   "packages/audio/kids-audio-toy": "0.1.6",
   "packages/games/nfc-scavenger-hunt": "0.1.9",
-  "packages/robotics/robocar/simulation": "0.2.7",
+  "packages/robotics/robocar/simulation": "0.2.8",
   "packages/input-gaming/switch-usb-proxy": "0.1.8",
   "packages/input-gaming/xbox-switch-bridge": "0.1.6",
   "packages/audio/gamepad-synth": "0.1.17",
