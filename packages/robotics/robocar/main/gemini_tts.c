@@ -13,6 +13,7 @@
 #include "base64.h"
 #include "cJSON.h"
 #include "credentials_loader.h"
+#include "esp_attr.h"
 #include "esp_http_client.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -240,7 +241,7 @@ static char *build_request_json(const char *text, const char *second_voice)
 /* File scope rather than a speak() local: the batch accumulator makes
  * tts_ctx_t ~2 kB, which does not belong on the 8 kB stack of a task that also
  * runs a TLS handshake. Only the single TTS task ever touches it. */
-static tts_ctx_t s_tts_ctx;
+static EXT_RAM_BSS_ATTR tts_ctx_t s_tts_ctx;
 
 /* Bounded so a wedged ring cannot hang the TTS task; the ring is 512 kB and a
  * clip under 50 kB, so this only expires behind ~10 s of undrained speech. */

@@ -36,6 +36,7 @@
 #include "camera.h"
 #include "context.h"
 #include "dialogue_style.h"
+#include "esp_attr.h"
 #include "esp_crt_bundle.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -134,11 +135,11 @@ typedef struct {
     bool ring_stalled;
     int64_t first_audio_us;
 } downstream_t;
-static downstream_t s_down;
+static EXT_RAM_BSS_ATTR downstream_t s_down;
 
 /** Mic chunks at file scope, not on the voice-turn task's 8 kB stack, which
  *  the TLS write inside every send also needs. One session at a time. */
-static int16_t s_chunk[LIVE_CHUNK_SAMPLES];
+static EXT_RAM_BSS_ATTR int16_t s_chunk[LIVE_CHUNK_SAMPLES];
 static char s_said[LIVE_SESSION_TURN_TEXT_MAX];
 static char s_heard[LIVE_SESSION_TURN_TEXT_MAX];
 

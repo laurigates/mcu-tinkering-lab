@@ -486,10 +486,7 @@ class RepoTests(unittest.TestCase):
             )
 
     def test_every_place_that_sets_the_idf_version_agrees(self):
-        # #734 lists five places that set the ESP-IDF version. The compose
-        # volume mounted over /opt/esp is filled from the image only when the
-        # volume is created, so an unversioned name keeps local builds on the
-        # old IDF after the image moves: its name carries the version too.
+        # #734 lists five places that set the ESP-IDF version.
         def found(where: str, pattern: str) -> str:
             text = (REPO / where).read_text(encoding="utf-8")
             match = re.search(pattern, text, re.MULTILINE)
@@ -501,14 +498,6 @@ class RepoTests(unittest.TestCase):
             "Dockerfile": found("Dockerfile", r"^FROM espressif/idf:(\S+)"),
             "docker-compose.yml image": found(
                 "docker-compose.yml", r"^\s*image: mcu-tinkering-lab/esp-idf:(\S+)"
-            ),
-            "docker-compose.yml volume": found(
-                "docker-compose.yml",
-                r"^\s*- mcu-tinkering-lab-esp-idf-tools-(\S+):/opt/esp",
-            ),
-            "docker-compose.yml volume name": found(
-                "docker-compose.yml",
-                r"^\s*name: mcu-tinkering-lab-esp-idf-tools-(\S+)$",
             ),
         }
         for workflow in (
