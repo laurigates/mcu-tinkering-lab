@@ -419,6 +419,7 @@ static char *build_setup(void)
             instruction = grown;
             memcpy(instruction + len, k_head, sizeof(k_head));
             strcat(instruction, lines);
+            ESP_LOGI(TAG, "setup carries recent context: %s", lines);
         }
     }
     /* CONFIG_ROBOCAR_MODEL_LIVE, or the `model-live` flag (model_select.h). */
