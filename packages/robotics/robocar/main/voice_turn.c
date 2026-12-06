@@ -30,6 +30,7 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/idf_additions.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
 #include "gemini_gate.h"
@@ -714,9 +715,10 @@ esp_err_t voice_turn_start(void)
     if (!s_queue) {
         return ESP_ERR_NO_MEM;
     }
-    const BaseType_t ok =
-        xTaskCreatePinnedToCore(voice_turn_task, "voice_turn", VOICE_TURN_TASK_STACK_SIZE, NULL,
-                                VOICE_TURN_TASK_PRIORITY, NULL, VOICE_TURN_TASK_CORE);
+    /* Stack in PSRAM: the task must never touch flash or NVS. */
+    const BaseType_t ok = xTaskCreatePinnedToCoreWithCaps(
+        voice_turn_task, "voice_turn", VOICE_TURN_TASK_STACK_SIZE, NULL, VOICE_TURN_TASK_PRIORITY,
+        NULL, VOICE_TURN_TASK_CORE, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     if (ok != pdPASS) {
         vQueueDelete(s_queue);
         s_queue = NULL;
