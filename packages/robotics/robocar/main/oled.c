@@ -8,6 +8,7 @@
 #include <ctype.h>
 #include <string.h>
 
+#include "esp_attr.h"
 #include "esp_log.h"
 #include "i2c_bus.h"
 #include "i2cdev.h"
@@ -34,11 +35,11 @@ _Static_assert(OLED_COLS * 6 <= OLED_WIDTH, "oled: OLED_COLS cells overrun a pag
 
 static i2c_dev_t s_dev;
 static bool s_available = false;
-static uint8_t s_fb[OLED_FB_BYTES];
+static EXT_RAM_BSS_ATTR uint8_t s_fb[OLED_FB_BYTES];
 /* What the panel was last sent, so oled_flush() writes only the pages that
  * changed. s_sent_valid is false until the first full flush, and after any
  * failed page write, since the panel's contents are then unknown. */
-static uint8_t s_sent[OLED_FB_BYTES];
+static EXT_RAM_BSS_ATTR uint8_t s_sent[OLED_FB_BYTES];
 static bool s_sent_valid = false;
 
 /* -------------------------------------------------------------------------- */
