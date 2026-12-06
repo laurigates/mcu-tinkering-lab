@@ -121,6 +121,25 @@ esp_err_t gemini_backend_narrate(const char *facts, bool is_update, char *out, s
 esp_err_t gemini_backend_announce_update(const char *facts, char *out, size_t out_len);
 
 /**
+ * @brief Ask the planner's model about one frame: the Live session's
+ *        `describe_view` tool (ADR-043 step 3).
+ *
+ * Posts the frame and @p question (gemini_request_describe_json()) to the
+ * planner model (CONFIG_ROBOCAR_MODEL_PLANNER / `model-planner`) and returns
+ * its prose answer. Charged to plan_budget like a planner request and refused
+ * when the fuse is tripped, the link is down, the key is missing or the
+ * attended window is closed. Own buffers, so it may run on the voice task
+ * while the planner task is in its own request; the voice-turn task is its
+ * only caller (a static URL buffer).
+ *
+ * @param out      The answer, one line; "" on failure. Must not be NULL.
+ * @return ESP_OK; ESP_ERR_NOT_ALLOWED (fuse); ESP_ERR_INVALID_STATE (no link,
+ *         no key, gate); ESP_ERR_NO_MEM; ESP_FAIL (HTTP or parse).
+ */
+esp_err_t gemini_backend_describe(const uint8_t *jpeg, size_t jpeg_len, const char *question,
+                                  char *out, size_t out_len);
+
+/**
  * @brief Release resources allocated by gemini_backend_init().
  *
  * Safe to call even if gemini_backend_init() was not called or failed.

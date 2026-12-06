@@ -59,3 +59,13 @@ const char *speech_evidence_clause(speech_sense_t view, speech_sense_t sound)
      * the model may be told about. */
     return "";
 }
+
+static const char k_follow_up[] =
+    "A conversation with a person has just ended; its last lines are under 'Said near you' "
+    "above. You may add ONE short line that follows on from it, such as a related thought "
+    "about what you can see, or stay silent. Do not repeat or summarise what was said. ";
+
+const char *speech_evidence_follow_up(void)
+{
+    return k_follow_up;
+}

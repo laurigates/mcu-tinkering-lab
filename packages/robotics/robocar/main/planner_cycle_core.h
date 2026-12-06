@@ -147,6 +147,9 @@ typedef struct {
     bool may_speak;       /**< Budget allows && (view || sound) changed: offer `speak`. */
     speech_sense_t view;  /**< What the scene gate measured. */
     speech_sense_t sound; /**< What the ambient audio gate measured. */
+    /** A conversation just ended with the person's words in the context ring
+     *  and no planner line since (ADR-043 step 2): evidence of its own. */
+    bool follow_up;
 } planner_speak_inputs_t;
 
 /**
@@ -157,8 +160,13 @@ typedef struct {
  * only goes from invalid to valid, so a true compared() read first means the
  * novel() after it compared against a valid reference too. The budget rations
  * and the two senses are evidence, so may_speak is budget AND (view OR sound).
+ *
+ * The attention state outranks all of it (ADR-043): nothing is offered while
+ * a session runs or just after. In FOLLOW-UP, @p heard_in_session (the person's
+ * words reached the context ring since the session opened) is a third kind of
+ * evidence, spent by the first planner line.
  */
-planner_speak_inputs_t planner_cycle_speak_inputs(uint32_t now_ms);
+planner_speak_inputs_t planner_cycle_speak_inputs(uint32_t now_ms, bool heard_in_session);
 
 /**
  * @brief Book-keeping right after the request returns, whatever its outcome.

@@ -115,9 +115,24 @@ static void test_verdicts_and_modes_round_trip(void)
     ASSERT_EQ(gemini_gate_mode_parse(NULL, &untouched), 0);
 }
 
+static void test_voice_counts_only_within_the_cap_of_hard_presence(void)
+{
+    const uint32_t cap = GEMINI_GATE_VOICE_CAP_MS_DEFAULT;
+    ASSERT_EQ(gemini_gate_voice_counts(0u, cap), 1);
+    ASSERT_EQ(gemini_gate_voice_counts(cap - 1u, cap), 1);
+    /* Half-open like the window: exactly the cap after the last hard sign. */
+    ASSERT_EQ(gemini_gate_voice_counts(cap, cap), 0);
+    /* Nobody seen since boot (an OTA or panic reboot): speech never counts. */
+    ASSERT_EQ(gemini_gate_voice_counts(gemini_gate_elapsed_ms(1000u, GEMINI_GATE_NO_PRESENCE), cap),
+              0);
+    /* A zero cap turns voice presence off. */
+    ASSERT_EQ(gemini_gate_voice_counts(0u, 0u), 0);
+}
+
 int main(void)
 {
     test_auto_allows_inside_the_window_and_denies_after();
+    test_voice_counts_only_within_the_cap_of_hard_presence();
     test_new_presence_reopens_the_window();
     test_the_day_49_wrap_neither_opens_nor_shuts_the_window();
     test_no_presence_since_boot_keeps_the_window_shut();

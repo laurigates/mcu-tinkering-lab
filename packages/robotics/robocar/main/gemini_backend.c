@@ -20,9 +20,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "attention_core.h"
 #include "base64.h"
 #include "cJSON.h"
+#include "context.h"
 #include "credentials_loader.h"
+#include "esp_attr.h"
 #include "esp_http_client.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -158,7 +161,12 @@ static char *build_request_json(const char *b64_image, note_trigger_t note_offer
     const uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000);
     /* The gates are read in planner_cycle_core.c, which the behaviour twin
      * runs too, so the twin's request bodies offer `speak` on the same cycles. */
-    const planner_speak_inputs_t speak = planner_cycle_speak_inputs(now_ms);
+    /* What was said near the robot (ADR-043 step 2). File scope: the planner
+     * task is the only caller, and its stack is sized for the prompt frame. */
+    static EXT_RAM_BSS_ATTR char s_context[CONTEXT_CLAUSE_MAX];
+    (void)context_lines(s_context, sizeof(s_context));
+    const bool heard_in_session = context_heard_since(attention_session_opened_ms());
+    const planner_speak_inputs_t speak = planner_cycle_speak_inputs(now_ms, heard_in_session);
 
     /* What the rangefinders measured; NULL leaves the clause out. */
     reactive_telemetry_t tele = {0};
@@ -184,6 +192,8 @@ static char *build_request_json(const char *b64_image, note_trigger_t note_offer
         .period_s = PLANNER_LOOP_PERIOD_MS / 1000U,
         .toy_mode = toy != NULL ? toy->mode : TOY_MODE_OFF,
         .toy_recent = toy != NULL ? toy->recent : NULL,
+        .context_lines = s_context,
+        .follow_up = speak.follow_up,
     };
     *toy_offered = gemini_request_toy_offered(&req);
     return gemini_request_plan_json(&req); /* caller must free() */
@@ -492,6 +502,85 @@ esp_err_t gemini_backend_announce_update(const char *facts, char *out, size_t ou
     out[0] = '\0';
     return text_request_send(gemini_request_announce_json(voice_persona_get(), facts), out,
                              out_len);
+}
+
+/* -------------------------------------------------------------------------- */
+/* describe_view: one frame to the planner's model for the Live session        */
+/* -------------------------------------------------------------------------- */
+
+esp_err_t gemini_backend_describe(const uint8_t *jpeg, size_t jpeg_len, const char *question,
+                                  char *out, size_t out_len)
+{
+    if (!jpeg || jpeg_len == 0 || !out || out_len == 0) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    out[0] = '\0';
+    /* The same gates as gemini_backend_plan(), in the same order: this spends
+     * the planner's ration, so it stops when the planner would. */
+    if (!plan_budget_allows()) {
+        ESP_LOGW(TAG, "describe: planner budget exhausted — refused");
+        return ESP_ERR_NOT_ALLOWED;
+    }
+    if (!wifi_is_connected() || gemini_gate_refuse_early("describe")) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    const char *api_key = get_gemini_api_key();
+    if (!api_key || api_key[0] == '\0') {
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    char *b64 = base64_encode_alloc(jpeg, jpeg_len);
+    if (!b64) {
+        return ESP_ERR_NO_MEM;
+    }
+    char *body = gemini_request_describe_json(b64, question);
+    free(b64);
+    if (!body) {
+        return ESP_ERR_NO_MEM;
+    }
+    /* Own buffer: s_response_buf belongs to the planner task. */
+    char *resp = malloc(NARRATE_RESPONSE_BUF_SIZE);
+    if (!resp) {
+        free(body);
+        return ESP_ERR_NO_MEM;
+    }
+    resp[0] = '\0';
+    response_acc_t acc = {.buf = resp, .len = 0, .cap = NARRATE_RESPONSE_BUF_SIZE};
+
+    /* Static: only the voice-turn task calls this, and its 8 kB stack also
+     * carries the TLS handshake. */
+    static EXT_RAM_BSS_ATTR char url[MODEL_URL_MAX];
+    model_select_url(MODEL_ROLE_PLANNER, GENERATE_SUFFIX, url, sizeof(url));
+    const int64_t t_start = esp_timer_get_time();
+    int status = 0;
+    /* Traced on the planner row: it is the planner's model and ration. */
+    esp_err_t err = gemini_http_post(ACTIVITY_EP_PLANNER, url, api_key, body, GEMINI_TIMEOUT_MS,
+                                     http_event_handler, &acc, &status);
+    model_select_note_http(MODEL_ROLE_PLANNER, status);
+    free(body);
+    const uint32_t latency_ms = (uint32_t)((esp_timer_get_time() - t_start) / 1000);
+
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "describe: request failed: %s status=%d in %u ms", esp_err_to_name(err),
+                 status, (unsigned)latency_ms);
+        if (acc.len > 0) {
+            ESP_LOGE(TAG, "describe error body: %.*s", (int)acc.len, acc.buf);
+        }
+        if (err != ESP_ERR_NOT_ALLOWED) {
+            plan_budget_note(-1, false); /* as the planner path: a request, no tokens */
+        }
+        free(resp);
+        return ESP_FAIL;
+    }
+
+    gemini_usage_t usage;
+    gemini_parse_usage(acc.buf, &usage);
+    plan_budget_note(usage.present ? usage.total : -1, true);
+    err = gemini_parse_text(acc.buf, out, out_len);
+    ESP_LOGI(TAG, "describe: HTTP %d in %u ms, %d tokens: \"%s\"", status, (unsigned)latency_ms,
+             (int)usage.total, out);
+    free(resp);
+    return err;
 }
 
 void gemini_backend_deinit(void)

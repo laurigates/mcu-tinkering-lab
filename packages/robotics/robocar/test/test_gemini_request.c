@@ -366,6 +366,42 @@ static void test_narrate_and_announce_bodies(void)
     free(body);
 }
 
+static void test_describe_body_carries_the_frame_and_the_question(void)
+{
+    char *body = gemini_request_describe_json("QUJD", "what is on the \"table\"");
+    ASSERT(body != NULL);
+    cJSON *root = cJSON_Parse(body);
+    free(body);
+    ASSERT(root != NULL);
+    const cJSON *parts = cJSON_GetObjectItemCaseSensitive(
+        cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(root, "contents"), 0), "parts");
+    ASSERT(cJSON_GetArraySize(parts) == 2);
+    const cJSON *inline_data =
+        cJSON_GetObjectItemCaseSensitive(cJSON_GetArrayItem(parts, 0), "inlineData");
+    ASSERT(strcmp(cJSON_GetObjectItemCaseSensitive(inline_data, "mimeType")->valuestring,
+                  "image/jpeg") == 0);
+    ASSERT(strcmp(cJSON_GetObjectItemCaseSensitive(inline_data, "data")->valuestring, "QUJD") == 0);
+    const char *text =
+        cJSON_GetObjectItemCaseSensitive(cJSON_GetArrayItem(parts, 1), "text")->valuestring;
+    ASSERT(strstr(text, "what is on the \"table\"") != NULL);
+    ASSERT(strstr(text, "plain text") != NULL);
+    /* Prose, not a tool call: no tools, and thinking held at the planner's. */
+    ASSERT(cJSON_GetObjectItemCaseSensitive(root, "tools") == NULL);
+    const cJSON *gen = cJSON_GetObjectItemCaseSensitive(root, "generationConfig");
+    ASSERT(cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(gen, "thinkingConfig"),
+                                            "thinkingBudget")
+               ->valueint == GEMINI_THINKING_BUDGET);
+    ASSERT(cJSON_GetObjectItemCaseSensitive(gen, "maxOutputTokens")->valueint ==
+           GEMINI_DESCRIBE_MAX_OUTPUT_TOKENS);
+    cJSON_Delete(root);
+
+    /* No question still asks for a general look. */
+    body = gemini_request_describe_json("QUJD", "");
+    ASSERT(body != NULL && strstr(body, "what you can see") != NULL);
+    free(body);
+    ASSERT(gemini_request_describe_json(NULL, "x") == NULL);
+}
+
 static void test_the_shipped_personas_build_on_the_host(void)
 {
     /* voice_persona_table.c links with no NVS or RTOS shim, so the twin can
@@ -387,6 +423,38 @@ static void test_the_shipped_personas_build_on_the_host(void)
     ASSERT(voice_persona_at(VOICE_PERSONA_COUNT) == NULL);
 }
 
+static void test_the_conversation_clause_and_follow_up_evidence(void)
+{
+    /* ADR-043 step 2. The clause rides every request that has lines, speaking
+     * or not; the follow-up evidence only a speaking one with lines. */
+    gemini_plan_request_t req = base_request();
+    req.context_lines = "10 s ago, a person said: \"what is that\"; ";
+    cJSON *root = build(&req);
+    const char *text = plan_text(root);
+    ASSERT(strstr(text, "Said near you in the last few minutes") != NULL);
+    ASSERT(strstr(text, "a person said: \"what is that\"") != NULL);
+    ASSERT(strstr(text, speech_evidence_follow_up()) == NULL);
+    cJSON_Delete(root);
+
+    req.may_speak = true;
+    req.follow_up = true;
+    root = build(&req);
+    text = plan_text(root);
+    ASSERT(declares(root, "speak"));
+    ASSERT(strstr(text, speech_evidence_follow_up()) != NULL);
+    /* The conversation comes before the speech half that points at it. */
+    ASSERT(strstr(text, "Said near you") < strstr(text, speech_evidence_follow_up()));
+    cJSON_Delete(root);
+
+    /* No lines: neither the clause nor evidence that would point at nothing. */
+    req.context_lines = NULL;
+    root = build(&req);
+    text = plan_text(root);
+    ASSERT(strstr(text, "Said near you in the last") == NULL);
+    ASSERT(strstr(text, speech_evidence_follow_up()) == NULL);
+    cJSON_Delete(root);
+}
+
 int main(void)
 {
     test_run("plan_body_carries_the_frame_and_forces_a_call",
@@ -394,6 +462,8 @@ int main(void)
     test_run("a_quiet_request_has_no_speech_half", test_a_quiet_request_has_no_speech_half);
     test_run("a_speaking_request_names_its_evidence_and_cadence",
              test_a_speaking_request_names_its_evidence_and_cadence);
+    test_run("the_conversation_clause_and_follow_up_evidence",
+             test_the_conversation_clause_and_follow_up_evidence);
     test_run("range_and_note_clauses_follow_their_inputs",
              test_range_and_note_clauses_follow_their_inputs);
     test_run("the_closing_constraint_survives_a_long_persona",
@@ -403,6 +473,8 @@ int main(void)
     test_run("the_same_seed_builds_the_same_bytes", test_the_same_seed_builds_the_same_bytes);
     test_run("refuses_a_missing_image_or_persona", test_refuses_a_missing_image_or_persona);
     test_run("narrate_and_announce_bodies", test_narrate_and_announce_bodies);
+    test_run("describe_body_carries_the_frame_and_the_question",
+             test_describe_body_carries_the_frame_and_the_question);
     test_run("the_shipped_personas_build_on_the_host", test_the_shipped_personas_build_on_the_host);
     printf("\nAll %d tests passed\n", test_count);
     return 0;

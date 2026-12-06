@@ -1179,7 +1179,7 @@ static void build_descriptor(char *out, size_t cap, const char *gate, bool speak
 static char *build_plan_body(uint64_t request_ms, bool speak_allowed, note_trigger_t note_offer,
                              const toy_offer_t *toy)
 {
-    const planner_speak_inputs_t speak = planner_cycle_speak_inputs((uint32_t)request_ms);
+    const planner_speak_inputs_t speak = planner_cycle_speak_inputs((uint32_t)request_ms, false);
     if (speak.may_speak != speak_allowed) {
         die(4, "speak inputs (may_speak %d) disagree with the gate verdict at %llu ms",
             (int)speak.may_speak, (unsigned long long)request_ms);

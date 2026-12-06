@@ -148,6 +148,43 @@ add_test(NAME power_core COMMAND test_power_core)
 # -----------------------------------------------------------------------------
 # Attended window on Gemini requests: every request asks it (gemini_gate.c).
 # -----------------------------------------------------------------------------
+# -----------------------------------------------------------------------------
+# attention_core (dormant / ambient / engaged / follow-up, ADR-043)
+#
+# The follow-up and quiet windows' edges, a close across the day-49 wrap, and
+# that the wrap cannot bring back a follow-up that ended weeks ago.
+# -----------------------------------------------------------------------------
+add_executable(test_attention_core
+    "${MAIN_SRC_DIR}/attention_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_attention_core.c"
+)
+add_test(NAME attention_core COMMAND test_attention_core)
+
+# -----------------------------------------------------------------------------
+# context_core (the shared context ring, ADR-043 step 2)
+#
+# Whole lines dropped oldest first, never a fragment; quotes neutralised; UTF-8
+# kept whole; the age limit and the day-49 wrap.
+# -----------------------------------------------------------------------------
+add_executable(test_context_core
+    "${MAIN_SRC_DIR}/context_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_context_core.c"
+)
+add_test(NAME context_core COMMAND test_context_core)
+
+# -----------------------------------------------------------------------------
+# live_tools_core (the Live body tools' look goals, ADR-043 step 3)
+#
+# A look never asks the wheels for speed and stops before head_aim would turn
+# the body; directions are relative to the head; "ahead" returns toward the
+# body axis inside the frame.
+# -----------------------------------------------------------------------------
+add_executable(test_live_tools_core
+    "${MAIN_SRC_DIR}/live_tools_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_live_tools_core.c"
+)
+add_test(NAME live_tools_core COMMAND test_live_tools_core)
+
 add_executable(test_gemini_gate_core
     "${MAIN_SRC_DIR}/gemini_gate_core.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/test_gemini_gate_core.c"
@@ -463,6 +500,7 @@ add_test(NAME note_gate COMMAND test_note_gate)
 # -----------------------------------------------------------------------------
 add_executable(test_planner_cycle_core
     "${MAIN_SRC_DIR}/planner_cycle_core.c"
+    "${MAIN_SRC_DIR}/attention_core.c"
     "${MAIN_SRC_DIR}/speech_evidence.c"
     "${MAIN_SRC_DIR}/note_gate.c"
     "${MAIN_SRC_DIR}/plan_activity.c"

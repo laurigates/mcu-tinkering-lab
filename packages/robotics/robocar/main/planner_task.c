@@ -15,7 +15,9 @@
 #include <string.h>
 
 #include "ambient_audio.h"
+#include "attention_core.h"
 #include "camera.h"
+#include "context.h"
 #include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -60,8 +62,11 @@ static const char *TAG = "planner";
  * buffer and a telemetry snapshot, about 1 KB. 12.5 KB since the quest clause
  * (ADR-039 §3): the prompt buffer grew by QUEST_CLAUSE_MAX. Plus
  * GEMINI_TOY_CLAUSE_MAX since toy greetings (issue #1380), for the same
- * reason. */
-#define PLANNER_TASK_STACK_SIZE (11776U + QUEST_CLAUSE_MAX + GEMINI_TOY_CLAUSE_MAX)
+ * reason. Plus GEMINI_CONTEXT_CLAUSE_MAX since the recent-conversation clause
+ * (ADR-043 step 2); the ring's rendered lines are file-scope in
+ * gemini_backend.c, so only the prompt buffer grows. */
+#define PLANNER_TASK_STACK_SIZE \
+    (11776U + QUEST_CLAUSE_MAX + GEMINI_TOY_CLAUSE_MAX + GEMINI_CONTEXT_CLAUSE_MAX)
 #define PLANNER_TASK_PRIORITY 3U
 #define PLANNER_TASK_CORE 1
 
@@ -581,12 +586,19 @@ static void planner_task(void *pvParameters)
                 const uint32_t spoke_ms = (uint32_t)(esp_timer_get_time() / 1000);
                 planner_cycle_note_spoken(speech, spoke_ms);
                 if (greeting) {
+                    char toy_line[CONTEXT_TEXT_MAX];
+                    /* Bounded precisions (40 + 2 + 110 < CONTEXT_TEXT_MAX):
+                     * the ring cuts long lines anyway, and the build's
+                     * -Wformat-truncation=2 rejects an unbounded %s here. */
+                    snprintf(toy_line, sizeof(toy_line), "%.40s: %.110s", s_toy_call.toy, speech);
+                    context_note(CONTEXT_SAID_TOY, toy_line);
                     toy_recall_note(&s_toy_recall, s_toy_call.toy, s_toy_call.box, fp.pose,
                                     spoke_ms);
                     greeted = true;
                     ESP_LOGI(TAG, "Toy greeting (%s) to \"%s\": \"%s\"",
                              toy_verdict_name(toy_verdict), s_toy_call.toy, speech);
                 } else {
+                    context_note(CONTEXT_SAID_PLANNER, speech);
                     ESP_LOGI(TAG, "Speech: \"%s\"", speech);
                 }
             } else if (sp_ret == ESP_ERR_NO_MEM) {
@@ -619,9 +631,17 @@ static void planner_task(void *pvParameters)
         if (result == PLANNER_RESULT_WRITE_GOAL) {
             goal.head_pan_deg = head_at_capture.pan_angle;
             goal.head_tilt_deg = head_at_capture.tilt_angle;
-            esp_err_t write_ret = goal_state_write(&goal, 0 /* use default TTL */);
-            if (write_ret != ESP_OK) {
-                ESP_LOGW(TAG, "goal_state_write failed: %d", write_ret);
+            /* A goal from the Live session (look, stop) holds this one off
+             * for a while, so the next cycle does not undo what a person just
+             * asked for (ADR-043 step 3). Reflexes outrank both. */
+            if (!attention_planner_may_steer((uint32_t)(esp_timer_get_time() / 1000))) {
+                ESP_LOGI(TAG, "Live goal holds — planner goal %s not written",
+                         goal_kind_name(goal.kind));
+            } else {
+                esp_err_t write_ret = goal_state_write(&goal, 0 /* use default TTL */);
+                if (write_ret != ESP_OK) {
+                    ESP_LOGW(TAG, "goal_state_write failed: %d", write_ret);
+                }
             }
             /* Every gate's live score sits beside its own threshold, so all of
              * them can be chosen from real numbers in a monitor log rather than

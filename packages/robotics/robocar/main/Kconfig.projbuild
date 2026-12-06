@@ -29,6 +29,32 @@ menu "Robocar Voice"
             docs/firmware/feature-flags.md) overrides this default when a
             flag server is configured.
 
+    config ROBOCAR_LIVE_BODY_TOOLS
+        bool "Live sessions can look, stop and describe the view"
+        default y
+        help
+            Declares three tools in the Live setup beside `wait` (ADR-043
+            step 3): `look` turns the head (never the wheels), `stop` halts,
+            and `describe_view` sends one camera frame and the question to
+            the planner's model over HTTP and hands the answer back to the
+            session, which stays audio-only. Describe is charged to the
+            planner budget. A goal from a tool holds the planner's own goals
+            off for 20 s; reflexes outrank both.
+
+    config ROBOCAR_GEMINI_VOICE_PRESENCE_CAP_MIN
+        int "Speech keeps the robot attended for at most (min)"
+        range 0 1440
+        default 240
+        help
+            A Live turn the model answered (not `wait`) extends the attended
+            window (`gemini window`), but only within this many minutes of
+            the last console line, authenticated MQTT command or reset by a
+            person (ADR-043). Speech never reopens a closed window, and after
+            an OTA or panic reboot it does not count until one of those
+            happens. 0: speech never counts. Not a feature flag: the attended
+            window reads no flag (ADR-042). Equals the header default
+            GEMINI_GATE_VOICE_CAP_MS_DEFAULT.
+
     config ROBOCAR_SELF_REPORT_SPEECH
         bool "Speak the self-introduction and health changes"
         default n

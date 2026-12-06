@@ -24,6 +24,15 @@ void gemini_gate_init(void);
 void gemini_gate_note_presence(void);
 
 /**
+ * A Live turn the model answered: extend the window, but only within
+ * CONFIG_ROBOCAR_GEMINI_VOICE_PRESENCE_CAP_MIN of the last console line,
+ * authenticated MQTT command or attended reset (ADR-043 §1). Never reopens a
+ * closed window on its own: a session cannot open outside it.
+ * @return true when the window was extended.
+ */
+bool gemini_gate_note_voice_presence(void);
+
+/**
  * Ask before a request. Logs when the verdict changes, not on every call.
  * @param who  Short name of the caller, for that log line.
  * @return true when the request may go out.

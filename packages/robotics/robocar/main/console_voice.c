@@ -9,16 +9,19 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "esp_attr.h"
 #include "esp_err.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 
 #include "ambient_audio.h"
 #include "ambient_listener.h"
+#include "attention_core.h"
 #include "audio_clip.h"
 #include "audio_player.h"
 #include "config.h"
 #include "console_handlers.h"
+#include "context.h"
 #include "dialogue_style.h"
 #include "live_session.h"
 #include "mic_dump.h"
@@ -97,6 +100,19 @@ static void print_live_status(const char *indent)
            live_session_is_open() ? " (session open)" : "", (unsigned)(idle_ms / 1000u),
            (unsigned)(max_ms / 1000u), (unsigned)sessions, (unsigned)failures, (unsigned)turns,
            (unsigned)waits);
+    const uint32_t now = (uint32_t)(esp_timer_get_time() / 1000);
+    uint32_t att_sessions = 0;
+    uint32_t att_answered = 0;
+    attention_stats(&att_sessions, &att_answered);
+    printf("%sattention: %s | planner speech %s | planner goals %s | sessions %u, answered %u "
+           "(ADR-043)\n",
+           indent, attention_state_name(attention_state(now)),
+           attention_planner_may_speak(now) ? "allowed" : "withheld",
+           attention_planner_may_steer(now) ? "written" : "held by a Live goal",
+           (unsigned)att_sessions, (unsigned)att_answered);
+    static EXT_RAM_BSS_ATTR char lines[CONTEXT_CLAUSE_MAX]; /* console task only */
+    printf("%scontext: %s\n", indent,
+           context_lines(lines, sizeof(lines)) > 0u ? lines : "(nothing said in the last 5 min)");
 }
 
 /**

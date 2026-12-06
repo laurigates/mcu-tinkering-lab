@@ -64,6 +64,23 @@ uint32_t gemini_gate_remaining_ms(uint32_t window_ms, uint32_t now_ms, uint32_t 
  */
 uint32_t gemini_gate_elapsed_ms(uint64_t now_ms, uint32_t last_presence_s);
 
+/** Default cap on voice presence: 4 hours after the last hard sign. */
+#define GEMINI_GATE_VOICE_CAP_MS_DEFAULT (4u * 60u * 60u * 1000u)
+
+/**
+ * Whether a person's voice may count as presence (ADR-043 §1, option b).
+ *
+ * Hard presence is a console line, an authenticated MQTT command or a reset a
+ * person caused. A Live turn the model answered extends the window only
+ * within `cap_ms` of the last hard sign, so a radio cannot keep a robot
+ * nobody touched spending for longer than the cap. 0 turns voice presence
+ * off; no hard sign since boot never counts.
+ *
+ * @param since_hard_ms  gemini_gate_elapsed_ms() of the last hard presence.
+ * @param cap_ms         The cap.
+ */
+bool gemini_gate_voice_counts(uint32_t since_hard_ms, uint32_t cap_ms);
+
 /** "attended", "forced", "idle", "off". */
 const char *gemini_gate_verdict_name(gemini_gate_verdict_t verdict);
 

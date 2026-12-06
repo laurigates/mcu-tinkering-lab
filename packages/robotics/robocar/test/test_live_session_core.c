@@ -175,6 +175,35 @@ static void test_unknown_tool_is_answered_but_not_a_wait(void)
     ASSERT(s.waits == 0);
 }
 
+static void test_a_body_tool_keeps_its_argument_and_the_heard_words(void)
+{
+    live_session_t s;
+    live_session_begin(&s, &k_cfg, 0);
+    live_server_msg_t h = {0};
+    snprintf(h.input_text, sizeof(h.input_text), "look left");
+    live_session_note_server(&s, &h, 5);
+    live_server_msg_t m = {0};
+    m.tool_call = true;
+    snprintf(m.tool_id, sizeof(m.tool_id), "fc-3");
+    snprintf(m.tool_name, sizeof(m.tool_name), "look");
+    snprintf(m.tool_arg, sizeof(m.tool_arg), "left");
+    const unsigned ev = live_session_note_server(&s, &m, 10);
+    ASSERT((ev & LIVE_EV_TOOL) && !(ev & LIVE_EV_WAIT));
+    ASSERT(strcmp(s.tool_arg, "left") == 0);
+    /* The reply that follows the tool still answers those words. */
+    ASSERT(strcmp(s.heard_text, "look left") == 0);
+}
+
+static void test_a_finished_tool_call_counts_as_activity(void)
+{
+    live_session_t s;
+    live_session_begin(&s, &k_cfg, 0);
+    /* A describe call held the loop for six seconds. */
+    live_session_tool_done(&s, 6500);
+    ASSERT(live_session_should_end(&s, false, 13499) == LIVE_END_NONE);
+    ASSERT(live_session_should_end(&s, false, 13500) == LIVE_END_IDLE);
+}
+
 static void test_interrupted_ends_the_turn(void)
 {
     live_session_t s;
@@ -366,6 +395,47 @@ static void test_unity_gain_is_identity_without_dc(void)
     ASSERT(pcm[0] == -5 && pcm[1] == 0 && pcm[2] == 32767);
 }
 
+static void test_heard_words_go_with_the_reply_they_prompted(void)
+{
+    /* ADR-043 step 2: the person's words reach the shared context only with
+     * the reply they prompted; words the model answered with `wait` never do. */
+    live_session_t s;
+    live_session_begin(&s, &k_cfg, 0);
+    live_server_msg_t h1 = {0};
+    snprintf(h1.input_text, sizeof(h1.input_text), "mitä sinä");
+    live_session_note_server(&s, &h1, 10);
+    live_server_msg_t h2 = {0};
+    snprintf(h2.input_text, sizeof(h2.input_text), " katsot?");
+    live_session_note_server(&s, &h2, 20);
+    live_server_msg_t a = audio_msg();
+    ASSERT(live_session_note_server(&s, &a, 30) & LIVE_EV_TURN_START);
+    ASSERT(strcmp(s.turn_heard, "mitä sinä katsot?") == 0);
+    ASSERT(s.heard_text[0] == '\0');
+    live_server_msg_t done = turn_complete_msg("Punaista palloa.");
+    ASSERT(live_session_note_server(&s, &done, 40) & LIVE_EV_TURN_END);
+    ASSERT(strcmp(s.turn_heard, "mitä sinä katsot?") == 0);
+
+    /* Words answered with `wait`: kept out of turn_heard. */
+    live_server_msg_t h3 = {0};
+    snprintf(h3.input_text, sizeof(h3.input_text), "ei sinulle");
+    live_session_note_server(&s, &h3, 50);
+    live_server_msg_t w = {0};
+    w.tool_call = true;
+    snprintf(w.tool_id, sizeof(w.tool_id), "fc-2");
+    snprintf(w.tool_name, sizeof(w.tool_name), "wait");
+    live_session_note_server(&s, &w, 60);
+    ASSERT(strcmp(s.turn_heard, "mitä sinä katsot?") == 0);
+    ASSERT(s.heard_text[0] == '\0');
+
+    /* Words and the first reply audio in one message belong to that reply. */
+    live_session_t t;
+    live_session_begin(&t, &k_cfg, 0);
+    live_server_msg_t both = audio_msg();
+    snprintf(both.input_text, sizeof(both.input_text), "hei");
+    live_session_note_server(&t, &both, 10);
+    ASSERT(strcmp(t.turn_heard, "hei") == 0);
+}
+
 int main(void)
 {
     test_run("upstream open at start", test_upstream_open_at_start);
@@ -374,9 +444,13 @@ int main(void)
     test_run("muted through playback + hangover", test_muted_through_playback_and_hangover);
     test_run("turn text accumulates", test_turn_text_accumulates_fragments);
     test_run("turn text is bounded", test_turn_text_is_bounded);
+    test_run("heard words go with their reply", test_heard_words_go_with_the_reply_they_prompted);
     test_run("turnComplete without audio", test_turn_complete_without_audio_is_not_a_spoken_turn);
     test_run("wait queues a SILENT response", test_wait_queues_a_silent_tool_response);
     test_run("unknown tool answered, not a wait", test_unknown_tool_is_answered_but_not_a_wait);
+    test_run("body tool keeps its argument",
+             test_a_body_tool_keeps_its_argument_and_the_heard_words);
+    test_run("finished tool call is activity", test_a_finished_tool_call_counts_as_activity);
     test_run("interrupted ends the turn", test_interrupted_ends_the_turn);
     test_run("idle closes", test_idle_closes_after_silence);
     test_run("local speech keeps it open", test_local_speech_keeps_it_open);

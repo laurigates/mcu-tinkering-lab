@@ -16,6 +16,52 @@ static const char k_wait_description[] =
     "answer: there is no need to fill a silence or to chime in on everything you hear. Say "
     "nothing after it.";
 
+/* The body tools (ADR-043 step 3). Look and stop write goals the reactive
+ * executor carries out under its reflexes; describe asks the planner's model
+ * about one camera frame, so the session itself stays audio-only. */
+static const char k_look_description[] =
+    "Turn your head to look in a direction. Only the head moves, never the wheels. Use it "
+    "when someone asks you to look somewhere, before describing what is there.";
+static const char k_look_direction[] =
+    "Where to look, relative to where you look now; 'ahead' faces straight forward again.";
+static const char k_stop_description[] =
+    "Stop moving at once: the wheels halt and the head holds still. Use it when someone asks "
+    "you to stop, wait or stay.";
+static const char k_describe_description[] =
+    "Take a picture with your camera and get a short description of what it shows. Use it "
+    "when someone asks what you see, or about something in front of you. The answer is what "
+    "the camera shows now; say it in your own words.";
+static const char k_describe_question[] =
+    "What to find out from the picture, in a few words, such as 'what is on the table'.";
+static const char *const k_look_values[] = {"ahead", "left", "right", "up", "down"};
+
+static cJSON *add_decl(cJSON *decls, const char *name, const char *description)
+{
+    cJSON *d = cJSON_CreateObject();
+    cJSON_AddStringToObject(d, "name", name);
+    cJSON_AddStringToObject(d, "description", description);
+    cJSON_AddItemToArray(decls, d);
+    return d;
+}
+
+/** One required STRING parameter, optionally an enum. */
+static void add_string_param(cJSON *decl, const char *key, const char *description,
+                             const char *const *values, int n_values)
+{
+    cJSON *params = cJSON_AddObjectToObject(decl, "parameters");
+    cJSON_AddStringToObject(params, "type", "OBJECT");
+    cJSON *props = cJSON_AddObjectToObject(params, "properties");
+    cJSON *p = cJSON_AddObjectToObject(props, key);
+    cJSON_AddStringToObject(p, "type", "STRING");
+    cJSON_AddStringToObject(p, "description", description);
+    if (values != NULL) {
+        cJSON_AddStringToObject(p, "format", "enum");
+        cJSON_AddItemToObject(p, "enum", cJSON_CreateStringArray(values, n_values));
+    }
+    cJSON *required = cJSON_AddArrayToObject(params, "required");
+    cJSON_AddItemToArray(required, cJSON_CreateString(key));
+}
+
 /* The persona lines are the probe's (live_probe.py extract_persona()). */
 static const char k_fi_head[] = "Olet %s, puhuva robottiauto.";
 static const char k_fi_style[] = "Ääntämys ja esitystapa: %s.";
@@ -73,7 +119,8 @@ char *live_proto_build_instruction(const char *name, const char *text_brief, con
     return out;
 }
 
-char *live_proto_build_setup(const char *model, const char *voice, const char *instruction)
+char *live_proto_build_setup(const char *model, const char *voice, const char *instruction,
+                             bool body_tools)
 {
     if (!model || !instruction) {
         return NULL;
@@ -112,6 +159,14 @@ char *live_proto_build_setup(const char *model, const char *voice, const char *i
     cJSON_AddStringToObject(wait, "name", LIVE_PROTO_WAIT_TOOL);
     cJSON_AddStringToObject(wait, "behavior", "NON_BLOCKING");
     cJSON_AddItemToArray(decls, wait);
+    if (body_tools) {
+        cJSON *look = add_decl(decls, "look", k_look_description);
+        add_string_param(look, "direction", k_look_direction, k_look_values,
+                         (int)(sizeof(k_look_values) / sizeof(k_look_values[0])));
+        add_decl(decls, "stop", k_stop_description);
+        cJSON *describe = add_decl(decls, "describe_view", k_describe_description);
+        add_string_param(describe, "question", k_describe_question, NULL, 0);
+    }
     cJSON_AddItemToArray(tools, tool);
 
     cJSON_AddObjectToObject(setup, "inputAudioTranscription");
@@ -169,6 +224,25 @@ char *live_proto_build_tool_response(const char *id, const char *name)
     cJSON_AddStringToObject(fr, "name", name);
     cJSON *resp = cJSON_AddObjectToObject(fr, "response");
     cJSON_AddStringToObject(resp, "result", "ok");
+    cJSON_AddItemToArray(list, fr);
+    char *out = cJSON_PrintUnformatted(root);
+    cJSON_Delete(root);
+    return out;
+}
+
+char *live_proto_build_tool_result(const char *id, const char *name, const char *result)
+{
+    if (!id || !name || !result) {
+        return NULL;
+    }
+    cJSON *root = cJSON_CreateObject();
+    cJSON *tr = cJSON_AddObjectToObject(root, "tool_response");
+    cJSON *list = cJSON_AddArrayToObject(tr, "functionResponses");
+    cJSON *fr = cJSON_CreateObject();
+    cJSON_AddStringToObject(fr, "id", id);
+    cJSON_AddStringToObject(fr, "name", name);
+    cJSON *resp = cJSON_AddObjectToObject(fr, "response");
+    cJSON_AddStringToObject(resp, "result", result);
     cJSON_AddItemToArray(list, fr);
     char *out = cJSON_PrintUnformatted(root);
     cJSON_Delete(root);
@@ -309,6 +383,12 @@ int live_proto_parse_server(const char *json, size_t len, live_server_msg_t *out
                   cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(fc, "id")));
         copy_text(out->tool_name, sizeof(out->tool_name),
                   cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(fc, "name")));
+        const cJSON *args = cJSON_GetObjectItemCaseSensitive(fc, "args");
+        const char *arg = cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(args, "direction"));
+        if (!arg) {
+            arg = cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(args, "question"));
+        }
+        copy_text(out->tool_arg, sizeof(out->tool_arg), arg);
     }
 
     const cJSON *ga = cJSON_GetObjectItemCaseSensitive(root, "goAway");

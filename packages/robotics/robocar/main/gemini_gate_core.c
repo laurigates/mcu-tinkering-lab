@@ -47,6 +47,11 @@ bool gemini_gate_allows(gemini_gate_verdict_t verdict)
     return verdict == GEMINI_GATE_ALLOW_ATTENDED || verdict == GEMINI_GATE_ALLOW_FORCED;
 }
 
+bool gemini_gate_voice_counts(uint32_t since_hard_ms, uint32_t cap_ms)
+{
+    return cap_ms > 0u && since_hard_ms < cap_ms;
+}
+
 const char *gemini_gate_verdict_name(gemini_gate_verdict_t verdict)
 {
     switch (verdict) {

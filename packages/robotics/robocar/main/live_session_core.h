@@ -102,10 +102,19 @@ typedef struct {
     /** The reply being spoken, from outputTranscription fragments. Read it on
      *  LIVE_EV_TURN_END, before the next message. */
     char turn_text[LIVE_SESSION_TURN_TEXT_MAX];
+    /** The person's words since the last reply began, from inputTranscription
+     *  fragments. Moved to turn_heard when the model starts a reply; words
+     *  the model answered with `wait` stay here and are never reported
+     *  (ADR-043 step 2). */
+    char heard_text[LIVE_SESSION_TURN_TEXT_MAX];
+    /** What the person said before the reply being spoken. Read it with
+     *  turn_text on LIVE_EV_TURN_END. */
+    char turn_heard[LIVE_SESSION_TURN_TEXT_MAX];
 
     bool tool_pending;
     char tool_id[LIVE_PROTO_TOOL_ID_MAX];
     char tool_name[LIVE_PROTO_TOOL_NAME_MAX];
+    char tool_arg[LIVE_PROTO_TOOL_ARG_MAX];
 
     uint32_t chunks_sent;
     uint32_t chunks_muted;
@@ -135,6 +144,10 @@ unsigned live_session_note_server(live_session_t *s, const live_server_msg_t *m,
 
 /** @brief The pending tool response was sent. */
 void live_session_tool_sent(live_session_t *s);
+
+/** @brief A blocking tool call finished at @p now_ms (it may have held the
+ *  loop for seconds): counts as activity, so the idle close starts from here. */
+void live_session_tool_done(live_session_t *s, uint32_t now_ms);
 
 /** @brief The transport failed; the session ends at the next check. */
 void live_session_fail(live_session_t *s);

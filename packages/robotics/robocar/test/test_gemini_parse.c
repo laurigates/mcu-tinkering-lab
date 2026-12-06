@@ -891,6 +891,28 @@ static void test_text_still_joins_every_part(void)
     ASSERT(strcmp(out, "Hei vaan.") == 0);
 }
 
+static void test_usage_reads_a_text_reply_without_the_planner_slot(void)
+{
+    gemini_usage_t before;
+    gemini_parse_last_usage(&before);
+    const char *json = "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"a mug\"}]}}],"
+                       "\"usageMetadata\":{\"promptTokenCount\":300,"
+                       "\"candidatesTokenCount\":12,\"totalTokenCount\":312}}";
+    gemini_usage_t u;
+    gemini_parse_usage(json, &u);
+    ASSERT(u.present && u.total == 312 && u.prompt == 300 && u.output == 12);
+    gemini_usage_t after;
+    gemini_parse_last_usage(&after);
+    ASSERT(after.total == before.total && after.present == before.present);
+
+    gemini_parse_usage("{\"candidates\":[]}", &u);
+    ASSERT(!u.present && u.total == -1);
+    gemini_parse_usage("not json", &u);
+    ASSERT(!u.present);
+    gemini_parse_usage(NULL, &u);
+    ASSERT(!u.present);
+}
+
 int main(void)
 {
     printf("=== gemini_parse host tests ===\n\n");
@@ -927,6 +949,8 @@ int main(void)
     test_run("parse_speak_truncates", test_parse_speak_truncates);
     test_run("legacy_wrapper_unchanged", test_legacy_wrapper_unchanged);
 
+    test_run("usage_reads_a_text_reply_without_the_planner_slot",
+             test_usage_reads_a_text_reply_without_the_planner_slot);
     test_run("text_single_part", test_text_single_part);
     test_run("text_concatenates_parts_in_order", test_text_concatenates_parts_in_order);
     test_run("text_collapses_layout_to_one_line", test_text_collapses_layout_to_one_line);

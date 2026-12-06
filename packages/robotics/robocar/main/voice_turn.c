@@ -16,12 +16,14 @@
 
 #include "ambient_audio.h"
 #include "ambient_listener.h"
+#include "attention_core.h"
 #include "audio_clip.h"
 #include "audio_player.h"
 #include "base64.h"
 #include "buzzer.h"
 #include "cJSON.h"
 #include "camera.h"
+#include "context.h"
 #include "credentials_loader.h"
 #include "dialogue_style.h"
 #include "esp_attr.h"
@@ -42,6 +44,7 @@
 #include "model_select.h"
 #include "motor_controller.h"
 #include "pin_config.h"
+#include "plan_activity.h"
 #include "reactive_controller.h"
 #include "servo_controller.h"
 #include "speech_budget.h"
@@ -638,8 +641,12 @@ static void run_turn(uint32_t window_ms, bool vad)
      *    it would turn a working command into one that silently does nothing
      *    whenever someone asks the same question twice. */
     dialogue_style_note_spoken(s_reply);
+    /* The old path sends audio and gets no transcript of the words, so only
+     * the answer reaches the shared context (ADR-043 step 2). */
+    context_note(CONTEXT_SAID_LIVE, s_reply);
     speech_budget_note((uint32_t)(esp_timer_get_time() / 1000));
     ambient_audio_mark_spoken();
+    attention_session_answered((uint32_t)(esp_timer_get_time() / 1000));
 }
 
 /**
@@ -694,10 +701,23 @@ static void voice_turn_task(void *arg)
         }
         s_turns_started = s_turns_started + 1u;
         s_busy = true;
+        /* The attention state (ADR-043) sees one session per request: the
+         * planner offers no speech while it runs and just after it, and is
+         * woken when it ends with an answer, so its first follow-up cycle
+         * plans at once rather than waiting out the ladder. */
+        uint32_t answered_before = 0;
+        attention_stats(NULL, &answered_before);
+        attention_session_opened((uint32_t)(esp_timer_get_time() / 1000));
         if (req.live) {
             run_live();
         } else {
             run_turn(req.window_ms, req.vad);
+        }
+        attention_session_closed((uint32_t)(esp_timer_get_time() / 1000));
+        uint32_t answered_after = 0;
+        attention_stats(NULL, &answered_after);
+        if (answered_after != answered_before) {
+            plan_activity_wake();
         }
         s_busy = false;
     }

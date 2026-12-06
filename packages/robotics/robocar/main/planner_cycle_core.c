@@ -12,6 +12,7 @@
 #include <stddef.h>
 
 #include "ambient_audio.h"
+#include "attention_core.h"
 #include "dialogue_style.h"
 #include "plan_budget.h"
 #include "planner_task.h" /* PLANNER_MAX_BACKOFF_PERIODS */
@@ -77,6 +78,7 @@ planner_cycle_decision_t planner_cycle_decide(planner_cycle_state_t *st, const p
     /* Read after should_call(), which is what can enter dormancy. Only consulted
      * on a skipped cycle, as planner_task.c always did. */
     const bool dormant = (!warranted || !affordable) ? plan_activity_dormant() : false;
+    attention_note_planner_dormant(dormant); /* ADR-043 */
     return planner_cycle_gate(st, warranted, affordable, dormant);
 }
 
@@ -107,7 +109,7 @@ const char *planner_cycle_gate_verdict(uint32_t now_ms)
     return ".";
 }
 
-planner_speak_inputs_t planner_cycle_speak_inputs(uint32_t now_ms)
+planner_speak_inputs_t planner_cycle_speak_inputs(uint32_t now_ms, bool heard_in_session)
 {
     /* compared() before novel(): see the header (issue #631). voice_turn calls
      * ambient_audio_mark_spoken() on its own task, so read in the other order a
@@ -117,10 +119,15 @@ planner_speak_inputs_t planner_cycle_speak_inputs(uint32_t now_ms)
     const bool audio_compared = ambient_audio_compared();
     const bool scene_novel = scene_change_novel();
     const bool audio_novel = ambient_audio_novel(now_ms);
+    const bool follow_up = heard_in_session && attention_follow_up_open(now_ms);
     const planner_speak_inputs_t in = {
-        .may_speak = speech_budget_allows(now_ms) && (scene_novel || audio_novel),
+        /* The attention state outranks both: no speech is offered while a
+         * conversation runs or just after it (ADR-043 §1). */
+        .may_speak = attention_planner_may_speak(now_ms) && speech_budget_allows(now_ms) &&
+                     (scene_novel || audio_novel || follow_up),
         .view = speech_sense_from_gate(scene_novel, scene_compared),
         .sound = speech_sense_from_gate(audio_novel, audio_compared),
+        .follow_up = follow_up,
     };
     return in;
 }
@@ -194,6 +201,7 @@ void planner_cycle_note_spoken(const char *speech, uint32_t now_ms)
      * an utterance worth rationing. */
     dialogue_style_note_spoken(speech);
     speech_budget_note(now_ms);
+    attention_note_planner_spoke(now_ms); /* spends the follow-up (ADR-043) */
     /* This view is now the one the robot has remarked on, so it becomes the
      * reference the next frames are measured against. The soundscape is
      * re-referenced for the same reason and at the same moment: both detectors
