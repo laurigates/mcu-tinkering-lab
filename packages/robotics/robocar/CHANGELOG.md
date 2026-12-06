@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.2.37](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.36...robocar-v0.2.37) (2026-12-05)
+
+
+### Features
+
+* **robocar:** put the spoken self-report behind a feature flag, off ([#1381](https://github.com/laurigates/mcu-tinkering-lab/issues/1381)) ([dacd5c0](https://github.com/laurigates/mcu-tinkering-lab/commit/dacd5c0b270b71ee9c7c8fae919144ef372b132e))
+
+
+### Bug Fixes
+
+* **robocar:** tell the planner the front range is not measured yet ([2a539c2](https://github.com/laurigates/mcu-tinkering-lab/commit/2a539c2fb7f551e6bf4845a79c3e51fe778c10ee))
+
+
+### Performance Improvements
+
+* **robocar:** drop the MQTT log queue and task that had no producer ([49181c5](https://github.com/laurigates/mcu-tinkering-lab/commit/49181c588ed431bc04fe49a58702bf63b8789917))
+
+
+### Documentation
+
+* **robocar:** name the TB6612FNG datasheet revision behind each rating ([875baff](https://github.com/laurigates/mcu-tinkering-lab/commit/875baff666e214856aa62ff920837a2309b2522b))
+
 ## [0.2.36](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.35...robocar-v0.2.36) (2026-12-05)
 
 
