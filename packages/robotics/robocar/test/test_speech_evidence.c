@@ -194,6 +194,17 @@ static void test_every_non_empty_clause_ends_in_a_space(void)
     }
 }
 
+static void test_follow_up_points_at_the_conversation_and_allows_silence(void)
+{
+    /* ADR-043 step 2: the clause names the conversation clause it rests on,
+     * allows one line or none, and forbids parroting it back. */
+    const char *c = speech_evidence_follow_up();
+    ASSERT(CONTAINS(c, "Said near you"));
+    ASSERT(CONTAINS(c, "ONE short line"));
+    ASSERT(CONTAINS(c, "stay silent"));
+    ASSERT(CONTAINS(c, "Do not repeat"));
+}
+
 int main(void)
 {
     printf("=== speech_evidence host tests ===\n");
@@ -212,6 +223,8 @@ int main(void)
     test_run("sound change with an uncompared view", test_sound_change_with_an_uncompared_view);
     test_run("view change with an uncompared sound", test_view_change_with_an_uncompared_sound);
     test_run("each sentence needs its measurement", test_each_sentence_needs_its_measurement);
+    test_run("follow-up points at the conversation",
+             test_follow_up_points_at_the_conversation_and_allows_silence);
     printf("=== %d/%d passed ===\n", test_pass, test_count);
     return (test_pass == test_count) ? 0 : 1;
 }

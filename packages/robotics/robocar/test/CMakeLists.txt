@@ -160,6 +160,18 @@ add_executable(test_attention_core
 )
 add_test(NAME attention_core COMMAND test_attention_core)
 
+# -----------------------------------------------------------------------------
+# context_core (the shared context ring, ADR-043 step 2)
+#
+# Whole lines dropped oldest first, never a fragment; quotes neutralised; UTF-8
+# kept whole; the age limit and the day-49 wrap.
+# -----------------------------------------------------------------------------
+add_executable(test_context_core
+    "${MAIN_SRC_DIR}/context_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_context_core.c"
+)
+add_test(NAME context_core COMMAND test_context_core)
+
 add_executable(test_gemini_gate_core
     "${MAIN_SRC_DIR}/gemini_gate_core.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/test_gemini_gate_core.c"

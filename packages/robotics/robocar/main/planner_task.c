@@ -16,6 +16,7 @@
 
 #include "ambient_audio.h"
 #include "camera.h"
+#include "context.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "event_report.h"
@@ -57,8 +58,11 @@ static const char *TAG = "planner";
  * buffer and a telemetry snapshot, about 1 KB. 12.5 KB since the quest clause
  * (ADR-039 §3): the prompt buffer grew by QUEST_CLAUSE_MAX. Plus
  * GEMINI_TOY_CLAUSE_MAX since toy greetings (issue #1380), for the same
- * reason. */
-#define PLANNER_TASK_STACK_SIZE (11776U + QUEST_CLAUSE_MAX + GEMINI_TOY_CLAUSE_MAX)
+ * reason. Plus GEMINI_CONTEXT_CLAUSE_MAX since the recent-conversation clause
+ * (ADR-043 step 2); the ring's rendered lines are file-scope in
+ * gemini_backend.c, so only the prompt buffer grows. */
+#define PLANNER_TASK_STACK_SIZE \
+    (11776U + QUEST_CLAUSE_MAX + GEMINI_TOY_CLAUSE_MAX + GEMINI_CONTEXT_CLAUSE_MAX)
 #define PLANNER_TASK_PRIORITY 3U
 #define PLANNER_TASK_CORE 1
 
@@ -578,12 +582,16 @@ static void planner_task(void *pvParameters)
                 const uint32_t spoke_ms = (uint32_t)(esp_timer_get_time() / 1000);
                 planner_cycle_note_spoken(speech, spoke_ms);
                 if (greeting) {
+                    char toy_line[CONTEXT_TEXT_MAX];
+                    snprintf(toy_line, sizeof(toy_line), "%s: %s", s_toy_call.toy, speech);
+                    context_note(CONTEXT_SAID_TOY, toy_line);
                     toy_recall_note(&s_toy_recall, s_toy_call.toy, s_toy_call.box, fp.pose,
                                     spoke_ms);
                     greeted = true;
                     ESP_LOGI(TAG, "Toy greeting (%s) to \"%s\": \"%s\"",
                              toy_verdict_name(toy_verdict), s_toy_call.toy, speech);
                 } else {
+                    context_note(CONTEXT_SAID_PLANNER, speech);
                     ESP_LOGI(TAG, "Speech: \"%s\"", speech);
                 }
             } else if (sp_ret == ESP_ERR_NO_MEM) {

@@ -387,6 +387,38 @@ static void test_the_shipped_personas_build_on_the_host(void)
     ASSERT(voice_persona_at(VOICE_PERSONA_COUNT) == NULL);
 }
 
+static void test_the_conversation_clause_and_follow_up_evidence(void)
+{
+    /* ADR-043 step 2. The clause rides every request that has lines, speaking
+     * or not; the follow-up evidence only a speaking one with lines. */
+    gemini_plan_request_t req = base_request();
+    req.context_lines = "10 s ago, a person said: \"what is that\"; ";
+    cJSON *root = build(&req);
+    const char *text = plan_text(root);
+    ASSERT(strstr(text, "Said near you in the last few minutes") != NULL);
+    ASSERT(strstr(text, "a person said: \"what is that\"") != NULL);
+    ASSERT(strstr(text, speech_evidence_follow_up()) == NULL);
+    cJSON_Delete(root);
+
+    req.may_speak = true;
+    req.follow_up = true;
+    root = build(&req);
+    text = plan_text(root);
+    ASSERT(declares(root, "speak"));
+    ASSERT(strstr(text, speech_evidence_follow_up()) != NULL);
+    /* The conversation comes before the speech half that points at it. */
+    ASSERT(strstr(text, "Said near you") < strstr(text, speech_evidence_follow_up()));
+    cJSON_Delete(root);
+
+    /* No lines: neither the clause nor evidence that would point at nothing. */
+    req.context_lines = NULL;
+    root = build(&req);
+    text = plan_text(root);
+    ASSERT(strstr(text, "Said near you in the last") == NULL);
+    ASSERT(strstr(text, speech_evidence_follow_up()) == NULL);
+    cJSON_Delete(root);
+}
+
 int main(void)
 {
     test_run("plan_body_carries_the_frame_and_forces_a_call",
@@ -394,6 +426,8 @@ int main(void)
     test_run("a_quiet_request_has_no_speech_half", test_a_quiet_request_has_no_speech_half);
     test_run("a_speaking_request_names_its_evidence_and_cadence",
              test_a_speaking_request_names_its_evidence_and_cadence);
+    test_run("the_conversation_clause_and_follow_up_evidence",
+             test_the_conversation_clause_and_follow_up_evidence);
     test_run("range_and_note_clauses_follow_their_inputs",
              test_range_and_note_clauses_follow_their_inputs);
     test_run("the_closing_constraint_survives_a_long_persona",

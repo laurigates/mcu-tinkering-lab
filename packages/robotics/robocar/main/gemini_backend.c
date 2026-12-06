@@ -20,8 +20,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "attention_core.h"
 #include "base64.h"
 #include "cJSON.h"
+#include "context.h"
 #include "credentials_loader.h"
 #include "esp_http_client.h"
 #include "esp_log.h"
@@ -158,7 +160,12 @@ static char *build_request_json(const char *b64_image, note_trigger_t note_offer
     const uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000);
     /* The gates are read in planner_cycle_core.c, which the behaviour twin
      * runs too, so the twin's request bodies offer `speak` on the same cycles. */
-    const planner_speak_inputs_t speak = planner_cycle_speak_inputs(now_ms);
+    /* What was said near the robot (ADR-043 step 2). File scope: the planner
+     * task is the only caller, and its stack is sized for the prompt frame. */
+    static char s_context[CONTEXT_CLAUSE_MAX];
+    (void)context_lines(s_context, sizeof(s_context));
+    const bool heard_in_session = context_heard_since(attention_session_opened_ms());
+    const planner_speak_inputs_t speak = planner_cycle_speak_inputs(now_ms, heard_in_session);
 
     /* What the rangefinders measured; NULL leaves the clause out. */
     reactive_telemetry_t tele = {0};
@@ -184,6 +191,8 @@ static char *build_request_json(const char *b64_image, note_trigger_t note_offer
         .period_s = PLANNER_LOOP_PERIOD_MS / 1000U,
         .toy_mode = toy != NULL ? toy->mode : TOY_MODE_OFF,
         .toy_recent = toy != NULL ? toy->recent : NULL,
+        .context_lines = s_context,
+        .follow_up = speak.follow_up,
     };
     *toy_offered = gemini_request_toy_offered(&req);
     return gemini_request_plan_json(&req); /* caller must free() */

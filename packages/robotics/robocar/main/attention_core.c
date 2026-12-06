@@ -15,6 +15,9 @@ static _Atomic bool s_open;
 static _Atomic bool s_follow_pending;
 static _Atomic uint32_t s_closed_ms;
 static _Atomic bool s_dormant;
+static _Atomic uint32_t s_opened_ms;
+/** The planner has spoken since the latest session opened. */
+static _Atomic bool s_followed_up;
 static _Atomic uint32_t s_sessions;
 static _Atomic uint32_t s_answered;
 
@@ -24,13 +27,16 @@ void attention_init(void)
     atomic_store(&s_follow_pending, false);
     atomic_store(&s_closed_ms, 0u);
     atomic_store(&s_dormant, false);
+    atomic_store(&s_opened_ms, 0u);
+    atomic_store(&s_followed_up, false);
     atomic_store(&s_sessions, 0u);
     atomic_store(&s_answered, 0u);
 }
 
 void attention_session_opened(uint32_t now_ms)
 {
-    (void)now_ms;
+    atomic_store(&s_opened_ms, now_ms);
+    atomic_store(&s_followed_up, false);
     atomic_fetch_add(&s_sessions, 1u);
     atomic_store(&s_open, true);
 }
@@ -89,6 +95,22 @@ bool attention_planner_may_speak(uint32_t now_ms)
         return false;
     }
     return since_close(now_ms) >= ATTENTION_QUIET_AFTER_MS;
+}
+
+uint32_t attention_session_opened_ms(void)
+{
+    return atomic_load(&s_opened_ms);
+}
+
+void attention_note_planner_spoke(uint32_t now_ms)
+{
+    (void)now_ms;
+    atomic_store(&s_followed_up, true);
+}
+
+bool attention_follow_up_open(uint32_t now_ms)
+{
+    return attention_state(now_ms) == ATTENTION_FOLLOW_UP && !atomic_load(&s_followed_up);
 }
 
 void attention_stats(uint32_t *sessions, uint32_t *answered)

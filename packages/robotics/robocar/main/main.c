@@ -42,6 +42,7 @@
 #include "console_cmd_core.h"
 #include "console_handlers.h"
 #include "console_line.h"
+#include "context.h"
 #include "credentials_loader.h"
 #include "credentials_validator.h"
 #include "dialogue_style.h"
@@ -1348,6 +1349,7 @@ static esp_err_t init_hierarchical_ai(void)
     // its first request.
     speech_budget_init();
     attention_init(); /* ADR-043 */
+    context_init();   /* ADR-043 step 2 */
     scene_change_init();
     ambient_audio_init();
 

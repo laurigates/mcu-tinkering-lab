@@ -63,6 +63,16 @@ attention_state_t attention_state(uint32_t now_ms);
 /** False while ENGAGED and within ATTENTION_QUIET_AFTER_MS of a close. */
 bool attention_planner_may_speak(uint32_t now_ms);
 
+/** Uptime when the latest session opened (0 before any). */
+uint32_t attention_session_opened_ms(void);
+
+/** The planner posted a line. Spends the follow-up: one planner line may
+ *  follow a conversation, not one per speech-budget gap (ADR-043 step 2). */
+void attention_note_planner_spoke(uint32_t now_ms);
+
+/** FOLLOW-UP and no planner line since the session closed. */
+bool attention_follow_up_open(uint32_t now_ms);
+
 /** Sessions opened and turns answered since boot. Either may be NULL. */
 void attention_stats(uint32_t *sessions, uint32_t *answered);
 

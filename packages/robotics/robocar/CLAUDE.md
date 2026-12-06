@@ -188,6 +188,7 @@ One line per rule. Each group's doc has the full reasoning and the tests that ho
 - `s_written_total` counts each successful `ring_send()`.
 - A Live session (on at boot, `voice live on|off`) sends nothing upstream from the first reply audio until the playback hangover ends, declares only the `wait` tool, and runs on the voice-turn task (ADR-032).
 - The attention state (`attention_core.c`, ADR-043) is reported by `voice_turn.c` and `planner_cycle_decide()` and read by `planner_cycle_speak_inputs()`: no planner `speak` or `greet_toy` while a session runs or within `ATTENTION_QUIET_AFTER_MS` of its end. Live replies do not spend `speech_budget`; an answered Live turn extends the attended window only through `gemini_gate_note_voice_presence()`, capped by `CONFIG_ROBOCAR_GEMINI_VOICE_PRESENCE_CAP_MIN`.
+- The shared context ring (`context_core.c`, ADR-043 step 2) takes only what happened: an answered Live turn's transcript and answer, posted planner lines and toy greetings; a `wait` turn leaves nothing. The planner clause and the Live snapshot both render it with `context_ring_lines()`, and the follow-up evidence is offered once per session.
 
 **Camera and log mirror** ([why](docs/firmware/camera-and-log.md#dont))
 

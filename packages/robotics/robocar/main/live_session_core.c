@@ -91,10 +91,17 @@ unsigned live_session_note_server(live_session_t *s, const live_server_msg_t *m,
         s->last_activity_ms = now_ms;
     }
 
+    /* Before the audio: a message can carry the last words heard and the
+     * first reply audio together, and those words belong to this reply. */
+    if (m->input_text[0] != '\0') {
+        append_text(s->heard_text, sizeof(s->heard_text), m->input_text);
+    }
     if (m->audio_parts > 0) {
         if (!s->model_speaking) {
             s->model_speaking = true;
             s->turn_text[0] = '\0';
+            memcpy(s->turn_heard, s->heard_text, sizeof(s->turn_heard));
+            s->heard_text[0] = '\0';
             ev |= LIVE_EV_TURN_START;
         }
         s->audio_bytes += m->audio_bytes;
@@ -119,6 +126,8 @@ unsigned live_session_note_server(live_session_t *s, const live_server_msg_t *m,
         memcpy(s->tool_name, m->tool_name, sizeof(s->tool_name));
         ev |= LIVE_EV_TOOL;
         if (strcmp(m->tool_name, LIVE_PROTO_WAIT_TOOL) == 0) {
+            /* No reaction needed: those words are not part of any exchange. */
+            s->heard_text[0] = '\0';
             s->waits++;
             ev |= LIVE_EV_WAIT;
         }

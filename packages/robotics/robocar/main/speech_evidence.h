@@ -78,6 +78,11 @@ speech_sense_t speech_sense_from_gate(bool novel, bool compared);
  */
 const char *speech_evidence_clause(speech_sense_t view, speech_sense_t sound);
 
+/** The clause for a follow-up (ADR-043 step 2): a conversation just ended,
+ *  and its lines are in the request's recent-conversation clause. Says only
+ *  that, and that silence is fine. */
+const char *speech_evidence_follow_up(void);
+
 #ifdef __cplusplus
 }
 #endif

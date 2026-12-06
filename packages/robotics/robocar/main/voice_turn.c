@@ -23,6 +23,7 @@
 #include "buzzer.h"
 #include "cJSON.h"
 #include "camera.h"
+#include "context.h"
 #include "credentials_loader.h"
 #include "dialogue_style.h"
 #include "esp_heap_caps.h"
@@ -638,6 +639,9 @@ static void run_turn(uint32_t window_ms, bool vad)
      *    it would turn a working command into one that silently does nothing
      *    whenever someone asks the same question twice. */
     dialogue_style_note_spoken(s_reply);
+    /* The old path sends audio and gets no transcript of the words, so only
+     * the answer reaches the shared context (ADR-043 step 2). */
+    context_note(CONTEXT_SAID_LIVE, s_reply);
     speech_budget_note((uint32_t)(esp_timer_get_time() / 1000));
     ambient_audio_mark_spoken();
     attention_session_answered((uint32_t)(esp_timer_get_time() / 1000));

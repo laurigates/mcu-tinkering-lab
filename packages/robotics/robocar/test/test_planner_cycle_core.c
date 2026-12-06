@@ -350,7 +350,7 @@ TEST(test_speak_inputs_before_any_measurement_offer_nothing)
 {
     /* Nothing measured yet: no sense compared, so neither may be claimed, and
      * with no evidence the budget alone does not open `speak` (ADR-020). */
-    const planner_speak_inputs_t in = planner_cycle_speak_inputs(100000);
+    const planner_speak_inputs_t in = planner_cycle_speak_inputs(100000, false);
     ASSERT(!in.may_speak);
     ASSERT(in.view == SPEECH_SENSE_UNKNOWN);
     ASSERT(in.sound == SPEECH_SENSE_UNKNOWN);
@@ -360,7 +360,7 @@ TEST(test_speak_inputs_follow_the_gate_verdict)
 {
     const uint32_t now = 100000;
     stage_novel_view_and_sound(now);
-    planner_speak_inputs_t in = planner_cycle_speak_inputs(now);
+    planner_speak_inputs_t in = planner_cycle_speak_inputs(now, false);
     /* A first impression opens speak but compares against nothing. */
     ASSERT(in.may_speak);
     ASSERT(strcmp(planner_cycle_gate_verdict(now), "VA") == 0);
@@ -370,7 +370,7 @@ TEST(test_speak_inputs_follow_the_gate_verdict)
     /* Once spoken about, both senses compare and read the same, and the
      * budget's minimum gap holds speak shut. */
     planner_cycle_note_spoken(k_line, now);
-    in = planner_cycle_speak_inputs(now + 1u);
+    in = planner_cycle_speak_inputs(now + 1u, false);
     ASSERT(!in.may_speak);
     ASSERT(strcmp(planner_cycle_gate_verdict(now + 1u), "-") == 0);
     ASSERT(in.view == SPEECH_SENSE_SAME);
@@ -534,13 +534,13 @@ TEST(test_speak_is_withheld_while_a_session_is_open)
     const uint32_t now = 100000;
     stage_novel_view_and_sound(now);
     attention_session_opened(now);
-    planner_speak_inputs_t in = planner_cycle_speak_inputs(now);
+    planner_speak_inputs_t in = planner_cycle_speak_inputs(now, false);
     ASSERT(!in.may_speak);
     attention_session_closed(now + 1000u);
-    in = planner_cycle_speak_inputs(now + 1000u + ATTENTION_QUIET_AFTER_MS - 1u);
+    in = planner_cycle_speak_inputs(now + 1000u + ATTENTION_QUIET_AFTER_MS - 1u, false);
     ASSERT(!in.may_speak);
     /* After the quiet gap the usual gates decide again. */
-    in = planner_cycle_speak_inputs(now + 1000u + ATTENTION_QUIET_AFTER_MS);
+    in = planner_cycle_speak_inputs(now + 1000u + ATTENTION_QUIET_AFTER_MS, false);
     ASSERT(in.may_speak);
 }
 
@@ -555,6 +555,30 @@ TEST(test_decide_reports_dormancy_to_attention)
     const planner_cycle_decision_t d = planner_cycle_decide(&st, &ev, 2000);
     ASSERT(d.action == PLANNER_CYCLE_REQUEST);
     ASSERT(attention_state(2000) == ATTENTION_AMBIENT);
+}
+
+TEST(test_a_conversation_opens_one_follow_up_line)
+{
+    /* ADR-043 step 2: no view or sound evidence, but the person's words from
+     * the session just ended are evidence for one planner line. */
+    const uint32_t open = 100000;
+    attention_session_opened(open);
+    attention_session_closed(open + 10000u);
+    const uint32_t t = open + 10000u + ATTENTION_QUIET_AFTER_MS;
+    planner_speak_inputs_t in = planner_cycle_speak_inputs(t, false);
+    ASSERT(!in.may_speak); /* nothing heard: no evidence */
+    ASSERT(!in.follow_up);
+    in = planner_cycle_speak_inputs(t, true);
+    ASSERT(in.may_speak);
+    ASSERT(in.follow_up);
+    /* The line is posted: the follow-up is spent, and the budget gap holds. */
+    planner_cycle_note_spoken(k_line, t);
+    in = planner_cycle_speak_inputs(t + 30000u, true);
+    ASSERT(!in.follow_up);
+    ASSERT(!in.may_speak);
+    /* Outside follow-up, heard words are not evidence. */
+    in = planner_cycle_speak_inputs(open + 10000u + ATTENTION_FOLLOW_UP_MS, true);
+    ASSERT(!in.follow_up);
 }
 
 int main(void)
@@ -584,6 +608,7 @@ int main(void)
     run_test_speak_inputs_follow_the_gate_verdict();
     run_test_speak_is_withheld_while_a_session_is_open();
     run_test_decide_reports_dormancy_to_attention();
+    run_test_a_conversation_opens_one_follow_up_line();
     run_test_after_request_notes_the_call();
     run_test_a_reflex_trip_offers_a_note_once_then_waits_for_the_window();
     run_test_a_cliff_trip_offers_a_note_with_its_own_reason();

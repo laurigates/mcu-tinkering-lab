@@ -145,6 +145,23 @@ TEST(test_answered_turns_and_sessions_are_counted)
     attention_stats(NULL, NULL); /* NULL outputs are allowed */
 }
 
+TEST(test_one_planner_line_spends_the_follow_up)
+{
+    attention_session_opened(1000);
+    ASSERT(attention_session_opened_ms() == 1000u);
+    attention_session_closed(2000);
+    ASSERT(attention_follow_up_open(2000 + QUIET));
+    attention_note_planner_spoke(2000 + QUIET);
+    ASSERT(!attention_follow_up_open(2000 + QUIET + 1u));
+    ASSERT(attention_state(2000 + QUIET + 1u) == ATTENTION_FOLLOW_UP);
+    /* A new session gives the next follow-up back. */
+    attention_session_opened(9000);
+    ASSERT(!attention_follow_up_open(9000)); /* engaged, not follow-up */
+    attention_session_closed(10000);
+    ASSERT(attention_follow_up_open(10000));
+    ASSERT(!attention_follow_up_open(10000 + FOLLOW));
+}
+
 TEST(test_state_names)
 {
     ASSERT(strcmp(attention_state_name(ATTENTION_DORMANT), "dormant") == 0);
@@ -167,6 +184,7 @@ int main(void)
     run_test_a_close_across_the_day_49_wrap_keeps_its_windows();
     run_test_a_finished_follow_up_does_not_return_after_the_wrap();
     run_test_answered_turns_and_sessions_are_counted();
+    run_test_one_planner_line_spends_the_follow_up();
     run_test_state_names();
     if (g_failures) {
         printf("%d failure(s)\n", g_failures);

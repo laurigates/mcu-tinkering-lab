@@ -20,6 +20,7 @@
 #include "audio_player.h"
 #include "config.h"
 #include "console_handlers.h"
+#include "context.h"
 #include "dialogue_style.h"
 #include "live_session.h"
 #include "mic_dump.h"
@@ -106,6 +107,9 @@ static void print_live_status(const char *indent)
            attention_state_name(attention_state(now)),
            attention_planner_may_speak(now) ? "allowed" : "withheld", (unsigned)att_sessions,
            (unsigned)att_answered);
+    static char lines[CONTEXT_CLAUSE_MAX]; /* console task only */
+    printf("%scontext: %s\n", indent,
+           context_lines(lines, sizeof(lines)) > 0u ? lines : "(nothing said in the last 5 min)");
 }
 
 /**

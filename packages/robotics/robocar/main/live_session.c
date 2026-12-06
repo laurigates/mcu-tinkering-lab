@@ -33,6 +33,7 @@
 #include "attention_core.h"
 #include "audio_clip.h"
 #include "audio_player.h"
+#include "context.h"
 #include "dialogue_style.h"
 #include "esp_crt_bundle.h"
 #include "esp_heap_caps.h"
@@ -118,6 +119,7 @@ static live_rx_t s_rx;
  *  task for bookkeeping. Guarded by s_lock. */
 static bool s_turn_done;
 static char s_turn_done_text[LIVE_SESSION_TURN_TEXT_MAX];
+static char s_turn_done_heard[LIVE_SESSION_TURN_TEXT_MAX];
 
 /** Downstream: the WebSocket task's alone (see the file comment). */
 typedef struct {
@@ -133,6 +135,7 @@ static downstream_t s_down;
  *  the TLS write inside every send also needs. One session at a time. */
 static int16_t s_chunk[LIVE_CHUNK_SAMPLES];
 static char s_said[LIVE_SESSION_TURN_TEXT_MAX];
+static char s_heard[LIVE_SESSION_TURN_TEXT_MAX];
 
 /** Per-session timing for the summary line. */
 static int64_t s_t_start_us;
@@ -244,6 +247,7 @@ static void handle_message(const char *json, size_t len)
     const unsigned ev = live_session_note_server(&s_core, &m, now_ms());
     if (ev & LIVE_EV_TURN_END) {
         memcpy(s_turn_done_text, s_core.turn_text, sizeof(s_turn_done_text));
+        memcpy(s_turn_done_heard, s_core.turn_heard, sizeof(s_turn_done_heard));
         s_turn_done = true;
     }
     xSemaphoreGive(s_lock);
@@ -363,11 +367,16 @@ static bool chunk_is_speech(const int16_t *pcm, size_t n, int16_t floor_db, uint
 }
 
 /** After a spoken turn: the same rulings as voice_turn.c's run_turn(). */
-static void turn_bookkeeping(const char *text)
+static void turn_bookkeeping(const char *text, const char *heard)
 {
     const uint32_t t = now_ms();
     ESP_LOGI(TAG, "said: \"%s\"", text);
     if (text[0] != '\0') {
+        /* The words and the answer they got, for the planner and the next
+         * session (ADR-043 step 2). Only an answered turn: words the model
+         * met with `wait` are never recorded. */
+        context_note(CONTEXT_HEARD, heard);
+        context_note(CONTEXT_SAID_LIVE, text);
         voice_history_record(text, t);
         dialogue_style_note_spoken(text);
         /* The model answered (a `wait` turn has no transcript): a person is
@@ -395,6 +404,22 @@ static char *build_setup(void)
                                      p ? p->tts_style : NULL, p ? p->language_code : NULL);
     if (!instruction) {
         return NULL;
+    }
+    /* What was said near the robot before this session (ADR-043 step 2): the
+     * planner's remarks, toy greetings, earlier exchanges. After the persona
+     * lines, as context the session may draw on, not a script. */
+    static char lines[CONTEXT_CLAUSE_MAX]; /* voice-turn task only; off its stack */
+    if (context_lines(lines, sizeof(lines)) > 0u) {
+        static const char k_head[] =
+            "\nSaid near you in the last few minutes, oldest first (for context; do not "
+            "repeat it back): ";
+        const size_t len = strlen(instruction);
+        char *grown = realloc(instruction, len + sizeof(k_head) + strlen(lines));
+        if (grown != NULL) {
+            instruction = grown;
+            memcpy(instruction + len, k_head, sizeof(k_head));
+            strcat(instruction, lines);
+        }
     }
     /* CONFIG_ROBOCAR_MODEL_LIVE, or the `model-live` flag (model_select.h). */
     char model[MODEL_ID_MAX];
@@ -640,6 +665,7 @@ esp_err_t live_session_run(const char *api_key)
         }
         if (s_turn_done) {
             memcpy(said, s_turn_done_text, sizeof(s_said));
+            memcpy(s_heard, s_turn_done_heard, sizeof(s_heard));
             s_turn_done = false;
             turn_done = true;
         }
@@ -670,7 +696,7 @@ esp_err_t live_session_run(const char *api_key)
             }
         }
         if (turn_done) {
-            turn_bookkeeping(said);
+            turn_bookkeeping(said, s_heard);
         }
         if (!ok) {
             ESP_LOGW(TAG, "send failed — closing");

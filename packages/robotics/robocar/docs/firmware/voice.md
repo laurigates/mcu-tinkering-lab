@@ -120,7 +120,15 @@ None of this survives a reboot: the rings are `.bss`. Persisting them is worth d
 - A session that got an answer wakes the planner (`plan_activity_wake()`), so the first follow-up cycle plans at once.
 - An answered Live turn (one with a transcript; `wait` has none) extends the attended window, within `CONFIG_ROBOCAR_GEMINI_VOICE_PRESENCE_CAP_MIN` (240 min) of the last console line, authenticated MQTT command or attended reset. A session cannot open outside the window, so speech never reopens a closed one, and after an OTA or panic reboot it does not count until one of those happens.
 
-`voice` prints `attention: <state> | planner speech allowed|withheld | sessions N, answered N`. Follow-up has no evidence of its own yet: the shared context ring (ADR-043 step 2) will give the planner the conversation to follow up on. Pinned by `test_attention_core.c` and two cases in `test_planner_cycle_core.c`.
+`voice` prints `attention: <state> | planner speech allowed|withheld | sessions N, answered N`. Pinned by `test_attention_core.c` and cases in `test_planner_cycle_core.c`.
+
+**The shared context ring** (`context_core.c` behind `context.c`, ADR-043 step 2) keeps the last 8 lines said near the robot, up to 5 min old: a person's words from an answered Live turn (the input transcript), the robot's answers, planner remarks and toy greetings. Words the model answered with `wait` are dropped in `live_session_core.c` and never recorded, so talk not meant for the robot does not become something to follow up on.
+
+- Every planner request with lines carries a "Said near you" clause, speaking or not, labelled as a transcript that may be wrong and not as instructions.
+- In follow-up, the person's words from the session just ended are evidence of their own: `speak` may open once with `speech_evidence_follow_up()` naming them, and the first planner line spends it (`attention_note_planner_spoke()`).
+- Each Live session's system instruction ends with the same lines, so the conversation knows what the planner said and which toys it greeted.
+
+`voice` prints the lines as `context: …`. Pinned by `test_context_core.c`, a case in `test_live_session_core.c` and one in `test_gemini_request.c`.
 
 ### Sound clips
 

@@ -102,6 +102,14 @@ typedef struct {
     /** The reply being spoken, from outputTranscription fragments. Read it on
      *  LIVE_EV_TURN_END, before the next message. */
     char turn_text[LIVE_SESSION_TURN_TEXT_MAX];
+    /** The person's words since the last reply began, from inputTranscription
+     *  fragments. Moved to turn_heard when the model starts a reply; words
+     *  the model answered with `wait` stay here and are never reported
+     *  (ADR-043 step 2). */
+    char heard_text[LIVE_SESSION_TURN_TEXT_MAX];
+    /** What the person said before the reply being spoken. Read it with
+     *  turn_text on LIVE_EV_TURN_END. */
+    char turn_heard[LIVE_SESSION_TURN_TEXT_MAX];
 
     bool tool_pending;
     char tool_id[LIVE_PROTO_TOOL_ID_MAX];
