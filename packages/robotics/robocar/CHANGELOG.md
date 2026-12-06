@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.39](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.38...robocar-v0.2.39) (2026-12-06)
+
+
+### Documentation
+
+* **robocar:** build bench images on a main that carries the latest release ([#1403](https://github.com/laurigates/mcu-tinkering-lab/issues/1403)) ([3d94c51](https://github.com/laurigates/mcu-tinkering-lab/commit/3d94c512e47bd1df6c6085996a3b28683884306a))
+
 ## [0.2.38](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.37...robocar-v0.2.38) (2026-12-06)
 
 
