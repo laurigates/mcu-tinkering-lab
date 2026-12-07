@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.8](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-simulation-v0.2.7...robocar-simulation-v0.2.8) (2026-12-06)
+
+
+### Bug Fixes
+
+* **deps:** update dependency ty to v0.0.115 ([#1392](https://github.com/laurigates/mcu-tinkering-lab/issues/1392)) ([5d17e6b](https://github.com/laurigates/mcu-tinkering-lab/commit/5d17e6b28641c5e8ebd24d5a9341718d861321b7))
+
 ## [0.2.7](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-simulation-v0.2.6...robocar-simulation-v0.2.7) (2026-12-03)
 
 
