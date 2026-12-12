@@ -69,6 +69,7 @@ idf_component_register(
         "cliff_sensor.c"
         "planner_task.c"
         "planner_cycle_core.c"
+        "planner_capture_core.c"
         "attention_core.c"
         "context.c"
         "context_core.c"

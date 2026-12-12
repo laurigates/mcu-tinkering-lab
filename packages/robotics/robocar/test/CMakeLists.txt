@@ -1214,3 +1214,19 @@ target_include_directories(test_mqtt_logger BEFORE PRIVATE
 # strdup and gettimeofday are outside strict C11.
 target_compile_definitions(test_mqtt_logger PRIVATE _GNU_SOURCE CREDENTIALS_FIXTURE_NO_MQTT=1)
 add_test(NAME mqtt_logger COMMAND test_mqtt_logger)
+
+# -----------------------------------------------------------------------------
+# planner_capture_core (the planner's capture-time head sample, issue #981)
+#
+# Where the head was, and whether it had settled, when the frame was taken:
+# the dwell pose the scene gates compare the frame at (ADR-029 §2) and the head
+# angles a written goal carries. Fake readers stand in for the servos and the
+# executor; the behaviour twin compiles the same core.
+# -----------------------------------------------------------------------------
+add_executable(test_planner_capture_core
+    "${MAIN_SRC_DIR}/planner_capture_core.c"
+    "${MAIN_SRC_DIR}/scene_change.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_planner_capture_core.c"
+)
+target_link_libraries(test_planner_capture_core PRIVATE m)
+add_test(NAME planner_capture_core COMMAND test_planner_capture_core)

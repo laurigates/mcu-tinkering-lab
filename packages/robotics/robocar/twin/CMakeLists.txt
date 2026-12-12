@@ -62,6 +62,7 @@ add_executable(robocar-twin
     src/twin_signals.c
     # The decision path, compiled unmodified from the firmware.
     "${MAIN_SRC_DIR}/planner_cycle_core.c"
+    "${MAIN_SRC_DIR}/planner_capture_core.c"
     "${MAIN_SRC_DIR}/attention_core.c"
     "${MAIN_SRC_DIR}/speech_evidence.c"
     "${MAIN_SRC_DIR}/note_gate.c"

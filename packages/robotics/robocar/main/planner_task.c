@@ -33,6 +33,7 @@
 #include "note_gate.h"
 #include "plan_activity.h"
 #include "plan_budget.h"
+#include "planner_capture_core.h"
 #include "planner_cycle_core.h"
 #include "quest_prompt.h"
 #include "quest_store.h"
@@ -75,6 +76,13 @@ static const char *TAG = "planner";
  * ========================================================================= */
 
 static TaskHandle_t s_planner_task_handle;
+
+/** The head reads planner_capture_sample() takes at frame capture. */
+static const planner_capture_readers_t k_capture_readers = {
+    .servos_present = servo_is_initialized,
+    .get_position = servo_get_position,
+    .get_telemetry = reactive_controller_get_telemetry,
+};
 
 /* =========================================================================
  * Goal kind name — for human-readable logging
@@ -389,19 +397,10 @@ static void planner_task(void *pvParameters)
          * would be read in the wrong coordinates. Sampled right after the
          * capture returns: the head slews at most HEAD_SLEW_DEG_PER_TICK per
          * 33 ms, so the gap costs a few degrees at worst. Zero with no servos,
-         * which is the head-forward assumption the robot always made. */
-        servo_position_t head_at_capture = {0};
-        bool head_settled = true;
-        if (servo_is_initialized()) {
-            (void)servo_get_position(&head_at_capture);
-            /* The idle gaze moves the head between dwell poses (ADR-029), and
-             * the frame began exposing before this sample, so a head that only
-             * just arrived may be moving in the picture. Unsettled means the
-             * frame belongs to no dwell pose. */
-            reactive_telemetry_t tele = {0};
-            head_settled =
-                (reactive_controller_get_telemetry(&tele) == ESP_OK) && tele.head_settled;
-        }
+         * which is the head-forward assumption the robot always made. An
+         * unsettled head means the frame belongs to no dwell pose
+         * (planner_capture_core.h). */
+        const planner_capture_head_t capture = planner_capture_sample(&k_capture_readers);
 
         /* ---- 1b. Measure and (if armed) dump the frame ----
          * Placed here, before gemini_backend_plan() and while the planner still
@@ -419,9 +418,7 @@ static void planner_task(void *pvParameters)
          * (ADR-029 §2), or one taken before the head settled. A head with no
          * servos reads as centred, so it keeps the single centre reference the
          * gates always had. */
-        fp.pose = head_settled ? (uint8_t)scene_pose_from_head(head_at_capture.pan_angle,
-                                                               head_at_capture.tilt_angle)
-                               : (uint8_t)SCENE_POSE_NONE;
+        fp.pose = planner_capture_pose(&capture);
         scene_change_note(&fp);
         frame_dump_maybe(fb->buf, fb->len);
 
@@ -629,8 +626,7 @@ static void planner_task(void *pvParameters)
         s_tracked_last_request =
             (result == PLANNER_RESULT_WRITE_GOAL) && (goal.kind == GOAL_KIND_TRACK);
         if (result == PLANNER_RESULT_WRITE_GOAL) {
-            goal.head_pan_deg = head_at_capture.pan_angle;
-            goal.head_tilt_deg = head_at_capture.tilt_angle;
+            planner_capture_stamp_goal(&capture, &goal);
             /* A goal from the Live session (look, stop) holds this one off
              * for a while, so the next cycle does not undo what a person just
              * asked for (ADR-043 step 3). Reflexes outrank both. */

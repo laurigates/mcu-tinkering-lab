@@ -51,6 +51,7 @@
 #include "note_gate.h"
 #include "plan_activity.h"
 #include "plan_budget.h"
+#include "planner_capture_core.h"
 #include "planner_cycle_core.h"
 #include "reactive_controller.h"
 #include "scene_change.h"
@@ -1407,6 +1408,14 @@ static plan_evidence_t gather_evidence(const scene_fingerprint_t *fp, uint32_t n
     return ev;
 }
 
+/** The head reads planner_task.c passes planner_capture_sample(): the servo
+ *  stub's and the host executor's. */
+static const planner_capture_readers_t k_capture_readers = {
+    .servos_present = servo_is_initialized,
+    .get_position = servo_get_position,
+    .get_telemetry = reactive_controller_get_telemetry,
+};
+
 /**
  * One pass of planner_task()'s loop body (planner_task.c, steps 1-6), at the
  * virtual time @p tick_ms. Returns the time of the next tick.
@@ -1415,17 +1424,11 @@ static uint64_t planner_tick(uint64_t tick_ms)
 {
     const uint64_t period = s_cfg.period_ms;
 
-    /* Where the head was pointing when the frame was taken, sampled as
-     * planner_task.c:269-279 samples it right after camera_capture() returns.
-     * Without servos (`head` unset) both angles are zero and the head reads as
-     * settled. */
-    servo_position_t head_at_capture = {0};
-    bool head_settled = true;
-    if (servo_is_initialized()) {
-        (void)servo_get_position(&head_at_capture);
-        reactive_telemetry_t tele = {0};
-        head_settled = (reactive_controller_get_telemetry(&tele) == ESP_OK) && tele.head_settled;
-    }
+    /* Where the head was pointing when the frame was taken, sampled by the
+     * firmware's planner_capture_sample() as planner_task.c step 1 samples it
+     * right after camera_capture() returns. Without servos (`head` unset) both
+     * angles are zero and the head reads as settled. */
+    const planner_capture_head_t capture = planner_capture_sample(&k_capture_readers);
 
     /* ---- 1. Capture frame ---- With a physics plant the frame is its render
      * of the arena from the head at this instant (ADR-041), named in the
@@ -1434,10 +1437,10 @@ static uint64_t planner_tick(uint64_t tick_ms)
      * == camera_capture() failed. */
     if (s_cfg.plant_external) {
         uint8_t luma[TWIN_THUMB_W * TWIN_THUMB_H];
-        render_exchange(head_at_capture.pan_angle, head_at_capture.tilt_angle, luma);
+        render_exchange(capture.head.pan_angle, capture.head.tilt_angle, luma);
         scene_fingerprint_from_luma(luma, TWIN_THUMB_W, TWIN_THUMB_H, &s_frame_fp);
         s_frame_fp.pose =
-            (uint8_t)scene_pose_from_head(head_at_capture.pan_angle, head_at_capture.tilt_angle);
+            (uint8_t)scene_pose_from_head(capture.head.pan_angle, capture.head.tilt_angle);
         char digest[65];
         twin_sha256_hex(luma, sizeof(luma), digest);
         snprintf(s_frame_scene, sizeof(s_frame_scene), "r:%.8s", digest);
@@ -1449,17 +1452,14 @@ static uint64_t planner_tick(uint64_t tick_ms)
     }
 
     /* ---- 1b. Fingerprint with the pose at capture, note it ----
-     * planner_task.c:298-300. With `head` set the pose is the dwell pose the
-     * servos are at, or none while the head is unsettled or between poses.
-     * Without it the frame keeps its scripted frame.pose, which is how a
-     * scenario exercises the per-pose references with no servos fitted. A
-     * rendered frame has no scripted pose: with no servos the head is
-     * straight ahead and settled, so it is C. */
+     * planner_task.c step 1b, through planner_capture_pose(). With `head` set the pose is the dwell
+     * pose the servos are at, or none while the head is unsettled or between poses. Without it the
+     * frame keeps its scripted frame.pose, which is how a scenario exercises the per-pose
+     * references with no servos fitted. A rendered frame has no scripted pose: with no servos the
+     * head is straight ahead and settled, so it is C. */
     scene_fingerprint_t fp = s_frame_fp;
     if (s_cfg.head || s_cfg.plant_external) {
-        fp.pose = head_settled ? (uint8_t)scene_pose_from_head(head_at_capture.pan_angle,
-                                                               head_at_capture.tilt_angle)
-                               : (uint8_t)SCENE_POSE_NONE;
+        fp.pose = planner_capture_pose(&capture);
     }
     s_capture_pose = scene_pose_letter(fp.pose);
     scene_change_note(&fp);
@@ -1607,10 +1607,9 @@ static uint64_t planner_tick(uint64_t tick_ms)
              jstr(note.text));
     }
     if (result == PLANNER_RESULT_WRITE_GOAL) {
-        /* planner_task.c:447-448: the goal is read in the frame's coordinates,
+        /* planner_task.c step 4b: the goal is read in the frame's coordinates,
          * so it carries the head angles sampled at capture. */
-        goal.head_pan_deg = head_at_capture.pan_angle;
-        goal.head_tilt_deg = head_at_capture.tilt_angle;
+        planner_capture_stamp_goal(&capture, &goal);
         if (goal_state_write(&goal, 0) != ESP_OK) {
             fprintf(stderr, "robocar-twin: goal_state_write failed at %llu ms\n",
                     (unsigned long long)s_now_ms);
