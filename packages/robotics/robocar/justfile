@@ -9,7 +9,6 @@ bin_name := "robocar"
 port := env("PORT", _detected_s3)
 target := "esp32s3"
 # The broker `cmd` publishes to; the robot's `mqtt` command prints the one it uses.
-mqtt_uri := env("ROBOCAR_MQTT_URI", "mqtt://192.168.0.106:11883")
 # Runs a command with named secrets from the environment, else from fnox.
 with_secrets := source_directory() / "../../../tools/with-secrets.sh"
 
@@ -130,19 +129,22 @@ frames-decode log="/tmp/robocar-frames.log" out="/tmp/robocar-frames":
 # Send one console line over MQTT, without opening the USB port (which resets
 # the board): `just robocar::cmd "servo pan 20"`. Same grammar as the serial
 # console; see docs/firmware/console-and-mqtt.md. The reply prints on the USB
-# console only. Credentials: ROBOCAR_MQTT_USER / ROBOCAR_MQTT_PASSWORD from the
-# environment, else fnox (tools/with-secrets.sh). Broker: ROBOCAR_MQTT_URI, else
-# the default below; the robot's own `mqtt` console command prints the one it uses.
+# console only. Broker and credentials: ROBOCAR_MQTT_URI, ROBOCAR_MQTT_USER and
+# ROBOCAR_MQTT_PASSWORD from the environment, else fnox (tools/with-secrets.sh).
+# The robot's own `mqtt` console command prints the broker it uses. The login
+# goes to mosquitto_pub through a private options file, never its argv, where
+# `ps` would show the password (#1353).
 [group: "device"]
 [positional-arguments]
 cmd line:
-    @"{{with_secrets}}" ROBOCAR_MQTT_USER ROBOCAR_MQTT_PASSWORD -- bash -c '\
+    @"{{with_secrets}}" ROBOCAR_MQTT_URI ROBOCAR_MQTT_USER ROBOCAR_MQTT_PASSWORD -- bash -c '\
         set -euo pipefail; \
-        hostport="${1#mqtt://}"; host="${hostport%%:*}"; port="${hostport##*:}"; \
+        hostport="${ROBOCAR_MQTT_URI#mqtt://}"; host="${hostport%%:*}"; port="${hostport##*:}"; \
         [ "$port" != "$hostport" ] || port=1883; \
-        mosquitto_pub -h "$host" -p "$port" -u "$ROBOCAR_MQTT_USER" -P "$ROBOCAR_MQTT_PASSWORD" \
-            -q 1 -t robocar/commands -m "$2"; \
-        echo "sent: $2"' _ "{{mqtt_uri}}" "$1"
+        cfg=$(mktemp -d); trap "rm -rf -- $cfg" EXIT; \
+        printf -- "-u %s\n-P %s\n" "$ROBOCAR_MQTT_USER" "$ROBOCAR_MQTT_PASSWORD" > "$cfg/mosquitto_pub"; \
+        XDG_CONFIG_HOME="$cfg" mosquitto_pub -h "$host" -p "$port" -q 1 -t robocar/commands -m "$1"; \
+        echo "sent: $1"' _ "$1"
 
 # Send console lines over USB and print the replies:
 # `just robocar::console "gemini" "power"`. Reaches the serial-only commands
@@ -155,10 +157,12 @@ console +lines: require-port
 
 # Store the Gemini key in the robot's NVS over USB, from the environment or
 # fnox, without printing it: `just robocar::gemini-key`. The robot logs the
-# line redacted.
+# line redacted. The key line goes to serial-send.py on stdin, not its argv,
+# where `ps` would show it; if opening the port resets the board, the line
+# waits for the console to start rather than being lost in the boot (#1353).
 [group: "device"]
 gemini-key: require-port
-    @"{{with_secrets}}" GEMINI_API_KEY -- bash -c 'uvx --from pyserial python3 ../../../tools/serial-send.py --no-echo "$1" "gemini auth $GEMINI_API_KEY" "gemini"' _ "{{port}}"
+    @"{{with_secrets}}" GEMINI_API_KEY -- bash -c 'printf "gemini auth %s\n" "$GEMINI_API_KEY" | uvx --from pyserial python3 ../../../tools/serial-send.py --stdin --wait-ready "Command task started" "$1" "gemini"' _ "{{port}}"
 
 ##########
 # Tests
