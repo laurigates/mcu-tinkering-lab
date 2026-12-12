@@ -106,6 +106,8 @@ CONFIG_SCCB_HARDWARE_I2C_DRIVER_NEW=y
 CONFIG_SCCB_HARDWARE_I2C_PORT1=y
 # Only the sensors a XIAO ESP32-S3 Sense ships with (OV3660, earlier OV2640).
 # Every other driver's register tables sit in internal .data (about 7.7 kB).
+# Seeed sells an OV5640 swap-in module for the Sense; with that fitted, camera
+# init fails until CONFIG_OV5640_SUPPORT below is set back to y.
 CONFIG_OV7670_SUPPORT=n
 CONFIG_OV7725_SUPPORT=n
 CONFIG_NT99141_SUPPORT=n
