@@ -694,7 +694,7 @@ def flash_layout(project_dir: Path) -> FlashLayout:
 # images and never applies one.
 # ---------------------------------------------------------------------------
 
-OTA_WRITER_CALL_RE = re.compile(r"\bthinkpack_ota_(?:receiver_init|apply)\s*\(")
+OTA_WRITER_CALL_RE = re.compile(r"\bthinkpack_ota_(?:receiver_init|flash_begin)\s*\(")
 C_COMMENT_RE = re.compile(r"/\*.*?\*/|//[^\n]*", re.DOTALL)
 OTA_APP_SUBTYPE_RE = re.compile(r"^ota_\d+$")
 
@@ -741,7 +741,7 @@ def check_ota_writer_tables() -> list[Finding]:
             Finding(
                 _display(project_dir),
                 "OTA_TABLE",
-                f"calls thinkpack_ota_receiver_init/apply, but {_display(table)} has "
+                f"calls thinkpack_ota_receiver_init/flash_begin, but {_display(table)} has "
                 f"{' and '.join(missing)}; esp_ota_get_next_update_partition() "
                 "returns NULL and every OTA apply fails at runtime. Select a table "
                 "with otadata and ota_0/ota_1, such as "
