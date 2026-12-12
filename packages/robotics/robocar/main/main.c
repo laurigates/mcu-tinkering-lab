@@ -1331,6 +1331,22 @@ static esp_err_t init_network(void)
     return ESP_OK;
 }
 
+/* The planner, TTS and voice-turn tasks have PSRAM stacks, and a task with a
+ * PSRAM stack must never touch flash, reads included: cache_utils.c asserts
+ * the stack is internal on every flash operation. The first
+ * get_gemini_api_key() reads NVS, so app_main loads the key before this phase.
+ * If that order ever breaks, refuse the task rather than crash later on its
+ * first request (issue #1346). */
+static bool psram_task_may_start(const char *task)
+{
+    if (credentials_gemini_key_loaded()) {
+        return true;
+    }
+    ESP_LOGE(TAG, "%s not started: Gemini key not loaded, and a PSRAM stack must not read NVS",
+             task);
+    return false;
+}
+
 static esp_err_t init_hierarchical_ai(void)
 {
     ESP_LOGI(TAG, "Phase 4: Hierarchical AI controller");
@@ -1376,7 +1392,7 @@ static esp_err_t init_hierarchical_ai(void)
         ESP_LOGW(TAG, "speech_queue_init failed — voice disabled");
     } else if (audio_player_init() != ESP_OK) {
         ESP_LOGW(TAG, "audio_player_init failed — voice disabled");
-    } else if (gemini_tts_start() != ESP_OK) {
+    } else if (!psram_task_may_start("gemini_tts") || gemini_tts_start() != ESP_OK) {
         ESP_LOGW(TAG, "gemini_tts_start failed — voice disabled");
     }
 
@@ -1399,7 +1415,7 @@ static esp_err_t init_hierarchical_ai(void)
     /* Push-to-talk. Independent of the ambient listener above — a board whose
      * gate failed to start can still answer a `listen`, and vice versa — so it
      * gets its own non-fatal branch rather than riding the same else-if chain. */
-    if (voice_turn_start() != ESP_OK) {
+    if (!psram_task_may_start("voice_turn") || voice_turn_start() != ESP_OK) {
         ESP_LOGW(TAG, "voice_turn_start failed — `listen` unavailable");
     }
 
@@ -1413,7 +1429,8 @@ static esp_err_t init_hierarchical_ai(void)
      * documented default configuration. Without a planner the executor simply holds STOP, which is
      * safe — and the console, Improv provisioning and self-report all stay reachable so the device
      * can be told what it is missing. */
-    esp_err_t planner_ret = planner_task_init();
+    esp_err_t planner_ret =
+        psram_task_may_start("planner") ? planner_task_init() : ESP_ERR_INVALID_STATE;
     if (planner_ret != ESP_OK) {
         ESP_LOGW(TAG, "planner_task_init failed (%s) — AI planner disabled, robot holds STOP",
                  esp_err_to_name(planner_ret));
