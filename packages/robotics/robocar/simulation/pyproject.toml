@@ -135,11 +135,6 @@ filterwarnings = [
     # filter above would turn into collection errors. Third-party code.
     "ignore:invalid escape sequence:SyntaxWarning",
 ]
-markers = [
-    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
-    "integration: marks tests as integration tests",
-    "hardware: marks tests requiring hardware",
-]
 
 [tool.coverage.run]
 source = ["src"]
@@ -150,6 +145,9 @@ omit = [
 ]
 
 [tool.coverage.report]
+# The whole-package floor that `just test --cov` and CI share (#1364). The
+# plant and the arena have their own, higher floor in test.yml.
+fail_under = 70
 exclude_lines = [
     "pragma: no cover",
     "def __repr__",
