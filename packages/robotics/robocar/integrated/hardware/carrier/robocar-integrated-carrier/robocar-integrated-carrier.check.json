@@ -1,6 +1,6 @@
 {
- "board_sha256": "ccc041b6857d5d0ea3a6e023b87a9d3b8d2886e11757a19a0506f2484a63f3ae",
- "kicad_cli_version": "10.0.6",
+ "board_sha256": "7d3d2303fc9b6b0b2b5a67a313b91c4a1e2f0622d1fef4dc2e75aa86e7035642",
+ "kicad_cli_version": "10.0.8",
  "netlist": {
   "components": {
    "BZ1": {
@@ -426,9 +426,9 @@
    "Q1": {
     "footprint": "Package_SON:Diodes_PowerDI3333-8",
     "in_bom": true,
-    "lcsc": "C264098",
+    "lcsc": "C461075",
     "lib_id": "Transistor_FET:DMP3013SFV",
-    "value": "DMP3013SFV"
+    "value": "DMP3018SFV"
    },
    "R1": {
     "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
@@ -2547,5 +2547,5 @@
    ]
   }
  },
- "schematic_sha256": "92e7f7a3c7033c4172659082e556b57bee6466cd27baca9aa7986b0f0c3d30cb"
+ "schematic_sha256": "e307af69fafae99c0856583852e5399776cfd6587affd0b3cd1be8add8f92828"
 }

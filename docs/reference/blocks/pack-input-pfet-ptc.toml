@@ -11,14 +11,16 @@
 # balancebot puts the fuse first and adds a gate zener for 3S, so it is not
 # this block.
 #
-# DMP3013SFV (C264098), Diodes DS40141 Rev. 5-2: VDSS -30 V, VGSS +-25 V,
-# RDS(on) max 9.5 mohm at VGS -10 V and 17 mohm at -4.5 V (11 typ), VGS(th)
-# -1.0 to -3.0 V, ID -12 A at TA 25 C on 1 in2 of 2 oz copper (note 6, RthJA
-# 65 C/W), RthJA 134 C/W on the minimum pad layout (note 5). At 3 A it
-# dissipates at most 0.15 W (17 mohm), about 20 C over ambient at the
-# minimum-pad 134 C/W; at 5.5 A (a downstream buck in current limit), 0.51 W,
-# about 69 C: a fault the buck's hiccup ends, not a running point. The SOT-223
-# ZXMP4A16G would dissipate 0.9 W at 3 A (100 mohm at -4.5 V).
+# DMP3018SFV (C461075), Diodes DS40134 Rev. 3-2: VDSS -30 V, VGSS +-25 V,
+# RDS(on) max 12 mohm at VGS -10 V and 21 mohm at -4.5 V, VGS(th) -1.0 to
+# -3.0 V, ID -11 A at TA 25 C on 1 in2 of 2 oz copper (note 6, RthJA 66 C/W),
+# RthJA 133 C/W on the minimum pad layout (note 5). At 3 A it dissipates at
+# most 0.19 W (21 mohm), about 25 C over ambient at the minimum-pad 133 C/W; at
+# 5.5 A (a downstream buck in current limit), 0.64 W, about 85 C: a fault the
+# buck's hiccup ends, not a running point. The SOT-223 ZXMP4A16G would
+# dissipate 0.9 W at 3 A (100 mohm at -4.5 V). It replaced the DMP3013SFV
+# (C264098, 17 mohm at -4.5 V) on the same footprint when JLCPCB's stock of
+# that ran out (0 on 2026-12-12).
 #
 # |VGS| follows the pack: 8.4 V charged, down to wherever the load's
 # undervoltage cutoff sits. RDS(on) is specified down to -4.5 V; below that it
@@ -26,7 +28,7 @@
 # a flat pack run on an unspecified, higher resistance (not measured). No gate
 # zener: a 2S pack's undamped hot-plug ring reaches at most twice 8.4 V, 16.8
 # V, under the 25 V VGSS. A 3S pack's ring (25.2 V) is not, which is why this
-# block is 2S only. The gate is ESD-protected (DS40141 page 1).
+# block is 2S only. The gate is ESD-protected (DS40134 page 1).
 #
 # The fuse: C883162 (BSMD1812-300-16V), 3 A hold, 16 V against a charged 2S
 # pack's 8.4 V.
@@ -37,7 +39,7 @@
 
 [block]
 name = "2S pack input: reverse-polarity P-MOSFET and PTC fuse"
-source = "Diodes DS40141 Rev. 5-2 (DMP3013SFV); BHFUSE BSMD1812 datasheet; robocar-integrated sixth pre-fab layout review, N9"
+source = "Diodes DS40134 Rev. 3-2 (DMP3018SFV); BHFUSE BSMD1812 datasheet; robocar-integrated sixth pre-fab layout review, N9"
 
 [ports]
 IN = ["fet.D"]
@@ -45,9 +47,9 @@ OUT = ["fuse.2"]
 GND = ["gate.B"]
 
 [parts.fet]
-name = "DMP3013SFV reverse-polarity P-MOSFET"
+name = "DMP3018SFV reverse-polarity P-MOSFET"
 kind = "mosfet"
-part = "dmp3013sfv"
+part = "dmp3018sfv"
 
 [parts.gate]
 name = "10 kΩ gate resistor to GND"

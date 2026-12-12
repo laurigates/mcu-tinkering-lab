@@ -17975,7 +17975,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "DMP3013SFV"
+		(property "Value" "DMP3018SFV"
 			(at 482.6 132.08 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18019,7 +18019,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C264098"
+		(property "LCSC" "C461075"
 			(at 487.68 124.46 0)
 			(hide yes)
 			(show_name no)

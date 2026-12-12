@@ -14670,7 +14670,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10uF 25V"
+		(property "Value" "10uF 50V"
 			(at 224.028 138.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14681,7 +14681,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder"
 			(at 226.06 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -14714,7 +14714,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C15850"
+		(property "LCSC" "C13585"
 			(at 226.06 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -14826,7 +14826,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10uF 25V"
+		(property "Value" "10uF 50V"
 			(at 269.748 138.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14837,7 +14837,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder"
 			(at 271.78 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -14870,7 +14870,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C15850"
+		(property "LCSC" "C13585"
 			(at 271.78 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -15182,7 +15182,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C107154"
+		(property "LCSC" "C53134"
 			(at 360.68 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -21694,7 +21694,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "DMP3013SFV"
+		(property "Value" "DMP3018SFV"
 			(at 434.34 208.28 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21738,7 +21738,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C264098"
+		(property "LCSC" "C461075"
 			(at 439.42 200.66 0)
 			(hide yes)
 			(show_name no)
@@ -21891,7 +21891,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "DMP3013SFV"
+		(property "Value" "DMP3018SFV"
 			(at 485.14 208.28 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21935,7 +21935,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C264098"
+		(property "LCSC" "C461075"
 			(at 490.22 200.66 0)
 			(hide yes)
 			(show_name no)
