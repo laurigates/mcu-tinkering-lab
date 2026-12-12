@@ -132,55 +132,10 @@ class PhysicsEngine:
 
     def _setup_environment(self):
         """Set up environment boundaries and obstacles"""
-        # Boundary walls exist only when the environment gives a size. The
-        # plant leaves it out and adds its own walls with add_wall().
-        if "size" in self.environment_config:
-            self._create_boundary(self.environment_config["size"])
-
+        # The plant adds its walls itself, with add_wall().
         # Add obstacles
         for obstacle in self.environment_config.get("obstacles", []):
             self._create_obstacle(obstacle)
-
-    def _create_boundary(self, env_size):
-        """Create the four boundary walls around a rectangular environment"""
-        width, height = env_size[0], env_size[1]
-
-        # Add a small margin around the configured environment so the robot can
-        # start at the origin without its bounding box overlapping the walls.
-        margin = 0.5
-
-        # Create boundaries
-        walls = [
-            pymunk.Segment(
-                self.space.static_body,
-                (-margin, -margin),
-                (width + margin, -margin),
-                0.1,
-            ),  # Bottom
-            pymunk.Segment(
-                self.space.static_body,
-                (-margin, -margin),
-                (-margin, height + margin),
-                0.1,
-            ),  # Left
-            pymunk.Segment(
-                self.space.static_body,
-                (width + margin, -margin),
-                (width + margin, height + margin),
-                0.1,
-            ),  # Right
-            pymunk.Segment(
-                self.space.static_body,
-                (-margin, height + margin),
-                (width + margin, height + margin),
-                0.1,
-            ),  # Top
-        ]
-
-        for wall in walls:
-            wall.friction = 0.7
-            wall.collision_type = 1  # Wall collision type
-            self.space.add(wall)
 
     def add_wall(
         self, start: tuple[float, float], end: tuple[float, float], radius: float = 0.0
@@ -286,21 +241,6 @@ class PhysicsEngine:
 
         return body, shape
 
-    def get_robot_state(self, robot_id: str) -> dict:
-        """Get robot physics state"""
-        if robot_id not in self.robots:
-            return {}
-
-        robot = self.robots[robot_id]
-        body = robot["body"]
-
-        return {
-            "position": (body.position.x, body.position.y),
-            "angle": body.angle,
-            "velocity": (body.velocity.x, body.velocity.y),
-            "angular_velocity": body.angular_velocity,
-        }
-
     def raycast_distance(
         self,
         start_pos: tuple[float, float],
@@ -341,15 +281,6 @@ class PhysicsEngine:
             )
 
         return None  # No collision detected
-
-    def raycast_sensor(
-        self, start_pos: tuple[float, float], direction: float, max_range: float
-    ) -> float:
-        """Perform raycast for ultrasonic sensor simulation"""
-        distance = self.raycast_distance(start_pos, direction, max_range)
-        if distance is None:
-            return max_range  # No collision detected
-        return max(0.02, distance)  # Minimum 2cm
 
     def step(self, dt: float):
         """Step the physics simulation"""

@@ -1,6 +1,6 @@
 # Robocar Simulation
 
-Three things live in this project, in one import package, `robocar_sim`:
+Two things live in this project, in one import package, `robocar_sim`:
 
 - **The plant** (`robocar_sim.plant`): a deterministic model of the robocar's
   four-wheel skid-steer chassis (two motors in parallel per driver channel),
@@ -14,14 +14,12 @@ Three things live in this project, in one import package, `robocar_sim`:
   traces into one self-contained HTML page per scenario, with the robot in 3D
   driving the arena and a timeline of its wheels, sensors and planner
   records ([The trace viewer](#the-trace-viewer)).
-- **The legacy model** (`robot_model.DifferentialDriveRobot`,
-  `motor_controller`, `error_handling`, `camera_simulation`): the removed
-  dual-ESP32 car, read from `config/robot_config.yaml`. Its Genesis viewer and
-  demo loop were replaced by the trace viewer; deleting the rest is #1189.
 
 The plant needs numpy, pymunk and pyyaml. The trace viewer also needs the
-`view` extra (Jinja2). The legacy camera and the plant demo's plot need the
-`viz` extra (OpenCV, matplotlib).
+`view` extra (Jinja2). The plant demo's plot needs the `viz` extra
+(matplotlib). The legacy model of the removed dual-ESP32 car
+(`DifferentialDriveRobot`, its camera, PID and error handler, and
+`config/robot_config.yaml`) was deleted in #1189; it is in git history.
 
 The firmware is [`robocar`](../) (XIAO ESP32-S3 Sense). Nothing here talks to
 hardware: the WebSocket and serial bridge, the WiFi and OTA models and the
@@ -31,8 +29,8 @@ Claude/Ollama client were removed with ADR-036.
 
 ```bash
 cd packages/robotics/robocar/simulation
-uv sync --extra dev        # the plant, the robot model, the trace viewer and the test tools
-uv sync --extra dev --extra viz   # also the legacy camera and the plant demo's plot
+uv sync --extra dev        # the plant, the trace viewer and the test tools
+uv sync --extra dev --extra viz   # also the plant demo's plot
 ```
 
 `.python-version` pins Python 3.12. From the repo root every recipe is
@@ -241,16 +239,6 @@ the core, opens in any browser without a running process, keeps the whole run
 in one file to scrub back and forth, and a scenario's page can be shared as is.
 Genesis needed torch and several GB for the same picture.
 
-## The legacy model
-
-The root-level `debug_*.py` scripts are standalone analyses of the legacy
-motor model (`uv run python debug_differential.py`).
-
-Known limits of the legacy model, which the plant does not share: with Pymunk
-on, its one rangefinder ray starts inside the chassis and never sees an
-obstacle; the chassis sinks about 10 cm into an obstacle it drives at; it writes `simulation_errors.log` to the
-working directory.
-
 ## Tests
 
 ```bash
@@ -260,12 +248,12 @@ uv run --extra dev pytest tests/ --cov=src --cov-report=term   # with coverage, 
 ```
 
 CI (`test.yml`, the Python Simulation Tests job) runs the suite on the core and `dev`
-dependencies with `--cov-fail-under=25`. Tests of the viewer and the camera
-are skipped there because the `viz` extra is not installed.
+dependencies, against the `fail_under` floor in `pyproject.toml`. Tests that
+need a `viz` package or Pillow are skipped there.
 `tests/test_imports.py` imports every module in the package, since `ty`
 ignores unresolved imports and would not report a module that imports one
-that was removed. The viewer, the camera and `main` cannot be imported there,
-so the same file also reads every module's source and checks that each import
+that was removed. The same file also reads every module's source, which
+covers a module it cannot import, and checks that each import
 from within the package names a module and a name that exist.
 
 ```bash

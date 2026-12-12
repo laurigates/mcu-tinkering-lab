@@ -32,7 +32,7 @@ classifiers = [
 ]
 requires-python = ">=3.12"
 dependencies = [
-    # The plant (robocar_sim.plant) and the robot model need only these.
+    # The plant (robocar_sim.plant) needs only these.
     # ADR-036 section 3 has the behaviour twin start the plant in this
     # environment, so anything heavier belongs in an extra.
     "numpy==2.5.5",
@@ -47,12 +47,9 @@ view = [
     "jinja2==3.1.6",
     "markupsafe==3.0.4",
 ]
-# The legacy camera model and the plant demo's plot. The trace viewer needs
-# none of it.
+# The plant demo's plot. The trace viewer needs none of it.
 viz = [
-    "opencv-python==5.1.0.95",
     "matplotlib==3.11.2",
-    "spatialmath-python==1.1.19",
     # matplotlib needs Pillow; the pin keeps the releases with the fixes for
     # Pillow's CVEs (12.1.1/12.2.0 and later).
     "Pillow==13.0.0",
@@ -130,10 +127,6 @@ filterwarnings = [
     "error",
     "ignore::UserWarning",
     "ignore::DeprecationWarning",
-    # spatialmath-python docstrings contain invalid escape sequences; on
-    # Python >=3.12 these raise SyntaxWarning at import, which the "error"
-    # filter above would turn into collection errors. Third-party code.
-    "ignore:invalid escape sequence:SyntaxWarning",
 ]
 
 [tool.coverage.run]
@@ -147,7 +140,7 @@ omit = [
 [tool.coverage.report]
 # The whole-package floor that `just test --cov` and CI share (#1364). The
 # plant and the arena have their own, higher floor in test.yml.
-fail_under = 70
+fail_under = 90
 exclude_lines = [
     "pragma: no cover",
     "def __repr__",
