@@ -152,6 +152,11 @@ def _silkscreen_if_gpio(pad: Pad) -> str:
     return pad.name if pad.gpio is not None else ""
 
 
+# The S3-Zero's top/bottom pin padding (see esp32_s3_zero), shared with the
+# amp's facing side so the pins either side of the I2S bus stay on one row.
+S3_ZERO_EDGEPAD = 0.8
+
+
 def esp32_s3_zero() -> elm.Ic:
     """Waveshare ESP32-S3-Zero dev board (compact, castellated).
 
@@ -159,8 +164,9 @@ def esp32_s3_zero() -> elm.Ic:
     :func:`max98357a`. GPIO2 (status LED) is routed out the top. GPIO8/GPIO9
     sit on the bottom for the optional Drone-mode piezo pair.
 
-    The ``edgepadH`` below moves GPIO5 and GPIO7 0.3 off the amp's BCLK and
-    DIN rows, so those two wires jog once each in gamepad_synth (#727).
+    The ``edgepadH`` below puts GPIO5/6/7 at 4.2/2.5/0.8 up the side;
+    :func:`max98357a` pads its left side by the same :data:`S3_ZERO_EDGEPAD`
+    so BCLK/LRC/DIN sit on those rows and the I2S wires run straight (#727).
     """
     return elm.Ic(
         pins=[
@@ -182,7 +188,7 @@ def esp32_s3_zero() -> elm.Ic:
         # overlap and the six labels along the bottom edge do not collide (#674).
         # 3.5-4.5 wide leaves the router no orthogonal path in gamepad_synth.
         size=(5, 5),
-        edgepadH=0.8,
+        edgepadH=S3_ZERO_EDGEPAD,
     )
 
 
@@ -221,7 +227,9 @@ def max98357a(layout: str = "schematic") -> elm.Ic:
             elm.IcPin(name="OUT+", side="B", pin="+", pos=0.7),
         ],
         size=(6, 5),
-    )
+        # Only the left side: padding the whole chip (edgepadH) also moves
+        # OUT-/OUT+, and the OUT- wire then doubles back on itself (#727).
+    ).side("L", pad=S3_ZERO_EDGEPAD)
 
 
 def xiao_esp32s3_sense(layout: str = "schematic") -> elm.Ic:
