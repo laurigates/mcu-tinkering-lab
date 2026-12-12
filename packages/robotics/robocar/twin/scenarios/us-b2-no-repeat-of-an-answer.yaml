@@ -1,0 +1,41 @@
+# US-B2 (the D half): he does not repeat himself, across the voice turn and
+# the planner. A voice turn's answer goes into dialogue_style's recall ring
+# (voice_turn_core_spoken() -> dialogue_style_note_spoken()), so when the
+# planner's next line is a near-repeat of it, planner_cycle_screen_speech()
+# drops it as a repeat. A different line later is spoken: the screen is not
+# simply refusing everything.
+#
+# Timeline: console wake at 5 s. `listen 1` at 6 s: 320 ms of cue, recording
+# from the next frame boundary, 6.336 s, for 1 s, the answer at 8.336 s. It
+# spent the speaking budget (speech_budget_note()), so the 15 s request is not
+# offered `speak` and the next is offered it only from 28.336 s
+# (SPEECH_BUDGET_MIN_GAP_MS_DEFAULT, 20 s). The 30 s request offers `speak`
+# (the view was never remarked on) and its reply repeats the answer: dropped.
+# Nothing was said, so the 60 s request (the ladder's second step) is offered
+# `speak` again, and its different line is said.
+id: us-b2-no-repeat-of-an-answer
+stories: [US-B2]
+seed: 17
+duration: 70s
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: kitchen-table, pose: C}}
+  - {at: 5s, console: status}
+  - {at: 6s, console: listen 1}
+models:
+  planner: inline
+  voice: inline
+responses:
+  - {status: 200, latency: 1s, call: stop}
+  - {status: 200, latency: 1s, call: stop, speak: "The cup on the table is blue."}
+  - {status: 200, latency: 1s, call: stop, speak: "Someone left the chairs out."}
+default: {status: 200, latency: 1s, call: stop}
+voice_responses:
+  - {status: 200, latency: 1s, reply: "The cup on the table is blue."}
+expect:
+  - utterance: {source: voice_turn, text_contains: cup, count: 1}
+  - model_request: {kind: plan, between: [30s, 30s], speak_allowed: true, count: 1}
+  - suppressed: {reason: repeat, text_contains: cup, between: [30s, 32s], count: 1}
+  - utterance: {source: planner, text_contains: cup, count: 0}
+  - model_request: {kind: plan, between: [60s, 60s], speak_allowed: true, count: 1}
+  - utterance: {source: planner, text_contains: chairs, between: [60s, 62s], count: 1}

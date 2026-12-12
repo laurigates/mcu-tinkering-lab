@@ -1,0 +1,56 @@
+# US-A5: a door slam, a dropped object or his own motors do not start a
+# conversation; speech does.
+#
+# speech_trigger.c fires on sustained speech-shaped frames: at least
+# SPEECH_TRIGGER_SHARE_PCT_DEFAULT (65%) of the frame's energy in 300-3400 Hz,
+# SPEECH_TRIGGER_MARGIN_DB_DEFAULT (9 dB) over the floor, for
+# SPEECH_TRIGGER_SUSTAIN_MS_DEFAULT (150 ms: three 64 ms frames).
+#
+#  - 10 s: a door slam, 40 ms of broadband noise 25 dB over the room.
+#  - 15 s: the motors, 3 s of broadband noise 20 dB over the room. White
+#    noise puts about 40% of its energy in the band: loud, sustained, not
+#    speech-shaped.
+#  - 24.97 s: a click in the voice band, 30 ms, inside the frame ending
+#    25.024 s: speech-shaped but one frame long.
+#  - 30 s: a cough, 400 ms in the voice band. It is speech-shaped for long
+#    enough to trigger (frame ending 30.144 s), but the turn's recording, from
+#    30.464 s after the cue, hears almost none of it: fewer than
+#    VOICE_ENDPOINT_MIN_SPEECH_FRAMES (8) speech frames after the cue, so
+#    voice_turn_core_drop_if_too_little() drops the clip (#949). Nothing is
+#    sent or charged; the drop is counted.
+#  - 45 s: a person speaks (1.5 s): the control, which does start a turn and
+#    is answered, so the trigger is not simply deaf in this room. (Past the
+#    listener's 10 s idle cooldown from the cough's trigger.)
+#
+# Not here: the start cue as an in-band tone. The twin's cue is not a sound,
+# and while it plays a turn is running, so the listener asks for nothing
+# anyway (ambient_listener_core_vad(): voice_busy).
+id: us-a5-noise-does-not-start-a-turn
+stories: [US-A5]
+seed: 14
+duration: 55s
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: hallway, pose: C}}
+  - {at: 10s, sound: {peak_db: 25, dur: 40ms}}
+  - {at: 15s, sound: {peak_db: 20, dur: 3s}}
+  - {at: 24970ms, speech: {peak_db: 20, dur: 30ms}}
+  - {at: 30s, speech: {peak_db: 20, dur: 400ms}}
+  - {at: 45s, speech: {peak_db: 20, dur: 1500ms}}
+models:
+  planner: inline
+  voice: inline
+default: {status: 200, latency: 1s, call: stop}
+voice_responses:
+  - {status: 200, latency: 1s, reply: "Yes?"}
+expect:
+  - vad: {between: [0s, 29s], count: 0}
+  - voice_request: {between: [0s, 29s], count: 0}
+  # The cough: a turn starts, and its clip is dropped unsent.
+  - vad: {verdict: triggered, between: [30s, 30250ms], count: 1}
+  - voice_turn: {vad: true, outcome: dropped, speech_frames: [0, 7], between: [30s, 35s], count: 1}
+  - requests: {kind: voice_turn, between: [0s, 44s], count: 0}
+  # The control.
+  - vad: {verdict: triggered, between: [45s, 45250ms], count: 1}
+  - voice_turn: {vad: true, outcome: spoken, count: 1}
+  - requests: {kind: voice_turn, count: 1}

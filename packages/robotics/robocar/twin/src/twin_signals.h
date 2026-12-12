@@ -2,9 +2,10 @@
  * @file twin_signals.h
  * @brief Deterministic synthetic sensor data for the behaviour twin.
  *
- * Phase 1 has no camera or microphone fixtures, so the twin makes the raw data
+ * The twin has no camera or microphone fixtures, so it makes the raw data
  * the firmware's own reducers consume: a luma thumbnail for
- * scene_fingerprint_from_luma() and PCM frames for ambient_fingerprint_from_pcm().
+ * scene_fingerprint_from_luma(), and PCM frames for
+ * ambient_fingerprint_from_pcm(), speech_trigger_note() and a voice turn's clip.
  * Everything is a pure function of its inputs, so a run is reproducible bit for
  * bit from the scenario and its seed (PRD-017 FR-2).
  */
@@ -47,5 +48,18 @@ void twin_pcm_room(uint32_t seed, int16_t *pcm, size_t n);
  * @param frame_index  Frame number within the burst; varies the noise per frame.
  */
 void twin_pcm_burst(uint32_t seed, uint32_t frame_index, int peak_db, int16_t *pcm, size_t n);
+
+/**
+ * @brief One frame of scripted speech: room tone plus a voiced, voice-band
+ *        signal @p peak_db above it.
+ *
+ * Four partials inside speech_trigger.h's 300-3400 Hz band, with phases drawn
+ * per frame, so speech_trigger_band_share_pct() reads it as speech-shaped
+ * (well above SPEECH_TRIGGER_SHARE_PCT_DEFAULT at +10 dB and more) where
+ * twin_pcm_burst()'s white noise reads about 40%.
+ *
+ * @param frame_index  Frame number within the speech; varies the phases.
+ */
+void twin_pcm_speech(uint32_t seed, uint32_t frame_index, int peak_db, int16_t *pcm, size_t n);
 
 #endif /* TWIN_SIGNALS_H */

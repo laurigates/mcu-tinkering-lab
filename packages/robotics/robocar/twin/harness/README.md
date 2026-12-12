@@ -22,11 +22,16 @@ recipes that use the marker are `just robocar-twin::test` and `::test-physics`.
 
 ## Model ports
 
-| Binding in `models.planner` | Port | Behaviour |
+Each request names its `kind`: `plan` for the planner, answered by the port
+`models.planner` binds, and `voice_turn` for a voice turn, answered by the
+port `models.voice` binds (`RoutedPort`). A voice request in a scenario with
+no `models.voice` fails the run, naming the request.
+
+| Binding in `models.planner` or `models.voice` | Port | Behaviour |
 |---|---|---|
 | `replay:<dir>` | `ReplayPort` | `<dir>/<key>.json` holding `{status, latency_ms, body}`; a missing file is a hard error naming the key and the descriptor |
-| `inline` | `InlinePort` | the scenario's `responses:` in order, then `default:` |
-| (programmatic) | `RecordPort` | live Gemini behind `GEMINI_API_KEY`, writes cassettes |
+| `inline` | `InlinePort` | the scenario's `responses:` (planner) or `voice_responses:` (voice) in order, then `default:` or `voice_default:` |
+| (programmatic) | `RecordPort` | live Gemini behind `GEMINI_API_KEY`, writes cassettes; one port per model |
 
 **The cassette key depends on the plant.** Against the physics plant it is the
 `sha256` of the request body the firmware's `gemini_request.c` builds around
@@ -34,8 +39,10 @@ the plant's JPEG (ADR-041 §7), so a changed prompt, tool, persona, gate or
 frame is a new cassette. A scripted frame has no image, so there the key is
 the `sha256` of the canonical request descriptor the twin builds (kind, frame
 scene, pose, gate verdict, `speak_allowed`), serialised with sorted keys, no
-whitespace, UTF-8. Voice turns are scripted events until `voice_turn_core`
-(#981).
+whitespace, UTF-8. A voice turn's request always carries its body, built by
+the firmware's `voice_turn_core_build_body()` around the recorded clip, and is
+keyed by its `sha256`: a changed prompt, persona, history or clip is a new
+cassette, and a replay without it fails (#981).
 
 ## The plant port
 
@@ -89,13 +96,18 @@ world:
   - {at: 0s,  frame: {scene: kitchen-table, pose: C}}
   - {at: 0s,  range: 120}                               # front rangefinder, cm
   - {at: 5s,  console: wake}
-  - {at: 16s, voice_turn: {dur: 2s, record: 1s, reply: "A cup."}}  # record: mic held, default whole turn
+  - {at: 16s, voice_turn: {record: 1s}}                 # a `listen` with this window
+  - {at: 40s, speech: {peak_db: 20, dur: 1500ms}}       # a person speaks: hands-free
   - {at: 5s, every: 5s, until: 300s, console: status}   # repeated event
 models:
   planner: inline
+  voice: inline                                         # optional; who answers voice turns
 responses:
   - {status: 200, latency: 4s, speak: "Some strange noise.", call: stop}
 default: {status: 200, latency: 1s, call: stop}
+voice_responses:
+  - {status: 200, latency: 680ms, reply: "A cup."}
+voice_default: {status: 200, latency: 1s, reply: __IGNORE__}
 expect:
   - suppressed: {reason: person_spoke, between: [15s, 20s], count: 1}
   - utterance: {source: voice_turn, within: 4s, after: "voice_turn[0]"}
@@ -117,9 +129,10 @@ World events, each with `at:` and optionally `every:` + `until:`:
 | `range` | whole centimetres in 2..400 for the front sensor, or `{cm, sensor: front \| rear}` |
 | `range_fail` | `{}`, or `{sensor: front \| rear}`: that sensor's reads fail from then on |
 | `floor` | `{front, rear}` booleans, floor present under each sensor; needs `config.cliff` |
-| `sound` | `{peak_db, dur}` |
-| `voice_turn` | `{dur, reply, record}`; `record` is how long the microphone is held, default the whole turn |
-| `console` | a console line |
+| `sound` | `{peak_db, dur}`: broadband noise `peak_db` over the room tone. Heard by the ambient gate; not speech-shaped, so it never triggers a turn |
+| `speech` | `{peak_db, dur}`: a voice-band signal `peak_db` over the room tone, what the listener's trigger and a hands-free recording's endpointer hear ([twin README](../README.md#the-voice-path)) |
+| `voice_turn` | `{record}` or `{}`: a push-to-talk request with a `record` window, default 4 s (`listen`). The reply is the next `voice_responses` entry; `dur` and `reply` were removed |
+| `console` | a console line; `listen`, `voice vad`, `voice ration`, `voice turns`, `voice resume` and `plan resume` act as the firmware's console does, and every line wakes the planner |
 | `link` | `{wifi, key}` |
 | `flag` | `{toy-greetings: off \| greet \| banter}`: a remote flag value, applied through the latch `feature_flags.c` uses (issue #1380) |
 
@@ -127,6 +140,11 @@ A `range` should be held for at least 165 ms, one rangefinder read cycle, or a
 trigger may never see it. There is no `reflex` event: the loader refuses one
 and says to script the obstacle. `range`, `range_fail` and `floor` are refused
 when `plant:` is `physics` ([The plant port](#the-plant-port)).
+
+A voice response (`voice_responses`, `voice_default`) is `{status, latency,
+reply}`, where `reply` is the model's text (`__IGNORE__` for speech not meant
+for him), `{status, latency, body}` with a raw body, or a non-200 status
+alone.
 
 An inline response is either `{status, latency, body}` with a raw Gemini
 `generateContent` body, or the shorthand `call:` (`stop`, `drive`, `track`,
@@ -142,15 +160,21 @@ for banter, adds a `greet_toy` call (issue #1380); the twin screens it as the
 planner does and writes a `toy_greeting` record with its verdict (`greet`,
 `banter`, `recent`, `invalid`, `not_offered`, `person_spoke`).
 
-Assertions: `utterance` (filters `source`, `text_contains`, `speakers`), `no_utterance`, `suppressed`, `requests`,
-`request_intervals`, `request_ladder`, `announce`, `force_stop`, `backoff`,
+Assertions: `utterance` (filters `source`, `text_contains`, `speakers`), `no_utterance`, `suppressed`,
+`requests` (the planner's, or `kind: voice_turn`), `request_intervals` and
+`request_ladder` (the planner's), `announce`, `force_stop`, `backoff`,
 `goal`, `goals`, `speak_not_offered`, `toy_greeting` (filters `verdict`,
 `toy`), `note_offered` (filter `trigger`),
 `note` (filters `trigger`, `kind`, `text_contains`), `note_not_offered`,
-`model_request` (filters `gate`, `speak_allowed`, `scene`, `pose`, `note`,
-`toy` from the descriptor) and `cycle` (filters
-`cause`, `requested`, `gate`, `pose`, `spent_req`, `spent_tok`). Each failure
-names the trace records it is about.
+`model_request` (filters `kind`, and `gate`, `speak_allowed`, `scene`, `pose`,
+`note`, `toy`, `vad`, `history` from the descriptor) and `cycle` (filters
+`cause`, `requested`, `gate`, `pose`, `spent_req`, `spent_tok`). The voice
+path has three: `voice_request` (filters `vad`, `verdict`), `vad` (filter
+`verdict`) and `voice_turn` (filters `vad`, `start`, `outcome`, `end`, `woke`,
+`tripped`, and numeric `clip_ms`, `preroll_ms`, `speech_frames`,
+`rec_start_ms`, `rec_end_ms`); the records are described in the
+[twin README](../README.md#the-voice-path). Each failure names the trace
+records it is about.
 
 `wheels`, `head` and `pose` records report a state when it changes, so each
 has two assertions:

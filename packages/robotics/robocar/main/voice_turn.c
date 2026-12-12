@@ -16,7 +16,6 @@
 
 #include "ambient_audio.h"
 #include "ambient_listener.h"
-#include "attention_core.h"
 #include "audio_clip.h"
 #include "audio_player.h"
 #include "base64.h"
@@ -25,7 +24,6 @@
 #include "camera.h"
 #include "context.h"
 #include "credentials_loader.h"
-#include "dialogue_style.h"
 #include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_http_client.h"
@@ -44,15 +42,14 @@
 #include "model_select.h"
 #include "motor_controller.h"
 #include "pin_config.h"
-#include "plan_activity.h"
 #include "reactive_controller.h"
 #include "servo_controller.h"
-#include "speech_budget.h"
 #include "speech_queue.h"
 #include "voice_budget.h"
 #include "voice_endpoint.h"
 #include "voice_history.h"
 #include "voice_persona.h"
+#include "voice_turn_core.h"
 #include "wifi_manager.h"
 
 static const char *TAG = "voice_turn";
@@ -78,20 +75,6 @@ static const char *TAG = "voice_turn";
  *  the cap only decides whether the sentence survives. */
 #define VOICE_TURN_MAX_OUTPUT_TOKENS 2048
 
-/** Settle time after the start beep. The buzzer is on GPIO2, a different
- *  peripheral from the I2S amplifier, so audio_player_is_active() does NOT cover
- *  it — without this the first fraction of every clip is the robot's own beep,
- *  and the model politely transcribes it. */
-#define VOICE_TURN_BEEP_SETTLE_MS 120
-
-/** Ceiling on a VAD turn's whole clip, pre-roll included (issue #616).
- *
- *  Endpointing normally ends the turn well before this; it is the memory bound
- *  for someone who keeps talking. 6 s keeps the PCM buffer at 192 kB, below the
- *  8 s `listen` ceiling the PSRAM budget in audio_clip.h was sized for, so a VAD
- *  turn can never be the one that breaks it. */
-#define VOICE_TURN_VAD_MAX_MS 6000u
-
 typedef struct {
     uint32_t window_ms; /**< Fixed window (`listen`), or the ceiling for a VAD turn. */
     bool vad;           /**< Pre-roll + end-of-speech instead of a fixed window. */
@@ -109,9 +92,9 @@ typedef struct {
 } record_result_t;
 
 static QueueHandle_t s_queue;
-static volatile bool s_busy;
-/* Turns begun since boot; compared for equality by the planner (wraps). */
-static volatile uint32_t s_turns_started;
+/* Turns begun since boot (compared for equality by the planner; wraps) and the
+ * busy flag, read from other tasks — voice_turn_core.h. */
+static voice_turn_core_t s_core;
 
 /** Hands-free listening is ON at boot (issue #617). It was off while the
  *  trigger was a broadband loudness excursion, because a slam or the motors
@@ -320,51 +303,32 @@ static esp_err_t record_clip(int16_t *pcm, size_t samples, bool vad, record_resu
     return ESP_OK;
 }
 
-/** Build the request body, taking ownership of nothing and freeing nothing. */
-static char *build_body(const char *b64_wav, const char *b64_jpeg, const reactive_telemetry_t *tele,
-                        bool has_telemetry, const voice_body_t *body_state, uint32_t now_ms)
+/** gemini_gate_refuse_early() as voice_turn_core's gate callback; @p ctx is the
+ *  `who` it logs. */
+static bool gate_refuse_early(void *ctx)
 {
-    const voice_persona_t *persona = voice_persona_get();
-    const char *name =
-        (persona && persona->name && persona->name[0] != '\0') ? persona->name : "Robocar";
-
-    /* Sized from the persona strings (issue #847): the old 512-byte join cut
-     * fi-1950's brief mid-tag list on every turn. */
-    char *sys_prompt = voice_history_build_system_prompt(name, persona ? persona->text_brief : NULL,
-                                                         persona ? persona->tag_brief : NULL);
-    if (!sys_prompt) {
-        return NULL;
-    }
-
-    char *body = voice_history_build_request_body(name, sys_prompt, tele, has_telemetry, body_state,
-                                                  b64_jpeg, b64_wav, now_ms);
-    free(sys_prompt);
-    return body;
+    return gemini_gate_refuse_early((const char *)ctx);
 }
 
 static void run_turn(uint32_t window_ms, bool vad)
 {
     const uint32_t t_start = (uint32_t)(esp_timer_get_time() / 1000);
 
-    /* Checked again here, on the task that charges, not only at enqueue: a
-     * request can sit in the queue while the turn before it spends the last of
-     * the ceiling, and that one must not go out. Before the beep, so a refused
-     * turn makes no sound. */
-    /* Again on this task: the link can drop while a request waits in the
-     * queue (issue #846). */
-    if (!wifi_is_connected()) {
+    /* Link, attended gate and voice budget, again on the task that charges and
+     * before the beep (voice_turn_core_start() says why). The gate logs its own
+     * refusal. */
+    const voice_turn_start_t verdict = voice_turn_core_start(wifi_is_connected(), gate_refuse_early,
+                                                             (void *)"voice turn", vad, t_start);
+    if (verdict == VOICE_TURN_START_NO_LINK) {
         ESP_LOGW(TAG, "listen: no WiFi link — turn skipped");
         return;
     }
-    /* Outside the attended window (gemini_gate.h): skipped like no link, before
-     * the beep, the recording and the voice-budget charge. */
-    if (gemini_gate_refuse_early("voice turn")) {
+    if (verdict == VOICE_TURN_START_GATED) {
         return;
     }
-    const voice_budget_verdict_t verdict = voice_budget_check(t_start, vad);
-    if (verdict != VOICE_BUDGET_OK) {
+    if (verdict != VOICE_TURN_START_OK) {
         ESP_LOGW(TAG, "listen: %s turn refused at start — %s", vad ? "hands-free" : "listen",
-                 verdict == VOICE_BUDGET_TRIP_CEILING ? "spend ceiling reached" : "rationed");
+                 verdict == VOICE_TURN_START_CEILING ? "spend ceiling reached" : "rationed");
         return;
     }
 
@@ -412,20 +376,14 @@ static void run_turn(uint32_t window_ms, bool vad)
     }
     const size_t got = rec.samples;
 
-    /* Issue #949: a hands-free clip with almost no speech after the cue is
-     * mostly pre-roll and silence, and the model answers a fragment it filled
-     * in itself. Not sent, so no request is charged. The sound that armed the
-     * audio latch is consumed as an ignored turn's is, so the planner does not
-     * remark on it either. Only frames after the cue count: a short question
-     * said wholly inside the pre-roll is dropped as well (bench check). */
-    if (vad && !rec.enough_speech) {
+    /* Issue #949: too little speech in a hands-free clip — not sent, not
+     * charged, the drop counted and the audio latch consumed (the core). */
+    if (voice_turn_core_drop_if_too_little(vad, rec.enough_speech)) {
         ESP_LOGI(TAG,
                  "listen: vad clip=%u ms speech=%u frames (< %u) — too little speech, not sent",
                  (unsigned)((got * 1000u) / MIC_SAMPLE_RATE_HZ), (unsigned)rec.speech_frames,
                  (unsigned)VOICE_ENDPOINT_MIN_SPEECH_FRAMES);
-        voice_budget_note_dropped();
         heap_caps_free(pcm);
-        ambient_audio_mark_spoken();
         return;
     }
 
@@ -489,7 +447,8 @@ static void run_turn(uint32_t window_ms, bool vad)
     }
 
     const uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000);
-    char *body = build_body(b64, b64_jpeg, &tele, has_telemetry, &body_state, now_ms);
+    char *body = voice_turn_core_build_body(voice_persona_get(), b64, b64_jpeg, &tele,
+                                            has_telemetry, &body_state, now_ms);
 
     /* The body now holds the only other copy (the cJSON tree only referenced
      * these strings), so release ours before the upload, not after it. */
@@ -529,9 +488,7 @@ static void run_turn(uint32_t window_ms, bool vad)
     /* Charged here, immediately before the post and whatever its outcome, so
      * the ceiling bounds traffic even if every reply is unparseable. This is
      * the only place a voice-turn request is made. */
-    const uint32_t charge_ms = (uint32_t)(esp_timer_get_time() / 1000);
-    voice_budget_note_request(charge_ms, vad);
-    if (voice_budget_check(charge_ms, false) == VOICE_BUDGET_TRIP_CEILING) {
+    if (voice_turn_core_charge(vad, (uint32_t)(esp_timer_get_time() / 1000))) {
         ESP_LOGW(TAG,
                  "listen: voice-turn spend ceiling reached (%u requests) — hands-free and "
                  "`listen` refused until `voice resume`",
@@ -585,29 +542,17 @@ static void run_turn(uint32_t window_ms, bool vad)
         return;
     }
 
-    if (voice_history_is_ignore(s_reply)) {
-        /* Counted, not just logged: ignored close to the hands-free request count
-         * means the trigger is waking for talk not addressed to the robot, and
-         * `voice trigger` is too permissive. */
-        voice_budget_note_ignored(vad);
+    /* __IGNORE__ is counted and consumes the audio latch; any other reply is
+     * recorded in the conversation history (voice_turn_core_reply_text()). */
+    const uint32_t reply_now_ms = (uint32_t)(esp_timer_get_time() / 1000);
+    if (voice_turn_core_reply_text(s_reply, vad, reply_now_ms) == VOICE_TURN_REPLY_IGNORED) {
         ESP_LOGI(TAG, "listen: ignored (not addressed to robot) | %s ignored %u of %u",
                  vad ? "hands-free" : "listen",
                  (unsigned)(vad ? voice_budget_ignored_vad() : voice_budget_ignored_listen()),
                  (unsigned)(vad ? voice_budget_vad_requests()
                                 : voice_budget_requests() - voice_budget_vad_requests()));
-        /* The sound that armed the audio latch has now been heard and judged:
-         * people talking, not to the robot. Left armed, the next planner cycle
-         * is offered `speak` with "the room's sound changed" and Teuvo remarks
-         * on a strange noise that was a person's voice. Same consumption as an
-         * answered turn below; the listener has kept noting frames through the
-         * request, so the adopted reference is the room after the speech. */
-        ambient_audio_mark_spoken();
         return;
     }
-
-    /* Record reply in conversational history ring */
-    const uint32_t reply_now_ms = (uint32_t)(esp_timer_get_time() / 1000);
-    voice_history_record(s_reply, reply_now_ms);
 
     const uint32_t latency_ms = reply_now_ms - t_start;
     ESP_LOGI(TAG, "listen: latency=%u ms parts=%d thought=%d text=%d finish=%s len=%u reply=\"%s\"",
@@ -619,34 +564,10 @@ static void run_turn(uint32_t window_ms, bool vad)
         return;
     }
 
-    const uint32_t post_speak_ms = (uint32_t)(esp_timer_get_time() / 1000);
-    voice_history_mark_conversation_active(post_speak_ms);
-
-    /* Post-speech bookkeeping. Each of these is a deliberate ruling:
-     *
-     *  - note_spoken: so the planner does not parrot the answer back at its next
-     *    cycle, having no idea the robot just said it.
-     *  - budget_note: the robot just talked. A spontaneous remark three seconds
-     *    later is exactly the chattering the minimum gap exists to prevent.
-     *  - ambient mark_spoken: the human's voice is what armed the audio latch.
-     *    Having answered it, the robot must not then volunteer "I heard
-     *    something" on the next planner cycle.
-     *
-     * Deliberately NOT done:
-     *  - scene_change_mark_spoken(): answering a question is not remarking on
-     *    the view, and consuming the visual evidence would silence a genuine
-     *    observation the robot had not yet made.
-     *  - dialogue_style_is_repetitive(): a direct answer is allowed to repeat.
-     *    Same reasoning that exempts `voice say` and the self-report — screening
-     *    it would turn a working command into one that silently does nothing
-     *    whenever someone asks the same question twice. */
-    dialogue_style_note_spoken(s_reply);
-    /* The old path sends audio and gets no transcript of the words, so only
-     * the answer reaches the shared context (ADR-043 step 2). */
-    context_note(CONTEXT_SAID_LIVE, s_reply);
-    speech_budget_note((uint32_t)(esp_timer_get_time() / 1000));
-    ambient_audio_mark_spoken();
-    attention_session_answered((uint32_t)(esp_timer_get_time() / 1000));
+    /* Follow-up window, dialogue_style, the shared context, speech_budget, the
+     * audio latch and the attention session — and what is deliberately not
+     * done — are in voice_turn_core_spoken(). */
+    voice_turn_core_spoken(s_reply, (uint32_t)(esp_timer_get_time() / 1000), context_note);
 }
 
 /**
@@ -660,21 +581,22 @@ static void run_turn(uint32_t window_ms, bool vad)
  */
 static void run_live(void)
 {
-    if (!wifi_is_connected()) {
-        ESP_LOGW(TAG, "live: no WiFi link — session skipped");
-        return;
-    }
     /* Outside the attended window: skipped like no link. A refusal must not
      * reach live_session_run(), where a failed connect counts toward the
      * limit that switches Live mode off. */
-    if (gemini_gate_refuse_early("live")) {
+    const voice_turn_start_t verdict =
+        voice_turn_core_start(wifi_is_connected(), gate_refuse_early, (void *)"live", true,
+                              (uint32_t)(esp_timer_get_time() / 1000));
+    if (verdict == VOICE_TURN_START_NO_LINK) {
+        ESP_LOGW(TAG, "live: no WiFi link — session skipped");
         return;
     }
-    const voice_budget_verdict_t verdict =
-        voice_budget_check((uint32_t)(esp_timer_get_time() / 1000), true);
-    if (verdict != VOICE_BUDGET_OK) {
+    if (verdict == VOICE_TURN_START_GATED) {
+        return;
+    }
+    if (verdict != VOICE_TURN_START_OK) {
         ESP_LOGW(TAG, "live: session refused at start — %s",
-                 verdict == VOICE_BUDGET_TRIP_CEILING ? "spend ceiling reached" : "rationed");
+                 verdict == VOICE_TURN_START_CEILING ? "spend ceiling reached" : "rationed");
         return;
     }
     const char *api_key = get_gemini_api_key();
@@ -699,27 +621,15 @@ static void voice_turn_task(void *arg)
         if (xQueueReceive(s_queue, &req, portMAX_DELAY) != pdTRUE) {
             continue;
         }
-        s_turns_started = s_turns_started + 1u;
-        s_busy = true;
-        /* The attention state (ADR-043) sees one session per request: the
-         * planner offers no speech while it runs and just after it, and is
-         * woken when it ends with an answer, so its first follow-up cycle
-         * plans at once rather than waiting out the ladder. */
-        uint32_t answered_before = 0;
-        attention_stats(NULL, &answered_before);
-        attention_session_opened((uint32_t)(esp_timer_get_time() / 1000));
+        /* Count, busy, one attention session per request (ADR-043), and the
+         * planner woken when it ends answered: voice_turn_core_task_*(). */
+        voice_turn_core_task_begin(&s_core, (uint32_t)(esp_timer_get_time() / 1000));
         if (req.live) {
             run_live();
         } else {
             run_turn(req.window_ms, req.vad);
         }
-        attention_session_closed((uint32_t)(esp_timer_get_time() / 1000));
-        uint32_t answered_after = 0;
-        attention_stats(NULL, &answered_after);
-        if (answered_after != answered_before) {
-            plan_activity_wake();
-        }
-        s_busy = false;
+        (void)voice_turn_core_task_end(&s_core, (uint32_t)(esp_timer_get_time() / 1000));
     }
 }
 
@@ -752,40 +662,29 @@ static esp_err_t enqueue(const voice_turn_req_t *req)
     if (!s_queue) {
         return ESP_ERR_INVALID_STATE;
     }
-    if (audio_clip_pcm_bytes(req->window_ms, MIC_SAMPLE_RATE_HZ) == 0) {
-        return ESP_ERR_INVALID_ARG;
-    }
-    if (!mic_pdm_is_ready()) {
-        return ESP_ERR_INVALID_STATE;
-    }
-    /* Refuse while the robot is talking rather than recording it. The check is
-     * here, at request time, so the console can say so immediately instead of
-     * the turn failing silently a second later. */
-    if (audio_player_is_active()) {
-        return ESP_ERR_INVALID_STATE;
-    }
-    /* The spend ceiling (both kinds) and the hands-free ration (VAD only), at
-     * request time for the same reason: no beep, no recording, and an answer
-     * the console and the listener can act on. A ration refusal is counted so a
-     * room that keeps asking shows up as a number in `voice`. */
-    /* No link, no turn (issue #846): nothing would reach Gemini, and the
-     * per-boot ceiling would still be charged. Before the budget check, so an
-     * offline room is not counted as rationed either. */
-    if (!wifi_is_connected()) {
-        return ESP_ERR_INVALID_STATE;
-    }
-    /* Outside the attended window: refused like no link, and not counted as
-     * rationed. */
-    if (gemini_gate_refuse_early("voice turn")) {
-        return ESP_ERR_INVALID_STATE;
-    }
-    const voice_budget_verdict_t verdict =
-        voice_budget_check((uint32_t)(esp_timer_get_time() / 1000), req->vad);
-    if (verdict != VOICE_BUDGET_OK) {
-        if (verdict == VOICE_BUDGET_RATIONED) {
-            voice_budget_note_refused();
-        }
-        return ESP_ERR_NOT_ALLOWED;
+    /* Clip sizing, mic, not speaking, link, attended gate, then the spend
+     * ceiling and hands-free ration — order and reasons in
+     * voice_turn_core_enqueue(), which counts a ration refusal. */
+    const voice_turn_enqueue_in_t in = {
+        .window_ms = req->window_ms,
+        .sample_rate_hz = MIC_SAMPLE_RATE_HZ,
+        .vad = req->vad,
+        .mic_ready = mic_pdm_is_ready(),
+        .playback_active = audio_player_is_active(),
+        .link_up = wifi_is_connected(),
+        .gate_refused = gate_refuse_early,
+        .gate_ctx = (void *)"voice turn",
+    };
+    switch (voice_turn_core_enqueue(&in, (uint32_t)(esp_timer_get_time() / 1000))) {
+        case VOICE_TURN_ENQ_OK:
+            break;
+        case VOICE_TURN_ENQ_BAD_WINDOW:
+            return ESP_ERR_INVALID_ARG;
+        case VOICE_TURN_ENQ_RATIONED:
+        case VOICE_TURN_ENQ_CEILING:
+            return ESP_ERR_NOT_ALLOWED;
+        default:
+            return ESP_ERR_INVALID_STATE;
     }
     return (xQueueSend(s_queue, req, 0) == pdTRUE) ? ESP_OK : ESP_ERR_NO_MEM;
 }
@@ -835,12 +734,12 @@ void voice_turn_get_endpoint(uint32_t *silence_ms, uint8_t *margin_db, uint32_t 
 
 bool voice_turn_is_busy(void)
 {
-    return s_busy;
+    return s_core.busy;
 }
 
 uint32_t voice_turn_count(void)
 {
-    return s_turns_started;
+    return s_core.turns_started;
 }
 
 void voice_turn_reset_history(void)

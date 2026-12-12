@@ -27,6 +27,7 @@ typedef int esp_err_t;
 #define ESP_ERR_NOT_FOUND (-4)
 #define ESP_ERR_NO_MEM (-5)
 #define ESP_ERR_TIMEOUT (-6)
+#define ESP_ERR_NOT_ALLOWED 0x10C /* ESP-IDF's value */
 
 /** Implemented in host_shims.c. audio_player.c logs it on an I2S write error;
  *  the ESP_LOG* shims discard the string, but it still has to link. */

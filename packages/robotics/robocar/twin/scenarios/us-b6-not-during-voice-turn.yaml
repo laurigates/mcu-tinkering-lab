@@ -15,9 +15,12 @@ world:
   - {at: 0s, link: {wifi: true, key: true}}
   - {at: 0s, flag: {toy-greetings: greet}}
   - {at: 5s, console: status}
-  - {at: 16s, voice_turn: {dur: 2s, record: 1s, reply: "I am right here, thank you."}}
+  - {at: 16s, voice_turn: {record: 1s}}
 models:
   planner: inline
+  voice: inline
+voice_responses:
+  - {status: 200, latency: 680ms, reply: "I am right here, thank you."}
 plant:
   physics:
     arena: arenas/toy-on-floor.yaml

@@ -49,6 +49,14 @@ bool gemini_gate_check(const char *who);
  */
 bool gemini_gate_refuse_early(const char *who);
 
+/**
+ * Whether a request may go out now, with no side effect: nothing counted,
+ * nothing logged. For a caller that polls, such as the ambient listener deciding
+ * per frame whether to ask for a voice turn (#1353); a request itself still
+ * asks gemini_gate_check() or gemini_gate_refuse_early().
+ */
+bool gemini_gate_is_open(void);
+
 gemini_gate_mode_t gemini_gate_mode(void);
 uint32_t gemini_gate_window_ms(void);
 /** Milliseconds left in the attended window (0 once lapsed). */

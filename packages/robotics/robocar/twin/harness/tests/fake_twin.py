@@ -29,6 +29,12 @@ reaches the harness's refusal. A ``render_response`` with a ``jpeg`` makes
 the next request carry a body (the descriptor and the JPEG, as JSON) keyed by
 its sha256, as the twin's requests against a rendered frame are.
 
+A ``voice_turn`` event posts one ``voice_turn`` request when its recording
+ends (``at_ms + record_ms``), carrying a stand-in body keyed by its sha256,
+and speaks the reply after its latency unless it is ``__IGNORE__``; a planner
+reply handled inside that window is suppressed. There is no cue, listener or
+budget: those are the C twin's.
+
 Test-only config keys: ``fake_bad_key`` (send a wrong key), ``fake_exit``
 (exit with this status before ``done``), ``fake_hang`` (sleep forever),
 ``fake_garbage`` (write a non-JSON line), ``fake_bad_plant_request`` (send
@@ -100,7 +106,7 @@ def main() -> int:
     period = config.get("planner_period_ms", 15000)
     duration = config["duration_ms"]
     events.sort(key=lambda e: e["at_ms"])
-    state = {"scene": None, "pose": "C", "woken": False}
+    state = {"scene": None, "pose": "C", "woken": False, "req_id": 0}
     voice_windows: list[tuple[int, int]] = []
     wheels = {"goal": "stop", "blocked": False, "drive": "coast", "duty": 0}
 
@@ -144,16 +150,38 @@ def main() -> int:
             wheels["blocked"] = e["t"] == "range" and e["cm"] < 15
             set_wheels(e["at_ms"])
         elif e["t"] == "voice_turn":
-            end = e["at_ms"] + e["dur_ms"]
-            voice_windows.append((e["at_ms"], end))
+            # Posted when the recording ends, keyed by its body's sha256; the
+            # reply is spoken after its latency unless it is __IGNORE__.
+            posted = e["at_ms"] + e["record_ms"]
+            body = json.dumps({"kind": "voice_turn", "window_ms": e["record_ms"]})
+            state["req_id"] += 1
             out(
                 {
-                    "t": "utterance",
-                    "at_ms": end,
-                    "source": "voice_turn",
-                    "text": e["reply"],
+                    "t": "model_request",
+                    "id": state["req_id"],
+                    "at_ms": posted,
+                    "kind": "voice_turn",
+                    "descriptor": {"history": 0, "kind": "voice_turn", "vad": False},
+                    "key": hashlib.sha256(body.encode("utf-8")).hexdigest(),
+                    "body": body,
                 }
             )
+            resp = json.loads(sys.stdin.readline())
+            assert resp["t"] == "model_response" and resp["id"] == state["req_id"]
+            end = posted + resp["latency_ms"]
+            voice_windows.append((e["at_ms"], end))
+            if resp["status"] == 200:
+                parts = json.loads(resp["body"])["candidates"][0]["content"]["parts"]
+                text = parts[-1].get("text", "")
+                if text and text != "__IGNORE__":
+                    out(
+                        {
+                            "t": "utterance",
+                            "at_ms": end,
+                            "source": "voice_turn",
+                            "text": text,
+                        }
+                    )
 
     if config.get("head"):
         out(
@@ -187,7 +215,6 @@ def main() -> int:
 
     backoff = 0
     next_tick = 0
-    req_id = 0
     idx = 0
     ticks = 0
     t = 0
@@ -227,7 +254,8 @@ def main() -> int:
             )
             if state["woken"]:
                 state["woken"] = False
-                req_id += 1
+                state["req_id"] += 1
+                req_id = state["req_id"]
                 descriptor = {
                     "kind": "plan",
                     "scene": state["scene"],

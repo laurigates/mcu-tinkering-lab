@@ -7,6 +7,11 @@ prompt, the tools, the persona or the frame is a new key. A request against a
 scripted frame has no image, so it still carries only the canonical JSON
 descriptor (kind, frame scene, pose, gate verdict, speak_allowed) and is keyed
 by that, the phase-1 proxy of ADR-030 section 5.
+
+A voice turn's request (kind ``voice_turn``) always carries its body: the one
+the firmware's ``voice_turn_core_build_body()`` builds around the recorded
+clip, keyed by its sha256 (issue #981). The scenario's ``models.voice``
+binding answers it; ``models.planner`` answers the planner's.
 """
 
 from __future__ import annotations
@@ -21,7 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
-from .scenario import InlineResponse, Scenario
+from .scenario import VOICE_KIND, InlineResponse, Scenario
 
 
 class ModelPortError(RuntimeError):
@@ -245,12 +250,70 @@ class RecordPort:
         return response
 
 
-def port_for(scenario: Scenario) -> ModelPort:
-    """The port a scenario's ``models.planner`` binding names."""
-    binding = scenario.planner_binding
+class UnboundPort:
+    """Answers nothing: the scenario binds no model for this kind of request."""
+
+    name = "unbound"
+
+    def __init__(self, what: str):
+        self._what = what
+
+    def respond(self, request: ModelRequest) -> ModelResponse:
+        raise ModelPortError(
+            f"request {request.id} at {request.at_ms} ms is a {request.kind} request, "
+            f"but the scenario binds no {self._what} (descriptor "
+            f"{canonical_descriptor(request.descriptor)})"
+        )
+
+
+class RoutedPort:
+    """One port per request kind: the planner's (``plan``) and the voice turn's."""
+
+    name = "routed"
+
+    def __init__(self, ports: dict[str, ModelPort]):
+        self._ports = dict(ports)
+
+    def respond(self, request: ModelRequest) -> ModelResponse:
+        port = self._ports.get(request.kind)
+        if port is None:
+            raise ModelPortError(
+                f"request {request.id} at {request.at_ms} ms has kind {request.kind!r}; "
+                f"no port answers it (known: {sorted(self._ports)})"
+            )
+        return port.respond(request)
+
+
+def _bound(
+    scenario: Scenario,
+    binding: str,
+    responses: list[InlineResponse],
+    default: InlineResponse | None,
+) -> ModelPort:
     if binding == "inline":
-        return InlinePort(scenario.responses, scenario.default_response)
+        return InlinePort(responses, default)
     directory = Path(binding.removeprefix("replay:"))
     if not directory.is_absolute():
         directory = scenario.twin_dir / directory
     return ReplayPort(directory)
+
+
+def port_for(scenario: Scenario) -> ModelPort:
+    """The ports a scenario's ``models.planner`` and ``models.voice`` bindings name."""
+    planner = _bound(
+        scenario,
+        scenario.planner_binding,
+        scenario.responses,
+        scenario.default_response,
+    )
+    voice: ModelPort = (
+        _bound(
+            scenario,
+            scenario.voice_binding,
+            scenario.voice_responses,
+            scenario.voice_default,
+        )
+        if scenario.voice_binding is not None
+        else UnboundPort("models.voice")
+    )
+    return RoutedPort({"plan": planner, VOICE_KIND: voice})
