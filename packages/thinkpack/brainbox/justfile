@@ -26,6 +26,14 @@ credentials:
         echo "  Then edit it with your WiFi SSID, password, and API key." >&2
         exit 1
     fi
+    # CMakeLists.txt writes a stub with empty credentials when the file is
+    # missing, so CI builds without secrets. It stays in the tree (#710).
+    if grep -q "Auto-generated stub" main/credentials.h; then
+        echo "ERROR: main/credentials.h is the CI stub (empty WiFi and API key)" >&2
+        echo "  cp main/credentials.h.example main/credentials.h" >&2
+        echo "  Then edit it with your WiFi SSID, password, and API key." >&2
+        exit 1
+    fi
     echo "main/credentials.h present"
 
 ##########
