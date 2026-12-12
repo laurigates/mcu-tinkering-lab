@@ -4,7 +4,8 @@
  *
  * On ESP-IDF this forwards to mbedtls. On the host unit-test build we
  * use a small public-domain single-file SHA256 implementation so
- * tests remain hermetic.
+ * tests remain hermetic. Both back the opaque thinkpack_ota_sha256_ctx_t
+ * of the incremental API; the one-shot calls are built on it.
  */
 
 #include <string.h>
@@ -15,19 +16,39 @@
 
 #include "mbedtls/sha256.h"
 
-void thinkpack_ota_sha256(const uint8_t *data, size_t len, uint8_t out[32])
+_Static_assert(sizeof(mbedtls_sha256_context) <= sizeof(thinkpack_ota_sha256_ctx_t),
+               "thinkpack_ota_sha256_ctx_t too small for mbedtls_sha256_context");
+_Static_assert(_Alignof(mbedtls_sha256_context) <= _Alignof(thinkpack_ota_sha256_ctx_t),
+               "thinkpack_ota_sha256_ctx_t under-aligned for mbedtls_sha256_context");
+
+void thinkpack_ota_sha256_begin(thinkpack_ota_sha256_ctx_t *ctx)
 {
-    if (out == NULL) {
+    if (ctx == NULL) {
         return;
     }
-    mbedtls_sha256_context ctx;
-    mbedtls_sha256_init(&ctx);
-    mbedtls_sha256_starts(&ctx, 0 /* is224 = false */);
-    if (data != NULL && len > 0) {
-        mbedtls_sha256_update(&ctx, data, len);
+    mbedtls_sha256_context *c = (mbedtls_sha256_context *)ctx;
+    mbedtls_sha256_init(c);
+    mbedtls_sha256_starts(c, 0 /* is224 = false */);
+}
+
+void thinkpack_ota_sha256_update(thinkpack_ota_sha256_ctx_t *ctx, const uint8_t *data, size_t len)
+{
+    if (ctx == NULL || data == NULL || len == 0) {
+        return;
     }
-    mbedtls_sha256_finish(&ctx, out);
-    mbedtls_sha256_free(&ctx);
+    mbedtls_sha256_update((mbedtls_sha256_context *)ctx, data, len);
+}
+
+void thinkpack_ota_sha256_finish(thinkpack_ota_sha256_ctx_t *ctx, uint8_t out[32])
+{
+    if (ctx == NULL) {
+        return;
+    }
+    mbedtls_sha256_context *c = (mbedtls_sha256_context *)ctx;
+    if (out != NULL) {
+        mbedtls_sha256_finish(c, out);
+    }
+    mbedtls_sha256_free(c);
 }
 
 #else /* ! ESP_PLATFORM — host build, vendored SHA256 ------------------- */
@@ -158,20 +179,47 @@ static void sha256_final(sha256_ctx_t *ctx, uint8_t out[32])
     }
 }
 
+_Static_assert(sizeof(sha256_ctx_t) <= sizeof(thinkpack_ota_sha256_ctx_t),
+               "thinkpack_ota_sha256_ctx_t too small for the host sha256_ctx_t");
+_Static_assert(_Alignof(sha256_ctx_t) <= _Alignof(thinkpack_ota_sha256_ctx_t),
+               "thinkpack_ota_sha256_ctx_t under-aligned for the host sha256_ctx_t");
+
+void thinkpack_ota_sha256_begin(thinkpack_ota_sha256_ctx_t *ctx)
+{
+    if (ctx == NULL) {
+        return;
+    }
+    sha256_init((sha256_ctx_t *)ctx);
+}
+
+void thinkpack_ota_sha256_update(thinkpack_ota_sha256_ctx_t *ctx, const uint8_t *data, size_t len)
+{
+    if (ctx == NULL || data == NULL || len == 0) {
+        return;
+    }
+    sha256_update((sha256_ctx_t *)ctx, data, len);
+}
+
+void thinkpack_ota_sha256_finish(thinkpack_ota_sha256_ctx_t *ctx, uint8_t out[32])
+{
+    if (ctx == NULL || out == NULL) {
+        return;
+    }
+    sha256_final((sha256_ctx_t *)ctx, out);
+}
+
+#endif /* ESP_PLATFORM */
+
 void thinkpack_ota_sha256(const uint8_t *data, size_t len, uint8_t out[32])
 {
     if (out == NULL) {
         return;
     }
-    sha256_ctx_t ctx;
-    sha256_init(&ctx);
-    if (data != NULL && len > 0) {
-        sha256_update(&ctx, data, len);
-    }
-    sha256_final(&ctx, out);
+    thinkpack_ota_sha256_ctx_t ctx;
+    thinkpack_ota_sha256_begin(&ctx);
+    thinkpack_ota_sha256_update(&ctx, data, len);
+    thinkpack_ota_sha256_finish(&ctx, out);
 }
-
-#endif /* ESP_PLATFORM */
 
 bool thinkpack_ota_sha256_verify(const uint8_t *data, size_t len, const uint8_t expected[32])
 {
