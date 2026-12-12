@@ -8,8 +8,10 @@
  * scene_change / ambient_audio / speech_budget / dialogue_style for the gates,
  * gemini_parse.c for the model's reply, goal_state.c for the goal, and
  * reactive_controller.c with motor_controller.c, ultrasonic_core.c, head_aim.c,
- * idle_gaze.c and cliff_core.c for the executor (ADR-036 §1). This file owns
- * only what planner_task.c, gemini_backend.c, ambient_listener.c and
+ * idle_gaze.c and cliff_core.c for the executor (ADR-036 §1), and
+ * voice_turn_core.c, voice_budget.c, ambient_listener_core.c, speech_trigger.c,
+ * voice_preroll.c and voice_endpoint.c for the voice path (issue #981). This
+ * file owns only what planner_task.c, gemini_backend.c, ambient_listener.c and
  * voice_turn.c own on the robot: sequencing, I/O and time. Where it mirrors one
  * of those, the comment names the firmware lines it follows. What sits under
  * the executor (the rangefinder bus, the PCA9685, the floor sensors) is in
@@ -22,8 +24,8 @@
  *           render_response per render_request (ADR-041 §2).
  *   stdout: trace records (cycle, goal, force_stop, utterance, suppressed,
  *           announce, backoff, note_offered, note, note_not_offered, wheels,
- *           head), model_request, plant_request, render_request, and a final
- *           done.
+ *           head, voice_request, voice_turn, vad), model_request (kind plan or
+ *           voice_turn), plant_request, render_request, and a final done.
  *
  * Firmware modules log with printf on the host (goal_state.c's host branch), so
  * stdout is moved to stderr at start and the trace goes to a private dup of the
@@ -40,7 +42,13 @@
 #include <unistd.h>
 
 #include "ambient_audio.h"
+#include "ambient_listener_core.h"
+#include "attention_core.h"
+#include "audio_clip.h"
+#include "base64.h"
+#include "buzzer.h" /* BUZZER_BEEP_MS: the start cue */
 #include "cJSON.h"
+#include "console_cmd_core.h"
 #include "dialogue_style.h"
 #include "esp_err.h"
 #include "esp_timer.h"
@@ -48,6 +56,7 @@
 #include "gemini_parse.h"
 #include "gemini_request.h"
 #include "goal_state.h"
+#include "motor_controller.h"
 #include "note_gate.h"
 #include "plan_activity.h"
 #include "plan_budget.h"
@@ -58,11 +67,18 @@
 #include "servo_controller.h"
 #include "speech_budget.h"
 #include "speech_queue.h" /* SPEECH_TEXT_MAX */
+#include "speech_tags.h"
+#include "speech_trigger.h"
 #include "toy_greet_core.h"
 #include "twin_exec.h"
 #include "twin_sha256.h"
 #include "twin_signals.h"
+#include "voice_budget.h"
+#include "voice_endpoint.h"
+#include "voice_history.h"
 #include "voice_persona.h"
+#include "voice_preroll.h"
+#include "voice_turn_core.h"
 
 /* ========================================================================== */
 /* Virtual clock                                                              */
@@ -192,6 +208,7 @@ typedef enum {
     EV_RANGE,
     EV_RANGE_FAIL,
     EV_SOUND,
+    EV_SPEECH,
     EV_VOICE_TURN,
     EV_CONSOLE,
     EV_LINK,
@@ -208,8 +225,8 @@ typedef struct {
     int cm;
     int peak_db;
     uint64_t dur_ms;
-    uint64_t record_ms; /* voice_turn: how long record_clip() holds the mic */
-    char reply[SPEECH_TEXT_MAX];
+    uint32_t window_ms; /* voice_turn: the `listen` window (voice_turn_request()) */
+    char line[128];     /* console: the line as typed */
     bool wifi;
     bool key;
     ultrasonic_id_t sensor; /* range, range_fail: which rangefinder */
@@ -276,24 +293,73 @@ typedef struct {
     uint64_t start_ms;
     uint64_t end_ms;
     int peak_db;
+    bool speech; /* a `speech` event: voice-band partials, not white noise */
     uint32_t frames;
 } burst_t;
 static burst_t s_bursts[MAX_BURSTS];
 static size_t s_burst_count;
 
-/* ---- Voice turn (scripted in phase 1; voice_turn_core is phase 2) ---- */
+/* ---- Voice turn (voice_turn.c's task, around voice_turn_core) ---- */
 
-static bool s_voice_busy;
-static uint32_t s_voice_turns; /* voice_turn.c s_turns_started */
-static uint64_t s_voice_end_ms;
-static uint64_t s_voice_rec_start_ms; /* mic_pdm_lock() .. mic_pdm_unlock() */
-static uint64_t s_voice_rec_end_ms;
-static char s_voice_reply[SPEECH_TEXT_MAX];
-/** The depth-1 queue's one slot: a request accepted while a turn runs. */
-static bool s_voice_pending;
-static world_event_t s_voice_next;
+/** voice_turn.c s_core: turns started and the busy flag the planner reads. */
+static voice_turn_core_t s_vcore;
+/** voice_turn.c s_vad_enabled: hands-free listening is on at boot (#617). */
+static bool s_vad_enabled = true;
 
-/* ---- Ambient listener ---- */
+/** A request as voice_turn.c queues it (voice_turn_req_t, without `live`). */
+typedef struct {
+    uint32_t window_ms;
+    bool vad;
+} voice_req_t;
+
+/** The depth-1 queue's one slot (voice_turn_start(): xQueueCreate(1, ...)). */
+static bool s_vq_full;
+static voice_req_t s_vq;
+
+/** Where the voice-turn task is in run_turn(). Each phase with a due time is
+ *  stepped by advance_to(); a hands-free recording is stepped by the
+ *  microphone frames, as record_vad() reads them. */
+typedef enum {
+    VT_IDLE,    /* blocked in xQueueReceive() */
+    VT_DEQUEUE, /* a request is waiting and the task is free: take it now */
+    VT_CUE,     /* beep and settle (s_cue_active), until the recording starts */
+    VT_RECORD,  /* record_clip() holds the microphone */
+    VT_REPLY,   /* the post is out; the reply lands at due_ms */
+} vt_phase_t;
+
+static struct {
+    vt_phase_t phase;
+    uint64_t due_ms; /* VT_DEQUEUE, VT_CUE, VT_REPLY, and VT_RECORD for `listen` */
+    voice_req_t req;
+    uint64_t began_ms;
+    uint64_t cue_start_ms; /* s_cue_active, set and cleared around the beep */
+    uint64_t cue_end_ms;
+    uint64_t rec_start_ms; /* mic_pdm_lock() .. mic_pdm_unlock() */
+    uint64_t rec_end_ms;
+    /* The clip, as run_turn() allocates and record_clip() fills it. */
+    int16_t *pcm;
+    size_t samples;
+    size_t filled;
+    size_t preroll_samples;
+    size_t recorded;
+    voice_endpoint_t ep;
+    uint32_t ep_t0;
+    int16_t floor_db;
+    voice_endpoint_verdict_t end;
+    uint32_t speech_frames;
+    /* The reply, read when the request was posted, acted on at due_ms. */
+    int status;
+    char *body;
+    bool tripped;       /* voice_turn_core_charge(): this request reached the ceiling */
+    bool recorded_clip; /* record_clip() ran */
+} s_vt;
+
+/** The last start cue (voice_turn_cue_active() true between the two); kept
+ *  after the turn so a frame stamped after the cue still sees it overlapped. */
+static uint64_t s_cue_start_ms = UINT64_MAX;
+static uint64_t s_cue_end_ms;
+
+/* ---- Ambient listener (ambient_listener.c's task, around ambient_listener_core) ---- */
 
 /** ambient_listener.c reads AMBIENT_FRAME_SAMPLES per mic_pdm_read() at
  *  AMBIENT_SAMPLE_RATE_HZ: 1024 / 16000 Hz = 64 ms per frame, back to back
@@ -301,9 +367,13 @@ static world_event_t s_voice_next;
 #define AUDIO_FRAME_MS ((AMBIENT_FRAME_SAMPLES * 1000u) / AMBIENT_SAMPLE_RATE_HZ)
 
 static uint64_t s_next_audio_ms = AUDIO_FRAME_MS; /* end of the first frame */
+static int16_t s_room_pcm[AMBIENT_FRAME_SAMPLES];
 static ambient_fingerprint_t s_room_fp;
-static uint32_t s_last_playback_end_ms; /* ambient_listener.c s_last_playback_end_ms */
-static uint32_t s_last_cue_ms;          /* ambient_listener.c s_last_cue_ms */
+/** ambient_listener.c s_core: anchors, VAD cooldown, counters. */
+static ambient_listener_core_t s_listener;
+/** ambient_listener.c s_preroll, on the host heap's static storage. */
+static voice_preroll_t s_preroll;
+static int16_t s_preroll_buf[VOICE_PREROLL_SAMPLES];
 
 /* ========================================================================== */
 /* Input                                                                      */
@@ -540,18 +610,28 @@ static void read_setup(void)
             ev.peak_db = (int)int_field(obj, "peak_db", true, 0, t);
             const long dur = int_field(obj, "dur_ms", true, 0, t);
             ev.dur_ms = (uint64_t)(dur < 0 ? 0 : dur);
-        } else if (strcmp(t, "voice_turn") == 0) {
-            ev.kind = EV_VOICE_TURN;
+        } else if (strcmp(t, "speech") == 0) {
+            ev.kind = EV_SPEECH;
+            ev.peak_db = (int)int_field(obj, "peak_db", true, 0, t);
             const long dur = int_field(obj, "dur_ms", true, 0, t);
             ev.dur_ms = (uint64_t)(dur < 0 ? 0 : dur);
-            const long rec = int_field(obj, "record_ms", false, dur, t);
-            if (rec < 0 || rec > dur) {
-                die(2, "voice_turn.record_ms must be in 0..dur_ms");
+        } else if (strcmp(t, "voice_turn") == 0) {
+            ev.kind = EV_VOICE_TURN;
+            if (field(obj, "dur_ms", false, t) || field(obj, "reply", false, t)) {
+                die(2, "voice_turn no longer takes dur_ms or reply: the turn runs through "
+                       "voice_turn_core, its length is the cue, the recording and the model's "
+                       "latency, and its reply is a model_response to a voice_turn request");
             }
-            ev.record_ms = (uint64_t)rec;
-            str_field(obj, "reply", ev.reply, sizeof(ev.reply), t);
+            const long window = int_field(obj, "record_ms", false, AUDIO_CLIP_WINDOW_MS_DEFAULT, t);
+            if (window < 0 || window > (long)UINT32_MAX) {
+                die(2, "voice_turn.record_ms must be >= 0");
+            }
+            ev.window_ms = (uint32_t)window;
         } else if (strcmp(t, "console") == 0) {
             ev.kind = EV_CONSOLE;
+            if (field(obj, "line", false, t)) {
+                str_field(obj, "line", ev.line, sizeof(ev.line), t);
+            }
         } else if (strcmp(t, "flag") == 0) {
             /* Only toy-greetings is modelled (flags/robocar.flagd.json). */
             ev.kind = EV_FLAG;
@@ -599,79 +679,127 @@ static uint8_t pose_from_letter(char c)
     }
 }
 
-static void voice_turn_start_now(const world_event_t *ev);
+/* The voice-turn task and its requests, below the model port they post through. */
+static esp_err_t voice_request(uint32_t window_ms, bool vad);
+static void voice_step(void);
+static void voice_record_frame(const int16_t *pcm, size_t n);
 
 /**
- * End of a scripted voice turn. Mirrors what voice_turn.c does to the state the
- * planner reads, in its order:
- *   - speech_queue_post(s_reply)            voice_turn.c:516 (here: the utterance record)
- *   - dialogue_style_note_spoken(s_reply)   voice_turn.c:542
- *   - speech_budget_note(now)               voice_turn.c:543 (moves speech_budget_notes())
- *   - ambient_audio_mark_spoken()           voice_turn.c:544
- *   - s_busy = false                        voice_turn.c:560, after run_turn() returns
- * scene_change_mark_spoken() is deliberately not called (voice_turn.c:535).
+ * The microphone's PCM for the 64 ms frame ending at @p frame_end_ms: room tone,
+ * or the scripted sound or speech it overlaps (the last one listed wins). A
+ * frame that overlaps a burst at all carries it whole. Returns the room tone's
+ * precomputed fingerprint in @p fp for a room frame, NULL otherwise, as
+ * ambient_listener_core_hear() takes it.
  */
-static void voice_turn_end(void)
+static const int16_t *frame_pcm(uint64_t frame_end_ms, int16_t *buf,
+                                const ambient_fingerprint_t **fp)
 {
-    emit("{\"t\":\"utterance\",\"at_ms\":%llu,\"source\":\"voice_turn\",\"text\":%s}",
-         (unsigned long long)s_now_ms, jstr(s_voice_reply));
-    dialogue_style_note_spoken(s_voice_reply);
-    speech_budget_note((uint32_t)(esp_timer_get_time() / 1000));
-    ambient_audio_mark_spoken();
-    s_voice_busy = false;
-    /* The reply is played back; the listener quarantines playback plus
-     * AMBIENT_PLAYBACK_HANGOVER_MS_DEFAULT (ambient_listener.c:86-95). Phase 1
-     * folds playback into the turn's duration, so playback ends here. */
-    s_last_playback_end_ms = (uint32_t)s_now_ms;
+    const uint64_t frame_start = frame_end_ms - AUDIO_FRAME_MS;
+    burst_t *burst = NULL;
+    for (size_t i = 0; i < s_burst_count; i++) {
+        if (frame_start < s_bursts[i].end_ms && frame_end_ms > s_bursts[i].start_ms) {
+            burst = &s_bursts[i];
+        }
+    }
+    if (burst == NULL) {
+        /* The room tone is the same PCM every frame, so its fingerprint is
+         * computed once (main) rather than 15 times a second. */
+        *fp = &s_room_fp;
+        return s_room_pcm;
+    }
+    if (burst->speech) {
+        twin_pcm_speech(s_cfg.seed, burst->frames++, burst->peak_db, buf, AMBIENT_FRAME_SAMPLES);
+    } else {
+        twin_pcm_burst(s_cfg.seed, burst->frames++, burst->peak_db, buf, AMBIENT_FRAME_SAMPLES);
+    }
+    *fp = NULL;
+    return buf;
+}
 
-    /* voice_turn_task() loops straight back to xQueueReceive(): a request
-     * accepted during this turn starts now (voice_turn.c:555-560). */
-    if (s_voice_pending) {
-        s_voice_pending = false;
-        voice_turn_start_now(&s_voice_next);
+/** Name of a voice_turn_core_enqueue() verdict, for the voice_request record. */
+static const char *enqueue_name(voice_turn_enqueue_t v)
+{
+    switch (v) {
+        case VOICE_TURN_ENQ_OK:
+            return "ok";
+        case VOICE_TURN_ENQ_BAD_WINDOW:
+            return "bad_window";
+        case VOICE_TURN_ENQ_MIC_NOT_READY:
+            return "mic_not_ready";
+        case VOICE_TURN_ENQ_SPEAKING:
+            return "speaking";
+        case VOICE_TURN_ENQ_NO_LINK:
+            return "no_link";
+        case VOICE_TURN_ENQ_GATED:
+            return "gated";
+        case VOICE_TURN_ENQ_RATIONED:
+            return "rationed";
+        case VOICE_TURN_ENQ_CEILING:
+            return "ceiling";
+        default:
+            return "unknown";
     }
 }
 
 /**
- * voice_turn_task() takes a request off the queue, increments s_turns_started
- * and sets s_busy before run_turn() (voice_turn.c:555-558). record_clip() holds
- * the microphone only for the recording (voice_turn.c:262-277); the request and
- * the reply follow with the mic free. The scripted turn's durations count from
- * this moment.
+ * A console line, as main.c's command_task() and execute_console_line() handle
+ * it. console_cmd_lookup() (console_cmd_core.c) says which handler the line
+ * reaches; of those, the twin acts on the voice-turn and spend lines, parsed
+ * as console_voice.c and console_planner.c parse them, calling the same
+ * functions. Every other line only wakes the planner, as every completed line
+ * does (main.c:1882).
  */
-static void voice_turn_start_now(const world_event_t *ev)
+static void console_line(const char *line)
 {
-    s_voice_turns = s_voice_turns + 1u;
-    s_voice_busy = true;
-    s_voice_rec_start_ms = s_now_ms;
-    s_voice_rec_end_ms = s_now_ms + ev->record_ms;
-    s_voice_end_ms = s_now_ms + ev->dur_ms;
-    snprintf(s_voice_reply, sizeof(s_voice_reply), "%s", ev->reply);
-}
-
-/**
- * A voice turn request. The task has already dequeued the running turn
- * (voice_turn.c:555), so the depth-1 queue has room for one more:
- * xQueueSend(s_queue, req, 0) at voice_turn.c:620 accepts it and the task runs
- * it after the current one. Only a request while that slot is also full is
- * refused. enqueue()'s other refusals (playback active, no WiFi, voice budget;
- * voice_turn.c:604-619) are not modelled in phase 1.
- */
-static void voice_turn_begin(const world_event_t *ev)
-{
-    if (!s_voice_busy) {
-        voice_turn_start_now(ev);
-        return;
+    switch (console_cmd_lookup(line)) {
+        case CONSOLE_CMD_LISTEN: {
+            /* console_voice.c handle_listen_cmd() */
+            if (strcmp(line, "listen clear") == 0) {
+                voice_history_reset(); /* voice_turn_reset_history() */
+                break;
+            }
+            unsigned secs = 0;
+            uint32_t window_ms = AUDIO_CLIP_WINDOW_MS_DEFAULT;
+            if (sscanf(line, "listen %u", &secs) == 1) {
+                if (secs < AUDIO_CLIP_WINDOW_S_MIN || secs > AUDIO_CLIP_WINDOW_S_MAX) {
+                    break; /* usage */
+                }
+                window_ms = (uint32_t)secs * 1000U;
+            }
+            (void)voice_request(window_ms, false); /* voice_turn_request() */
+            break;
+        }
+        case CONSOLE_CMD_VOICE: {
+            /* console_voice.c handle_voice_cmd(): `vad`, `ration`, `turns`, `resume` */
+            unsigned a = 0;
+            unsigned b = 0;
+            char state[8] = {0};
+            if (strcmp(line, "voice resume") == 0) {
+                voice_budget_resume();
+            } else if (sscanf(line, "voice turns %u", &a) == 1) {
+                voice_budget_configure_ceiling((uint32_t)a);
+            } else if (sscanf(line, "voice ration %u %u", &a, &b) == 2 && a <= UINT8_MAX &&
+                       b <= UINT32_MAX / 1000U) {
+                voice_budget_configure_ration((uint8_t)a, b * 1000U);
+            } else if (sscanf(line, "voice vad %7s", state) == 1 &&
+                       (strcmp(state, "on") == 0 || strcmp(state, "off") == 0)) {
+                s_vad_enabled = strcmp(state, "on") == 0; /* voice_turn_set_vad() */
+            }
+            break;
+        }
+        case CONSOLE_CMD_PLAN:
+            /* console_planner.c handle_plan_cmd(): `plan resume` */
+            if (strcmp(line, "plan resume") == 0) {
+                plan_budget_resume();
+                note_gate_resume();
+                plan_activity_wake();
+            }
+            break;
+        default:
+            break;
     }
-    if (s_voice_pending) {
-        fprintf(stderr,
-                "robocar-twin: voice_turn at %llu ms refused: a turn is running and one is "
-                "queued\n",
-                (unsigned long long)ev->at_ms);
-        return;
-    }
-    s_voice_pending = true;
-    s_voice_next = *ev;
+    /* main.c:1882 — any completed console line wakes the planner. */
+    plan_activity_wake();
 }
 
 /* Toy greetings (issue #1380): the flag latch feature_flags.c keeps, and the
@@ -705,22 +833,24 @@ static void apply_event(const world_event_t *ev)
             twin_exec_set_floor(true, ev->floor_front, ev->floor_rear);
             break;
         case EV_SOUND:
+        case EV_SPEECH:
             if (s_burst_count == MAX_BURSTS) {
-                die(2, "more than %d sound events", MAX_BURSTS);
+                die(2, "more than %d sound and speech events", MAX_BURSTS);
             }
             s_bursts[s_burst_count++] = (burst_t){
                 .start_ms = ev->at_ms,
                 .end_ms = ev->at_ms + ev->dur_ms,
                 .peak_db = ev->peak_db,
+                .speech = ev->kind == EV_SPEECH,
                 .frames = 0,
             };
             break;
         case EV_VOICE_TURN:
-            voice_turn_begin(ev);
+            /* A push-to-talk request for this window: what `listen` calls. */
+            (void)voice_request(ev->window_ms, false);
             break;
         case EV_CONSOLE:
-            /* main.c:1882 — any completed console line wakes the planner. */
-            plan_activity_wake();
+            console_line(ev->line);
             break;
         case EV_LINK:
             s_wifi = ev->wifi;
@@ -736,52 +866,101 @@ static void apply_event(const world_event_t *ev)
     }
 }
 
+/** ambient_listener.c request_vad(): voice_turn_request_vad(). */
+static esp_err_t request_vad(void *ctx)
+{
+    (void)ctx;
+    return voice_request(VOICE_TURN_VAD_MAX_MS, true);
+}
+
+static const char *vad_verdict_name(ambient_listener_vad_verdict_t v)
+{
+    switch (v) {
+        case AMBIENT_LISTENER_VAD_TRIGGERED:
+            return "triggered";
+        case AMBIENT_LISTENER_VAD_RATIONED:
+            return "rationed";
+        case AMBIENT_LISTENER_VAD_FAILED:
+            return "failed";
+        case AMBIENT_LISTENER_VAD_GATE_CLOSED:
+            return "gate_closed";
+        case AMBIENT_LISTENER_VAD_COOLDOWN:
+            return "cooldown";
+        case AMBIENT_LISTENER_VAD_IDLE:
+        default:
+            return "idle";
+    }
+}
+
 /**
- * One microphone frame, as ambient_listener_task() handles it
- * (ambient_listener.c:103-164), called at the frame's END: the listener stamps
- * it with now_ms() after mic_pdm_read() returns (ambient_listener.c:117), so the
- * frame holds the 64 ms before its stamp. A sound that starts exactly at a tick
- * is therefore first noted one frame later, never by that same tick.
+ * One microphone frame, called at the frame's END: the listener stamps it
+ * with now_ms() after mic_pdm_read() returns (ambient_listener.c), so the frame
+ * holds the 64 ms before its stamp. A sound that starts exactly at a tick is
+ * therefore first noted one frame later, never by that same tick.
  *
- * Skipped if any of it falls inside a voice turn's recording, while
- * record_clip() holds the mic lock (voice_turn.c:262-277); outside the
- * recording the listener keeps noting frames through the turn's request.
- * Then screened by ambient_capture_allowed() and ambient_gate_accepts(),
- * fingerprinted and noted. Playback and the start cue are not modelled in
- * phase 1 beyond the voice turn's own reply (see voice_turn_end()).
+ * While record_clip() holds the microphone (mic_pdm_lock() in voice_turn.c)
+ * the listener misses the frame; a hands-free recording reads it instead, as
+ * record_vad() continues the DMA stream. Otherwise it is
+ * ambient_listener_task()'s loop body: screen under the lock (with the pre-roll
+ * offer), then hear and the VAD decision, through ambient_listener_core. The
+ * start cue is sampled on both sides of the read in the firmware, so a frame
+ * overlapping the cue sees it. Playback and the head's servo hangover are not
+ * modelled (README "Not modelled").
  */
 static void audio_frame(void)
 {
     const uint64_t frame_start = s_now_ms - AUDIO_FRAME_MS;
-    if (s_voice_busy && frame_start < s_voice_rec_end_ms && s_now_ms > s_voice_rec_start_ms) {
-        return; /* mic_pdm_lock() held by record_clip(): the listener misses it */
+    int16_t buf[AMBIENT_FRAME_SAMPLES];
+    const ambient_fingerprint_t *fp = NULL;
+
+    if (s_vt.phase == VT_RECORD && frame_start >= s_vt.rec_start_ms) {
+        if (s_vt.req.vad) {
+            voice_record_frame(frame_pcm(s_now_ms, buf, &fp), AMBIENT_FRAME_SAMPLES);
+        }
+        return; /* the listener is blocked on mic_pdm_lock() */
     }
-    const uint32_t t = (uint32_t)s_now_ms;
-    const bool allowed = ambient_capture_allowed(false, t, s_last_playback_end_ms,
-                                                 AMBIENT_PLAYBACK_HANGOVER_MS_DEFAULT);
-    const bool to_gate =
-        ambient_gate_accepts(allowed, false, t, &s_last_cue_ms, AMBIENT_CUE_HANGOVER_MS_DEFAULT);
-    if (!to_gate) {
+    if (s_vt.phase != VT_RECORD && frame_start < s_vt.rec_end_ms && s_now_ms > s_vt.rec_start_ms) {
+        /* A `listen` recording ended inside this frame: the listener resumes
+         * with the first frame that starts once the lock is released. */
         return;
     }
 
-    burst_t *burst = NULL;
-    for (size_t i = 0; i < s_burst_count; i++) {
-        if (frame_start < s_bursts[i].end_ms && s_now_ms > s_bursts[i].start_ms) {
-            burst = &s_bursts[i];
-        }
-    }
-    if (burst == NULL) {
-        /* The room tone is the same PCM every frame, so its fingerprint is
-         * computed once (main) rather than 15 times a second. */
-        ambient_audio_note(&s_room_fp, t);
+    const int16_t *pcm = frame_pcm(s_now_ms, buf, &fp);
+    const uint32_t t = (uint32_t)s_now_ms;
+    const ambient_listener_frame_in_t in = {
+        .now_ms = t,
+        .read_ok = true,
+        .playback_active = false,
+        .cue_active = frame_start < s_cue_end_ms && s_now_ms > s_cue_start_ms,
+        .servo_last_move_ms = 0,
+    };
+    const ambient_listener_verdict_t verdict =
+        ambient_listener_core_screen(&s_listener, &in, pcm, AMBIENT_FRAME_SAMPLES, &s_preroll);
+    if (verdict != AMBIENT_LISTENER_TO_GATE) {
         return;
     }
-    int16_t pcm[AMBIENT_FRAME_SAMPLES];
-    twin_pcm_burst(s_cfg.seed, burst->frames++, burst->peak_db, pcm, AMBIENT_FRAME_SAMPLES);
-    ambient_fingerprint_t fp;
-    ambient_fingerprint_from_pcm(pcm, AMBIENT_FRAME_SAMPLES, &fp);
-    ambient_audio_note(&fp, t);
+    const ambient_listener_heard_t heard =
+        ambient_listener_core_hear(&s_listener, pcm, AMBIENT_FRAME_SAMPLES, fp, t);
+
+    /* ambient_listener.c: each input is sampled only when the frame is speech. */
+    const ambient_listener_vad_in_t vin = {
+        .now_ms = t,
+        .speech = heard.speech,
+        .vad_enabled = heard.speech && s_vad_enabled,
+        .voice_busy = heard.speech && s_vcore.busy,
+        .playback_active = false,
+        .in_conversation = heard.speech && voice_history_in_conversation(t),
+        /* The attended window (gemini_gate) is not modelled: always open. */
+        .gate_open = heard.speech,
+    };
+    const ambient_listener_vad_t vad =
+        ambient_listener_core_vad(&s_listener, &vin, request_vad, NULL);
+    if (vad.verdict != AMBIENT_LISTENER_VAD_IDLE && vad.verdict != AMBIENT_LISTENER_VAD_COOLDOWN) {
+        emit("{\"t\":\"vad\",\"at_ms\":%llu,\"verdict\":\"%s\",\"run_ms\":%u,\"share_pct\":%u,"
+             "\"above_floor_db\":%d}",
+             (unsigned long long)s_now_ms, vad_verdict_name(vad.verdict), (unsigned)vad.run_ms,
+             (unsigned)vad.share_pct, (int)(heard.level_db - heard.floor_db));
+    }
 }
 
 /**
@@ -1010,7 +1189,7 @@ static void executor_tick(void)
     }
 
     twin_exec_report_t r;
-    twin_exec_tick(s_voice_busy, &r);
+    twin_exec_tick(s_vcore.busy, &r);
     if (r.wheels_changed) {
         emit("{\"t\":\"wheels\",\"at_ms\":%llu,\"left\":{\"drive\":\"%s\",\"duty\":%u},"
              "\"right\":{\"drive\":\"%s\",\"duty\":%u}}",
@@ -1054,8 +1233,8 @@ static void advance_to(uint64_t t_ms)
             next = s_events[s_event_next].at_ms;
             which = 0;
         }
-        if (s_voice_busy && s_voice_end_ms <= t_ms && s_voice_end_ms < next) {
-            next = s_voice_end_ms;
+        if (s_vt.phase != VT_IDLE && s_vt.due_ms <= t_ms && s_vt.due_ms < next) {
+            next = s_vt.due_ms;
             which = 1;
         }
         if (s_next_audio_ms <= t_ms && s_next_audio_ms < next) {
@@ -1075,7 +1254,7 @@ static void advance_to(uint64_t t_ms)
         if (which == 0) {
             apply_event(&s_events[s_event_next++]);
         } else if (which == 1) {
-            voice_turn_end();
+            voice_step();
         } else if (which == 2) {
             audio_frame();
             s_next_audio_ms += AUDIO_FRAME_MS;
@@ -1216,8 +1395,8 @@ static char *build_plan_body(uint64_t request_ms, bool speak_allowed, note_trigg
  * holds the frame's base64, so it is written with a buffer sized for it
  * rather than through emit()'s callers' fixed buffers.
  */
-static void emit_body_request(uint32_t id, uint64_t request_ms, const char *descriptor,
-                              const char *key, const char *body)
+static void emit_body_request(uint32_t id, uint64_t request_ms, const char *kind,
+                              const char *descriptor, const char *key, const char *body)
 {
     const size_t cap = 6 * strlen(body) + 3; /* worst case: every byte as \u00XX */
     char *escaped = malloc(cap);
@@ -1225,9 +1404,9 @@ static void emit_body_request(uint32_t id, uint64_t request_ms, const char *desc
         die(5, "out of memory");
     }
     json_escape(escaped, cap, 0, body);
-    emit("{\"t\":\"model_request\",\"id\":%u,\"at_ms\":%llu,\"kind\":\"plan\",\"descriptor\":%s,"
+    emit("{\"t\":\"model_request\",\"id\":%u,\"at_ms\":%llu,\"kind\":\"%s\",\"descriptor\":%s,"
          "\"key\":\"%s\",\"body\":%s}",
-         id, (unsigned long long)request_ms, descriptor, key, escaped);
+         id, (unsigned long long)request_ms, kind, descriptor, key, escaped);
     free(escaped);
 }
 
@@ -1282,7 +1461,7 @@ static esp_err_t backend_plan(uint64_t request_ms, goal_t *goal, char *speech, s
 
     const uint32_t id = ++s_request_id;
     if (body) {
-        emit_body_request(id, request_ms, descriptor, key, body);
+        emit_body_request(id, request_ms, "plan", descriptor, key, body);
         free(body);
     } else {
         emit("{\"t\":\"model_request\",\"id\":%u,\"at_ms\":%llu,\"kind\":\"plan\","
@@ -1328,6 +1507,370 @@ static esp_err_t backend_plan(uint64_t request_ms, goal_t *goal, char *speech, s
     }
     free(reply.body);
     return err;
+}
+
+/**
+ * speech_queue_post() (speech_queue.c post()): the one choke point every
+ * spoken line passes, where speech_tags_sanitize() drops delivery tags off the
+ * allow-list and a line that was nothing but tags is refused. @p out receives
+ * the line as the TTS task would get it. The queue always has room: TTS
+ * playback is not modelled.
+ * @return false when the post is refused.
+ */
+static bool speech_post(const char *text, char *out, size_t cap)
+{
+    snprintf(out, cap, "%s", text);
+    (void)speech_tags_sanitize(out);
+    return out[0] != '\0';
+}
+
+/* ========================================================================== */
+/* Voice turn                                                                 */
+/* ========================================================================== */
+
+/*
+ * voice_turn.c's task and queue, stepped on the virtual clock. Every decision
+ * and every counter is voice_turn_core's (enqueue, task_begin/_end, start,
+ * drop_if_too_little, build_body, charge, reply, spoken), and the recording's
+ * end is voice_endpoint's; this section owns what voice_turn.c owns: the
+ * depth-1 queue, the order of the steps, the microphone lock, the clip buffer
+ * and the post. The cue is BUZZER_BEEP_MS plus VOICE_TURN_BEEP_SETTLE_MS
+ * (run_turn()); the recording takes the microphone at the first frame
+ * boundary after it, where the listener's read in progress releases the lock.
+ */
+
+static const char *start_name(voice_turn_start_t v)
+{
+    switch (v) {
+        case VOICE_TURN_START_OK:
+            return "ok";
+        case VOICE_TURN_START_NO_LINK:
+            return "no_link";
+        case VOICE_TURN_START_GATED:
+            return "gated";
+        case VOICE_TURN_START_RATIONED:
+            return "rationed";
+        case VOICE_TURN_START_CEILING:
+            return "ceiling";
+        default:
+            return "unknown";
+    }
+}
+
+/**
+ * voice_turn.c enqueue(): voice_turn_core_enqueue()'s checks, then
+ * xQueueSend(s_queue, req, 0), with its esp_err_t mapping. The microphone is
+ * always ready, nothing ever plays and the attended gate is not modelled.
+ */
+static esp_err_t voice_request(uint32_t window_ms, bool vad)
+{
+    const voice_turn_enqueue_in_t in = {
+        .window_ms = window_ms,
+        .sample_rate_hz = AMBIENT_SAMPLE_RATE_HZ,
+        .vad = vad,
+        .mic_ready = true,
+        .playback_active = false,
+        .link_up = s_wifi,
+        .gate_refused = NULL,
+        .gate_ctx = NULL,
+    };
+    const voice_turn_enqueue_t verdict = voice_turn_core_enqueue(&in, (uint32_t)s_now_ms);
+    esp_err_t err;
+    const char *name = enqueue_name(verdict);
+    switch (verdict) {
+        case VOICE_TURN_ENQ_OK:
+            if (s_vq_full) {
+                name = "queue_full";
+                err = ESP_ERR_NO_MEM;
+            } else {
+                s_vq_full = true;
+                s_vq = (voice_req_t){.window_ms = window_ms, .vad = vad};
+                err = ESP_OK;
+                if (s_vt.phase == VT_IDLE) {
+                    s_vt.phase = VT_DEQUEUE; /* xQueueReceive() returns */
+                    s_vt.due_ms = s_now_ms;
+                }
+            }
+            break;
+        case VOICE_TURN_ENQ_BAD_WINDOW:
+            err = ESP_ERR_INVALID_ARG;
+            break;
+        case VOICE_TURN_ENQ_RATIONED:
+        case VOICE_TURN_ENQ_CEILING:
+            err = ESP_ERR_NOT_ALLOWED;
+            break;
+        default:
+            err = ESP_ERR_INVALID_STATE;
+            break;
+    }
+    emit("{\"t\":\"voice_request\",\"at_ms\":%llu,\"vad\":%s,\"window_ms\":%u,\"verdict\":\"%s\"}",
+         (unsigned long long)s_now_ms, vad ? "true" : "false", (unsigned)window_ms, name);
+    return err;
+}
+
+/** run_turn() has returned: voice_turn_core_task_end(), then back to
+ *  xQueueReceive(), which returns at once if a request is waiting. */
+static void voice_finish(const char *start, const char *outcome)
+{
+    const bool woke = voice_turn_core_task_end(&s_vcore, (uint32_t)s_now_ms);
+    const bool recorded = s_vt.recorded_clip;
+    const uint32_t clip_ms = (uint32_t)(((uint64_t)s_vt.filled * 1000u) / AMBIENT_SAMPLE_RATE_HZ);
+    const uint32_t preroll_ms =
+        (uint32_t)(((uint64_t)s_vt.preroll_samples * 1000u) / AMBIENT_SAMPLE_RATE_HZ);
+    emit("{\"t\":\"voice_turn\",\"at_ms\":%llu,\"began_ms\":%llu,\"vad\":%s,\"start\":\"%s\","
+         "\"outcome\":\"%s\",\"rec_start_ms\":%lld,\"rec_end_ms\":%lld,\"clip_ms\":%u,"
+         "\"preroll_ms\":%u,\"end\":\"%s\",\"speech_frames\":%u,\"tripped\":%s,\"woke\":%s}",
+         (unsigned long long)s_now_ms, (unsigned long long)s_vt.began_ms,
+         s_vt.req.vad ? "true" : "false", start, outcome,
+         recorded ? (long long)s_vt.rec_start_ms : -1LL,
+         recorded ? (long long)s_vt.rec_end_ms : -1LL, (unsigned)clip_ms, (unsigned)preroll_ms,
+         recorded ? voice_endpoint_verdict_name(s_vt.end) : "-", (unsigned)s_vt.speech_frames,
+         s_vt.tripped ? "true" : "false", woke ? "true" : "false");
+    free(s_vt.pcm);
+    s_vt.pcm = NULL;
+    free(s_vt.body);
+    s_vt.body = NULL;
+    s_vt.phase = VT_IDLE;
+    if (s_vq_full) {
+        s_vt.phase = VT_DEQUEUE;
+        s_vt.due_ms = s_now_ms;
+    }
+}
+
+/**
+ * The rest of run_turn() once record_clip() has returned, at the current
+ * virtual time: the too-little-speech drop, the WAV and its base64, the
+ * request body (voice_turn_core_build_body(), as the firmware builds it), the
+ * charge and the post. The reply is read now and acted on after its latency.
+ * The camera frame is absent, as when camera_capture() fails: the twin has no
+ * JPEG for a scripted frame.
+ */
+static void voice_post(void)
+{
+    const uint32_t now = (uint32_t)s_now_ms;
+    s_vt.rec_end_ms = s_now_ms;
+    const size_t got = s_vt.filled;
+    if (got == 0) {
+        voice_finish("ok", "record_failed"); /* record_clip(): nothing read */
+        return;
+    }
+    if (voice_turn_core_drop_if_too_little(s_vt.req.vad, voice_endpoint_enough_speech(&s_vt.ep))) {
+        voice_finish("ok", "dropped");
+        return;
+    }
+
+    audio_clip_stats_t st;
+    audio_clip_normalise(s_vt.pcm, got, &st);
+    const size_t got_bytes = got * sizeof(int16_t);
+    const size_t wav_bytes = got_bytes + AUDIO_CLIP_WAV_HEADER_BYTES;
+    uint8_t *wav = malloc(wav_bytes);
+    if (!wav || !audio_clip_wav_header(wav, got_bytes, AMBIENT_SAMPLE_RATE_HZ, 1, 16)) {
+        die(5, "WAV framing failed at %llu ms", (unsigned long long)s_now_ms);
+    }
+    memcpy(wav + AUDIO_CLIP_WAV_HEADER_BYTES, s_vt.pcm, got_bytes);
+    char *b64 = base64_encode_alloc(wav, wav_bytes);
+    free(wav);
+    if (!b64) {
+        die(5, "base64 encode failed at %llu ms", (unsigned long long)s_now_ms);
+    }
+
+    /* run_turn(): telemetry, then what the body is doing (issue #947). */
+    reactive_telemetry_t tele = {0};
+    const bool has_telemetry = (reactive_controller_get_telemetry(&tele) == ESP_OK);
+    voice_body_t body_state = {0};
+    uint8_t left_speed = 0;
+    uint8_t right_speed = 0;
+    if (motor_get_state(&left_speed, &right_speed, NULL, NULL) == ESP_OK) {
+        body_state.wheels_known = true;
+        body_state.driving = left_speed != 0 || right_speed != 0;
+    }
+    servo_position_t pos;
+    if (servo_is_initialized() && servo_get_position(&pos) == ESP_OK) {
+        body_state.head_known = true;
+        body_state.pan_deg = pos.pan_angle;
+        body_state.tilt_deg = pos.tilt_angle;
+    }
+    char *body = voice_turn_core_build_body(voice_persona_at(s_cfg.persona), b64, NULL, &tele,
+                                            has_telemetry, &body_state, now);
+    free(b64);
+    if (!body) {
+        die(5, "voice_turn_core_build_body failed at %llu ms", (unsigned long long)s_now_ms);
+    }
+
+    s_vt.tripped = voice_turn_core_charge(s_vt.req.vad, now);
+
+    char descriptor[160];
+    snprintf(descriptor, sizeof(descriptor), "{\"history\":%u,\"kind\":\"voice_turn\",\"vad\":%s}",
+             (unsigned)voice_history_count(now), s_vt.req.vad ? "true" : "false");
+    char key[65];
+    twin_sha256_hex(body, strlen(body), key);
+    const uint32_t id = ++s_request_id;
+    emit_body_request(id, s_now_ms, "voice_turn", descriptor, key, body);
+    free(body);
+    const model_reply_t reply = await_response(id);
+    s_vt.status = reply.status;
+    s_vt.body = reply.body;
+    s_vt.phase = VT_REPLY;
+    s_vt.due_ms = s_now_ms + reply.latency_ms;
+}
+
+/** One frame of a hands-free recording, as record_vad()'s loop reads it. */
+static void voice_record_frame(const int16_t *pcm, size_t n)
+{
+    size_t want = s_vt.samples - s_vt.filled;
+    if (want > n) {
+        want = n;
+    }
+    if (want == 0) {
+        s_vt.speech_frames = s_vt.ep.speech_frames;
+        voice_post();
+        return;
+    }
+    memcpy(s_vt.pcm + s_vt.filled, pcm, want * sizeof(int16_t));
+    ambient_fingerprint_t fp;
+    ambient_fingerprint_from_pcm(s_vt.pcm + s_vt.filled, want, &fp);
+    s_vt.filled += want;
+    s_vt.recorded += want;
+    if (fp.valid) {
+        const uint32_t t =
+            s_vt.ep_t0 + (uint32_t)(((uint64_t)s_vt.recorded * 1000u) / AMBIENT_SAMPLE_RATE_HZ);
+        s_vt.end = voice_endpoint_update(&s_vt.ep, fp.level_db, s_vt.floor_db, t);
+    }
+    /* record_vad(): a tail too short to measure, the buffer full or an
+     * endpoint verdict ends it; leaving without a verdict reads as END_MAX. */
+    if (!fp.valid || s_vt.filled >= s_vt.samples || s_vt.end != VOICE_ENDPOINT_CONTINUE) {
+        if (s_vt.end == VOICE_ENDPOINT_CONTINUE) {
+            s_vt.end = VOICE_ENDPOINT_END_MAX;
+        }
+        s_vt.speech_frames = s_vt.ep.speech_frames;
+        voice_post();
+    }
+}
+
+/** The voice-turn task's step due now (s_vt.due_ms). */
+static void voice_step(void)
+{
+    const uint32_t now = (uint32_t)s_now_ms;
+    switch (s_vt.phase) {
+        case VT_DEQUEUE: {
+            /* voice_turn_task(): xQueueReceive(), then voice_turn_core_task_begin(). */
+            s_vt.req = s_vq;
+            s_vq_full = false;
+            s_vt.began_ms = s_now_ms;
+            s_vt.rec_start_ms = 0;
+            s_vt.rec_end_ms = 0;
+            s_vt.filled = 0;
+            s_vt.preroll_samples = 0;
+            s_vt.recorded = 0;
+            s_vt.speech_frames = 0;
+            s_vt.tripped = false;
+            s_vt.recorded_clip = false;
+            s_vt.end = VOICE_ENDPOINT_END_MAX; /* record_clip()'s default */
+            memset(&s_vt.ep, 0, sizeof(s_vt.ep));
+            voice_turn_core_task_begin(&s_vcore, now);
+            /* run_turn(): link, gate and budget before the beep. */
+            const voice_turn_start_t start =
+                voice_turn_core_start(s_wifi, NULL, NULL, s_vt.req.vad, now);
+            if (start != VOICE_TURN_START_OK) {
+                voice_finish(start_name(start), "refused");
+                return;
+            }
+            if (!s_key) {
+                voice_finish("ok", "no_key");
+                return;
+            }
+            const size_t pcm_bytes =
+                audio_clip_pcm_bytes(s_vt.req.window_ms, AMBIENT_SAMPLE_RATE_HZ);
+            s_vt.samples = pcm_bytes / sizeof(int16_t);
+            s_vt.pcm = malloc(pcm_bytes > 0 ? pcm_bytes : 1);
+            if (!s_vt.pcm) {
+                die(5, "out of memory");
+            }
+            /* The start cue: buzzer_beep() blocks for the beep, then the settle. */
+            s_vt.cue_start_ms = s_now_ms;
+            s_vt.cue_end_ms = s_now_ms + BUZZER_BEEP_MS + VOICE_TURN_BEEP_SETTLE_MS;
+            s_cue_start_ms = s_vt.cue_start_ms;
+            s_cue_end_ms = s_vt.cue_end_ms;
+            s_vt.phase = VT_CUE;
+            /* mic_pdm_lock() is granted when the listener's read ends. */
+            s_vt.due_ms = (s_vt.cue_end_ms + AUDIO_FRAME_MS - 1) / AUDIO_FRAME_MS * AUDIO_FRAME_MS;
+            return;
+        }
+        case VT_CUE:
+            /* record_clip() holds the microphone from here. */
+            s_vt.rec_start_ms = s_now_ms;
+            s_vt.recorded_clip = true;
+            s_vt.phase = VT_RECORD;
+            if (s_vt.req.vad) {
+                /* record_vad(): the pre-roll, then frames until the endpoint. */
+                s_vt.filled = voice_preroll_take(&s_preroll, s_vt.pcm, s_vt.samples);
+                s_vt.preroll_samples = s_vt.filled;
+                voice_endpoint_cfg_t cfg = voice_endpoint_default_cfg(VOICE_TURN_VAD_MAX_MS);
+                cfg.max_ms = (uint32_t)(((uint64_t)(s_vt.samples - s_vt.filled) * 1000u) /
+                                        AMBIENT_SAMPLE_RATE_HZ);
+                s_vt.floor_db = ambient_audio_floor_db();
+                s_vt.ep_t0 = now;
+                voice_endpoint_begin(&s_vt.ep, &cfg, now);
+                s_vt.end = VOICE_ENDPOINT_CONTINUE;
+                s_vt.due_ms = UINT64_MAX; /* the frames end it */
+            } else {
+                /* A fixed window: the pre-roll discarded, the DMA flushed, then
+                 * exactly the window's samples. */
+                (void)voice_preroll_take(&s_preroll, NULL, 0);
+                s_vt.due_ms = s_now_ms + (s_vt.samples * 1000u) / AMBIENT_SAMPLE_RATE_HZ;
+            }
+            return;
+        case VT_RECORD: {
+            /* The end of a `listen` window: the frames it covered, in order. */
+            int16_t buf[AMBIENT_FRAME_SAMPLES];
+            for (uint64_t end = s_vt.rec_start_ms + AUDIO_FRAME_MS; s_vt.filled < s_vt.samples;
+                 end += AUDIO_FRAME_MS) {
+                const ambient_fingerprint_t *fp = NULL;
+                const int16_t *pcm = frame_pcm(end, buf, &fp);
+                size_t n = s_vt.samples - s_vt.filled;
+                if (n > AMBIENT_FRAME_SAMPLES) {
+                    n = AMBIENT_FRAME_SAMPLES;
+                }
+                memcpy(s_vt.pcm + s_vt.filled, pcm, n * sizeof(int16_t));
+                s_vt.filled += n;
+            }
+            voice_post();
+            return;
+        }
+        case VT_REPLY: {
+            /* run_turn() after gemini_http_post(): a non-200 is a failed turn. */
+            if (s_vt.status != 200) {
+                voice_finish("ok", "http_error");
+                return;
+            }
+            char reply[SPEECH_TEXT_MAX];
+            gemini_text_meta_t meta;
+            const voice_turn_reply_t r =
+                voice_turn_core_reply(s_vt.body, s_vt.req.vad, now, reply, sizeof(reply), &meta);
+            if (r == VOICE_TURN_REPLY_UNUSABLE) {
+                voice_finish("ok", "unusable");
+                return;
+            }
+            if (r == VOICE_TURN_REPLY_IGNORED) {
+                voice_finish("ok", "ignored");
+                return;
+            }
+            char posted[SPEECH_TEXT_MAX];
+            if (!speech_post(reply, posted, sizeof(posted))) {
+                voice_finish("ok", "post_failed"); /* "reply dropped" */
+                return;
+            }
+            emit("{\"t\":\"utterance\",\"at_ms\":%llu,\"source\":\"voice_turn\",\"text\":%s}",
+                 (unsigned long long)s_now_ms, jstr(posted));
+            /* The shared context ring (context.c) is not modelled. */
+            voice_turn_core_spoken(reply, now, NULL);
+            voice_finish("ok", "spoken");
+            return;
+        }
+        case VT_IDLE:
+        default:
+            return;
+    }
 }
 
 /* ========================================================================== */
@@ -1524,7 +2067,7 @@ static uint64_t planner_tick(uint64_t tick_ms)
     gemini_note_t note;
     planner_speech_snapshot_t at_request = {0};
     at_request.speech_notes = speech_budget_notes();
-    at_request.voice_turns = s_voice_turns;
+    at_request.voice_turns = s_vcore.turns_started;
     const esp_err_t ret = backend_plan(now_ms, &goal, speech, sizeof(speech), note_offer, &note,
                                        &s_toy_offer, &s_toy_call);
 
@@ -1533,8 +2076,8 @@ static uint64_t planner_tick(uint64_t tick_ms)
 
     /* ---- 2b. Screen and post the utterance ---- */
     planner_speech_snapshot_t after_request = {0};
-    after_request.voice_busy = s_voice_busy;
-    after_request.voice_turns = s_voice_turns;
+    after_request.voice_busy = s_vcore.busy;
+    after_request.voice_turns = s_vcore.turns_started;
     after_request.speech_notes = speech_budget_notes();
 
     /* planner_task.c step 2b: a greeting the screen accepts replaces any
@@ -1565,20 +2108,20 @@ static uint64_t planner_tick(uint64_t tick_ms)
         emit("{\"t\":\"suppressed\",\"at_ms\":%llu,\"reason\":\"person_spoke\",\"text\":%s}",
              (unsigned long long)s_now_ms, jstr(speech));
     } else if (speech_verdict == PLANNER_SPEECH_POST) {
-        /* speech_queue_post() always accepts in phase 1: TTS playback time is
-         * not modelled, so the queue is never found still speaking. */
-        planner_cycle_note_spoken(speech, (uint32_t)(esp_timer_get_time() / 1000));
         /* post_greeting(): banter as one two-voice transcript when it fits. */
         char dialogue[SPEECH_TEXT_MAX];
         const voice_persona_t *persona = voice_persona_at(s_cfg.persona);
         const bool two_voices =
             greeting && toy_verdict == TOY_VERDICT_BANTER &&
             toy_greet_dialogue(persona->name, &s_toy_call, dialogue, sizeof(dialogue)) > 0;
-        emit("{\"t\":\"utterance\",\"at_ms\":%llu,\"source\":\"planner\",\"speakers\":%d,"
-             "\"text\":%s}",
-             (unsigned long long)s_now_ms, two_voices ? 2 : 1,
-             jstr(two_voices ? dialogue : speech));
-        if (greeting) {
+        char posted[SPEECH_TEXT_MAX];
+        if (speech_post(two_voices ? dialogue : speech, posted, sizeof(posted))) {
+            planner_cycle_note_spoken(speech, (uint32_t)(esp_timer_get_time() / 1000));
+            emit("{\"t\":\"utterance\",\"at_ms\":%llu,\"source\":\"planner\",\"speakers\":%d,"
+                 "\"text\":%s}",
+                 (unsigned long long)s_now_ms, two_voices ? 2 : 1, jstr(posted));
+        }
+        if (greeting && posted[0] != '\0') {
             toy_recall_note(&s_toy_recall, s_toy_call.toy, s_toy_call.box, fp.pose,
                             (uint32_t)(esp_timer_get_time() / 1000));
             greeted = true;
@@ -1657,6 +2200,7 @@ int main(void)
     }
     dialogue_style_seed(s_cfg.seed); /* voice_persona.c seeds it from esp_random() */
     speech_budget_init();
+    attention_init(); /* ADR-043 */
     scene_change_init();
     ambient_audio_init();
     plan_budget_init();
@@ -1668,6 +2212,13 @@ int main(void)
     }
     plan_activity_init(s_cfg.period_ms);
     note_gate_init();
+    /* The voice-turn backstop, then the listener's state as
+     * ambient_listener_start() sets it up (main.c init_hierarchical_ai()). */
+    voice_budget_init();
+    voice_history_reset();
+    speech_trigger_init();
+    ambient_listener_core_init(&s_listener);
+    voice_preroll_init(&s_preroll, s_preroll_buf, VOICE_PREROLL_SAMPLES);
     /* feature_flags_init(): the Kconfig default (off) until a flag event. */
     toy_greet_set_mode(TOY_MODE_OFF, TOY_SOURCE_DEFAULT);
     toy_recall_init(&s_toy_recall, TOY_COOLDOWN_MS_DEFAULT);
@@ -1680,9 +2231,8 @@ int main(void)
         die(5, "%s failed", exec_failed);
     }
 
-    int16_t room[AMBIENT_FRAME_SAMPLES];
-    twin_pcm_room(s_cfg.seed, room, AMBIENT_FRAME_SAMPLES);
-    ambient_fingerprint_from_pcm(room, AMBIENT_FRAME_SAMPLES, &s_room_fp);
+    twin_pcm_room(s_cfg.seed, s_room_pcm, AMBIENT_FRAME_SAMPLES);
+    ambient_fingerprint_from_pcm(s_room_pcm, AMBIENT_FRAME_SAMPLES, &s_room_fp);
 
     uint64_t next_tick = 0;
     while (next_tick < s_cfg.duration_ms) {

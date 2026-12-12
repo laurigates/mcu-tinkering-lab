@@ -75,3 +75,36 @@ void twin_pcm_burst(uint32_t seed, uint32_t frame_index, int peak_db, int16_t *p
     uint32_t st = nonzero(seed * 2654435761u ^ (frame_index + 1u) * 40503u);
     noise(&st, TWIN_ROOM_RMS_LSB * pow(10.0, (double)peak_db / 20.0), pcm, n, 1);
 }
+
+/** The partials of scripted speech, Hz: inside the voice band (speech_trigger.h
+ *  SPEECH_TRIGGER_BAND_LO_HZ .. _HI_HZ), roughly where a voice's formants sit. */
+static const double k_speech_hz[] = {450.0, 950.0, 1650.0, 2450.0};
+#define SPEECH_PARTIALS (sizeof(k_speech_hz) / sizeof(k_speech_hz[0]))
+#define TWIN_SAMPLE_RATE_HZ 16000.0 /* AMBIENT_SAMPLE_RATE_HZ */
+#define TWIN_TWO_PI 6.283185307179586
+
+void twin_pcm_speech(uint32_t seed, uint32_t frame_index, int peak_db, int16_t *pcm, size_t n)
+{
+    twin_pcm_room(seed, pcm, n);
+    uint32_t st = nonzero(seed * 2246822519u ^ (frame_index + 1u) * 3266489917u);
+    /* Equal partials: total RMS = amplitude * sqrt(partials / 2). */
+    const double rms = TWIN_ROOM_RMS_LSB * pow(10.0, (double)peak_db / 20.0);
+    const double amp = rms / sqrt((double)SPEECH_PARTIALS / 2.0);
+    double phase[SPEECH_PARTIALS];
+    for (size_t k = 0; k < SPEECH_PARTIALS; k++) {
+        phase[k] = TWIN_TWO_PI * ((double)xorshift(&st) / 4294967295.0);
+    }
+    for (size_t i = 0; i < n; i++) {
+        double v = (double)pcm[i];
+        for (size_t k = 0; k < SPEECH_PARTIALS; k++) {
+            v += amp *
+                 sin(TWIN_TWO_PI * k_speech_hz[k] * (double)i / TWIN_SAMPLE_RATE_HZ + phase[k]);
+        }
+        if (v > 32767.0) {
+            v = 32767.0;
+        } else if (v < -32768.0) {
+            v = -32768.0;
+        }
+        pcm[i] = (int16_t)lrint(v);
+    }
+}

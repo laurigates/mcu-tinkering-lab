@@ -84,6 +84,20 @@ add_executable(robocar-twin
     # Toy greetings (issue #1380) and the flag latch a `flag` event drives.
     "${MAIN_SRC_DIR}/toy_greet_core.c"
     "${MAIN_SRC_DIR}/feature_flags_core.c"
+    # The voice path (issue #981): a voice turn's decisions and bookkeeping,
+    # the spend fuse, the conversation history and the request body, and the
+    # listener's per-frame screening, speech trigger, pre-roll and endpoint.
+    "${MAIN_SRC_DIR}/voice_turn_core.c"
+    "${MAIN_SRC_DIR}/voice_budget.c"
+    "${MAIN_SRC_DIR}/voice_history.c"
+    "${MAIN_SRC_DIR}/audio_clip.c"
+    "${MAIN_SRC_DIR}/base64.c"
+    "${MAIN_SRC_DIR}/ambient_listener_core.c"
+    "${MAIN_SRC_DIR}/speech_trigger.c"
+    "${MAIN_SRC_DIR}/voice_preroll.c"
+    "${MAIN_SRC_DIR}/voice_endpoint.c"
+    # Which console handler a line reaches (`listen`, `voice`, `plan`).
+    "${MAIN_SRC_DIR}/console_cmd_core.c"
     # The executor, compiled unmodified (ADR-036 §1). main/ultrasonic.c is left
     # out: src/twin_exec.c supplies ultrasonic.h over ultrasonic_core.c, so a
     # reading takes the firmware's read cycle, and the PCA9685 write and STBY
