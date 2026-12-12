@@ -77,27 +77,27 @@ monitor: _s3-monitor
 flash-monitor: flash monitor
 
 ##########
-# OTA (PR F) — ESP-NOW relay
+# OTA — ESP-NOW relay (#1102)
 ##########
 
-# Trigger an OTA push from Brainbox to all followers over ESP-NOW.
-#
-# The Brainbox firmware listens for the string "OTA-PUSH-ALL\n" on its
-# USB-Serial-JTAG CDC console at any time after boot and calls
-# ota_handler_check_and_push_all(0xFF) when it sees it. This recipe
-# sends that trigger over the current serial port.
-#
-# The handler is deliberately minimal today: it emits a log-only
-# placeholder, because the HTTP-stream-to-RAM fetch is pending
-# hardware verification. Use this recipe as the canonical entry point
-# for end-to-end testing once the fetch path lands.
+# Sends "OTA-PUSH <box> <version>" to the Brainbox console (UART0). The
+# Brainbox downloads thinkpack-<box>.bin from the GitHub release tagged
+# thinkpack-<box>-v<version> (WiFi must be connected) and broadcasts it
+# THINKPACK_OTA_DEFAULT_PASSES times to every box of that type, about a minute
+# per pass for an 830 KB image. Boxes: glowbug, boombox, chatterbox, finderbox.
+# The command must reach UART0: on a board whose USB port is the native
+# USB-Serial-JTAG (the auto-detected port) that port only carries log output,
+# so set PORT to the UART0 bridge (e.g. PORT=/dev/cu.usbserial-0001).
+# Watch progress with 'just monitor' (it resets the board, so start it first
+# and send the push from a second terminal).
+[doc("Push a follower's release to the mesh: just ota-push glowbug 0.3.1")]
 [group: "ota"]
-ota-push-all: require-port
+ota-push box version: require-port
     #!/usr/bin/env bash
     set -euo pipefail
-    echo "Sending OTA-PUSH-ALL trigger on {{port}}..."
-    printf 'OTA-PUSH-ALL\n' > "{{port}}"
-    echo "Trigger sent — watch 'just monitor' for broadcaster log lines."
+    echo "Sending OTA-PUSH {{box}} {{version}} on {{port}}..."
+    printf 'OTA-PUSH %s %s\n' "{{box}}" "{{version}}" > "{{port}}"
+    echo "Trigger sent — watch 'just monitor' for brain_ota log lines."
 
 ##########
 # Info
