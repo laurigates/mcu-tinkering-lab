@@ -112,10 +112,7 @@ class PytestConfigTest(unittest.TestCase):
                     used |= set(MARK_USE.findall(path.read_text()))
                     used |= {m for m in declared if f"-m {m}" in path.read_text()}
             with self.subTest(project=project):
-                pending = UNUSED_MARKERS_PENDING.get(project, set())
-                self.assertEqual(
-                    sorted(declared - used - BUILTIN_MARKERS - pending), []
-                )
+                self.assertEqual(sorted(declared - used - BUILTIN_MARKERS), [])
 
     def test_coverage_floor_lives_in_the_project(self):
         for project, floor in COVERAGE_FLOORS.items():
