@@ -462,8 +462,13 @@ Serial provisioner (Chrome desktop, e.g. ESP Web Tools) and send your SSID and
 password. They are written to NVS only after they are proven to connect, so a
 typo cannot overwrite a working network.
 
-For local development you can instead copy `main/credentials.h.example` to
-`main/credentials.h` (gitignored) and hard-code credentials.
+The other secrets go to NVS from the same serial console, so a release
+installed over OTA keeps them: `gemini auth <key>` for the Gemini key
+(`just robocar::gemini-key` sends it from fnox without printing it),
+`mqtt broker <uri>` for the broker and `mqtt auth <user> <pass>` for its
+login. A local `main/credentials.h` (copied from `main/credentials.h.example`,
+gitignored) is only a fallback below NVS, and a release image does not carry
+it.
 
 == 8.2 · Discovery & AI backend
 After connecting, the car is reachable at *`robocar.local`* via mDNS.
