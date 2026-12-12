@@ -1263,3 +1263,22 @@ if(CJSON_FOUND)
     target_link_libraries(test_voice_turn_core PRIVATE ${CJSON_LIBRARIES} Threads::Threads m)
     add_test(NAME voice_turn_core COMMAND test_voice_turn_core)
 endif()
+
+# -----------------------------------------------------------------------------
+# ambient_listener_core (the listener's per-frame decisions, issue #981)
+#
+# The playback-edge anchor, the own-noise screening and which counter a muted
+# frame goes to, the pre-roll offer, read failures, and the VAD auto-trigger's
+# cooldowns and request results, against the real ambient_audio,
+# speech_trigger and voice_preroll, with the clock and the voice-turn request
+# supplied by the test. The behaviour twin compiles the same core.
+# -----------------------------------------------------------------------------
+add_executable(test_ambient_listener_core
+    "${MAIN_SRC_DIR}/ambient_listener_core.c"
+    "${MAIN_SRC_DIR}/ambient_audio.c"
+    "${MAIN_SRC_DIR}/speech_trigger.c"
+    "${MAIN_SRC_DIR}/voice_preroll.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_ambient_listener_core.c"
+)
+target_link_libraries(test_ambient_listener_core PRIVATE Threads::Threads m)
+add_test(NAME ambient_listener_core COMMAND test_ambient_listener_core)

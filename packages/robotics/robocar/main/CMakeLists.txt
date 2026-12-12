@@ -42,6 +42,7 @@ idf_component_register(
         "mic_pdm.c"
         "mic_dump.c"
         "ambient_listener.c"
+        "ambient_listener_core.c"
         "audio_clip.c"
         "voice_preroll.c"
         "voice_endpoint.c"
