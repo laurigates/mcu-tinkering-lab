@@ -28,7 +28,7 @@ Every third-party action is pinned to its full 40-character commit SHA with a tr
 uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 ```
 
-Never pin to a mutable tag (`@v4`) or branch (`@main`) for third-party actions. Reusable workflows from `laurigates/.github` are the one exception — they are called with `@main`.
+Never pin to a mutable tag (`@v4`) or branch (`@main`) for third-party actions. Two exceptions: reusable workflows from `laurigates/.github` are called with `@main`, and GitHub's own `actions/*` are pinned by full version tag (`actions/checkout@v7.0.1`), never a major-only tag. In mcu-tinkering-lab, `tools/test_workflows.py` holds both: every other `uses:` needs the SHA and `# vX.Y.Z` comment, and each action is used at one version across the workflows (#1103, #1364).
 
 ## Rule: Declare minimal workflow-level permissions
 

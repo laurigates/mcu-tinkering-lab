@@ -19,6 +19,7 @@ dev = [
 package = false
 
 [tool.pytest.ini_options]
+addopts = "--strict-markers --strict-config"
 testpaths = ["tests"]
 # lib3mf (build123d's 3MF writer) trips Python 3.14's ctypes _pack_ warning.
 filterwarnings = ["ignore:Due to '_pack_':DeprecationWarning"]

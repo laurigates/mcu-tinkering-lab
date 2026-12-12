@@ -297,7 +297,7 @@ in #648; moving it to 0xd000 now fails the check.
 
 **A project that writes OTA images needs a table that can take one.** The same
 script fails (`OTA_TABLE`) when a project's `main/` sources call
-`thinkpack_ota_receiver_init` or `thinkpack_ota_apply` and its resolved table
+`thinkpack_ota_receiver_init` or `thinkpack_ota_flash_begin` and its resolved table
 lacks an otadata row or two `ota_N` app slots: `esp_ota_get_next_update_partition()`
 then returns NULL and every apply fails at runtime, with a green build and a
 clean flash. The four ThinkPack receivers sat in that state until #1076; they

@@ -11,6 +11,16 @@ networks, MQTT only on `home` networks, BLE deferred),
 proxy) and FR-039 (`gemini auth` NVS slot),
 [ADR-033](ADR-033-robocar-error-reporting.md) (GlitchTip over MQTT)
 
+> **Update 2026-12-12.** The broker now has a runtime path: `mqtt broker <uri>`
+> on the serial console stores it in NVS, read before the compiled
+> `MQTT_BROKER_URI` (#1312, PR #1317). Every value in the Context table can be
+> set without a reflash, and a release or OTA image keeps them, since it
+> carries only the empty `credentials.h` stub. A local `credentials.h` is a
+> developer fallback below NVS, not a route for released boards
+> ([wifi-and-ota.md](../../packages/robotics/robocar/docs/firmware/wifi-and-ota.md)).
+> The table below is the state on 2026-11-09. Of §3, the NVS fallback is
+> built; mDNS discovery is not.
+
 ---
 
 ## Context
@@ -23,7 +33,7 @@ one address that cannot be set at all:
 | WiFi SSID and password | NVS (Improv Serial over USB), else `credentials.h` | Yes, Improv over USB |
 | Gemini API key | NVS (`gemini auth <key>` on the serial console), else `credentials.h`, else the environment | Yes, serial console |
 | MQTT user and password | NVS (`mqtt auth`), else `credentials.h` | Yes, serial console |
-| MQTT broker address | `MQTT_BROKER_URI`: `credentials.h`, else `mqtt://192.168.0.100:1883` in `config.h` | **No** |
+| MQTT broker address | `MQTT_BROKER_URI`: `credentials.h`, else `mqtt://192.168.0.100:1883` in `config.h` | **No** (since #1317: yes, `mqtt broker`) |
 
 Released images (CI, web flasher, OTA) are built with an empty `credentials.h`
 stub. Flashing release 0.2.18 onto Teuvo on 2026-11-09 left him without WiFi

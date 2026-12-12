@@ -1,5 +1,7 @@
 #include "arm_gate.h"
 
+#include <math.h>
+
 void arm_gate_observe(arm_gate_t *g, uint32_t mount, bool ok, const float accel_g[3],
                       const float gyro_dps[3])
 {
@@ -55,4 +57,18 @@ uint32_t arm_holdoff_extend(uint32_t now_tick, uint32_t until_tick, float second
         return until_tick;
     }
     return wanted;
+}
+
+fault_cause_t run_fault_cause(bool imu_ok, float pitch_deg, float cutoff_deg, bool pack_low)
+{
+    if (!imu_ok) {
+        return FAULT_CAUSE_IMU;
+    }
+    if (fabsf(pitch_deg) > cutoff_deg) {
+        return FAULT_CAUSE_TILT;
+    }
+    if (pack_low) {
+        return FAULT_CAUSE_PACK_LOW;
+    }
+    return FAULT_CAUSE_NONE;
 }

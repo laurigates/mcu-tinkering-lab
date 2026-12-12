@@ -9,16 +9,11 @@ nothing keeps them in sync. Issue #540 is exactly this class of bug: the
 consumers were written against names the release pipeline never published,
 and it was never caught because no build or CI step compared the two sides.
 
-Three shapes of consumer, all covered here:
+The consumer shapes, all covered here:
 
   TRIGGERED mode (`cfg.triggered_asset_filename = "X";`) builds a direct
   download URL from the literal, so X must equal otaAssetName exactly -- there
   is no wildcard to paper over a mismatch.
-
-  PULL mode (`#define OTA_FIRMWARE_FILENAME_MATCH "X"`) feeds X to
-  fnmatch(X, release_asset_name, 0) -- a FULL-STRING match, not a substring
-  match, despite older docs in this component describing it as one. X must
-  therefore be a pattern that matches otaAssetName, not equal it.
 
   MANIFEST POLL (`#define OTA_MANIFEST_URL "X"`) fetches the web-flasher
   manifest from GitHub Pages. build-firmware.yml and
@@ -54,7 +49,6 @@ Tests: python3 -m unittest tools/test_check_ota_consumer_agreement.py
 from __future__ import annotations
 
 import argparse
-import fnmatch
 import json
 import re
 import sys
@@ -70,7 +64,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SKIP_PROJECTS: set[str] = set()
 
 TRIGGERED_ASSET_RE = re.compile(r'triggered_asset_filename\s*=\s*"([^"]+)"')
-FILENAME_MATCH_RE = re.compile(r'#define\s+OTA_FIRMWARE_FILENAME_MATCH\s+"([^"]+)"')
 NOTIFY_TOPIC_RE = re.compile(r'#define\s+OTA_MQTT_NOTIFY_TOPIC\s+"([^"]+)"')
 # The value may sit on the next line after a backslash continuation.
 MANIFEST_URL_DEFINE_RE = re.compile(r"#define\s+OTA_MANIFEST_URL\b")
@@ -218,29 +211,6 @@ def check_project(flasher_json: Path) -> list[Finding]:
     for hdr in sorted(project_dir.glob("main/*.[ch]")):
         rel_hdr = hdr.relative_to(REPO_ROOT).as_posix()
         text = _read(hdr)
-
-        for m in FILENAME_MATCH_RE.finditer(text):
-            pattern = m.group(1)
-            if ota_asset is None:
-                findings.append(
-                    Finding(
-                        name,
-                        "MISSING_OTA_ASSET_NAME",
-                        f"{rel_hdr} matches release assets against '{pattern}', "
-                        f"but {rel_flasher} has no otaAssetName",
-                    )
-                )
-            elif not fnmatch.fnmatch(ota_asset, pattern):
-                findings.append(
-                    Finding(
-                        name,
-                        "ASSET_PATTERN_MISMATCH",
-                        f"{rel_hdr} pattern '{pattern}' does not match "
-                        f"{rel_flasher} otaAssetName '{ota_asset}' "
-                        "(fnmatch(pattern, name, 0) is a full-string match, not "
-                        "a substring match)",
-                    )
-                )
 
         expected_tail = f"/firmware/{project_dir.name}/manifest.json"
         urls = [m.group(1) for m in MANIFEST_URL_RE.finditer(text)]

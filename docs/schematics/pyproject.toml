@@ -15,3 +15,6 @@ dev = [
 
 [tool.uv]
 package = false
+
+[tool.pytest.ini_options]
+addopts = "--strict-markers --strict-config"

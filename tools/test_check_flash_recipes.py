@@ -1538,7 +1538,7 @@ class OtaWriterTableTests(TempRepo):
         self.assertEqual(self.codes(), ["OTA_TABLE"])
 
     def test_a_direct_apply_call_counts_as_writing_too(self):
-        self.project("void f(void) { thinkpack_ota_apply(&cp, buf, n); }\n")
+        self.project("void f(void) { thinkpack_ota_flash_begin(n, &sink); }\n")
         self.assertEqual(self.codes(), ["OTA_TABLE"])
 
     def test_a_receiver_on_a_two_slot_table_passes(self):
@@ -1579,7 +1579,7 @@ class OtaWriterTableTests(TempRepo):
     def test_a_call_inside_a_comment_is_not_a_writer(self):
         self.project(
             "/* thinkpack_ota_receiver_init(BOX) is started elsewhere */\n"
-            "// thinkpack_ota_apply(&cp, buf, n);\n"
+            "// thinkpack_ota_flash_begin(n, &sink);\n"
         )
         self.assertEqual(self.codes(), [])
 

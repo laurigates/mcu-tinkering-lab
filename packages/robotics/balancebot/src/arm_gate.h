@@ -1,7 +1,7 @@
-// Core 1's gravity gate on CMD_ARM, and the CMD_SET_IMU_MOUNT acceptance it
-// depends on. balance_control.c's command drain and its per-tick read call
-// these, so the host tests run the same decision code core 1 runs. Pure C (no
-// SDK dependencies).
+// Core 1's gravity gate on CMD_ARM, the CMD_SET_IMU_MOUNT acceptance it
+// depends on, and the RUN cutoff's cause. balance_control.c's command drain and its per-tick read
+// call these, so the host tests run the same decision code core 1 runs. Pure C (no SDK
+// dependencies).
 #ifndef BALANCEBOT_ARM_GATE_H
 #define BALANCEBOT_ARM_GATE_H
 
@@ -9,6 +9,7 @@
 #include <stdint.h>
 
 #include "imu_filter.h"
+#include "ipc.h"
 
 typedef struct {
     bool sample_ok;             // the last IMU read succeeded
@@ -49,5 +50,11 @@ bool arm_gesture_held_off(uint32_t now_tick, uint32_t until_tick);
 // nothing.
 uint32_t arm_holdoff_extend(uint32_t now_tick, uint32_t until_tick, float seconds,
                             uint32_t ticks_per_s);
+
+// The RUN branch's cutoff: why core 1 leaves RUN for FAULT this tick, or
+// FAULT_CAUSE_NONE to keep balancing. A failed read leaves `pitch_deg` stale,
+// so the IMU is named first; the tilt before the pack, since a robot past the
+// cutoff has already fallen.
+fault_cause_t run_fault_cause(bool imu_ok, float pitch_deg, float cutoff_deg, bool pack_low);
 
 #endif  // BALANCEBOT_ARM_GATE_H
