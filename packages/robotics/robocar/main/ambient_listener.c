@@ -19,6 +19,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "gemini_gate.h"
 #include "mic_dump.h"
 #include "mic_pdm.h"
 #include "pin_config.h"
@@ -142,7 +143,8 @@ static void ambient_listener_task(void *arg)
 
         /* Hands-free voice engagement auto-trigger (VAD): speech-shaped audio
          * sustained (speech_trigger.h, issue #617), VAD on, no turn running,
-         * nothing playing, and the cooldown passed (ambient_listener_core.h).
+         * nothing playing, the cooldown passed and the attended window open
+         * (ambient_listener_core.h).
          * Above the cooldowns sit the hands-free ration and the spend ceiling
          * (voice_budget.h, issue #623), enforced inside voice_turn_request_vad(). */
         const ambient_listener_vad_in_t vin = {
@@ -152,6 +154,7 @@ static void ambient_listener_task(void *arg)
             .voice_busy = heard.speech && voice_turn_is_busy(),
             .playback_active = heard.speech && audio_player_is_active(),
             .in_conversation = heard.speech && voice_turn_in_conversation(),
+            .gate_open = heard.speech && gemini_gate_is_open(),
         };
         const ambient_listener_vad_t vad =
             ambient_listener_core_vad(&s_core, &vin, request_vad, NULL);
@@ -163,6 +166,9 @@ static void ambient_listener_task(void *arg)
             /* DEBUG: in a rationed room this recurs every 10 s, and `voice` has
              * the totals. */
             ESP_LOGD(TAG, "VAD trigger refused by the voice-turn budget");
+        } else if (vad.verdict == AMBIENT_LISTENER_VAD_GATE_CLOSED) {
+            /* DEBUG for the same reason; `gemini` shows the window. */
+            ESP_LOGD(TAG, "VAD trigger skipped: outside the attended window");
         }
     }
 }

@@ -128,18 +128,28 @@ ambient_listener_vad_t ambient_listener_core_vad(ambient_listener_core_t *s,
         return r;
     }
 
-    r.request_err = request(ctx);
-    if (r.request_err == ESP_OK) {
-        r.verdict = AMBIENT_LISTENER_VAD_TRIGGERED;
-    } else if (r.request_err == ESP_ERR_NOT_ALLOWED) {
-        /* Rationed or past the spend ceiling (voice_budget.h). Treated as a
-         * trigger for the cooldown, so a talkative room is refused once per
-         * cooldown rather than on every frame at ~15 Hz — which is also what
-         * keeps the `refused` count meaningful. */
-        r.verdict = AMBIENT_LISTENER_VAD_RATIONED;
+    if (!in->gate_open) {
+        /* Outside the attended window the request is refused before the beep
+         * and the recording (voice_turn.c), but only after
+         * gemini_gate_refuse_early() has counted a denial, and with
+         * ESP_ERR_INVALID_STATE, which restarts nothing: asked on every speech
+         * frame, that is ~15 denials a second while someone talks to an
+         * unattended robot (#1353). Not asked; treated like a budget refusal. */
+        r.verdict = AMBIENT_LISTENER_VAD_GATE_CLOSED;
     } else {
-        r.verdict = AMBIENT_LISTENER_VAD_FAILED;
-        return r;
+        r.request_err = request(ctx);
+        if (r.request_err == ESP_OK) {
+            r.verdict = AMBIENT_LISTENER_VAD_TRIGGERED;
+        } else if (r.request_err == ESP_ERR_NOT_ALLOWED) {
+            /* Rationed or past the spend ceiling (voice_budget.h). Treated as a
+             * trigger for the cooldown, so a talkative room is refused once per
+             * cooldown rather than on every frame at ~15 Hz — which is also
+             * what keeps the `refused` count meaningful. */
+            r.verdict = AMBIENT_LISTENER_VAD_RATIONED;
+        } else {
+            r.verdict = AMBIENT_LISTENER_VAD_FAILED;
+            return r;
+        }
     }
     s->last_vad_trigger_ms = in->now_ms;
     /* The next turn must be earned by fresh speech, not by the tail of this

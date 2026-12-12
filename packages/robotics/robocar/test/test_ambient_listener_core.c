@@ -145,6 +145,7 @@ static ambient_listener_vad_in_t eligible(uint32_t t)
         .voice_busy = false,
         .playback_active = false,
         .in_conversation = false,
+        .gate_open = true,
     };
     return in;
 }
@@ -498,6 +499,66 @@ TEST(the_cooldown_holds_across_the_uint32_wrap)
     ASSERT(vad(&in).verdict == AMBIENT_LISTENER_VAD_TRIGGERED);
 }
 
+/* ========================================================================== */
+/* The attended window (#1353)                                                */
+/* ========================================================================== */
+
+TEST(a_closed_window_asks_for_no_turn)
+{
+    /* Outside the attended window voice_turn_request_vad() is refused with
+     * ESP_ERR_INVALID_STATE, after gemini_gate_refuse_early() has counted a
+     * denial. Asked on every speech frame, that is ~15 denials a second while
+     * someone talks to an unattended robot. The listener must not ask. */
+    const uint32_t t = speak_until_trigger(1000);
+    ASSERT(t != 0);
+    reset_requests(ESP_ERR_INVALID_STATE);
+    ambient_listener_vad_in_t in = eligible(t);
+    in.gate_open = false;
+    const ambient_listener_vad_t r = vad(&in);
+    ASSERT(r.verdict == AMBIENT_LISTENER_VAD_GATE_CLOSED);
+    ASSERT(s_requests == 0);
+
+    /* A second of continued speech: still nothing asked. */
+    for (uint32_t i = 1; i <= 15; i++) {
+        in = eligible(t + i * FRAME_MS);
+        in.gate_open = false;
+        vad(&in);
+    }
+    ASSERT(s_requests == 0);
+}
+
+TEST(a_closed_window_restarts_the_cooldown_and_resets_the_run)
+{
+    const uint32_t t = speak_until_trigger(1000);
+    ASSERT(t != 0);
+    reset_requests(ESP_OK);
+    ambient_listener_vad_in_t in = eligible(t);
+    in.gate_open = false;
+    vad(&in);
+    ASSERT(s_core.last_vad_trigger_ms == t);
+    ASSERT(speech_trigger_run_ms() == 0);
+
+    /* Inside the cooldown: not even the gate is consulted. */
+    in = eligible(t + FRAME_MS);
+    in.gate_open = false;
+    ASSERT(vad(&in).verdict == AMBIENT_LISTENER_VAD_COOLDOWN);
+
+    /* The window reopens (a console line): the next speech after the
+     * cooldown asks. */
+    in = eligible(t + AMBIENT_LISTENER_VAD_IDLE_COOLDOWN_MS);
+    ASSERT(vad(&in).verdict == AMBIENT_LISTENER_VAD_TRIGGERED);
+    ASSERT(s_requests == 1);
+}
+
+TEST(a_closed_window_still_feeds_the_gate_and_the_trigger)
+{
+    /* ambient_audio and speech_trigger keep running while the window is
+     * closed: `mic` tuning and the planner's audio latch read them. The
+     * window is an input to the VAD decision only. */
+    ASSERT(speak_until_trigger(1000) != 0);
+    ASSERT(s_core.frames_accepted > 0);
+}
+
 int main(void)
 {
     run_a_quiet_frame_reaches_the_gate();
@@ -521,6 +582,9 @@ int main(void)
     run_a_budget_refusal_counts_as_a_trigger_for_the_cooldown();
     run_another_error_changes_nothing_and_asks_again();
     run_the_cooldown_holds_across_the_uint32_wrap();
+    run_a_closed_window_asks_for_no_turn();
+    run_a_closed_window_restarts_the_cooldown_and_resets_the_run();
+    run_a_closed_window_still_feeds_the_gate_and_the_trigger();
 
     if (g_failures) {
         printf("%d failure(s)\n", g_failures);

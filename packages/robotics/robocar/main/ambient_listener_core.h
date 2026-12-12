@@ -167,6 +167,10 @@ typedef struct {
     bool playback_active;
     /** voice_turn_in_conversation(): selects the shorter cooldown. */
     bool in_conversation;
+    /** gemini_gate_is_open(): the attended window (gemini_gate_core.h) would
+     *  let a request out. Closed, no turn is requested: the request would be
+     *  refused anyway, and each refusal counts a gate denial (#1353). */
+    bool gate_open;
 } ambient_listener_vad_in_t;
 
 /** voice_turn_request_vad(), or the twin's stand-in. */
@@ -186,6 +190,10 @@ typedef enum {
     /** Any other error (no link, mic not ready, playback started): nothing
      *  changes, and the next speech frame asks again. */
     AMBIENT_LISTENER_VAD_FAILED,
+    /** The attended window is closed: nothing asked, but treated like a
+     *  budget refusal for the cooldown and the run, so a room that talks to
+     *  an unattended robot is turned away once per cooldown, not at ~15 Hz. */
+    AMBIENT_LISTENER_VAD_GATE_CLOSED,
 } ambient_listener_vad_verdict_t;
 
 typedef struct {
@@ -204,8 +212,9 @@ typedef struct {
  *
  * Fires when VAD is enabled, no turn is running, nothing is playing and
  * speech-shaped audio has been sustained, at most once per cooldown
- * (AMBIENT_LISTENER_VAD_IDLE_COOLDOWN_MS, or _CONV_ in a conversation). The
- * ration and spend ceiling sit inside @p request.
+ * (AMBIENT_LISTENER_VAD_IDLE_COOLDOWN_MS, or _CONV_ in a conversation), and
+ * only inside the attended window. The ration and spend ceiling sit inside
+ * @p request.
  */
 ambient_listener_vad_t ambient_listener_core_vad(ambient_listener_core_t *s,
                                                  const ambient_listener_vad_in_t *in,
