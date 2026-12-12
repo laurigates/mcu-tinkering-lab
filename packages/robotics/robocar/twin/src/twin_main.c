@@ -64,10 +64,6 @@
 #include "twin_signals.h"
 #include "voice_persona.h"
 
-#ifndef ESP_ERR_NOT_ALLOWED
-#define ESP_ERR_NOT_ALLOWED 0x10C /* ESP-IDF's value; the host esp_err.h shim lacks it */
-#endif
-
 /* ========================================================================== */
 /* Virtual clock                                                              */
 /* ========================================================================== */

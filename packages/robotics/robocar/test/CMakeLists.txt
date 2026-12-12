@@ -644,7 +644,7 @@ if(CJSON_FOUND)
 else()
     # A WARNING, not STATUS, so a local run does not pass by absence unseen
     # (#1300). CI greps for "cJSON not found" and fails; keep the phrase.
-    message(WARNING "cJSON not found — skipping test_gemini_parse, test_event_report_core, test_voice_history, test_live_proto, test_live_session_core and test_voice_prompts. Install via `brew install cjson` or `apt install libcjson-dev`.")
+    message(WARNING "cJSON not found — skipping test_gemini_parse, test_event_report_core, test_voice_history, test_live_proto, test_live_session_core, test_voice_prompts and test_voice_turn_core. Install via `brew install cjson` or `apt install libcjson-dev`.")
 endif()
 
 # -----------------------------------------------------------------------------

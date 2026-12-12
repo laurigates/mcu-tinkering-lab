@@ -186,11 +186,12 @@ test:
     echo "$configure_log"
     cmake --build build-host
     ctest --test-dir build-host --output-on-failure
-    # Six suites need cJSON; without it they are left out and ctest still
+    # Seven suites need cJSON; without it they are left out and ctest still
     # passes. Say so last, where it is read (#1300).
     if grep -q "cJSON not found" <<<"$configure_log"; then
         echo "WARNING: cJSON not found, so gemini_parse, event_report_core, voice_history," >&2
-        echo "         live_proto, live_session_core and voice_prompts did not run." >&2
+        echo "         live_proto, live_session_core, voice_prompts and voice_turn_core" >&2
+        echo "         did not run." >&2
         echo "         Install libcjson-dev (apt) or cjson (brew); CI runs them." >&2
     fi
 

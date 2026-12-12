@@ -40,12 +40,6 @@
 #include "esp_err.h"
 #include "voice_preroll.h"
 
-/* ESP-IDF's value. The host esp_err.h shim (test/include) lacks it; the twin
- * carries the same guard. A no-op on the device. */
-#ifndef ESP_ERR_NOT_ALLOWED
-#define ESP_ERR_NOT_ALLOWED 0x10C
-#endif
-
 #ifdef __cplusplus
 extern "C" {
 #endif
