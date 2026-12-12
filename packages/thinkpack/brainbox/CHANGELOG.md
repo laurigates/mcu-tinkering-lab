@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.2](https://github.com/laurigates/mcu-tinkering-lab/compare/thinkpack-brainbox-v0.1.1...thinkpack-brainbox-v0.1.2) (2026-12-12)
+
+
+### Features
+
+* **thinkpack-brainbox:** download a follower release and broadcast it over the mesh ([51adc89](https://github.com/laurigates/mcu-tinkering-lab/commit/51adc896e1bfe64a5978b62771abdcab9ec577ac)), closes [#1102](https://github.com/laurigates/mcu-tinkering-lab/issues/1102)
+
+
+### Bug Fixes
+
+* **thinkpack-brainbox:** refuse the CI credentials stub in just build ([8b1f8e0](https://github.com/laurigates/mcu-tinkering-lab/commit/8b1f8e0fefa2a7fc6bfad9e75dc73c97c610275d)), closes [#710](https://github.com/laurigates/mcu-tinkering-lab/issues/710)
+
 ## [0.1.1](https://github.com/laurigates/mcu-tinkering-lab/compare/thinkpack-brainbox-v0.1.0...thinkpack-brainbox-v0.1.1) (2026-11-28)
 
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.20](https://github.com/laurigates/mcu-tinkering-lab/compare/balancebot-v0.1.19...balancebot-v0.1.20) (2026-12-12)
+
+
+### Features
+
+* **tools:** per-design wall floor and schematic router fixes ([#1414](https://github.com/laurigates/mcu-tinkering-lab/issues/1414)) ([5686249](https://github.com/laurigates/mcu-tinkering-lab/commit/56862494f16524c0588ee1a4fbcd90fec56b4803))
+
+
+### Bug Fixes
+
+* **balancebot:** record why core 1 faulted, refuse arm with a silent IMU, confirm ctrl ([#1411](https://github.com/laurigates/mcu-tinkering-lab/issues/1411)) ([996bf13](https://github.com/laurigates/mcu-tinkering-lab/commit/996bf13ff34bf320be68236c7b0246f4c3db7fd3))
+
 ## [0.1.19](https://github.com/laurigates/mcu-tinkering-lab/compare/balancebot-v0.1.18...balancebot-v0.1.19) (2026-12-05)
 
 
