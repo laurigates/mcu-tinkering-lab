@@ -8,9 +8,11 @@ marks  runs only the registration-mark search a print-and-cut job starts with,
        prints the cutter's reply. The media moves under the sensor; the blade
        never comes down. Use it to find where a sheet on the mat is found
        before spending a sticker on a test cut.
-depth  sets the AutoBlade depth (J1, then TF<depth>,1) and waits for the
-       cutter to finish adjusting. Read the number in the blade's window
-       afterwards: it is the only confirmation the cutter gives.
+depth  sets the AutoBlade depth (J1, then TF<depth>,1), waits for the
+       cutter to finish adjusting, and asks what the blade's window shows: it
+       is the only confirmation the cutter gives. If the window shows another
+       number the command is sent again, up to three times. On 2026-11-12 the
+       window showed 10, then 0, then 1 for three requests for 1 (#1135).
 
 The connection comes from the same environment cut.sh reads: LABEL_CUTTER
 (usb, ble or bluetooth), LABEL_CUTTER_NAME, LABEL_CUTTER_ID, LABEL_CUTTER_ADDR.
@@ -96,7 +98,24 @@ def probe_marks(dev, plan_path: str, top: float, left: float) -> int:
     return 0 if reply == b"    0\x03" else 1
 
 
-def set_depth(dev, depth: int) -> int:
+DEPTH_TRIES = 3
+
+
+def confirm_depth(send, ask, depth: int, tries: int = DEPTH_TRIES) -> bool:
+    """send() the depth until ask() reports the window at it; False if it never is.
+
+    ask() returns what the person read: empty for "as asked", else a number.
+    An answer that is not a number counts as not read, and sends again.
+    """
+    for _ in range(tries):
+        send()
+        answer = ask().strip()
+        if answer == "" or answer == str(depth):
+            return True
+    return False
+
+
+def send_depth(dev, depth: int) -> None:
     dev.send_command(depth_commands(depth))
     start = time.monotonic()
     ready = 0
@@ -106,8 +125,26 @@ def set_depth(dev, depth: int) -> int:
     print(
         f"depth {depth} sent; the cutter adjusted for {time.monotonic() - start:.0f} s."
     )
-    print("Read the number in the AutoBlade's window: it should show", depth)
-    return 0
+
+
+def set_depth(dev, depth: int) -> int:
+    if not sys.stdin.isatty():
+        send_depth(dev, depth)
+        print("Read the number in the AutoBlade's window: it should show", depth)
+        return 0
+
+    def ask() -> str:
+        return input(f"What does the AutoBlade's window show? [Enter = {depth}] ")
+
+    if confirm_depth(lambda: send_depth(dev, depth), ask, depth):
+        print(f"depth {depth} confirmed by the window")
+        return 0
+    print(
+        f"the window did not show {depth} after {DEPTH_TRIES} tries; do not cut. "
+        "Set it by hand or power-cycle the cutter, and run this again.",
+        file=sys.stderr,
+    )
+    return 1
 
 
 def main(argv: list[str]) -> int:

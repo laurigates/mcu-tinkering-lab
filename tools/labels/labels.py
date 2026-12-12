@@ -3,7 +3,7 @@
 
     python3 tools/labels/labels.py build <data.toml> <out dir> [--limit N]
     python3 tools/labels/labels.py check <data.toml>
-    python3 tools/labels/labels.py candidates <data.toml> [--stock DIR]
+    python3 tools/labels/labels.py candidates [data.toml ...] [--stock DIR]
 
 A data file (see data/drawers-2026-10.toml) lists three kinds of sticker:
 
@@ -18,6 +18,13 @@ writes, into the output directory:
 
 - ``plan.json``          positions plus each sticker's content, for labels.typ
 - ``cut-p<N>.svg``       one kiss-cut file per page, for sendto_silhouette.py
+- ``cut-p<N>-through.svg`` the same outlines grown by ``[sheet] through_margin``,
+                         for a second job that cuts through the liner (#1110)
+
+``[sheet] mat = false`` lays a page out for a sheet loaded without the cutting
+mat (#1134): the marks, and so the stickers, start 30 mm in from the leading
+edge, and the bottom mark sits 40 mm short of the trailing edge so the rollers
+still hold the sheet when the sensor reads it.
 
 Python owns the geometry so that the printed sticker and its cut line come from
 one set of numbers; Typst only draws what the plan says. Units are millimetres
@@ -29,7 +36,8 @@ top-right and bottom-left corners, 0.3 mm lines. The cutter's optical sensor
 finds them and maps the cut onto the print.
 
 ``candidates`` reads a parts-stock tree (``items/**/*.toml``) read-only and prints
-draft ``[[label]]`` entries for every item no label names with ``stock = "<slug>"``.
+draft ``[[label]]`` entries for every item no label in the given data files
+(default: every ``data/*.toml``) names with ``stock = "<slug>"``.
 """
 
 from __future__ import annotations
@@ -62,6 +70,19 @@ MARK_CLEARANCE = 2.0
 # Space between neighbouring stickers: room to peel one without lifting the next,
 # and for the printed colour bands' bleed.
 DEFAULT_GAP = 3.0
+# The through cut runs this far outside the kiss cut. Two neighbours' through
+# cuts must not meet, so it stays under half the gap.
+DEFAULT_THROUGH_MARGIN = 1.0
+# Without the mat: no sticker within this far of the leading edge (a cut 10 mm
+# in tore, #1134), and the bottom mark this far short of the trailing edge.
+MATLESS_LEAD_MM = 30.0
+MATLESS_TRAIL_MM = 40.0
+MATLESS_REG = {
+    "x": 10.0,
+    "y": MATLESS_LEAD_MM,
+    "w": 190.0,
+    "l": PAGE_H - MATLESS_LEAD_MM - MATLESS_TRAIL_MM,
+}
 
 # Render kinds labels.typ can draw. test_labels.py checks the template knows each.
 RENDER_KINDS = {
@@ -219,8 +240,20 @@ def load(path: Path) -> dict:
         raise DataError(f"{path}: schema must be 1")
     colours = {k: _hex(v, f"[colors].{k}") for k, v in raw.get("colors", {}).items()}
     sheet = raw.get("sheet", {})
-    reg = {**DEFAULT_REG, **sheet.get("regmarks", {})}
+    mat = bool(sheet.get("mat", True))
+    reg = {**(DEFAULT_REG if mat else MATLESS_REG), **sheet.get("regmarks", {})}
     gap = float(sheet.get("gap", DEFAULT_GAP))
+    margin = float(sheet.get("through_margin", DEFAULT_THROUGH_MARGIN))
+    if not 0 < margin < gap / 2:
+        raise DataError(
+            f"[sheet] through_margin {margin:g} mm must be above 0 and under half "
+            f"the gap ({gap:g} mm), or neighbouring through cuts meet"
+        )
+    if margin > MARK_CLEARANCE:
+        raise DataError(
+            f"[sheet] through_margin {margin:g} mm would cut within the "
+            f"{MARK_CLEARANCE:g} mm kept clear of each mark"
+        )
 
     labels = []
     for i, e in enumerate(raw.get("label", [])):
@@ -263,6 +296,8 @@ def load(path: Path) -> dict:
         "title": raw.get("title", path.stem),
         "regmarks": reg,
         "gap": gap,
+        "through_margin": margin,
+        "mat": mat,
         "labels": labels,
         "strips": strips,
     }
@@ -375,6 +410,23 @@ def regmark_svg(reg: dict) -> str:
     )
 
 
+def grow(r: Rect, margin: float) -> Rect:
+    return Rect(r.x0 - margin, r.y0 - margin, r.x1 + margin, r.y1 + margin)
+
+
+def grown(p: Placed, margin: float) -> Placed:
+    """The sticker's outline moved out by margin; corners stay concentric."""
+    return Placed(
+        p.kind,
+        p.x - margin,
+        p.y - margin,
+        p.w + 2 * margin,
+        p.h + 2 * margin,
+        p.r + margin,
+        p.content,
+    )
+
+
 def rounded_rect_path(p: Placed) -> str:
     """A closed path, clockwise from the top edge; arcs for the corners."""
     x0, y0, x1, y1, r = p.x, p.y, p.x + p.w, p.y + p.h, p.r
@@ -408,6 +460,8 @@ def plan(data: dict, pages: list[list[Placed]]) -> dict:
     return {
         "title": data["title"],
         "page": {"w": PAGE_W, "h": PAGE_H},
+        "mat": data["mat"],
+        "through_margin": data["through_margin"],
         "regmarks": {
             **data["regmarks"],
             "square": REG_SQUARE,
@@ -444,6 +498,8 @@ def build(data_path: Path, out: Path, limit: int | None = None) -> list[list[Pla
     for n, page in enumerate(pages, 1):
         cut = page[:limit] if limit else page
         (out / f"cut-p{n}.svg").write_text(cut_svg(cut, data["regmarks"]))
+        through = [grown(p, data["through_margin"]) for p in cut]
+        (out / f"cut-p{n}-through.svg").write_text(cut_svg(through, data["regmarks"]))
     return pages
 
 
@@ -540,15 +596,27 @@ def candidate(slug: str, doc: dict) -> str:
     return "\n".join(lines)
 
 
-def candidates(data_path: Path, stock: Path) -> str:
-    with data_path.open("rb") as f:
-        raw = tomllib.load(f)
-    labelled = {e["stock"] for e in raw.get("label", []) if e.get("stock")}
+def default_data_files() -> list[Path]:
+    return sorted((Path(__file__).resolve().parent / "data").glob("*.toml"))
+
+
+def candidates(data_paths: list[Path], stock: Path) -> str:
+    """Drafts for the items no label in any of data_paths names."""
+    labelled: set[str] = set()
+    for data_path in data_paths:
+        with data_path.open("rb") as f:
+            raw = tomllib.load(f)
+        labelled |= {e["stock"] for e in raw.get("label", []) if e.get("stock")}
     items = stock_items(stock)
     if not items:
         raise DataError(f"{stock}/items holds no item files")
     out = [candidate(slug, doc) for slug, doc in items if slug not in labelled]
-    header = f"# {len(out)} of {len(items)} parts-stock items have no label in {data_path.name}\n\n"
+    where = (
+        data_paths[0].name if len(data_paths) == 1 else f"{len(data_paths)} data files"
+    )
+    header = (
+        f"# {len(out)} of {len(items)} parts-stock items have no label in {where}\n\n"
+    )
     return header + "\n".join(out)
 
 
@@ -573,7 +641,12 @@ def main(argv: list[str] | None = None) -> int:
     k = sub.add_parser(
         "candidates", help="draft labels for parts-stock items that have none"
     )
-    k.add_argument("data", type=Path)
+    k.add_argument(
+        "data",
+        type=Path,
+        nargs="*",
+        help="data files whose labels count (default: every tools/labels/data/*.toml)",
+    )
     k.add_argument("--stock", type=Path, default=DEFAULT_STOCK)
     args = ap.parse_args(argv)
     try:
@@ -585,7 +658,7 @@ def main(argv: list[str] | None = None) -> int:
             pages = layout(load(args.data))
             print(f"ok: {sum(len(p) for p in pages)} stickers on {len(pages)} page(s)")
         else:
-            sys.stdout.write(candidates(args.data, args.stock))
+            sys.stdout.write(candidates(args.data or default_data_files(), args.stock))
     except (DataError, OSError, tomllib.TOMLDecodeError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
