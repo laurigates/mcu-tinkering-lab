@@ -14,7 +14,11 @@ A design is a ``design.py`` exposing
   centres a part offers other parts, in its mounting face's frame. Each
   part's holes must lie on the 10 mm grid (tools/cadstd, ADR-035); build
   them from ``cadstd.grid.points`` so the declaration and the cut agree. A
-  design without it is not checked against the grid.
+  design without it is not checked against the grid;
+- optionally ``WALL_FLOOR`` (mm) with ``WALL_FLOOR_REASON``: the thinnest
+  wall any printed part may have. The default is ``cadstd.MIN_WALL``
+  (2.0 mm); a design under it must say why (an MJF web the servo's own
+  drawing sets, say). Not ``MIN_WALL``: designs import that name from cadstd.
 
 Bodies in the same ``group`` move together and may touch or overlap (a servo
 in its own pocket, a horn screwed to its arm), so only pairs from different
@@ -25,7 +29,8 @@ loose hardware its own group when it should be checked against what it
 fastens.
 
 Run: ``python -m mechanism.check <design dir>``; writes
-``<design dir>/output/check.json`` and exits 1 on any clash or off-grid hole.
+``<design dir>/output/check.json`` and exits 1 on any clash, off-grid hole or
+printed wall under the design's floor.
 """
 
 from __future__ import annotations
@@ -38,7 +43,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from build123d import Part
-from cadstd import grid
+from cadstd import MIN_WALL, grid
 
 PAN_SWEEP = [-90, -60, -30, 0, 30, 60, 90]
 TILT_SWEEP = [-45, -30, 0, 30, 45]
@@ -47,6 +52,7 @@ DEFAULT_REST = (0, 0)
 DEFAULT_JOINTS = ("pan", "tilt")
 DEFAULT_POSES = [("corner-pan60-tilt30", (60, 30))]  # extra showcase views
 CLASH_TOL_MM3 = 0.01
+WALL_TOLERANCE = 0.05  # thinnest() samples on a grid; tools/enclosure's figure
 
 
 @dataclass
@@ -145,8 +151,28 @@ def grid_report(mod) -> dict[str, list[list[float]]] | None:
     return out
 
 
+def wall_floor(mod) -> dict:
+    """The design's wall floor and why: ``WALL_FLOOR`` or ``cadstd.MIN_WALL``."""
+    mm = getattr(mod, "WALL_FLOOR", None)
+    if mm is None:
+        return {"mm": MIN_WALL, "reason": "cadstd.MIN_WALL"}
+    reason = getattr(mod, "WALL_FLOOR_REASON", "")
+    if mm < MIN_WALL and not reason:
+        raise ValueError(
+            f"WALL_FLOOR = {mm} is under cadstd.MIN_WALL ({MIN_WALL}); "
+            "set WALL_FLOOR_REASON to say why"
+        )
+    return {"mm": float(mm), "reason": reason or "design"}
+
+
+def thin_walls(parts: dict, floor: dict) -> dict[str, float]:
+    """Printed parts whose thinnest wall is under the floor, by name."""
+    limit = floor["mm"] - WALL_TOLERANCE
+    return {n: p["thinnest_mm"] for n, p in parts.items() if p["thinnest_mm"] < limit}
+
+
 def failed(r: dict) -> bool:
-    return bool(r["clashes"]) or bool(r.get("grid_off"))
+    return bool(r["clashes"]) or bool(r.get("grid_off")) or bool(r.get("thin_walls"))
 
 
 def _enclosure_thickness():
@@ -163,6 +189,7 @@ def _enclosure_thickness():
 def report(design_dir: Path) -> dict:
     thinnest = _enclosure_thickness().thinnest
     mod = load(design_dir)
+    floor = wall_floor(mod)
     parts = {}
     for name, part in mod.printed_parts().items():
         t = thinnest(part)
@@ -176,6 +203,8 @@ def report(design_dir: Path) -> dict:
     r = {
         "entry": design_dir.name,
         "parts": parts,
+        "wall_floor": floor,
+        "thin_walls": thin_walls(parts, floor),
         "clashes": sweep(mod),
         "excused": excused(mod.assembly(*rest(mod))),
     }
