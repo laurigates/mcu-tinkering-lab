@@ -173,6 +173,7 @@ humans: [CONTRIBUTING.md § Commit messages](CONTRIBUTING.md#commit-messages).
 - **Never commit** `credentials.h`, `wifi_config.h`, or files ending in `.key`, `.secret`, `.token`
 - Pre-commit hooks block credential files automatically
 - Use `sdkconfig.defaults` for non-sensitive ESP-IDF config; sensitive values go in `credentials.h` (gitignored)
+- Exception: robocar keeps its secrets in NVS, set at runtime (Improv for WiFi, `gemini auth`, `mqtt auth`, `mqtt broker` on the serial console). Release and OTA images carry an empty `credentials.h` stub, and a local `credentials.h` is only a fallback below NVS ([wifi-and-ota.md](packages/robotics/robocar/docs/firmware/wifi-and-ota.md))
 
 ## Architecture Notes
 
