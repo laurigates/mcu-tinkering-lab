@@ -15,8 +15,8 @@ set only ``testpaths`` and docs/schematics had no pytest section (#1364). So:
   declaration does not hide a misspelling of it.
 - A project that measures coverage in CI holds a floor in its own
   ``[tool.coverage.report] fail_under``, so a local ``pytest --cov`` fails
-  where CI does. Only melody-detector training here: the simulation's floor
-  is with its package (#1189).
+  where CI does: melody-detector training, and the robocar simulation since
+  #1408.
 """
 
 from __future__ import annotations
@@ -30,7 +30,10 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 STRICT = ("--strict-markers", "--strict-config")
 # Projects whose CI step runs `pytest --cov` and the lowest floor allowed.
-COVERAGE_FLOORS = {"packages/audio/melody-detector/training": 85}
+COVERAGE_FLOORS = {
+    "packages/audio/melody-detector/training": 85,
+    "packages/robotics/robocar/simulation": 90,
+}
 # Markers pytest itself defines: using them needs no declaration.
 BUILTIN_MARKERS = {
     "parametrize",
@@ -39,12 +42,6 @@ BUILTIN_MARKERS = {
     "xfail",
     "usefixtures",
     "filterwarnings",
-}
-# Declared markers no test uses yet, left to the thread that owns the project:
-# the robocar simulation's cleanup (#1189) drops or uses these. Empty the
-# entry when it lands; the test then holds the project like the others.
-UNUSED_MARKERS_PENDING = {
-    "packages/robotics/robocar/simulation": {"hardware", "integration", "slow"},
 }
 MARK_USE = re.compile(r"pytest\.mark\.(\w+)")
 
