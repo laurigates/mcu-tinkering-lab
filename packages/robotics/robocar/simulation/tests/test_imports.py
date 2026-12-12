@@ -27,6 +27,7 @@ MODULES = {
     "texture": (),
     "motor_controller": (),
     "plant": (),
+    "physics": (),
     "plant_demo": (),
     "robot_model": (),
     "trace_view": (),

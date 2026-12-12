@@ -43,7 +43,7 @@ import yaml
 
 from .arena import Arena, ArenaError, Box, Cylinder, Rgb, parse_arena
 from .jpeg import encode_rgb, rgb_to_ycbcr
-from .robot_model import DCMotor, PhysicsEngine
+from .physics import DCMotor, PhysicsEngine
 from .texture import face_colour, floor_colour, solid_colour
 
 DRIVES = ("forward", "reverse", "coast", "brake")
