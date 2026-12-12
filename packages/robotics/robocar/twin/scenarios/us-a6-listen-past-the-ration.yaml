@@ -1,0 +1,42 @@
+# US-A6: `listen` is answered even when the hands-free ration is spent, and it
+# counts against the per-boot ceiling.
+#
+# The console sets the ration to 1 hands-free request per 5 minutes and the
+# ceiling to 3 requests (`voice ration 1 300`, `voice turns 3`;
+# console_voice.c, voice_budget_configure_*()). Speech at 10 s takes the
+# ration (a hands-free turn, charged: 1 of 3). Speech at 25 s, past the idle
+# cooldown, is refused by the ration at the listener's request
+# (voice_turn_core_enqueue() RATIONED). `listen 1` at 40 s is not hands-free,
+# so the ration does not apply (voice_budget_check(vad = false)): it runs and
+# is charged (2 of 3). `listen 1` at 50 s runs too and its charge reaches the
+# ceiling (3 of 3, voice_turn_core_charge() true). `listen 1` at 60 s is
+# refused by the ceiling.
+id: us-a6-listen-past-the-ration
+stories: [US-A6]
+seed: 15
+duration: 70s
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: workbench, pose: C}}
+  - {at: 1s, console: voice ration 1 300}
+  - {at: 2s, console: voice turns 3}
+  - {at: 10s, speech: {peak_db: 20, dur: 1500ms}}
+  - {at: 25s, speech: {peak_db: 20, dur: 1500ms}}
+  - {at: 40s, console: listen 1}
+  - {at: 50s, console: listen 1}
+  - {at: 60s, console: listen 1}
+models:
+  planner: inline
+  voice: inline
+default: {status: 200, latency: 1s, call: stop}
+voice_default: {status: 200, latency: 1s, reply: "I am listening."}
+expect:
+  - voice_turn: {vad: true, outcome: spoken, between: [10s, 20s], count: 1}
+  - vad: {verdict: rationed, between: [25s, 27s], count: 1}
+  - voice_request: {vad: true, verdict: rationed, count: 1}
+  - voice_request: {vad: false, verdict: ok, between: [40s, 40s], count: 1}
+  - voice_turn: {vad: false, outcome: spoken, tripped: false, between: [40s, 45s], count: 1}
+  - voice_turn: {vad: false, outcome: spoken, tripped: true, between: [50s, 55s], count: 1}
+  - voice_request: {vad: false, verdict: ceiling, between: [60s, 60s], count: 1}
+  - requests: {kind: voice_turn, count: 3}
+  - utterance: {source: voice_turn, count: 3}

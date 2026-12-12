@@ -1,0 +1,36 @@
+# US-B5 (the D half): whatever the model writes, only delivery tags on the
+# speech_tags.h allow-list reach the speaker. speech_queue_post() is the one
+# choke point every spoken line passes (speech_queue.c), and the twin posts
+# through the same speech_tags_sanitize(): an unknown tag is dropped, at most
+# SPEECH_TAG_MAX_PER_LINE (2) allowed tags are kept, and a line that was
+# nothing but tags is not spoken at all (run_turn(): "reply dropped").
+#
+# Persona fi-1950. A `listen` answer with an allowed tag and an invented one;
+# then one with three allowed tags; then one that is only a tag. The persona's
+# own fit (wording, register) is the J half and not checked here.
+id: us-b5-only-allowed-delivery-tags
+stories: [US-B5]
+persona: fi-1950
+seed: 18
+duration: 40s
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: kitchen-table, pose: C}}
+  - {at: 5s, console: listen 1}
+  - {at: 15s, console: listen 1}
+  - {at: 25s, console: listen 1}
+models:
+  planner: inline
+  voice: inline
+default: {status: 200, latency: 1s, call: stop}
+voice_responses:
+  - {status: 200, latency: 1s, reply: "[sighs] Kuppi on sininen. [robottiäänellä] Niin on."}
+  - {status: 200, latency: 1s, reply: "[laughs] Hyvä. [sighs] Kiitos. [whispers] Hei."}
+  - {status: 200, latency: 1s, reply: "[pauses dramatically]"}
+expect:
+  - utterance: {source: voice_turn, text_contains: "[sighs] Kuppi on sininen.", between: [5s, 10s], count: 1}
+  - utterance: {source: voice_turn, text_contains: robottiäänellä, count: 0}
+  - utterance: {source: voice_turn, text_contains: "[laughs] Hyvä. [sighs] Kiitos.", between: [15s, 20s], count: 1}
+  - utterance: {source: voice_turn, text_contains: "[whispers]", count: 0}
+  - utterance: {source: voice_turn, between: [25s, 40s], count: 0}
+  - voice_turn: {outcome: post_failed, between: [25s, 40s], count: 1}

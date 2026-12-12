@@ -1,0 +1,40 @@
+# US-E3, the voice half: voice-turn requests stop at the per-boot ceiling and
+# stay stopped until `voice resume`.
+#
+# `voice turns 2` lowers the ceiling (console_voice.c,
+# voice_budget_configure_ceiling()). Two `listen` turns run and are charged;
+# the second charge reaches the ceiling (voice_turn_core_charge() true). From
+# then every request is refused at enqueue with CEILING, hands-free
+# (scripted speech, past the listener's cooldown) and `listen` alike, however
+# long the robot waits: the fuse has no timer (voice_budget.h). `voice resume`
+# (voice_budget_resume()) zeroes the counters, and the next `listen` runs.
+id: us-e3-voice-fuse
+stories: [US-E3]
+seed: 16
+duration: 300s
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: workbench, pose: C}}
+  - {at: 1s, console: voice turns 2}
+  - {at: 10s, console: listen 1}
+  - {at: 20s, console: listen 1}
+  - {at: 30s, console: listen 1}
+  - {at: 50s, speech: {peak_db: 20, dur: 1500ms}}
+  - {at: 250s, console: listen 1}
+  - {at: 260s, console: voice resume}
+  - {at: 270s, console: listen 1}
+models:
+  planner: inline
+  voice: inline
+default: {status: 200, latency: 1s, call: stop}
+voice_default: {status: 200, latency: 1s, reply: "Here."}
+expect:
+  - voice_turn: {outcome: spoken, tripped: false, between: [10s, 15s], count: 1}
+  - voice_turn: {outcome: spoken, tripped: true, between: [20s, 25s], count: 1}
+  - voice_request: {vad: false, verdict: ceiling, between: [30s, 30s], count: 1}
+  - voice_request: {vad: true, verdict: ceiling, between: [50s, 52s], count: 1}
+  - voice_request: {vad: false, verdict: ceiling, between: [250s, 250s], count: 1}
+  - requests: {kind: voice_turn, between: [0s, 259s], count: 2}
+  - voice_request: {vad: false, verdict: ok, between: [270s, 270s], count: 1}
+  - voice_turn: {outcome: spoken, between: [270s, 275s], count: 1}
+  - requests: {kind: voice_turn, between: [260s, 300s], count: 1}
