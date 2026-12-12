@@ -29,7 +29,7 @@
 # Diode leakage (#1280 pre-fab review): with the switch off, d_sense is
 # reverse-biased by most of the pack voltage, and its leakage flows from
 # COMMON through gate_pu (100 kOhm), so 10 uA of leakage is -1.0 V of VGS, the
-# DMP3013SFV's minimum threshold; with the switch on, d_sw's leakage fights
+# DMP3018SFV's minimum threshold; with the switch on, d_sw's leakage fights
 # SENSE's pull-up. A B5819W guarantees only IR <= 1 mA (40 V, 25 C), so both
 # diodes are SD101AW: IRM 0.2 uA max at 50 V, 25 C (JSCJ datasheet, LCSC
 # C3031887). At 60 C that is a few uA (Schottky leakage roughly doubles per

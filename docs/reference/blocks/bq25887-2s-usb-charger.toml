@@ -240,7 +240,10 @@
 # at least 10 uF after derating; TI recommends 44 uF for best performance).
 # SNS 3 x 22 uF 25 V (44 uF minimum suggested for 2.2 A; ripple scales with
 # charge current, which is here under half that). BAT 2 x 10 uF (10 uF minimum
-# after derating). REGN 4.7 uF, BTST to SW 47 nF, each as in §6. The three
+# after derating) on 1206 50 V X5R (Samsung CL31A106KBHNNNE, C13585, Basic):
+# two 0805 25 V X5R (C15850) were estimated near or under 10 uF together at
+# 8.4 V; a 1206 rated 50 V keeps more (estimate, the DC-bias curve is unread;
+# 2026-12-11 board review). REGN 4.7 uF, BTST to SW 47 nF, each as in §6. The three
 # 22 uF on SNS are 1210 X7R 25 V (Samsung CL32B226KAJNNNE, C309062) since the
 # #1280 pre-fab review: three 0805 X5R (C45783) were estimated near 35 uF at
 # 8.4 V, under 44. A 1210 X7R at a third of its rating keeps more (estimate,
@@ -259,10 +262,11 @@
 # 401 in stock (low: a board of 1 uses 1, a run of 100 does not fit; the other
 # part is C2862617 BQ25887RGET, tape-and-reel 250, 0 in stock). C435392
 # inductor extended, 68074. C17739 5.23 k extended, 860. C21841 30.1 k
-# extended, 10736. C107154 47 nF extended, 428133. The rest are basic or
-# preferred: C28323 1 uF, C1779 4.7 uF, C15850 10 uF, C45783 22 uF, C17414
+# extended, 10736. The rest are basic or preferred: C53134 47 nF (basic since
+# 2026-12-12; was C107154, extended), C13585 10 uF 1206, C28323 1 uF, C1779
+# 4.7 uF, C15850 10 uF, C45783 22 uF, C17414
 # 10 k, C17540 200 R, C17617 300 R, C27834 5.1 k, C17837 820 R (preferred).
-# Five extended lines in all: the IC, the inductor and three passives.
+# Four extended lines in all: the IC, the inductor and two passives.
 # AliExpress was not checked: a VQFN-24 is placed by JLCPCB, not by hand.
 
 [block]
@@ -352,16 +356,16 @@ lcsc = "C309062"
 [parts.cbat1]
 name = "10 uF BAT"
 kind = "capacitor"
-part = "c0805"
-value = "10uF 25V"
-lcsc = "C15850"
+part = "c1206"
+value = "10uF 50V"
+lcsc = "C13585"
 
 [parts.cbat2]
 name = "10 uF BAT"
 kind = "capacitor"
-part = "c0805"
-value = "10uF 25V"
-lcsc = "C15850"
+part = "c1206"
+value = "10uF 50V"
+lcsc = "C13585"
 
 [parts.cregn]
 name = "4.7 uF REGN"
@@ -376,7 +380,7 @@ name = "47 nF bootstrap, BTST to SW"
 kind = "capacitor"
 part = "c0805"
 value = "47nF 50V"
-lcsc = "C107154"
+lcsc = "C53134"
 
 # 1110 / 820 = 1.35 A typical, 1276 / 820 = 1.56 A maximum.
 [parts.rilim]
