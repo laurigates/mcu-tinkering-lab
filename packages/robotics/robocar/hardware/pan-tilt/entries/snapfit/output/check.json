@@ -77,6 +77,11 @@
       "valid": true
     }
   },
+  "wall_floor": {
+    "mm": 1.0,
+    "reason": "MJF tournament entry; JLC3DP's MJF minimum is ~1.0 mm"
+  },
+  "thin_walls": {},
   "clashes": {},
   "excused": [
     "pan-servo / pan-horn",
