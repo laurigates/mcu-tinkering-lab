@@ -21,5 +21,6 @@ dev = [
 package = false
 
 [tool.pytest.ini_options]
+addopts = "--strict-markers --strict-config"
 testpaths = ["tests"]
 pythonpath = ["."]
