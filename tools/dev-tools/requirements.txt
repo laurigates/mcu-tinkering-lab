@@ -2,3 +2,7 @@
 # manager bumps them; test.yml installs this file, `just install-dev-tools`
 # reads it, and tools/test_dev_tools.py holds the three in step.
 pre-commit==4.7.0
+# pre-commit's virtualenv, pinned too: osv-scanner resolves an unpinned
+# dependency to an older release (21.9.1, with eleven advisories at CVSS 7 or
+# more) and dependency-audit.yml fails on it. 21.17.4 has none on PyPI.
+virtualenv==21.17.4
