@@ -190,13 +190,25 @@ source already states, written so a scenario can test it.
    *Progress (2026-11-06):* built in `packages/robotics/robocar/twin`; US-E1, US-E2,
    US-A4, US-F2 and the planner half of US-E3 pass under
    `just robocar-twin::test` (CI: `robocar-twin.yml`) with inline replies.
-   The voice fuse half of US-E3, and `plan resume` / `voice resume`, wait for
-   voice_turn_core (phase 2): `voice_budget` is not in the twin yet.
+   The voice fuse half of US-E3, and `plan resume` / `voice resume`, waited
+   for phase 2 (done 2026-12-12, below).
    *Progress (2026-11-29):* `gemini_request.c` is extracted (#1344), and
    against the physics plant the request key is the hash of the
    firmware-built body (#1347); scripted frames keep the proxy descriptor.
 2. **Voice path**: voice-turn core and listener trigger driven by scripted
    speech events; US-A1–A6, US-B*.
+   *Progress (2026-12-12, #981):* the twin runs voice turns through
+   `voice_turn_core` and the mic path through `ambient_listener_core`
+   (screen, hear, VAD) with `speech_trigger`, `voice_preroll` and
+   `voice_endpoint`. Scripted `speech` events start hands-free turns and
+   `voice_turn` events start listen turns. Voice requests are keyed by the
+   sha256 of the body `voice_turn_core_build_body` builds. `voice_budget`
+   is linked, and the console's `voice resume` and `plan resume` act as the
+   firmware's do. The D halves of US-A1–A6 and US-B1, B2, B3 and B5,
+   and the voice fuse of US-E3, pass under `just robocar-twin::test`.
+   Not covered: the J halves (phase 3); US-A5 tones heard during the start
+   cue, which has no PCM in the twin; and US-B4, which needs body content
+   in scripted frames from the planner request path.
 3. **Live and judged**: live Gemini adapter with spend guard, rubric judge,
    scorecard and model matrix (H-3, H-4).
 4. **Field loop**: capture-to-scenario converter (H-5), head/gaze stories with
