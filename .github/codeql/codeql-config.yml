@@ -1,0 +1,12 @@
+# CodeQL configuration for codeql.yml. Vendored and generated trees are not
+# this repo's code: the same exclusions as tools/cquality.sh's EXCLUDES.
+name: mcu-tinkering-lab
+paths-ignore:
+  - '**/managed_components/**'
+  - '**/components/esp-idf-lib/**'
+  - '**/external/**'
+  - '**/build/**'
+  - '**/build-host/**'
+  - '**/.esphome/**'
+  - '**/.venv/**'
+  - '**/tinyusb_port/**'

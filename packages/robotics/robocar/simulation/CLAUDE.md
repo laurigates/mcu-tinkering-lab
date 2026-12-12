@@ -1,8 +1,7 @@
 # CLAUDE.md — robocar-simulation
 
 The robocar plant (wheels, contacts, rangefinders, floor sensors) that the
-behaviour twin steps in lockstep, the viewer for the twin's traces, and the
-legacy model of the removed dual-ESP32 car. Design: [ADR-036](../../../../docs/decisions/ADR-036-robocar-twin-plant-port.md).
+behaviour twin steps in lockstep, and the viewer for the twin's traces. Design: [ADR-036](../../../../docs/decisions/ADR-036-robocar-twin-plant-port.md).
 Usage, the stepper protocol and the arena schema: [README.md](README.md).
 
 ## Quick Reference
@@ -19,8 +18,8 @@ just type-check      # ty (astral)
 just robocar-twin::view   # Run the twin scenarios and write a replay page per trace
 ```
 
-**Package manager**: `uv`. `uv sync --extra dev` installs the plant, the robot
-model and the test tools. Python is pinned to 3.12 (`.python-version`).
+**Package manager**: `uv`. `uv sync --extra dev` installs the plant, the trace
+viewer and the test tools. Python is pinned to 3.12 (`.python-version`).
 
 **Import package**: `robocar_sim`, at `src/robocar_sim/`, with relative imports
 inside it. Tests and scripts import `robocar_sim.<module>`; nothing edits
@@ -40,14 +39,11 @@ inside it. Tests and scripts import `robocar_sim.<module>`; nothing edits
 | `trace_view.py` | Twin trace + scenario to a self-contained HTML replay page; Jinja2 templates in `templates/` | core + view (page: a browser, three.js from a CDN) |
 | `templates/` | The viewer's pages: `base.html` (layout), `components.html` (macros), `theme.css` (the colour tokens both pages include), `trace_view.html`, `trace_index.html`; `assets/` holds the stylesheet and the page script's parts, inlined verbatim | — |
 | `plant_demo.py` | Scripted drive, pose trace, plot where matplotlib is installed | core (plot: viz) |
-| `robot_model.py` | `DCMotor` and `PhysicsEngine` (used by the plant), `DifferentialDriveRobot` (legacy) | core |
-| `motor_controller.py` | Legacy PID control and encoder model | core |
-| `error_handling.py` | Legacy error handler; a process singleton that writes `simulation_errors.log` | core |
-| `camera_simulation.py` | Legacy synthetic camera feed | viz (OpenCV, spatialmath) |
+| `physics.py` | `DCMotor` (back EMF, current lag, friction) and `PhysicsEngine` (the Pymunk space, walls, obstacles, chassis, ray queries), stepped by the plant | core |
 
 Core is numpy, pymunk and pyyaml. The optional runtime extras are `view`
-(Jinja2, for the trace viewer; `dev` includes it) and `viz` (the legacy camera
-and the plant demo's plot).
+(Jinja2, for the trace viewer; `dev` includes it) and `viz` (matplotlib, for
+the plant demo's plot).
 
 ## Rules
 
@@ -55,8 +51,6 @@ and the plant demo's plot).
   no wall clock, no threads, no process-wide state, no file written, no
   swallowed exception. `tests/test_plant.py` and `tests/test_plant_stepper.py`
   hold it, in-process and across processes.
-- **The plant does not go through `DifferentialDriveRobot`**, `error_handling`
-  or `motor_controller`. It reuses `DCMotor` and `PhysicsEngine` only.
 - **Keep the core light.** ADR-036 section 3 has the twin harness start the
   plant with `uv run --project <this directory> --locked`, so a dependency
   added to `[project] dependencies` is installed for every coupled scenario. Anything
@@ -72,7 +66,7 @@ and the plant demo's plot).
   that package in `tests/test_imports.py`, which imports every module in the
   package. `ty` ignores unresolved imports (`import-not-found = "ignore"`), so
   that test is what catches an import of a removed module. CI does not install
-  `viz`, so `ty` there checks the legacy camera only against the core.
+  `viz`.
 - **The trace viewer draws the plant's robot.** Its sensor rays and floor reads
   come from `Plant.sense()` and its mounts from `plant.yaml`; do not give the
   page its own copy of a figure the plant has, the camera's included. Its
@@ -96,9 +90,6 @@ and the plant demo's plot).
   harness (`../twin/harness`): change them together with ADR-036.
 - **A new figure in `plant.yaml` is marked as an estimate** with the
   measurement that replaces it, unless the repo holds a measured value to cite.
-- **`DCMotor` and `PhysicsEngine` are shared with the legacy model.** The
-  plant's additions to them are optional arguments whose defaults keep the
-  legacy behaviour; `tests/test_robot_model.py` holds that.
 - **release-please owns** `version.txt`, `CHANGELOG.md`, the `version` line in
   `pyproject.toml` and this project's entry in `uv.lock`.
 - **Regenerate `uv.lock` with the uv version CI pins**
@@ -133,23 +124,18 @@ and the plant demo's plot).
 
 ```bash
 just test
-uv run --extra dev pytest tests/ --cov=src --cov-report=term --cov-fail-under=25 -v   # what CI runs
+uv run --extra dev pytest tests/ --cov=src --cov-report=term -v   # what CI runs
 ```
 
-CI enforces `--cov-fail-under=25` over the whole package on the core and `dev`
-dependencies; do not omit a module from the measurement to meet it. The floor
-is passed without the plant's tests too (see `.claude/rules/testing.md`), so
-read `plant.py` and `arena.py` in the coverage table when changing them.
-Tests that need a `viz` package skip where it is not installed.
-The legacy robot-model tests write `simulation_errors.log` to the working
-directory (git-ignored).
+The whole-package coverage floor is `fail_under` in `pyproject.toml`'s
+`[tool.coverage.report]` (90 %, measured 96 % on 2026-12-12), and CI passes no
+`--cov-fail-under` flag that would override it (`tests/test_pyproject.py`).
+Do not omit a module from the measurement to meet it. `test.yml` also holds
+`plant.py` and `arena.py` at 95 %. Tests that need a `viz` package or Pillow
+skip where it is not installed.
 
-**Test markers**: `slow`, `integration`, `hardware`
+Declare a pytest marker only together with a test that uses it;
+`tests/test_pyproject.py` fails on an unused one.
 
-## Legacy model
-
-`config/robot_config.yaml` describes the removed dual-ESP32 car and is read
-only by the legacy modules. The `debug_*.py` scripts at the project root are
-standalone analyses of the legacy motor model. The viewer moved onto the plant
-(`trace_view.py`, replacing the Genesis viewer and `main.py`); deleting the
-remaining legacy model is #1189.
+The legacy model of the removed dual-ESP32 car (`DifferentialDriveRobot`,
+`config/robot_config.yaml`, the `debug_*.py` scripts) was deleted in #1189.
