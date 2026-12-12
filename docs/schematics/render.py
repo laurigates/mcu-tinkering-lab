@@ -7,6 +7,14 @@ rendered. Run with ``just schematics::render`` (all circuits) or
 
 A full render (no names) also deletes any image in ``images/`` that no
 circuit produces, so removing a circuit removes its SVG and PNG.
+
+The PNG must not depend on the host (#729). schemdraw writes
+``font-family="sans"``, which each host resolves to its own face (DejaVu
+Sans, Inter, Helvetica), so the SVG handed to cairo names :data:`PNG_FONT`
+instead, and a host without it writes no PNG. The committed SVG keeps
+schemdraw's output, since CI diffs it. A PNG is rasterised only when its SVG
+changed or it is missing: another host's cairo and PNG encoder write other
+bytes for the same picture.
 """
 
 from __future__ import annotations
@@ -19,6 +27,11 @@ ROOT = Path(__file__).parent
 CIRCUITS = ROOT / "circuits"
 IMAGES = ROOT / "images"
 PNG_WIDTH = 1400
+PNG_FONT = "DejaVu Sans"  # Debian/Ubuntu's sans; macOS: brew install --cask font-dejavu
+# Advance of _FONT_PROBE at size 100 in PNG_FONT: how png_font_ok() tells it
+# from the fallback cairo substitutes for a family the host does not have.
+PNG_FONT_ADVANCE = 1089.0
+_FONT_PROBE = "Schematic GPIO 0123"
 
 
 def _load_module(path: Path):
@@ -87,6 +100,26 @@ def draw_circuit(mod):
     return d
 
 
+def font_advance(family: str) -> float:
+    """Advance of :data:`_FONT_PROBE` at size 100 in ``family``, as cairo sets it."""
+    import cairocffi
+
+    ctx = cairocffi.Context(cairocffi.ImageSurface(cairocffi.FORMAT_ARGB32, 1, 1))
+    ctx.select_font_face(family)
+    ctx.set_font_size(100)
+    return ctx.text_extents(_FONT_PROBE)[4]
+
+
+def png_font_ok() -> bool:
+    """Whether cairo here draws :data:`PNG_FONT` itself, not a substitute."""
+    return abs(font_advance(PNG_FONT) - PNG_FONT_ADVANCE) <= 0.01 * PNG_FONT_ADVANCE
+
+
+def png_input(svg_text: str) -> bytes:
+    """The SVG cairo rasterises: ``svg_text`` with its fonts pinned to PNG_FONT."""
+    return svg_text.replace('font-family="sans"', f'font-family="{PNG_FONT}"').encode()
+
+
 def remove_orphans(produced: set[str], images: Path = IMAGES) -> list[Path]:
     """Delete every ``images/*.svg`` and ``*.png`` no circuit in ``produced`` wrote.
 
@@ -121,6 +154,8 @@ def main(argv: list[str] | None = None) -> int:
     IMAGES.mkdir(exist_ok=True)
 
     produced: set[str] = set()
+    font_ok: bool | None = None  # probed once, on the first PNG to write
+    status = 0
     for py in files:
         mod = load_circuit(py)
         if mod is None:
@@ -128,14 +163,33 @@ def main(argv: list[str] | None = None) -> int:
         produced.add(py.stem)
         svg_path = IMAGES / f"{py.stem}.svg"
         png_path = IMAGES / f"{py.stem}.png"
+        before = svg_path.read_text() if svg_path.is_file() else None
         draw_circuit(mod).save(str(svg_path))
         # schemdraw writes SVG without a trailing newline, which trips the
         # repo's end-of-file-fixer pre-commit hook. Normalize here.
         svg_text = svg_path.read_text()
         if not svg_text.endswith("\n"):
-            svg_path.write_text(svg_text + "\n")
+            svg_text += "\n"
+            svg_path.write_text(svg_text)
+        if svg_text == before and png_path.is_file():
+            print(f"rendered {py.stem}  ->  {svg_path.name} (unchanged, PNG kept)")
+            continue
+        if font_ok is None:
+            font_ok = png_font_ok()
+        if not font_ok:
+            print(
+                f"{png_path.name}: cairo here has no {PNG_FONT!r}, so the PNG "
+                f"would take this host's typeface (#729). Install it "
+                "(Debian/Ubuntu: fonts-dejavu-core; macOS: "
+                "brew install --cask font-dejavu) and render again.",
+                file=sys.stderr,
+            )
+            status = 1
+            continue
         cairosvg.svg2png(
-            url=str(svg_path), write_to=str(png_path), output_width=PNG_WIDTH
+            bytestring=png_input(svg_text),
+            write_to=str(png_path),
+            output_width=PNG_WIDTH,
         )
         print(f"rendered {py.stem}  ->  {svg_path.name}, {png_path.name}")
     # Only a full render knows every image a circuit produces; render-one
@@ -143,7 +197,7 @@ def main(argv: list[str] | None = None) -> int:
     if not names:
         for path in remove_orphans(produced, IMAGES):
             print(f"removed {path.name}  (no circuit produces it)")
-    return 0
+    return status
 
 
 if __name__ == "__main__":

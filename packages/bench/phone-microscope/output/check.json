@@ -92,6 +92,11 @@
       "valid": true
     }
   },
+  "wall_floor": {
+    "mm": 2.0,
+    "reason": "cadstd.MIN_WALL"
+  },
+  "thin_walls": {},
   "clashes": {},
   "excused": []
 }

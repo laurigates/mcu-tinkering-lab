@@ -64,7 +64,7 @@ import schemdraw.elements as elm
 
 def draw():
     d = schemdraw.Drawing(show=False)
-    d += elm.Resistor()
+    d += elm.Resistor().label("R1")
     return d
 """
 
@@ -85,8 +85,15 @@ def sandbox(tmp_path, monkeypatch):
     _touch(images, "zz_freshness_gone.svg", "zz_freshness_gone.png")
 
     fake = types.ModuleType("cairosvg")
-    fake.svg2png = lambda url, write_to, output_width: Path(write_to).write_text("png")
+    fake.inputs = []  # the SVG bytes each rasterisation was given
+
+    def svg2png(bytestring, write_to, output_width):
+        fake.inputs.append(bytestring)
+        Path(write_to).write_text("png")
+
+    fake.svg2png = svg2png
     monkeypatch.setitem(sys.modules, "cairosvg", fake)
+    monkeypatch.setattr(render, "png_font_ok", lambda: True)
     monkeypatch.setattr(render, "CIRCUITS", circuits)
     monkeypatch.setattr(render, "IMAGES", images)
     yield name, images
@@ -114,6 +121,78 @@ def test_rendering_named_circuits_leaves_other_images_alone(sandbox):
         "zz_freshness_gone.png",
         "zz_freshness_gone.svg",
     }
+
+
+# --- the PNG does not depend on the rasterising host (#729) ---------------
+
+
+def test_an_unchanged_svg_leaves_its_png_alone(sandbox):
+    # A Mac's cairo and PNG encoder rewrote PNG bytes for an unchanged SVG.
+    name, images = sandbox
+    assert render.main([name]) == 0
+    (images / f"{name}.png").write_text("rasterised elsewhere")
+
+    assert render.main([name]) == 0
+
+    assert (images / f"{name}.png").read_text() == "rasterised elsewhere"
+
+
+def test_a_missing_png_is_rasterised_even_when_the_svg_is_unchanged(sandbox):
+    name, images = sandbox
+    assert render.main([name]) == 0
+    (images / f"{name}.png").unlink()
+
+    assert render.main([name]) == 0
+
+    assert (images / f"{name}.png").read_text() == "png"
+
+
+def test_a_changed_svg_is_rasterised_again(sandbox):
+    name, images = sandbox
+    (images / f"{name}.svg").write_text("<svg>an older drawing</svg>\n")
+    (images / f"{name}.png").write_text("stale")
+
+    assert render.main([name]) == 0
+
+    assert (images / f"{name}.png").read_text() == "png"
+
+
+def test_the_rasteriser_is_given_the_pinned_font_not_the_hosts_sans(sandbox):
+    name, images = sandbox
+    import cairosvg
+
+    assert render.main([name]) == 0
+
+    (given,) = cairosvg.inputs
+    assert f'font-family="{render.PNG_FONT}"'.encode() in given
+    assert b'font-family="sans"' not in given
+    # The committed SVG keeps schemdraw's own output: CI diffs it.
+    assert 'font-family="sans"' in (images / f"{name}.svg").read_text()
+
+
+def test_a_host_without_the_pinned_font_writes_no_png(sandbox, monkeypatch, capsys):
+    name, images = sandbox
+    (images / f"{name}.png").unlink(missing_ok=True)
+    monkeypatch.setattr(render, "png_font_ok", lambda: False)
+
+    assert render.main([name]) == 1
+
+    assert not (images / f"{name}.png").exists()
+    assert render.PNG_FONT in capsys.readouterr().err
+
+
+def test_the_font_probe_tells_the_pinned_font_from_a_fallback():
+    try:
+        fallback = render.font_advance("zz-no-such-font")
+    except (ImportError, OSError):
+        pytest.skip("no libcairo")
+    if not render.png_font_ok():
+        pytest.skip(f"{render.PNG_FONT} is not installed here")
+    expected = pytest.approx(render.PNG_FONT_ADVANCE, rel=0.01)
+    assert render.font_advance(render.PNG_FONT) == expected
+    if fallback == expected:
+        pytest.skip(f"this host's fallback font is {render.PNG_FONT}")
+    assert fallback != expected
 
 
 # --- schematics-check.yml's SVG gate --------------------------------------

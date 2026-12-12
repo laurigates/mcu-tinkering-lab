@@ -344,6 +344,17 @@ workflow step's shipped script against a scratch repository.
 The workflow is SVG-only on purpose (PNG drift is encoder-version noise, not
 content drift); the workflow surfaces PNG diffs as `::notice` only.
 
+### PNG typeface and bytes (#729)
+
+The SVGs say `font-family="sans"`, which each host resolves to its own face
+(DejaVu Sans on Debian, Inter in the cloud sessions, Helvetica on macOS).
+`render.py` hands cairo a copy naming `PNG_FONT` (DejaVu Sans) instead, and
+writes no PNG on a host whose cairo would substitute another face: install
+`fonts-dejavu-core` (Debian/Ubuntu) or `brew install --cask font-dejavu`
+(macOS). A PNG is rasterised only when its SVG changed or it is missing, so a
+render on another host leaves an unchanged circuit's PNG byte-identical.
+To re-rasterise one on purpose, delete it and render.
+
 When the check fails, run `just schematics::render-all` locally and commit
 the regenerated SVG and PNG, plus any PDF it recompiled.
 

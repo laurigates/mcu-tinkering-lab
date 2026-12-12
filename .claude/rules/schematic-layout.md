@@ -23,8 +23,8 @@ just schematics::test
 just schematics::metrics
 ```
 
-A local render rewrites `balancebot.png` and `gamepad_synth.png` even when the
-circuit's SVG is unchanged (host PNG encoder, checked at ed86f09). Stage only
-images whose SVG changed, restore the others with `git restore <file>`, and use
-`just schematics::render-one <name>` for single-circuit work. CI diffs only the
-SVGs.
+A render rasterises a PNG only when its SVG changed or the PNG is missing,
+and always in DejaVu Sans, refusing a host that lacks it (#729; the README's
+"PNG typeface and bytes"). Before that, a local render rewrote every PNG with
+the host's encoder and `sans` face. Use `just schematics::render-one <name>`
+for single-circuit work. CI diffs only the SVGs.

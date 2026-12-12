@@ -74,7 +74,8 @@ def draw() -> schemdraw.Drawing:
     # to ground — routed clear of the power rails below.
     d.add(elm.Line().left(0.5).at(esp.GPIO2))
     d.add(elm.Resistor().up().label("220 Ω"))
-    d.add(elm.LED().up().label("Status", loc="left"))
+    # Name beside the LED: at loc="left" (its start) it sat on R's top lead (#728).
+    d.add(elm.LED().up().label("Status"))
     d.add(elm.Line().left(0.5).color(net_color("ground")))
     d.add(elm.Ground().label("GND", loc="left").color(net_color("ground")))
 
