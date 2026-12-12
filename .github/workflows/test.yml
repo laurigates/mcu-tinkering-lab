@@ -297,11 +297,11 @@ jobs:
             --cov-report=xml \
             --cov-report=term \
             --cov-report=html \
-            --cov-fail-under=25 \
             -v
 
-      # The 25 % floor above is a whole-package figure: without the plant's
-      # three test files the total fell from 41 % to 31 % and still passed,
+      # The whole-package floor is `fail_under` in pyproject.toml (#1364). With
+      # the old 25 % floor, leaving out the plant's
+      # three test files dropped the total from 41 % to 31 % and still passed,
       # with plant.py at 36 % (#1191). This floor holds the plant and the
       # arena, measured at 99 % (plant.py misses 4 of 299 lines).
       - name: Hold the plant's coverage
