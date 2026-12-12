@@ -96,6 +96,9 @@ _idf-shell:
 # fails fast if the app binary is missing. Requires bin_name to match the CMake
 # project() name. Opt-in — compose as `build: _idf-build-checked`.
 #
+# When the esp-idf image is missing it is built first, outside the filter, so
+# the multi-GB base image download shows its progress instead of a silent wait.
+#
 # `overlay` (optional) names an sdkconfig file layered on sdkconfig.defaults,
 # e.g. `(_idf-build-checked bin_name "sdkconfig.debug-jtag")`. It is set as
 # SDKCONFIG_DEFAULTS inside the container's bash -c, because host environment
@@ -106,6 +109,11 @@ _idf-shell:
 _idf-build-checked bin overlay="":
     #!/usr/bin/env bash
     set -euo pipefail
+    image=$({{container_cmd}} compose -f {{compose_file}} config --images esp-idf 2>/dev/null || true)
+    if [ -n "$image" ] && ! {{container_cmd}} image inspect "$image" >/dev/null 2>&1; then
+        echo "Image $image not found; building it (downloads ~5 GB on first run)..."
+        {{container_cmd}} compose -f {{compose_file}} build esp-idf
+    fi
     echo "Building {{bin}}{{ if overlay == "" { "" } else { " [" + overlay + "]" } }}..."
     {{container_cmd}} compose -f {{compose_file}} run --rm \
         -w /workspace/{{project_dir}} \
