@@ -48,7 +48,6 @@ Thumbs.db
 
 # Simulation outputs
 *.log
-simulation_errors.log
 simulation_output.txt
 validation_data.json
 plant_demo_trace.jsonl

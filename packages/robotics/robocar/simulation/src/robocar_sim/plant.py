@@ -539,8 +539,7 @@ class Plant:
         self._left = DCMotor(robot.motor)
         self._right = DCMotor(robot.motor)
 
-        # PhysicsEngine reads the legacy environment layout, in metres and
-        # radians. Without a `size` it adds no boundary walls.
+        # PhysicsEngine reads its environment layout in metres and radians.
         obstacles = [
             {
                 "type": "box",

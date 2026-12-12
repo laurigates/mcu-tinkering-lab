@@ -1,5 +1,5 @@
 # Robocar simulation: the plant the behaviour twin steps (ADR-036), the twin
-# trace viewer, and the legacy model of the removed dual-ESP32 car.
+# trace viewer.
 # Run `just --list` to see available recipes
 
 default:
@@ -18,7 +18,7 @@ check-deps:
         && echo "Core dependencies available" \
         || { echo "Missing dependencies — run 'uv sync --extra dev'"; exit 1; }
 
-# Validate robot config YAML and check deps
+# Validate the plant's robot description and check deps
 [group: "setup"]
 setup: check-deps check-config
     @echo ""
@@ -64,20 +64,10 @@ trace-view traces out +scenarios:
 test:
     uv run --extra dev pytest tests/ -v
 
-# Test robot model only
-[group: "test"]
-test-robot:
-    uv run --extra dev pytest tests/test_robot_model.py::TestDifferentialDriveRobot -v
-
 # Test motor dynamics
 [group: "test"]
 test-motor:
-    uv run --extra dev pytest tests/test_robot_model.py::TestDCMotor -v
-
-# Test simulation accuracy
-[group: "test"]
-test-accuracy:
-    uv run --extra dev pytest tests/test_robot_model.py::TestSimulationAccuracy -v
+    uv run --extra dev pytest tests/test_physics.py -v
 
 # Test the plant, its arena schema and its stepper
 [group: "test"]
@@ -90,7 +80,6 @@ test-quick:
     #!/usr/bin/env bash
     set -euo pipefail
     uv run python -c "from robocar_sim.plant import Plant; print('Plant OK')"
-    uv run python -c "from robocar_sim.robot_model import DifferentialDriveRobot; print('Robot model OK')"
     uv run python -c "import numpy, pymunk, yaml; print('Core dependencies OK')"
 
 ##########
@@ -112,16 +101,10 @@ format:
 type-check:
     uv run --extra dev ty check src/
 
-# Validate the legacy robot config YAML and the plant's robot description
+# Validate the plant's robot description
 [group: "dev"]
 check-config:
-    uv run python -c "import yaml; yaml.safe_load(open('config/robot_config.yaml')); print('Legacy configuration valid')"
     uv run python -c "from robocar_sim.plant import Plant; Plant({'floor': [[0, 0], [100, 0], [100, 100]]}, 0, config=None); print('plant.yaml valid')"
-
-# Run performance benchmarks
-[group: "dev"]
-benchmark:
-    uv run --extra dev pytest tests/test_robot_model.py::TestSimulationAccuracy::test_simulation_stability -v -s
 
 # Clean Python cache and temp files
 [group: "dev"]
@@ -149,7 +132,6 @@ info:
     echo "Python version: $(uv run python --version)"
     echo "Working directory: $(pwd)"
     echo "Plant robot description: src/robocar_sim/plant.yaml"
-    echo "Legacy model configuration: config/robot_config.yaml"
 
 # Component status check
 [group: "info"]
@@ -159,9 +141,5 @@ status:
     echo "Simulation Status"
     printf "Plant:                "
     uv run python -c "from robocar_sim.plant import Plant; print('OK')" 2>/dev/null || echo "Error"
-    printf "Robot model (legacy): "
-    uv run python -c "from robocar_sim.robot_model import DifferentialDriveRobot; print('OK')" 2>/dev/null || echo "Error"
     printf "Trace viewer:         "
     uv run --extra view python -c "import robocar_sim.trace_view; print('OK')" 2>/dev/null || echo "Error"
-    printf "Configuration:        "
-    uv run python -c "import yaml; yaml.safe_load(open('config/robot_config.yaml')); print('Valid')" 2>/dev/null || echo "Invalid"
