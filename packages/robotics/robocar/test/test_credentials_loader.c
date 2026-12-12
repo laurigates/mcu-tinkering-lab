@@ -457,6 +457,31 @@ static void test_a_key_change_never_rewrites_a_key_in_use(void)
     in_fresh_boot(check_old_pointer_survives_one_change);
 }
 
+/* Tasks with a PSRAM stack (planner, TTS, voice turn) must never read NVS, so
+ * main.c refuses to create them until the key is loaded (issue #1346). The
+ * check has to tell a loaded "none" from not loaded: a board with no key still
+ * starts the tasks, which idle until a key is set. */
+static void check_loaded_only_after_the_first_read(void)
+{
+    CHECK(!credentials_gemini_key_loaded(), "loaded before anything read the key");
+    (void)get_gemini_api_key();
+    CHECK(credentials_gemini_key_loaded(), "not loaded after get_gemini_api_key()");
+}
+
+static void check_source_read_loads_the_key(void)
+{
+    (void)get_gemini_api_key_source();
+    CHECK(credentials_gemini_key_loaded(), "not loaded after get_gemini_api_key_source()");
+}
+
+static void test_gemini_key_loaded_tracks_the_first_read(void)
+{
+    in_fresh_boot(check_loaded_only_after_the_first_read);
+    in_fresh_boot(check_source_read_loads_the_key);
+    nvs_shim_put(GEMINI_NS, GEMINI_KEY, "nvs-gemini-key");
+    in_fresh_boot(check_loaded_only_after_the_first_read);
+}
+
 static void test_gemini_save_refuses_bad_keys(void)
 {
     char too_long[MAX_API_KEY_LENGTH + 1];
@@ -710,6 +735,8 @@ int main(void)
          test_clear_falls_back_to_credentials_h_at_the_next_boot},
         {"clear_succeeds_with_nothing_stored", test_clear_succeeds_with_nothing_stored},
         {"clear_fails_when_nvs_will_not_open", test_clear_fails_when_nvs_will_not_open},
+        /* Before any case that loads the key in this process: a fork inherits it. */
+        {"gemini_key_loaded_tracks_the_first_read", test_gemini_key_loaded_tracks_the_first_read},
         {"gemini_key_falls_back_to_credentials_h", test_gemini_key_falls_back_to_credentials_h},
         {"improv_wifi_does_not_drop_the_gemini_key", test_improv_wifi_does_not_drop_the_gemini_key},
         {"nvs_gemini_key_wins", test_nvs_gemini_key_wins},

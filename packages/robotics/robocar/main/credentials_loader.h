@@ -77,6 +77,16 @@ const char *get_gemini_api_key(void);
 const char *get_gemini_api_key_source(void);
 
 /**
+ * @brief Whether the Gemini key has been loaded this boot, "none" included.
+ *
+ * The first get_gemini_api_key() reads NVS, which a task with a PSRAM stack
+ * must never do (`cache_utils.c` asserts the stack is internal on every flash
+ * operation). main.c loads the key before it creates those tasks and checks
+ * this at each creation (issue #1346).
+ */
+bool credentials_gemini_key_loaded(void);
+
+/**
  * @brief Store a Gemini key in NVS and use it from the next request.
  *
  * @return false for an empty key, one of MAX_API_KEY_LENGTH or more, one with
