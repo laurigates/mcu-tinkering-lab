@@ -1,0 +1,4 @@
+# Host tools pinned to the versions CI runs (#1364). Renovate's pip_requirements
+# manager bumps them; test.yml installs this file, `just install-dev-tools`
+# reads it, and tools/test_dev_tools.py holds the three in step.
+pre-commit==4.7.0
