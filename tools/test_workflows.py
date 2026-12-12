@@ -77,8 +77,15 @@ What the tests hold:
 - A pre-commit hook that watches CI configuration (``.github/``,
   ``.claude/hooks/``, any root file but Markdown) runs on a PR
   that changes only that file: test.yml's ``any-code`` filter covers the file,
-  or an always-on job in test.yml runs the hook (issue #1089). Every job but
-  the advisory C/C++ lint reaches Test Summary's failure check.
+  or an always-on job in test.yml runs the hook (issue #1089). Every job
+  reaches Test Summary's failure check, the C/C++ lint included: cppcheck
+  fails the job on a finding, as ``just lint-c`` does locally (#1364).
+- Each action is used at one version across the workflows and composite
+  actions, read from the tag or from a SHA pin's ``# vX.Y.Z`` comment
+  (#1364: one actions/cache lagged a major behind).
+- codeql.yml scans C/C++, Python and the workflows without a build, on pull
+  requests, pushes to main and weekly, with only ``security-events: write``
+  beyond read (#1364).
 - No gate reads git's output where a failing git reads as clean: inside
   ``[ ]`` or ``test``, through ``< <(...)``, or with ``git diff --quiet``,
   which does not see untracked files (issue #1091). build-guide-check.yml's
@@ -146,8 +153,9 @@ INHERITS_REPO_DEFAULT: set[str] = set()
 # pay for Code Quality Checks.
 CI_CONFIG = re.compile(r"^(\.github/|\.claude/hooks/|[^/]+(?<!\.md)$)")
 CONFIG_HOOKS_JOB = "config-hooks"
-# Advisory: its result is reported but never fails the summary.
-ADVISORY_JOBS = {"lint-c"}
+# Advisory: its result is reported but never fails the summary. None since
+# cppcheck became blocking (#1364); keep the set for a future report-only job.
+ADVISORY_JOBS: set[str] = set()
 
 # Gate shapes in which a failing git reads as clean or as unchanged. set -e
 # does not fire for a command substitution inside [ ] or test, nor for a
@@ -1592,6 +1600,30 @@ class TestSuiteTest(unittest.TestCase):
                 self.assertEqual(gated, job_id not in ADVISORY_JOBS)
 
 
+class CppcheckGateTest(unittest.TestCase):
+    """test.yml's C/C++ Linting fails on a cppcheck finding (#1364). It ran
+    ``--advisory`` and uploaded a report nobody read, while ``just lint-c``
+    failed locally on the same findings."""
+
+    def test_lint_c_runs_cppcheck_blocking(self):
+        runs = [
+            str(s.get("run", "")) for s in load("test.yml")["jobs"]["lint-c"]["steps"]
+        ]
+        (lint,) = [r for r in runs if "cquality.sh lint" in r]
+        self.assertNotIn("--advisory", lint)
+
+    def test_lint_c_runs_on_a_fixed_image(self):
+        # The apt cppcheck follows the runner image: ubuntu-latest moved to
+        # cppcheck 2.19, which reports 21 findings 2.13 does not. A blocking
+        # gate needs a fixed version; moving it is a PR that clears them.
+        self.assertEqual(load("test.yml")["jobs"]["lint-c"]["runs-on"], "ubuntu-24.04")
+
+    def test_the_report_uploads_on_failure_too(self):
+        steps = load("test.yml")["jobs"]["lint-c"]["steps"]
+        (upload,) = [s for s in steps if "upload-artifact" in str(s.get("uses", ""))]
+        self.assertIn("always()", str(upload.get("if", "")))
+
+
 class ClangFormatPinTest(unittest.TestCase):
     """test.yml's Format Check installs the clang-format the pre-commit hook
     pins (#1082). Its install step runs here with stub ``yq`` and ``pipx``:
@@ -1879,6 +1911,77 @@ class ActionPinTest(unittest.TestCase):
         ):
             with self.subTest(ref=ref, rest=rest):
                 self.assertEqual(is_pinned(ref, rest), pinned)
+
+
+# `owner/repo[/path]@ref`, and the version a SHA pin names in its comment.
+ACTION_REF = re.compile(r"^([\w.-]+/[\w./-]+)@(\S+)$")
+SHA_COMMENT = re.compile(r"#\s+(v\d+\.\d+\.\d+)")
+
+
+def action_versions() -> dict[str, set[str]]:
+    """Every version each action is used at: the tag, or a SHA pin's comment."""
+    files = workflow_files() + sorted(
+        (ROOT / ".github" / "actions").glob("*/action.yml")
+    )
+    versions: dict[str, set[str]] = {}
+    for path in files:
+        for line in path.read_text().splitlines():
+            m = USES_LINE.match(line)
+            if not m or m.group(1).startswith(("./", "laurigates/.github/")):
+                continue
+            ref = ACTION_REF.match(m.group(1))
+            if ref is None:
+                continue
+            name, version = ref.groups()
+            if PINNED_SUFFIX.search("@" + version):
+                comment = SHA_COMMENT.search(m.group(2))
+                version = comment.group(1) if comment else version
+            versions.setdefault(name, set()).add(version)
+    return versions
+
+
+class ActionVersionTest(unittest.TestCase):
+    def test_each_action_is_used_at_one_version(self):
+        versions = action_versions()
+        self.assertIn("actions/checkout", versions)
+        drift = {name: sorted(v) for name, v in versions.items() if len(v) > 1}
+        self.assertEqual(drift, {}, "move every use of an action to one version")
+
+    def test_a_sha_pin_counts_as_its_comment_version(self):
+        sha = "0123456789abcdef0123456789abcdef01234567"
+        line = f"      - uses: actions/checkout@{sha} # v7.0.1"
+        m = USES_LINE.match(line)
+        self.assertEqual(SHA_COMMENT.search(m.group(2)).group(1), "v7.0.1")
+
+
+class CodeqlTest(unittest.TestCase):
+    """Static analysis on every PR (#1364): CodeQL without a build, since the
+    firmware builds need the ESP-IDF container."""
+
+    def setUp(self):
+        self.workflow = load("codeql.yml")
+        self.triggers = self.workflow.get(True) or self.workflow.get("on")
+
+    def test_runs_on_prs_pushes_and_a_schedule(self):
+        self.assertIn("pull_request", self.triggers)
+        self.assertEqual(self.triggers["push"]["branches"], ["main"])
+        self.assertTrue(self.triggers["schedule"])
+
+    def test_scans_c_python_and_actions_without_a_build(self):
+        (job,) = self.workflow["jobs"].values()
+        matrix = job["strategy"]["matrix"]["include"]
+        self.assertEqual(
+            {(m["language"], m["build-mode"]) for m in matrix},
+            {("c-cpp", "none"), ("python", "none"), ("actions", "none")},
+        )
+
+    def test_writes_only_security_events(self):
+        self.assertEqual(self.workflow["permissions"], {"contents": "read"})
+        (job,) = self.workflow["jobs"].values()
+        self.assertEqual(
+            job["permissions"],
+            {"actions": "read", "contents": "read", "security-events": "write"},
+        )
 
 
 class ActionlintGateTest(unittest.TestCase):

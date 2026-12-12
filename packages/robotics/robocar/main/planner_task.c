@@ -126,7 +126,7 @@ static bool s_tracked_last_request;
 static void quest_offer_prepare(void)
 {
     memset(&s_quest_offer, 0, sizeof(s_quest_offer));
-    quest_log_t *log = quest_store_lock();
+    const quest_log_t *log = quest_store_lock();
     if (log == NULL) {
         return;
     }

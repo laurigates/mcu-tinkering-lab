@@ -25,6 +25,7 @@ Most workflows delegate to reusable workflows from
 | `enforce-conventional-commits.yml` | PR opened/edited/sync | Auto-fix PR titles to conventional commits format | `reusable-enforce-conventional-commits.yml` |
 | `security-secrets.yml` | PR to main/develop | gitleaks over the PR's commits, with a planted-key canary; no actor gate, so bot PRs are scanned too (the Claude scan was removed in #860) | No (local) |
 | `dependency-audit.yml` | PR to main/develop / weekly / manual | osv-scanner over every lockfile (the `uv.lock` files); on a PR only when a lockfile or `pyproject.toml` changed. Fails on an advisory at CVSS 7.0 or higher; an accepted one is ignored, with a reason and an `ignoreUntil` date, in an `osv-scanner.toml` beside its lockfile | `reusable-security-deps.yml` |
+| `codeql.yml` | PR to main / push to main / weekly / manual | CodeQL static analysis of the C/C++, the Python and the workflows, all `build-mode: none` (the firmware needs the ESP-IDF container to build); paths in `.github/codeql/codeql-config.yml` mirror `tools/cquality.sh`'s excludes. Results in the Security tab (#1364) | No (local) |
 | `auto-resolve-conflicts.yml` | Push to main / schedule | Auto-resolve merge conflicts in PRs with Claude | `reusable-auto-resolve-conflicts.yml` |
 | `fix-release-conflicts.yml` | Push to main / schedule | Fix conflicts in release-please PRs | `reusable-fix-release-conflicts.yml` |
 | `sync-ai-rules.yml` | Weekly / manual | Sync AI coding rules from `.github` repo | `reusable-sync-ai-rules.yml` |
