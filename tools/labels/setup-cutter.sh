@@ -15,7 +15,7 @@
 set -euo pipefail
 
 DRIVER_REPO=https://github.com/fablabnbg/inkscape-silhouette
-DRIVER_REV=f376a0836b53826e57f50d7ec44658663e629f05 # 2026-10-14
+DRIVER_REV=bd63aa85efcfdb37e4a62aeb8c2a3b007bcd3025 # 2026-12-11: has #399, #404, #405
 HOME_DIR=${SILHOUETTE_HOME:-$HOME/.cache/inkscape-silhouette}
 SRC=$HOME_DIR/src
 VENV=$HOME_DIR/venv
