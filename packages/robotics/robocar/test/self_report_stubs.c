@@ -26,6 +26,7 @@
 #include "gpio_expander.h"
 #include "i2c_bus.h"
 #include "led_controller.h"
+#include "live_session.h"
 #include "motor_controller.h"
 #include "mqtt_logger.h"
 #include "servo_controller.h"
@@ -109,6 +110,25 @@ const char *get_mqtt_username(void)
 const char *get_mqtt_password(void)
 {
     return g_stub.mqtt_pass;
+}
+live_mode_t live_session_mode(void)
+{
+    return g_stub.live_mode;
+}
+void live_session_stats(uint32_t *sessions, uint32_t *failures, uint32_t *turns, uint32_t *waits)
+{
+    if (sessions) {
+        *sessions = g_stub.live_sessions;
+    }
+    if (failures) {
+        *failures = g_stub.live_failures;
+    }
+    if (turns) {
+        *turns = 0;
+    }
+    if (waits) {
+        *waits = 0;
+    }
 }
 
 static esp_app_desc_t s_desc;

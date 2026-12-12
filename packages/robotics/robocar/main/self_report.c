@@ -5,6 +5,7 @@
 
 #include "self_report.h"
 
+#include <inttypes.h>
 #include <string.h>
 
 #include "audio_player.h"
@@ -22,6 +23,7 @@
 #include "gpio_expander.h"
 #include "i2c_bus.h"
 #include "led_controller.h"
+#include "live_session.h"
 #include "motor_controller.h"
 #include "mqtt_logger.h"
 #include "servo_controller.h"
@@ -120,6 +122,9 @@ void self_report_collect(robocar_status_t *out)
     out->mqtt_access =
         mqtt_command_access_for_credentials(get_mqtt_username(), get_mqtt_password());
 
+    out->live_mode = live_session_mode();
+    live_session_stats(&out->live_sessions, &out->live_failures, NULL, NULL);
+
     const char *ssid = get_wifi_ssid();
     strlcpy(out->ssid, (ssid != NULL) ? ssid : "", sizeof(out->ssid));
 
@@ -215,15 +220,17 @@ size_t self_report_format_facts(const robocar_status_t *status, char *buf, size_
     /* The buzzer gets its own key rather than joining the degraded list: it is
      * on a dedicated GPIO, so a dead buzzer says nothing about the I2C bus and
      * a dead bus says nothing about the buzzer. */
-    int n = snprintf(buf, len,
-                     "robot=robocar version=%s wifi=%s ssid=%s camera=%s i2c_peripherals=%s "
-                     "audio=%s mcp23017=%s cliff=%s gemini_key=%s buzzer=%s mqtt_commands=%s",
-                     status->version, req_state(status->wifi_up),
-                     status->ssid[0] ? status->ssid : "none", req_state(status->camera_ok), i2c,
-                     req_state(status->audio_ok),
-                     status->mcp23017_present ? "present" : "absent(optional)",
-                     status->cliff_sensors_ok ? "present" : "absent", key_word(status),
-                     req_state(status->buzzer_ok), mqtt_command_access_name(status->mqtt_access));
+    int n = snprintf(
+        buf, len,
+        "robot=robocar version=%s wifi=%s ssid=%s camera=%s i2c_peripherals=%s "
+        "audio=%s mcp23017=%s cliff=%s gemini_key=%s buzzer=%s mqtt_commands=%s "
+        "live=%s live_sessions=%" PRIu32 " live_failures=%" PRIu32,
+        status->version, req_state(status->wifi_up), status->ssid[0] ? status->ssid : "none",
+        req_state(status->camera_ok), i2c, req_state(status->audio_ok),
+        status->mcp23017_present ? "present" : "absent(optional)",
+        status->cliff_sensors_ok ? "present" : "absent", key_word(status),
+        req_state(status->buzzer_ok), mqtt_command_access_name(status->mqtt_access),
+        live_mode_name(status->live_mode), status->live_sessions, status->live_failures);
 
     if (n < 0) {
         buf[0] = '\0';
