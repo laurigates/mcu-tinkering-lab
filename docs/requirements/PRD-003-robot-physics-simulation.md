@@ -79,7 +79,7 @@ Criteria below are written for the package as it is after that change.
 | Req | Description |
 |-----|-------------|
 | R14 | Python 3.12 or newer (`requires-python` in `pyproject.toml`; `.python-version` selects 3.12); managed with `uv` |
-| R15 | Core dependencies: `numpy`, `pymunk`, `pyyaml`. `matplotlib`, OpenCV and spatialmath are in the `viz` extra (ADR-036 §2); the trace viewer needs none of them |
+| R15 | Core dependencies: `numpy`, `pymunk`, `pyyaml`. `matplotlib`, for the plant demo's plot, is the `viz` extra (ADR-036 §2; OpenCV and spatialmath left with the legacy camera in #1189); the trace viewer needs none of it |
 
 ## Success Criteria
 

@@ -476,7 +476,11 @@ tolerances, not distances, until the plant is calibrated.
    answered: the Genesis viewer and `main.py` were replaced on 2026-11-28 by
    `robocar_sim.trace_view`, a static HTML page per twin trace drawn from
    `plant.yaml` and `Plant.sense()`, and genesis-world, torch and trimesh left
-   the `viz` extra. Deleting `DifferentialDriveRobot` and its config is open.
+   the `viz` extra. The rest was answered on 2026-12-12: `DifferentialDriveRobot`,
+   `motor_controller.py`, `error_handling.py`, `camera_simulation.py`,
+   `config/robot_config.yaml` and the `debug_*.py` scripts were deleted, with
+   OpenCV and spatialmath, and `DCMotor` and `PhysicsEngine` moved to
+   `robocar_sim.physics` (#1189).
 
 ## Firmware behaviour the coupled twin surfaced
 
