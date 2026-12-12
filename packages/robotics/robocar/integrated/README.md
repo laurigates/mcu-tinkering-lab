@@ -297,8 +297,9 @@ The circuit choices that are not a copy of a breakout:
   hot-plug ring reaches at most 16.8 V, under the 25 V VGSS (the balancebot's
   3S ring reaches 25.2 V against a 20 V part). Not measured on a board.
 - **5 V current budget.** Nothing in the repo names the drive motors; the
-  simulation assumes 3 Ω windings and a 2 A stall (`../simulation/config/
-  robot_config.yaml`), which is about 1.7 A each at 5 V. Two stalled motors
+  simulation's plant assumes 3 Ω windings, a 1.67 A stall at 5 V
+  (`stall_current_a` in `../simulation/src/robocar_sim/plant.yaml`), so
+  about 1.7 A each. Two stalled motors
   (3.4 A) alone pass the buck's 3.3 A minimum current limit, before the
   servos (about 0.7 A each at stall), the head (about 0.5 A) and the amplifier
   (about 1 A peaks). Past the limit the converter hiccups (10 ms restarts)

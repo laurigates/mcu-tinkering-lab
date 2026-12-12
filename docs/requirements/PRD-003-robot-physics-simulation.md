@@ -37,7 +37,7 @@ without hardware in the loop.
 | R1 | Differential drive kinematics: independent left/right PWM input (-255 to 255) |
 | R2 | DC motor dynamics: model electrical resistance, back-EMF, and stall torque |
 | R3 | Pymunk integration for collision detection and friction |
-| R4 | Configurable robot geometry via `config/robot_config.yaml` |
+| R4 | Configurable robot geometry via the plant's `src/robocar_sim/plant.yaml` (ADR-036; `config/robot_config.yaml` described the removed dual-ESP32 car) |
 | R5 | Simulation timestep configurable (default 0.01 s / 100 Hz) |
 
 ### Communication
