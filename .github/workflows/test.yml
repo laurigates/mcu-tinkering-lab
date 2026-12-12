@@ -140,6 +140,7 @@ jobs:
         check-ota-consumer-agreement
         check-ota-consumer-agreement-tests
         post-edit-lint-hook
+        dev-tools
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -161,7 +162,7 @@ jobs:
           cache-suffix: config-hooks
 
       - name: Install pre-commit
-        run: pip install pre-commit
+        run: pip install -r tools/dev-tools/requirements.txt
 
       # For the actionlint hook, which runs the actionlint on PATH. The
       # release tarball is checked against the sha256 pinned here, taken from
@@ -227,7 +228,7 @@ jobs:
           just: true
 
       - name: Install pre-commit
-        run: pip install pre-commit
+        run: pip install -r tools/dev-tools/requirements.txt
 
       - name: Cache pre-commit environments
         uses: actions/cache@v5.1.0
@@ -420,13 +421,15 @@ jobs:
       - name: Install cppcheck
         run: sudo apt-get update && sudo apt-get install -y cppcheck
 
-      # Advisory: uploads a report but does not fail the job. The find/exclude
-      # list and cppcheck flags live once in tools/cquality.sh (shared with the
-      # justfile lint-c recipe and the post-edit hook).
-      - name: Run cppcheck (advisory)
-        run: tools/cquality.sh lint --advisory
+      # Blocking, as `just lint-c` is locally (#1364). The find/exclude list
+      # and cppcheck flags live once in tools/cquality.sh (shared with the
+      # justfile lint-c recipe and the post-edit hook). Ubuntu 24.04's apt
+      # cppcheck is 2.13; a newer local cppcheck can find more.
+      - name: Run cppcheck
+        run: tools/cquality.sh lint
 
       - name: Upload cppcheck report
+        if: ${{ always() }}
         uses: actions/upload-artifact@v7.0.2
         with:
           name: cppcheck-report-${{ github.sha }}
@@ -487,9 +490,9 @@ jobs:
           echo "- C/C++ Linting: ${{ needs.lint-c.result }}" >> $GITHUB_STEP_SUMMARY
           echo "- Format Check: ${{ needs.format-check.result }}" >> $GITHUB_STEP_SUMMARY
 
-          # Fail only on actual failures, not skips. lint-c is advisory and
-          # stays out. detect-changes is in: when it fails every gated job is
-          # skipped, and skips alone would pass.
+          # Fail only on actual failures, not skips. detect-changes is in:
+          # when it fails every gated job is skipped, and skips alone would
+          # pass.
           for result in \
             "${{ needs.detect-changes.result }}" \
             "${{ needs.config-hooks.result }}" \
@@ -498,6 +501,7 @@ jobs:
             "${{ needs.test-python-simulation.result }}" \
             "${{ needs.python-suites.result }}" \
             "${{ needs.python-suites-drift.result }}" \
+            "${{ needs.lint-c.result }}" \
             "${{ needs.format-check.result }}"; do
             if [ "$result" = "failure" ]; then
               echo "::error::Critical quality checks failed!"

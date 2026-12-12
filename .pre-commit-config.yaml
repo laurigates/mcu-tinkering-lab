@@ -318,6 +318,23 @@ repos:
         pass_filenames: false
         files: '^(ruff\.toml|tools/test_ruff_config\.py|\.pre-commit-config\.yaml|(.*/)?pyproject\.toml)$'
 
+      # pytest projects declare --strict-markers and --strict-config, use the
+      # markers they declare, and keep a coverage floor CI measures (#1364).
+      - id: pytest-config
+        name: pytest projects are strict about markers and config
+        entry: python3 -m unittest tools/test_pytest_config.py
+        language: system
+        pass_filenames: false
+        files: '^(tools/test_pytest_config\.py|(.*/)?pyproject\.toml|(.*/)?(tests/.*|test_[^/]*|conftest)\.py)$'
+
+      # install-dev-tools and CI install the pinned host tools (#1364).
+      - id: dev-tools
+        name: host tools are pinned to the versions CI runs
+        entry: python3 -m unittest tools/test_dev_tools.py
+        language: system
+        pass_filenames: false
+        files: '^(justfile|tools/dev-tools/requirements\.txt|tools/test_dev_tools\.py|\.github/workflows/.*\.yml|\.pre-commit-config\.yaml|packages/robotics/robocar/simulation/pyproject\.toml)$'
+
       # The Claude Code post-edit hook formats only this repo's files and
       # keeps a not-yet-used import or noqa between Edits (issue #1111).
       - id: post-edit-lint-hook
