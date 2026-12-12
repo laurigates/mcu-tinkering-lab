@@ -1612,6 +1612,12 @@ class CppcheckGateTest(unittest.TestCase):
         (lint,) = [r for r in runs if "cquality.sh lint" in r]
         self.assertNotIn("--advisory", lint)
 
+    def test_lint_c_runs_on_a_fixed_image(self):
+        # The apt cppcheck follows the runner image: ubuntu-latest moved to
+        # cppcheck 2.19, which reports 21 findings 2.13 does not. A blocking
+        # gate needs a fixed version; moving it is a PR that clears them.
+        self.assertEqual(load("test.yml")["jobs"]["lint-c"]["runs-on"], "ubuntu-24.04")
+
     def test_the_report_uploads_on_failure_too(self):
         steps = load("test.yml")["jobs"]["lint-c"]["steps"]
         (upload,) = [s for s in steps if "upload-artifact" in str(s.get("uses", ""))]
