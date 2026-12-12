@@ -201,6 +201,13 @@ repos:
         files: '^(\.pre-commit-config\.yaml|tools/(test_check_credentials|gitenv)\.py)$'
         pass_filenames: false
 
+      - id: serial-send-tests
+        name: serial-send unit tests (secrets on stdin, wait for the console)
+        entry: python3 -m unittest tools/test_serial_send.py
+        language: system
+        files: '^tools/(serial-send\.py|test_serial_send\.py)$'
+        pass_filenames: false
+
       - id: jlc-blog-tests
         name: jlc-blog unit tests
         entry: python3 -m unittest tools/test_jlc_blog.py
