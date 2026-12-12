@@ -49,6 +49,7 @@ idf_component_register(
         "speech_trigger.c"
         "voice_history.c"
         "voice_budget.c"
+        "voice_turn_core.c"
         "voice_turn.c"
         "live_proto.c"
         "live_session_core.c"

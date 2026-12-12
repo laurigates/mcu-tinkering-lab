@@ -1230,3 +1230,36 @@ add_executable(test_planner_capture_core
 )
 target_link_libraries(test_planner_capture_core PRIVATE m)
 add_test(NAME planner_capture_core COMMAND test_planner_capture_core)
+
+# -----------------------------------------------------------------------------
+# voice_turn_core (a voice turn's decisions and bookkeeping, issue #981)
+#
+# enqueue()'s and run_turn()'s checks, the hands-free too-little-speech drop,
+# the request body, the charge, __IGNORE__ and the post-speech bookkeeping,
+# against the real pure modules voice_turn.c links, so the behaviour twin can
+# run the same compiled turn. Needs cJSON (voice_history, gemini_parse).
+# -----------------------------------------------------------------------------
+if(CJSON_FOUND)
+    add_executable(test_voice_turn_core
+        "${MAIN_SRC_DIR}/voice_turn_core.c"
+        "${MAIN_SRC_DIR}/voice_budget.c"
+        "${MAIN_SRC_DIR}/voice_history.c"
+        "${MAIN_SRC_DIR}/audio_clip.c"
+        "${MAIN_SRC_DIR}/attention_core.c"
+        "${MAIN_SRC_DIR}/plan_activity.c"
+        "${MAIN_SRC_DIR}/scene_change.c"
+        "${MAIN_SRC_DIR}/ambient_audio.c"
+        "${MAIN_SRC_DIR}/speech_budget.c"
+        "${MAIN_SRC_DIR}/dialogue_style.c"
+        "${MAIN_SRC_DIR}/speech_tags.c"
+        "${MAIN_SRC_DIR}/gemini_parse.c"
+        "${MAIN_SRC_DIR}/note_gate.c"
+        "${MAIN_SRC_DIR}/sound_clips_core.c"
+        "${MAIN_SRC_DIR}/toy_greet_core.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/test_voice_turn_core.c"
+    )
+    target_include_directories(test_voice_turn_core PRIVATE ${CJSON_INCLUDE_DIRS})
+    target_link_directories(test_voice_turn_core PRIVATE ${CJSON_LIBRARY_DIRS})
+    target_link_libraries(test_voice_turn_core PRIVATE ${CJSON_LIBRARIES} Threads::Threads m)
+    add_test(NAME voice_turn_core COMMAND test_voice_turn_core)
+endif()
