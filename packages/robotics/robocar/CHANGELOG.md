@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.2.40](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.39...robocar-v0.2.40) (2026-12-12)
+
+
+### Features
+
+* **robocar:** report Live mode and session counts on robocar/status ([f928a8d](https://github.com/laurigates/mcu-tinkering-lab/commit/f928a8dad1a84ebb8937c0756da30cc068e0e951))
+* **tools:** per-design wall floor and schematic router fixes ([#1414](https://github.com/laurigates/mcu-tinkering-lab/issues/1414)) ([5686249](https://github.com/laurigates/mcu-tinkering-lab/commit/56862494f16524c0588ee1a4fbcd90fec56b4803))
+
+
+### Bug Fixes
+
+* **robocar:** gate the listener and run voice turns in the twin on the firmware cores ([#1416](https://github.com/laurigates/mcu-tinkering-lab/issues/1416)) ([3a7f614](https://github.com/laurigates/mcu-tinkering-lab/commit/3a7f614396c4d1e1f444f8de0b676f7c0a492c08))
+* **robocar:** refuse a PSRAM-stack task until the Gemini key is loaded ([8ff3500](https://github.com/laurigates/mcu-tinkering-lab/commit/8ff3500d7046ad9b5f4f5f17e37dbe29fdf8f613))
+
+
+### Documentation
+
+* **robocar:** say an OV5640 module needs its driver turned back on ([7e6bfb5](https://github.com/laurigates/mcu-tinkering-lab/commit/7e6bfb59a88adcdac9d66b1afd4fcd078cfb633f))
+* **robocar:** send the build guide's secrets to NVS, not credentials.h ([c3381da](https://github.com/laurigates/mcu-tinkering-lab/commit/c3381da943b7f3a12b504a4b924bbe8940445d8f)), closes [#1353](https://github.com/laurigates/mcu-tinkering-lab/issues/1353)
+
 ## [0.2.39](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.38...robocar-v0.2.39) (2026-12-06)
 
 
