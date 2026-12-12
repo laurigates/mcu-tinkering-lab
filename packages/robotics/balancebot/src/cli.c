@@ -499,6 +499,9 @@ static void cmd_trim(const char *arg)
     }
 }
 
+// `ctrl lqr` is refused up front when core 1 would refuse it (no K, or no
+// steps<->metres scale), and confirmed from core 1's snapshot once sent, so
+// OK means core 1 runs the law (#1128).
 static void cmd_ctrl(const char *arg)
 {
     if (arg == NULL) {
@@ -512,22 +515,51 @@ static void cmd_ctrl(const char *arg)
         mode = CTRL_PID;
     } else if (strcmp(arg, "lqr") == 0) {
         mode = CTRL_LQR;
-        if (!lqr_have_k) {
-            printf("ERR: lqr refused — no valid K (last solve: %s); still on %s\n",
-                   lqr_status_name(lqr_status), ctrl_name(mirror->ctrl_mode));
-            return;
-        }
     } else {
         printf("usage: ctrl [pid|lqr]\n");
         return;
+    }
+    const float spm = lqr_steps_per_metre(mirror->steps_per_rev, mirror->wheel_diam_m);
+    switch (cli_gate_ctrl(mode, lqr_have_k, spm)) {
+        case CLI_GATE_SEND:
+            break;
+        case CLI_GATE_NO_K:
+            printf("ERR: lqr refused — no valid K (last solve: %s); still on %s\n",
+                   lqr_status_name(lqr_status), ctrl_name(mirror->ctrl_mode));
+            return;
+        case CLI_GATE_NO_SCALE:
+        default:
+            printf("ERR: lqr refused — no wheel scale (wheel_diam %g m, steps_per_rev %g give "
+                   "%g steps/m); still on %s\n",
+                   (double)mirror->wheel_diam_m, (double)mirror->steps_per_rev, (double)spm,
+                   ctrl_name(mirror->ctrl_mode));
+            return;
     }
     balance_cmd_t c = ctrl_cmd(mode);
     if (!balance_control_send_cmd(&c)) {
         printf("ERR: command queue full — still on %s\n", ctrl_name(mirror->ctrl_mode));
         return;
     }
-    mirror->ctrl_mode = mode;
-    printf("OK ctrl = %s (switches at the next tick; 'save' to keep)\n", ctrl_name(mode));
+    note_sent();
+    balance_snapshot_t s;
+    const bool synced = wait_core1(&s);
+    switch (cli_ctrl_outcome(synced, s.ctrl_mode, mode)) {
+        case CLI_CTRL_APPLIED:
+            mirror->ctrl_mode = s.ctrl_mode;
+            printf("OK ctrl = %s ('save' to keep)\n", ctrl_name(mode));
+            return;
+        case CLI_CTRL_REFUSED:
+            mirror->ctrl_mode = s.ctrl_mode;
+            printf("ERR: core 1 refused %s (K core1: %s) — still on %s\n", ctrl_name(mode),
+                   s.lqr_k_valid ? "held" : "none", ctrl_name(s.ctrl_mode));
+            return;
+        case CLI_CTRL_NO_ANSWER:
+        default:
+            // Still queued: core 1 applies it unless it refuses.
+            mirror->ctrl_mode = mode;
+            printf("sent ctrl %s, but core 1 has not answered — check 'stat'\n", ctrl_name(mode));
+            return;
+    }
 }
 
 // After a CMD_SET_IMU_MOUNT was sent (`mount`, or `load`'s burst): wait for
@@ -641,6 +673,10 @@ static void cmd_arm(void)
         case CLI_GATE_UPSIDE_DOWN:
             print_upside_down("", s.gravity.up_g, s.imu_mount);
             return;
+        case CLI_GATE_NO_IMU:
+            // Core 1 would arm and fault in the same tick.
+            printf("ERR: IMU not responding — arm not sent; 'stat' shows when it reads again\n");
+            return;
         case CLI_GATE_FAULT_NO_IMU:
             // Core 1 clears FAULT by a hold only while the IMU reads.
             printf("ERR: state FAULT, IMU not responding — only 'disarm' clears it; "
@@ -666,7 +702,7 @@ static void cmd_arm(void)
     }
     note_sent();
     const bool answered = wait_core1(&s);
-    switch (cli_arm_outcome(answered, refusals, s.arm_refusals, s.state, s.imu_ok)) {
+    switch (cli_arm_outcome(answered, refusals, s.arm_refusals, s.state, s.fault_cause)) {
         case CLI_ARM_OK:
             printf("OK\n");
             return;
@@ -679,10 +715,16 @@ static void cmd_arm(void)
         case CLI_ARM_FAULTED_TILT:
             printf("ERR: armed, then FAULT (pitch %.1f deg, tilt cutoff %.0f deg) — stand it "
                    "upright, 'disarm', then arm\n",
-                   (double)s.pitch_deg, (double)TILT_CUTOFF_DEG);
+                   (double)s.fault_pitch_deg, (double)TILT_CUTOFF_DEG);
             return;
         case CLI_ARM_FAULTED_NO_IMU:
             printf("ERR: armed, then FAULT — IMU not responding; only 'disarm' clears it\n");
+            return;
+        case CLI_ARM_FAULTED_PACK_LOW:
+            printf("ERR: armed, then FAULT — pack low; charge or swap the pack, then 'disarm'\n");
+            return;
+        case CLI_ARM_FAULTED:
+            printf("ERR: armed, then FAULT — 'stat' shows the state\n");
             return;
         case CLI_ARM_NOT_ARMED:
         default:
@@ -984,6 +1026,29 @@ static void print_pack(void)
     }
 }
 
+// Why core 1 is in FAULT, from the cause it recorded in the tick it faulted.
+static void print_fault(const balance_snapshot_t *s)
+{
+    if (s->state != BAL_STATE_FAULT) {
+        return;
+    }
+    switch (s->fault_cause) {
+        case FAULT_CAUSE_TILT:
+            printf("fault:    tilt cutoff (pitch %.1f deg, cutoff %.0f deg)\n",
+                   (double)s->fault_pitch_deg, (double)TILT_CUTOFF_DEG);
+            break;
+        case FAULT_CAUSE_IMU:
+            printf("fault:    IMU read failed\n");
+            break;
+        case FAULT_CAUSE_PACK_LOW:
+            printf("fault:    pack cutoff\n");
+            break;
+        default:
+            printf("fault:    cause not recorded\n");
+            break;
+    }
+}
+
 static void cmd_stat(void)
 {
     balance_snapshot_t s;
@@ -1005,6 +1070,7 @@ static void cmd_stat(void)
     }
     printf("fw:       %s\n", BALANCEBOT_VERSION);
     printf("state:    %s\n", state_name(s.state));
+    print_fault(&s);
     printf("ctrl:     %s\n", ctrl_name(s.ctrl_mode));
     if (s.ctrl_mode == CTRL_PID) {
         printf("pid:      kp %g ki %g kd %g  vkp %g vki %g\n", (double)mirror->angle_kp,
