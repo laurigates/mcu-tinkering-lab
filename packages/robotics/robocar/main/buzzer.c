@@ -65,7 +65,7 @@ void buzzer_play_tone(uint32_t frequency_hz, uint32_t duration_ms)
 
 void buzzer_beep(void)
 {
-    buzzer_play_tone(1000, 200);
+    buzzer_play_tone(BUZZER_BEEP_HZ, BUZZER_BEEP_MS);
 }
 
 void buzzer_melody(void)

@@ -75,20 +75,6 @@ static const char *TAG = "voice_turn";
  *  the cap only decides whether the sentence survives. */
 #define VOICE_TURN_MAX_OUTPUT_TOKENS 2048
 
-/** Settle time after the start beep. The buzzer is on GPIO2, a different
- *  peripheral from the I2S amplifier, so audio_player_is_active() does NOT cover
- *  it — without this the first fraction of every clip is the robot's own beep,
- *  and the model politely transcribes it. */
-#define VOICE_TURN_BEEP_SETTLE_MS 120
-
-/** Ceiling on a VAD turn's whole clip, pre-roll included (issue #616).
- *
- *  Endpointing normally ends the turn well before this; it is the memory bound
- *  for someone who keeps talking. 6 s keeps the PCM buffer at 192 kB, below the
- *  8 s `listen` ceiling the PSRAM budget in audio_clip.h was sized for, so a VAD
- *  turn can never be the one that breaks it. */
-#define VOICE_TURN_VAD_MAX_MS 6000u
-
 typedef struct {
     uint32_t window_ms; /**< Fixed window (`listen`), or the ceiling for a VAD turn. */
     bool vad;           /**< Pre-roll + end-of-speech instead of a fixed window. */

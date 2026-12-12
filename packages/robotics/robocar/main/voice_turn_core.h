@@ -56,6 +56,23 @@
 extern "C" {
 #endif
 
+/* Timing constants voice_turn.c sequences a turn by, here so the behaviour
+ * twin times its turns by the same numbers (issue #981). */
+
+/** Settle time after the start beep (buzzer_beep(), BUZZER_BEEP_MS). The
+ *  buzzer is on GPIO2, a different peripheral from the I2S amplifier, so audio_player_is_active()
+ * does NOT cover it — without this the first fraction of every clip is the robot's own beep, and
+ * the model politely transcribes it. */
+#define VOICE_TURN_BEEP_SETTLE_MS 120
+
+/** Ceiling on a VAD turn's whole clip, pre-roll included (issue #616).
+ *
+ *  Endpointing normally ends the turn well before this; it is the memory bound
+ *  for someone who keeps talking. 6 s keeps the PCM buffer at 192 kB, below the
+ *  8 s `listen` ceiling the PSRAM budget in audio_clip.h was sized for, so a VAD
+ *  turn can never be the one that breaks it. */
+#define VOICE_TURN_VAD_MAX_MS 6000u
+
 /** Asks the attended gate (gemini_gate_refuse_early() on the robot) whether
  *  this turn is refused. Called at most once per check, and only when every
  *  earlier check has passed — the firmware's gate counts and logs a refusal,
