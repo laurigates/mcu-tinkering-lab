@@ -85,6 +85,18 @@ axis-aligned (``test_routing.py`` enforces that); a diagonal is an error.
     wire ending on another wire's interior (a T) is not counted, and nor is
     anything on a hand-drawn lead — it is a routing measure, not a count of
     the dots drawn.
+``reversals``
+    Interior points where a wire turns straight back on the line it came
+    along (#723): consecutive segments on one axis in opposite directions.
+    The second run is drawn over the first, a spur that reads as a stub to
+    nowhere. The router drops them (``routing._simplify``), so this is a guard.
+``labels_on_bodies``
+    Text labels whose box overlaps, by a positive area, the body of another
+    element (#728): a component as ``Router._component_boxes()`` takes it,
+    except that an Ic is its box outline without the pin leads, or a
+    power/ground tag's body. An element's own labels (its name, its
+    pin names inside an Ic box) are not counted. Wires and hand-drawn leads
+    are not bodies here; ``over_labels`` measures wire through labels.
 ``hops`` / ``dots``
     The marks actually drawn (#493): hop points on every routed Path, and
     junction dots — ``elm.Dot`` elements plus Paths drawn with an end dot.
@@ -103,6 +115,7 @@ import argparse
 import contextlib
 import itertools
 import json
+import math
 import sys
 from collections import Counter
 from collections.abc import Sequence
@@ -110,7 +123,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path as FsPath
 
 import schemdraw.elements as elm
-from schemdraw.segments import SegmentCircle
+from schemdraw.segments import Segment, SegmentCircle
 
 ROOT = FsPath(__file__).parent
 if str(ROOT) not in sys.path:
@@ -125,6 +138,7 @@ from routing import (  # noqa: E402
     _Label,
     _Tag,
     assert_finished,
+    element_label_boxes,
 )
 
 Coord = tuple[float, float]
@@ -382,6 +396,59 @@ def wire_lead_pairs(count, wires: list[Wire], leads: list[Wire]) -> int:
     return count(wires + leads) - count(wires) - count(leads)
 
 
+def reversals(wires: list[Wire]) -> int:
+    """Interior points where a wire runs back along the line it arrived on."""
+    count = 0
+    for wire in wires:
+        for a, b, c in zip(wire, wire[1:], wire[2:], strict=False):
+            d1 = (b[0] - a[0], b[1] - a[1])
+            d2 = (c[0] - b[0], c[1] - b[1])
+            if d1[0] * d2[0] + d1[1] * d2[1] < -_EPS:
+                count += 1
+    return count
+
+
+def _drawn_body(el) -> _BBox | None:
+    """``el``'s body as drawn: an Ic's box outline, without its pin leads.
+
+    ``get_bbox`` takes an Ic out to the ends of its leads, so the empty
+    rectangle between two leads would count as body, and a tag's label set
+    beside its own pin's lead would read as drawn through the chip.
+    """
+    if isinstance(el, elm.Ic):
+        for seg in el.segments:
+            if isinstance(seg, Segment) and len(seg.path) == 5:
+                pts = seg.xform(el.transform).path
+                xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+                return _BBox(min(xs), min(ys), max(xs), max(ys))
+    xmin, ymin, xmax, ymax = el.get_bbox(transform=True, includetext=False)
+    return None if math.isinf(xmin) else _BBox(xmin, ymin, xmax, ymax)
+
+
+def label_body_clashes(d) -> list[tuple[str, str]]:
+    """``(label text, element class)`` for every label over another's body."""
+    bodies = []  # (owning element, box)
+    for el in d.elements:
+        is_tag = isinstance(el, (elm.Vdd, elm.Ground))
+        if isinstance(el, Router._NON_OBSTACLES) and not is_tag:
+            continue
+        box = _drawn_body(el)
+        if box is not None:
+            bodies.append((el, box))
+    out = []
+    for el in d.elements:
+        for box, text in element_label_boxes(el):
+            for owner, body in bodies:
+                if owner is el:
+                    continue
+                if (
+                    min(box.xmax, body.xmax) - max(box.xmin, body.xmin) > _EPS
+                    and min(box.ymax, body.ymax) - max(box.ymin, body.ymin) > _EPS
+                ):
+                    out.append((text, type(owner).__name__))
+    return out
+
+
 def junctions(wires: list[Wire]) -> int:
     # Rounding to 6 places merges ends that differ only by float noise
     # (0.1 + 0.2 vs 0.3); drawing coordinates are never that close on purpose.
@@ -415,6 +482,8 @@ class CircuitMetrics:
     collinear_gaps: int = 0
     hops: int = 0
     dots: int = 0
+    reversals: int = 0
+    labels_on_bodies: int = 0
 
 
 def measure(
@@ -439,6 +508,7 @@ def measure(
         over_labels=length_over_labels(wires, list(labels)),
         near_parallel=near_parallel_length(wires, grid),
         shared_vertices=shared_vertices(wires),
+        reversals=reversals(wires),
         collinear_gaps=collinear_gaps(wires, grid),
     )
 
@@ -479,6 +549,7 @@ def measure_drawing(name: str, d, *, grid: float | None = None) -> CircuitMetric
         probe._labels(),
     )
     m.hops, m.dots = drawn_marks(d)
+    m.labels_on_bodies = len(label_body_clashes(d))
     return m
 
 
@@ -521,6 +592,8 @@ _COLUMNS = (
     ("shared_vtx", "shared_vertices"),
     ("coll_gap", "collinear_gaps"),
     ("junctions", "junctions"),
+    ("reversals", "reversals"),
+    ("lbl_body", "labels_on_bodies"),
     ("hops", "hops"),
     ("dots", "dots"),
 )

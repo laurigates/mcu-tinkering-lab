@@ -25,12 +25,14 @@ from metrics import (
     crossings,
     format_table,
     junctions,
+    label_body_clashes,
     length_inside_boxes,
     length_over_labels,
     length_over_tags,
     measure,
     measure_circuits,
     near_parallel_length,
+    reversals,
     shared_vertex_sites,
     shared_vertices,
     tight_parallel_pairs,
@@ -445,3 +447,64 @@ def test_measure_drawing_counts_the_hops_and_dots_actually_drawn():
     router.finish()
     m = measure_drawing("demo", d)
     assert (m.hops, m.dots, m.junctions) == (1, 1, 0)
+
+
+# -- reversals (#723) -----------------------------------------------------------
+
+
+def test_a_wire_that_doubles_back_on_its_own_line_is_a_reversal():
+    # #723's spur: the wire reaches the pin's stub point past the pin, then
+    # runs back over the stub to the pin.
+    spur = [
+        (1.9, -0.5),
+        (1.9, -1.25),
+        (1.25, -1.25),
+        (1.25, -3.0),
+        (1.0, -3.0),
+        (1.65, -3.0),
+    ]
+    assert reversals([spur]) == 1
+
+
+def test_turns_and_straight_runs_are_not_reversals():
+    assert reversals([[(0.0, 0.0), (2.0, 0.0), (2.0, 1.0), (0.0, 1.0)]]) == 0
+    assert reversals([[(0.0, 0.0), (1.0, 0.0), (3.0, 0.0)]]) == 0
+
+
+def test_reversals_count_every_wire():
+    back = [(0.0, 0.0), (0.0, 2.0), (0.0, 1.0)]
+    assert reversals([back, back]) == 2
+
+
+# -- labels drawn through bodies (#728) ----------------------------------------
+
+
+def _piezo(ofst: float):
+    """gamepad_synth's piezo: a speaker with its second leg grounded below it
+    and its name under it, ``ofst`` below the symbol."""
+    import schemdraw
+    import schemdraw.elements as elm
+
+    d = schemdraw.Drawing(show=False)
+    d.config(unit=2.0, fontsize=12)
+    pz = d.add(elm.Speaker().right().label("Piezo A", loc="bot", ofst=ofst))
+    d.add(elm.Line().down(0.5).at(pz.in2))
+    d.add(elm.Ground())
+    return d
+
+
+def test_a_label_drawn_through_a_foreign_tag_is_a_clash():
+    assert label_body_clashes(_piezo(0.3)) == [("Piezo A", "Ground")]
+
+
+def test_a_label_clear_of_every_foreign_body_is_not_a_clash():
+    assert label_body_clashes(_piezo(1.0)) == []
+
+
+def test_a_component_s_own_pin_labels_are_not_clashes():
+    import schemdraw
+    import schemdraw.elements as elm
+
+    d = schemdraw.Drawing(show=False)
+    d.add(elm.Ic(pins=[elm.IcPin(name="IN", side="L")]).label("U1", loc="top"))
+    assert label_body_clashes(d) == []
