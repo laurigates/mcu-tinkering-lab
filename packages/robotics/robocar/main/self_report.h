@@ -31,6 +31,7 @@
 #include "credentials_loader.h"  // MAX_SSID_LENGTH
 #include "esp_err.h"
 #include "gemini_key_state.h"
+#include "live_session.h"  // live_mode_t
 #include "mqtt_command.h"  // mqtt_command_access_t
 
 #ifdef __cplusplus
@@ -77,18 +78,24 @@ typedef struct {
     /* What the MQTT command topic may reach (issue #626). Not part of the
      * health signature: it is fixed for the boot and is not a fault. */
     mqtt_command_access_t mqtt_access;
+    /* Live conversation mode and totals since boot (issue #1346): MQTT had no
+     * way to tell whether Live was on. Not part of the health signature: a
+     * `voice live` switch is not a fault to announce. */
+    live_mode_t live_mode;
+    uint32_t live_sessions;
+    uint32_t live_failures;
 } robocar_status_t;
 
 /** Longest facts string produced by self_report_format_facts(), incl. NUL.
  *
- * The worst case measures 287 characters: a live bus with all three
+ * The worst case measures 349 characters: a live bus with all three
  * peripherals degraded (a longer value than the "not-responding" a DEAD bus
  * renders), no expander fitted ("absent(optional)" beats "present" by nine),
- * and a maximum-length SSID and version, plus `mqtt_commands=read-only`.
- * Pinned by test_worst_case_fits_the_buffer, because snprintf truncates the
- * TAIL — and the tail is `gemini_key`, `buzzer` and `mqtt_commands`, exactly the
- * keys a degraded board most needs to report. */
-#define SELF_REPORT_FACTS_MAX 320
+ * a maximum-length SSID and version, `mqtt_commands=read-only`, and
+ * `live=failed` with both Live counts at UINT32_MAX. Pinned by
+ * test_worst_case_fits_the_buffer, because snprintf truncates the TAIL — and
+ * the tail is `gemini_key`, `buzzer`, `mqtt_commands` and the Live keys. */
+#define SELF_REPORT_FACTS_MAX 384
 
 /**
  * @brief Record a subsystem's boot result. Called from main.c init phases.
