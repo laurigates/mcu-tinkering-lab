@@ -80,6 +80,7 @@ only the scripted files to do without it.
 | `src/twin_sha256.c` | SHA-256 for the request key |
 | `tests/smoke.sh` | ctest smoke test: no link, no request, a `no_link` stop |
 | `tests/plant.sh` | ctest for the plant exchange: one request per tick, after that tick's `wheels` record; which range values are readings and which are failed reads, to the wheels and to the planner; and the error exits (wrong id, wrong record, closed stdin, a range that is not a number, a scripted reading with an external plant) |
+| `tests/drift_guard.py`, `tests/test_drift_guard.py` | The drift guard (issue #981), run by ctest and the `robocar-twin-drift-guard` pre-commit hook: a `main/` file the twin compiles (the sources in `CMakeLists.txt` and the `main/` headers they include, in the branches the twin's definitions select) includes no FreeRTOS header and nothing that resolves only in ESP-IDF, and every `main/*_core.c` is built here or in `../test/CMakeLists.txt` |
 | `harness/` | uv project: scenario loader, model ports, plant ports, runner, assertions, scorecard ([harness README](harness/README.md)) |
 | `scenarios/*.yaml` | one file per user story |
 | `arenas/*.yaml` | the arenas the physics scenarios name; the schema is the plant's ([simulation README](../simulation/README.md)) |

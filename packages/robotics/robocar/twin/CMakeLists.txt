@@ -120,3 +120,12 @@ add_test(NAME twin_smoke
     COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke.sh" "$<TARGET_FILE:robocar-twin>")
 add_test(NAME twin_plant_protocol
     COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/tests/plant.sh" "$<TARGET_FILE:robocar-twin>")
+# The drift guard (issue #981): the main/ sources above stay free of FreeRTOS
+# and ESP-IDF-only includes, and every main/*_core.c is built somewhere.
+# Also a pre-commit hook; here so `just robocar-twin::test` runs it too.
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME twin_drift_guard
+        COMMAND "${Python3_EXECUTABLE}" -m unittest discover
+                -s "${CMAKE_CURRENT_SOURCE_DIR}/tests" -p "test_*.py")
+endif()

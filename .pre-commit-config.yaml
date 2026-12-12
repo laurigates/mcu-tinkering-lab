@@ -128,6 +128,16 @@ repos:
         files: '^(tools/(check-flash-recipes\.py|test_check_flash_recipes\.py|lib/otadata-predicate\.sh|lib/idf-partition-tables/.*|generate-flasher-manifests\.sh)|Dockerfile|\.github/workflows/(build-firmware|_ci-build-esp32)\.yml|packages/.*/sdkconfig\.[^/]+)$'
         pass_filenames: false
 
+      # Issue #981: the main/ sources the robocar twin compiles stay free of
+      # FreeRTOS and ESP-IDF-only includes, and every main/*_core.c is built
+      # by the twin or a host suite. Runs the guard on the tree and its tests.
+      - id: robocar-twin-drift-guard
+        name: robocar twin compiles host-clean firmware sources, and every *_core.c is built
+        entry: python3 -m unittest discover -s packages/robotics/robocar/twin/tests -p 'test_*.py'
+        language: system
+        files: '^packages/robotics/robocar/(main/|test/CMakeLists\.txt$|test/include/|twin/CMakeLists\.txt$|twin/src/|twin/tests/)'
+        pass_filenames: false
+
       - id: labels-tests
         name: tools/labels unit tests (sticker layout, cut files, candidates)
         entry: python3 -m unittest discover -s tools/labels
