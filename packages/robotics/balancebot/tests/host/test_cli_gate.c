@@ -2,6 +2,7 @@
 // and `load` decide from the snapshot before sending anything to core 1, and
 // what they report once core 1 has drained the command.
 #include <assert.h>
+#include <math.h>
 #include <stdio.h>
 
 #include "cli_gate.h"
@@ -59,6 +60,16 @@ static void test_arm_fault_without_imu(void)
           "run, IMU silent: already armed");
 }
 
+// Core 1 arms from IDLE with the IMU silent and faults in the same tick. The
+// CLI refuses it up front instead of reporting it afterwards (#1128 item 4).
+static void test_arm_idle_without_imu(void)
+{
+    check(cli_gate_arm(true, BAL_STATE_IDLE, false, &UPRIGHT) == CLI_GATE_NO_IMU,
+          "idle, IMU silent: refused, not sent");
+    check(cli_gate_arm(false, BAL_STATE_IDLE, false, &UPRIGHT) == CLI_GATE_BUSY,
+          "stale, idle, IMU silent: busy");
+}
+
 static void test_arm_idle(void)
 {
     check(cli_gate_arm(true, BAL_STATE_IDLE, true, &UPRIGHT) == CLI_GATE_SEND,
@@ -94,26 +105,43 @@ static void test_load(void)
 }
 
 // After CMD_ARM drained. Core 1 arms in the command drain and runs the RUN
-// branch in the same tick, so a robot lying past the tilt cutoff, or an IMU
-// that does not read, shows FAULT in the first snapshot after the arm.
+// branch in the same tick, so a robot lying past the tilt cutoff, an IMU that
+// does not read, or a latched pack cutoff shows FAULT in the first snapshot
+// after the arm. The cause comes from the snapshot's fault_cause, recorded in
+// the tick core 1 faulted, not from a later tick's imu_ok (#1128 item 3).
 static void test_arm_outcome(void)
 {
-    check(cli_arm_outcome(true, 3, 3, BAL_STATE_RUN, true) == CLI_ARM_OK, "run: OK");
-    check(cli_arm_outcome(false, 3, 3, BAL_STATE_IDLE, true) == CLI_ARM_NO_ANSWER,
+    check(cli_arm_outcome(true, 3, 3, BAL_STATE_RUN, FAULT_CAUSE_NONE) == CLI_ARM_OK, "run: OK");
+    check(cli_arm_outcome(false, 3, 3, BAL_STATE_IDLE, FAULT_CAUSE_NONE) == CLI_ARM_NO_ANSWER,
           "not drained: no answer, nothing judged");
-    check(cli_arm_outcome(false, 3, 4, BAL_STATE_IDLE, true) == CLI_ARM_NO_ANSWER,
+    check(cli_arm_outcome(false, 3, 4, BAL_STATE_IDLE, FAULT_CAUSE_NONE) == CLI_ARM_NO_ANSWER,
           "not drained, refusal moved: still no answer");
-    check(cli_arm_outcome(true, 3, 4, BAL_STATE_IDLE, true) == CLI_ARM_REFUSED,
+    check(cli_arm_outcome(true, 3, 4, BAL_STATE_IDLE, FAULT_CAUSE_NONE) == CLI_ARM_REFUSED,
           "refusals moved: core 1 refused");
-    check(cli_arm_outcome(true, 3, 3, BAL_STATE_FAULT, true) == CLI_ARM_FAULTED_TILT,
+    check(cli_arm_outcome(true, 3, 3, BAL_STATE_FAULT, FAULT_CAUSE_TILT) == CLI_ARM_FAULTED_TILT,
           "armed past the tilt cutoff: faulted, not OK");
-    check(cli_arm_outcome(true, 3, 3, BAL_STATE_FAULT, false) == CLI_ARM_FAULTED_NO_IMU,
+    check(cli_arm_outcome(true, 3, 3, BAL_STATE_FAULT, FAULT_CAUSE_IMU) == CLI_ARM_FAULTED_NO_IMU,
           "armed with the IMU silent: faulted on the IMU");
-    check(cli_arm_outcome(true, 3, 3, BAL_STATE_IDLE, true) == CLI_ARM_NOT_ARMED,
+    check(cli_arm_outcome(true, 3, 3, BAL_STATE_FAULT, FAULT_CAUSE_PACK_LOW) ==
+              CLI_ARM_FAULTED_PACK_LOW,
+          "armed with the pack cutoff latched: faulted on the pack");
+    check(cli_arm_outcome(true, 3, 3, BAL_STATE_FAULT, FAULT_CAUSE_NONE) == CLI_ARM_FAULTED,
+          "fault with no recorded cause: faulted, cause not guessed");
+    check(cli_arm_outcome(true, 3, 3, BAL_STATE_IDLE, FAULT_CAUSE_NONE) == CLI_ARM_NOT_ARMED,
           "still idle, no refusal: not armed, not OK");
     // The refusal counter wraps; a change is a change.
-    check(cli_arm_outcome(true, 0xFFFFFFFFu, 0u, BAL_STATE_IDLE, true) == CLI_ARM_REFUSED,
+    check(cli_arm_outcome(true, 0xFFFFFFFFu, 0u, BAL_STATE_IDLE, FAULT_CAUSE_NONE) ==
+              CLI_ARM_REFUSED,
           "refusal counter wrapped: refused");
+}
+
+// The misreport #1128 item 3 describes: the IMU read failed in the arm tick
+// and recovered by the snapshot. imu_ok is true again, but the fault was the
+// IMU, not the tilt cutoff.
+static void test_arm_outcome_recovered_imu(void)
+{
+    check(cli_arm_outcome(true, 3, 3, BAL_STATE_FAULT, FAULT_CAUSE_IMU) == CLI_ARM_FAULTED_NO_IMU,
+          "IMU failed in the arm tick, reads again now: still the IMU");
 }
 
 // After CMD_SET_IMU_MOUNT drained (`mount`, or the mount in `load`'s burst).
@@ -152,6 +180,36 @@ static void test_bench(void)
     check(cli_gate_bench(false, BAL_STATE_IDLE) == CLI_GATE_BUSY, "bench stale: busy");
 }
 
+// `ctrl lqr`: core 1 refuses LQR without a valid K or with a non-positive
+// steps-per-metre scale (ctrl_switch_request()), so the CLI refuses both up
+// front (#1128 item 4). PID is always taken.
+static void test_ctrl(void)
+{
+    check(cli_gate_ctrl(CTRL_PID, false, 0.0f) == CLI_GATE_SEND, "pid: always sent");
+    check(cli_gate_ctrl(CTRL_LQR, true, 2546.5f) == CLI_GATE_SEND, "lqr with K and scale: sent");
+    check(cli_gate_ctrl(CTRL_LQR, false, 2546.5f) == CLI_GATE_NO_K, "lqr without K: refused");
+    check(cli_gate_ctrl(CTRL_LQR, true, 0.0f) == CLI_GATE_NO_SCALE, "lqr, zero scale: refused");
+    check(cli_gate_ctrl(CTRL_LQR, true, -1.0f) == CLI_GATE_NO_SCALE,
+          "lqr, negative scale: refused");
+    check(cli_gate_ctrl(CTRL_LQR, true, NAN) == CLI_GATE_NO_SCALE, "lqr, NaN scale: refused");
+    check(cli_gate_ctrl(CTRL_LQR, true, INFINITY) == CLI_GATE_NO_SCALE,
+          "lqr, infinite scale: refused");
+    check(cli_gate_ctrl(CTRL_LQR, false, 0.0f) == CLI_GATE_NO_K, "lqr, neither: K named first");
+}
+
+// After CMD_SET_CONTROLLER drained: `ctrl` confirms from the snapshot's
+// ctrl_mode instead of printing OK on the send (#1128 item 4).
+static void test_ctrl_outcome(void)
+{
+    check(cli_ctrl_outcome(true, CTRL_LQR, CTRL_LQR) == CLI_CTRL_APPLIED, "applied");
+    check(cli_ctrl_outcome(true, CTRL_PID, CTRL_LQR) == CLI_CTRL_REFUSED,
+          "core 1 kept PID: refused");
+    check(cli_ctrl_outcome(false, CTRL_PID, CTRL_LQR) == CLI_CTRL_NO_ANSWER,
+          "not drained: no answer");
+    check(cli_ctrl_outcome(false, CTRL_LQR, CTRL_LQR) == CLI_CTRL_NO_ANSWER,
+          "not drained, same mode: still no answer");
+}
+
 int main(void)
 {
     test_save();
@@ -160,9 +218,13 @@ int main(void)
     test_arm_needs_idle();
     test_arm_fault_without_imu();
     test_arm_idle();
+    test_arm_idle_without_imu();
     test_mount();
     test_load();
     test_arm_outcome();
+    test_arm_outcome_recovered_imu();
+    test_ctrl();
+    test_ctrl_outcome();
     test_mount_outcome();
     printf("test_cli_gate: all tests passed\n");
     return 0;
