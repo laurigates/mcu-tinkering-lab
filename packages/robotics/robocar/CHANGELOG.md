@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.41](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.40...robocar-v0.2.41) (2026-12-13)
+
+
+### Bug Fixes
+
+* **robocar:** re-source the pack FETs and charger BAT caps for r2 ([#1419](https://github.com/laurigates/mcu-tinkering-lab/issues/1419)) ([6984c6b](https://github.com/laurigates/mcu-tinkering-lab/commit/6984c6b1d646a3c2f94e6096c331d70dd226a269)), closes [#1315](https://github.com/laurigates/mcu-tinkering-lab/issues/1315)
+
 ## [0.2.40](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.39...robocar-v0.2.40) (2026-12-12)
 
 
