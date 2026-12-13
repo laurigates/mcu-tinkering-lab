@@ -236,8 +236,8 @@ L1 = [89.65, 53.6, 90]    # PMID (top) to SW (bottom)
 C19 = [90.95, 56.77, 0]   # BTST (west) to SW (east)
 C14 = [93.2, 60.4, 270]   # SNS bulk
 C15 = [96.6, 60.4, 270]   # SNS bulk
-C16 = [84.95, 60.9, 270]  # BAT
-C17 = [87.2, 60.9, 270]   # BAT
+C16 = [84.75, 61.2, 270]  # BAT, 1206
+C17 = [87.2, 61.2, 270]   # BAT, 1206
 C18 = [82.5, 62.0, 270]   # REGN
 R21 = [80.3, 62.0, 270]   # CBSET to MID, four in parallel
 R22 = [78.2, 62.0, 270]
@@ -803,7 +803,7 @@ name = "C18 GND to C16 GND"
 net = "GND"
 layer = "F.Cu"
 width_mm = 0.5
-points = [[82.5, 63.0], [83.6, 63.0], [84.6, 62.2]]
+points = [[82.5, 63.0], [83.6, 63.0], [84.75, 62.76]]
 
 [[tracks]]
 name = "STAT LED, R33 to D4's anode"
@@ -820,7 +820,7 @@ name = "CHG_BAT, C17 to F2"
 net = "CHG_BAT"
 layer = "F.Cu"
 width_mm = 1.0
-points = [[87.2, 59.86], [88.75, 60.4], [88.75, 77.4], [87.0, 78.57]]
+points = [[87.2, 59.64], [88.95, 60.4], [88.95, 77.4], [87.0, 78.57]]
 
 [[tracks]]
 name = "CHG_BAT, F2 to C20"
@@ -872,14 +872,14 @@ name = "U5 BAT to C16"
 net = "CHG_BAT"
 layer = "F.Cu"
 width_mm = 0.3
-points = [[83.96, 57.25], [84.95, 58.1], [84.95, 59.8]]
+points = [[83.96, 57.25], [84.75, 58.0], [84.75, 59.64]]
 
 [[tracks]]
 name = "C16 BAT to C17"
 net = "CHG_BAT"
 layer = "F.Cu"
 width_mm = 0.6
-points = [[84.95, 59.86], [87.2, 59.86]]
+points = [[84.75, 59.64], [87.2, 59.64]]
 
 # F2's pack side into the XT30's "+".
 [[tracks]]

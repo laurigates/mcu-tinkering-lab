@@ -126,7 +126,7 @@ from their registry entry (`docs/reference/parts/`), the passives from
 | U2 | AMS1117-3.3 | C6186 | Basic |
 | L1 | Bourns SRN6045TA-4R7M | C2044594 | Extended |
 | F1 | BSMD1812-300-16V, 3 A hold, 16 V | C883162 | Extended |
-| Q1 | DMP3013SFV-7 P-MOSFET, PowerDI3333-8 | C264098 | Extended |
+| Q1 | DMP3018SFV-7 P-MOSFET, PowerDI3333-8 | C461075 | Extended |
 | D1 | B5819W Schottky, SOD-123 | C8598 | Basic |
 | FB1 | Murata BLM21PG221SN1D, 220 Ω, 2 A, 45 mΩ | C85840 | Extended |
 | C19 | 100 µF 35 V electrolytic, 6.3 x 7.7 mm | C2836437 | Extended |
@@ -145,7 +145,7 @@ from their registry entry (`docs/reference/parts/`), the passives from
 
 Stock and library type are JLCPCB's listing on 2026-10-19. The thinnest stock
 is the inductor (179) and the MCP23017 (424); check both before ordering.
-Q1 (C264098) is Extended, 3,409 in stock on 2026-10-22. 56 kΩ
+Q1 (C461075) is Extended, 573 in stock on 2026-12-12 (C264098, the DMP3013SFV, had none). 56 kΩ
 (R12, see Buck converter) has no Basic part and costs one Extended fee, as TI's
 54.9 kΩ did; so does 36 kΩ (R26, see Pack voltage), 93,700 in stock on
 2026-10-21. JLCPCB lists no 56.2 kΩ.
@@ -288,10 +288,10 @@ The circuit choices that are not a copy of a breakout:
   the channel turns on; reversed, the body diode is reverse-biased and nothing
   on the board sees the pack. It is sized for this board's current, not the
   balancebot's SOT-223 ZXMP4A16G (100 mΩ at VGS −4.5 V, 0.9 W at 3 A):
-  DMP3013SFV (Diodes DS40141 Rev. 5-2) has VDSS −30 V, VGSS ±25 V and
-  RDS(on) at most 9.5 mΩ at −10 V and 17 mΩ at −4.5 V, so 0.15 W at 3 A and
-  0.51 W at 5.5 A, the buck's current-limit peak; at the minimum-pad 134 °C/W
-  that is about 20 °C and 69 °C over ambient. |VGS| follows the pack, 8.4 V
+  DMP3018SFV (Diodes DS40134 Rev. 3-2) has VDSS −30 V, VGSS ±25 V and
+  RDS(on) at most 12 mΩ at −10 V and 21 mΩ at −4.5 V, so 0.19 W at 3 A and
+  0.64 W at 5.5 A, the buck's current-limit peak; at the minimum-pad 134 °C/W
+  that is about 25 °C and 85 °C over ambient. |VGS| follows the pack, 8.4 V
   charged and 6.7 V where the buck stops regulating; below 4.5 V, as the EN
   cutoff nears, RDS(on) is not specified. No gate zener: a 2S pack's undamped
   hot-plug ring reaches at most 16.8 V, under the 25 V VGSS (the balancebot's
@@ -498,7 +498,7 @@ with layer-aware scripts (copper path length, vias, narrowest track):
 | SF1: VBAT under L1 | 0.6 mm on B.Cu, (27.38, 69.38) to (37.71, 69.38) | that run 0.8 mm: the router keepout beside VBAT's input via stood 0.18 mm from an 0.8 mm track; 0.6 mm left near the input via (S4d) |
 | N-a: J11:3 (test-header GND) to J3:1 | ~11.06 mΩ on the board the seventh review read (`resistance`) | ~3.48 mΩ, J11:3 on the main plane |
 | N7: copper under head 3's M2 screw heads | H10 0.563 mm to HEAD3_MOTOR_STBY, H9 0.640 mm to HEAD3_UART0_TX (`clearance-to-holes`) | nearest copper to each is HEAD3_GND pour at 0.250 mm; no track within the 4 mm router keepout square round either |
-| N9: reverse-polarity protection | none | Q1 DMP3013SFV between the XT30 and F1, gate to GND through R27 ([Design notes](#design-notes)) |
+| N9: reverse-polarity protection | none | Q1 DMP3018SFV between the XT30 and F1, gate to GND through R27 ([Design notes](#design-notes)) |
 
 How S1 and S3 were fixed, since a gate now holds both: Freerouting treats
 every via in the DSN as available to every net and drops to the 0.6/0.3 mm

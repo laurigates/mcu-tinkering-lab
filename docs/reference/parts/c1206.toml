@@ -1,0 +1,18 @@
+# 1206 ceramic capacitor, hand-solderable pads. Value and LCSC number per instance.
+# For bulk ceramics that must keep their capacitance under DC bias at a 2S
+# pack's 8.4 V: the BQ25887's BAT capacitors, where an 0805 10 uF 25 V X5R is
+# estimated under the block's 10 uF-after-derating minimum.
+[part]
+name = "Capacitor, 1206"
+source = "KiCad 10.0.6 library"
+symbol = "Device:C"
+footprint = "Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder"
+
+[stock]
+category = "capacitor"
+package = "1206"
+needs = ["voltage", "dielectric"]
+
+[pins]
+A = 1
+B = 2

@@ -683,22 +683,23 @@ build = "carrier"
 # The pack input stage is the `pack-input-pfet-switched` block (ADR-038, #1270):
 # XT30 + -> fet_rp (reverse-polarity P-FET) -> fet_sw (power switch) -> F1 ->
 # VBAT, with the switch's SW port driven by the soft latch below. Its comments
-# carry the DMP3013SFV reasoning and the 2S ratings; checked against this robot:
+# carry the DMP3018SFV reasoning and the 2S ratings; checked against this robot:
 #
-# - Voltage. DMP3013SFV is a 30 V part with +-25 V VGSS; a charged 2S pack is
+# - Voltage. DMP3018SFV is a 30 V part with +-25 V VGSS; a charged 2S pack is
 #   8.4 V and an undamped hot-plug ring to twice that, 16.8 V, is inside both.
 #   F1 is 16 V (BSMD1812), above the pack. The block has no gate clamp and is
 #   2S only (the block's own limit); the balancebot's 3S/4S variant is #1273.
 # - Gate drive. VGS = -0.91 x COMMON (block comment). The pack's BMS cuts off
 #   at a cell voltage this repo does not record, and the firmware cutoff sits
-#   above it (#1271); at 6.2 V the gate drive is -5.6 V, inside DMP3013SFV's
-#   RDS(on) row at -4.5 V (17 mohm max, DS40141 Rev. 5-2), and -4.5 V is
+#   above it (#1271); at 6.2 V the gate drive is -5.6 V, inside DMP3018SFV's
+#   RDS(on) row at -4.5 V (21 mohm max, DS40134 Rev. 3-2), and -4.5 V is
 #   reached at COMMON = 4.95 V. Below that the RDS(on) is not specified; the
 #   buck module has dropped out by then anyway.
 # - Current. About 2.4-3.1 A into the LM2596 at full load, up to about 3.4 A
 #   on OUT+ with both motors stalled (pre-fab review SF-2). Two FETs in series
-#   double the channel loss: 2 x 17 mohm x (3.4 A)^2 = 0.39 W at the extreme
-#   (estimate, 25 C RDS(on) maximum), 0.2 W per FET.
+#   double the channel loss: 2 x 21 mohm x (3.4 A)^2 = 0.49 W at the extreme
+#   (estimate, 25 C RDS(on) maximum), 0.24 W per FET, about 32 C over ambient
+#   at the minimum-pad 133 C/W.
 #
 # F1 stays the 4 A hold part of #810 where the block's own fuse is 3 A. A short
 # on VBAT (the 1 mm track to the LM2596 lead, the test header J11) otherwise

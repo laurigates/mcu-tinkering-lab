@@ -6999,7 +6999,7 @@
 				)
 			)
 		)
-		(property "Value" "DMP3013SFV"
+		(property "Value" "DMP3018SFV"
 			(at 0 2.65 270)
 			(layer "F.Fab")
 			(uuid "3265656a-cdf8-447e-b2f8-9930064e017c")
@@ -7036,7 +7036,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C264098"
+		(property "LCSC" "C461075"
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)

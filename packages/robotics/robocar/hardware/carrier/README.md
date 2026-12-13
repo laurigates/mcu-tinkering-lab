@@ -57,7 +57,7 @@ top side; everything else is through-hole.
 | R2–R11 | 2.2 kΩ, 0805 | main | Pull-ups on mux channels 0–4 (R10, R11 on channel 2; R34–R37 on channels 5 and 6 from r2); see [Pre-fab review](#pre-fab-review-810) |
 | R12, R13 | 2.2 kΩ, 0805 | main | Pull-ups on the upstream I2C bus (the XIAO's SDA and SCL), beside C5 in the row behind A3 |
 | F1 | 4 A hold PTC fuse, 16 V, 1812 (BSMD1812-400-16V) | main | After the power switch Q2, ahead of everything else on VBAT, at the rear edge between Q2 and J4; see [The power switch](#the-power-switch) |
-| Q1, Q2 | DMP3013SFV P-MOSFET, PowerDI3333-8 (C264098) | main | Back to back: Q1 blocks a reversed pack, Q2 is the switch; see [The power switch](#the-power-switch) |
+| Q1, Q2 | DMP3018SFV P-MOSFET, PowerDI3333-8 (C461075) | main | Back to back: Q1 blocks a reversed pack, Q2 is the switch; see [The power switch](#the-power-switch) |
 | R14, R15 | 100 kΩ (C149504), 10 kΩ (C17414), 0805 | main | Q1/Q2 gate pull-up and gate resistor |
 | Q3, R16 | 2N7002 (C8545), 10 kΩ 0805 (C17414) | main | The latch's hold FET and its HOLD pull-down |
 | D2, D3 | SD101AW Schottky, SOD-123 (C3031887) | main | The latch's button-to-switch and button-to-SENSE diodes; 0.2 µA leakage: a B5819W's would pull the off switch's gate toward its threshold through R14 (`soft-latch` block header) |
@@ -66,7 +66,7 @@ top side; everything else is through-hole.
 | R17, R18, C9 | 100 kΩ (C149504), 22 kΩ (C17560), 100 nF (C49678), 0805 | main | Pack-voltage divider into D3 and its filter |
 | J3 | XT30 (AMASS XT30PW-M) | main | Pack in, at the rear edge on the right, mating face to the rear; pad 1 is "−" |
 | U5, L1 | BQ25887RGER (VQFN-24, C2761614), 1 µH 1008 inductor (C435392) | main | The pack's USB charger; see [The USB-C charger](#the-usb-c-charger) |
-| C10–C19, R19–R31 | 0805, except C13–C15 (22 µF 25 V X7R, 1210, C309062) | main | The charger block's capacitors and resistors (the block's header lists values and LCSC numbers) |
+| C10–C19, R19–R31 | 0805, except C13–C15 (22 µF 25 V X7R, 1210, C309062) and C16–C17 (10 µF 50 V X5R, 1206, C13585) | main | The charger block's capacitors and resistors (the block's header lists values and LCSC numbers) |
 | F2 | 2 A hold PTC fuse, 16 V, 1812 (C883156) | main | The charger's BAT branch, between U5's BAT capacitors and J3's "+" (`CHG_BAT` to `PACK_IN`) |
 | C20 | 100 µF 16 V electrolytic, 6.3 × 5.8 mm (Panasonic EEE-FK1C101P, C128532) | main | Damps the pack lead's ring against the BAT branch's ceramics at plug-in; see [The USB-C charger](#the-usb-c-charger) |
 | D4, R33 | Red LED 0805 (NCD0805R1, C84256), 1.5 kΩ 0805 (C4310) | main | Charge status on U5's STAT: on while charging, off when done, blinking at 1 Hz on a fault |
@@ -143,12 +143,12 @@ driven by [`soft-latch`](../../../../../docs/reference/blocks/soft-latch.toml)
 (both first uses on a board), plus a pack-voltage divider. J3 pin 2 (+) goes to
 Q1, then Q2 and F1 to VBAT.
 
-- **Switch.** Q1 and Q2 are DMP3013SFV, back to back, gates tied (`PACK_GATE`).
+- **Switch.** Q1 and Q2 are DMP3018SFV, back to back, gates tied (`PACK_GATE`).
   The switch carries about 76 µA of gate current and nothing when off. 2S
   ratings against this pack: 30 V and ±25 V VGSS against 8.4 V full and a 16.8 V
   hot-plug ring; F1 is 16 V. VGS = −0.91 × the pack, so −5.6 V at 6.2 V, inside
-  the −4.5 V RDS(on) row (DS40141 Rev. 5-2). Channel loss at the 3.4 A stall
-  current is about 0.2 W per FET (estimate). The block has no gate clamp, so it
+  the −4.5 V RDS(on) row, at most 21 mΩ (DS40134 Rev. 3-2). Channel loss at the
+  3.4 A stall current is about 0.24 W per FET (estimate). The block has no gate clamp, so it
   is 2S only; the balancebot's 3S/4S version is #1273.
 - **F1** is the 4 A hold part of #810 (the block's own is 3 A), now after the
   FETs. The 23 mm of `PACK_IN` from J3 to Q1's drain has no fuse ahead of it;
@@ -573,10 +573,10 @@ paying for the order.
    In the Gerber preview check the outline and the `r<N> <sha7> <pcb8>` text under
    the title (it must match the zip's name).
 4. **Assembly (optional):** *PCB Assembly*, *Economic*, top side, with the two
-   CSVs. Fourteen LCSC numbers are Extended, so fourteen feeder fees: C1–C3
-   (C96179), C7–C8 (C8020), F1 (C47263807), F2 (C883156), Q1–Q2 (C264098, 237
-   in stock), D2–D3 (C3031887), U5 (C2761614, 371 in stock), L1 (C435392), J20
-   (C165948), C13–C15 (C309062), C19 (C107154), C20 (C128532), R25 (C17739)
+   CSVs. Thirteen LCSC numbers are Extended, so thirteen feeder fees: C1–C3
+   (C96179), C7–C8 (C8020), F1 (C47263807), F2 (C883156), Q1–Q2 (C461075, 573
+   in stock on 2026-12-12), D2–D3 (C3031887), U5 (C2761614, 371 in stock), L1 (C435392), J20
+   (C165948), C13–C15 (C309062), C20 (C128532), R25 (C17739)
    and R26 (C21841); the rest are Basic or Preferred (`python3 -m kicad.lcsc
    --project packages/robotics/robocar`, 2026-11-26). JLCPCB's stock and part status were checked on
    2026-10-16, the 2.2 kΩ pull-ups (C17520) on 2026-10-18, and F1, D1, C6,

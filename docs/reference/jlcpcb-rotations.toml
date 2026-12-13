@@ -173,6 +173,17 @@ pads = ["1", "2", "3", "4", "5=8"]
 max_err_mm = 0.04
 checked = "2026-10-22"
 
+# DMP3018SFV-7, the in-stock replacement for C264098 on the same KiCad
+# footprint. LCSC draws it as a TSON-8 with the exposed drain pad numbered 9
+# (C264098's drawing numbers it 8), so KiCad's pad 5 matches LCSC's 9.
+[C461075] # DMP3018SFV-7
+footprint = "Package_SON:Diodes_PowerDI3333-8"
+lcsc_footprint = "TSON-8_L3.1-W3.1-P0.65-LS3.3-BL-EP"
+rotation = 270
+pads = ["1", "2", "3", "4", "5=9"]
+max_err_mm = 0.04
+checked = "2026-12-12"
+
 [C85840] # BLM21PG221SN1D
 footprint = "Inductor_SMD:L_0805_2012Metric_Pad1.05x1.20mm_HandSolder"
 lcsc_footprint = "L0805"
@@ -246,6 +257,20 @@ lcsc_footprint = "C0805"
 rotation = 0
 max_err_mm = 0.04
 checked = "2026-11-24"
+
+[C53134] # CL21B473KBCNNNC, 47 nF 50 V X7R (Basic)
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+lcsc_footprint = "C0805"
+rotation = 0
+max_err_mm = 0.04
+checked = "2026-12-12"
+
+[C13585] # CL31A106KBHNNNE, 10 uF 50 V X5R 1206 (Basic)
+footprint = "Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder"
+lcsc_footprint = "C1206"
+rotation = 0
+max_err_mm = 0.03
+checked = "2026-12-12"
 
 # --- 0805 resistors -----------------------------------------------------------
 
