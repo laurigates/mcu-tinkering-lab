@@ -233,7 +233,7 @@ nvtx = [
 
 [[package]]
 name = "esp-ppq"
-version = "1.3.15"
+version = "1.3.16"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cryptography" },
@@ -247,9 +247,9 @@ dependencies = [
     { name = "toml" },
     { name = "tqdm" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/0f/b7/1fa3f3bec28924078d287efd47468654f313da767428bee33e39ac713ebf/esp_ppq-1.3.15.tar.gz", hash = "sha256:3156a4dec625d66a2604931d39e2166f3cf294d6f4ad2bcc3ac3ade66b5cbd34", size = 553476, upload-time = "2026-11-23T12:43:53.397Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/68/15/060e09cfca78160f8d94fb9a728e6e6eba5a1524afbd03dbe62ffa7143bc/esp_ppq-1.3.16.tar.gz", hash = "sha256:fa63ad8fe2324751142358c7c80c09be88781df1c2ba049bc2290a41703e6eed", size = 556048, upload-time = "2026-12-09T04:32:01.207Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/fb/5a/d114ae79f116a53973529d975d4ef9e01c370c8c962f5cbda20f243fb4dc/esp_ppq-1.3.15-py3-none-any.whl", hash = "sha256:a4a8f8ea3ed6766860c90039bad9efa60fc0879f54904dd1d33658b87812cd22", size = 739251, upload-time = "2026-11-23T12:43:51.473Z" },
+    { url = "https://files.pythonhosted.org/packages/6d/c1/17250e3ddc76f6089b3cff6bf45415f1b4bfb550cd633c360afbb04b5813/esp_ppq-1.3.16-py3-none-any.whl", hash = "sha256:637c2a7433d32819a8fce368eb58b96f1569503e836bf74c499d194b6c8655d9", size = 741718, upload-time = "2026-12-09T04:31:59.51Z" },
 ]
 
 [[package]]
@@ -356,7 +356,7 @@ train = [
 requires-dist = [
     { name = "albumentations", specifier = "==2.0.8" },
     { name = "click", specifier = "==8.5.1" },
-    { name = "esp-ppq", marker = "extra == 'quantize'", specifier = "==1.3.15" },
+    { name = "esp-ppq", marker = "extra == 'quantize'", specifier = "==1.3.16" },
     { name = "numpy", specifier = "==2.5.5" },
     { name = "onnx", marker = "extra == 'dev'", specifier = "==1.23.2" },
     { name = "onnxruntime", marker = "extra == 'dev'", specifier = "==1.32.0" },
