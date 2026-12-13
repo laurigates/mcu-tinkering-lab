@@ -111,8 +111,14 @@ TEST(test_a_long_line_is_shortened_on_a_utf8_boundary)
     (void)context_ring_lines(&g_ring, 2000, out, sizeof(out));
     const char *q = strchr(out, '"');
     ASSERT(q != NULL);
+    if (q == NULL) {
+        return;
+    }
     const char *end = strchr(q + 1, '"');
     ASSERT(end != NULL);
+    if (end == NULL) {
+        return;
+    }
     /* Whole two-byte characters only, and inside the entry's cap. */
     ASSERT(((size_t)(end - q - 1)) % 2u == 0u);
     ASSERT((size_t)(end - q - 1) < CONTEXT_TEXT_MAX);

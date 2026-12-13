@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.9](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-simulation-v0.2.8...robocar-simulation-v0.2.9) (2026-12-12)
+
+
+### Documentation
+
+* record [#1189](https://github.com/laurigates/mcu-tinkering-lab/issues/1189)'s deletion in ADR-036, PRD-003 and the testing rule ([7f9bbc6](https://github.com/laurigates/mcu-tinkering-lab/commit/7f9bbc6eeb08af7563ca118ed4790783aef081ec))
+* **sim:** cite plant.yaml, not the legacy robot_config.yaml ([6c8b4ce](https://github.com/laurigates/mcu-tinkering-lab/commit/6c8b4ce576c8dee57b1c6ea7b1cbedfcb3749d02))
+
 ## [0.2.8](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-simulation-v0.2.7...robocar-simulation-v0.2.8) (2026-12-06)
 
 

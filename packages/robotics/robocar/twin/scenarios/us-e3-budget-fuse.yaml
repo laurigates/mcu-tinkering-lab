@@ -1,26 +1,34 @@
 # US-E3: a runaway never costs more than the fuse. With the request ceiling
 # lowered to 3, the planner makes three requests, announces the blown fuse
 # once, forces STOP, and makes no further request however much the console
-# keeps waking it (only `plan resume` re-arms it).
+# keeps waking it, until `plan resume`.
 #
-# Phase 1 covers the planner half of US-E3 only. The voice fuse (voice_budget)
-# is not compiled into the twin until voice_turn_core lands (phase 2), and
-# `plan resume` is not a console line the twin acts on yet.
+# `plan resume` at 180 s is console_planner.c's: plan_budget_resume(),
+# note_gate_resume() and plan_activity_wake(). The fuse is re-armed with
+# fresh counters, so the woken planner requests again at the 180 s tick
+# (requests every 15 s at step 1 while the console keeps waking it) and the
+# fuse trips again after three more: the ceiling, not the resume, bounds it.
+# The voice fuse is us-e3-voice-fuse.
 id: us-e3-budget-fuse
 stories: [US-E3]
 seed: 4
-duration: 3m
+duration: 5m
 config: {plan_budget_max_requests: 3}
 world:
   - {at: 0s, link: {wifi: true, key: true}}
   - {at: 0s, frame: {scene: workbench, pose: C}}
   - {at: 5s, every: 5s, until: 175s, console: status}
+  - {at: 180s, console: plan resume}
+  - {at: 185s, every: 5s, until: 295s, console: status}
 models:
   planner: inline
 default: {status: 200, latency: 1s, call: stop}
 expect:
-  - requests: {count: 3}
-  - announce: {what: budget, count: 1}
-  - force_stop: {reason: budget, min: 1}
+  - requests: {between: [0s, 179s], count: 3}
+  - announce: {what: budget, between: [0s, 179s], count: 1}
+  - force_stop: {reason: budget, between: [0s, 179s], min: 1}
   - announce: {what: waking, between: [0s, 20s], count: 1}
-  - announce: {what: waking, between: [21s, 3m], count: 0}
+  - announce: {what: waking, between: [21s, 179s], count: 0}
+  # Resumed: three more, then the fuse holds again.
+  - requests: {between: [180s, 5m], count: 3}
+  - announce: {what: budget, between: [180s, 5m], count: 1}

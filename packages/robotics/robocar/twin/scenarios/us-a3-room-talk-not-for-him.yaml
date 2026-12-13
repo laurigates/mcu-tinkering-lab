@@ -1,0 +1,40 @@
+# US-A3: people talk among themselves near him and he does not butt in.
+#
+# 1.5 s of speech every 11 s from 10 s, for seven minutes. Each burst
+# triggers a hands-free turn (the idle cooldown, 10 s, has passed; an ignored
+# turn opens no conversation), and the model answers each one __IGNORE__:
+# voice_turn_core_reply_text() counts it (voice_budget_note_ignored()) and
+# consumes the audio latch, and nothing is spoken.
+#
+# The ration (VOICE_BUDGET_RATION_MAX_DEFAULT, 12 per
+# VOICE_BUDGET_RATION_WINDOW_MS_DEFAULT, 5 min) admits the bursts at 10 s ..
+# 131 s. The next ones are refused at the listener's request
+# (voice_turn_core_enqueue() RATIONED, the listener's cooldown restarted), and
+# none is charged, until the first charged request (12.224 s) leaves the
+# window at 312.224 s: the burst at 318 s is admitted again.
+id: us-a3-room-talk-not-for-him
+stories: [US-A3]
+seed: 13
+duration: 420s
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: living-room, pose: C}}
+  - {at: 10s, every: 11s, until: 410s, speech: {peak_db: 18, dur: 1500ms}}
+models:
+  planner: inline
+  voice: inline
+default: {status: 200, latency: 1s, call: stop}
+voice_default: {status: 200, latency: 1s, reply: __IGNORE__}
+expect:
+  - no_utterance: {source: voice_turn}
+  - voice_turn: {vad: true, outcome: ignored, min: 13}
+  - voice_turn: {outcome: spoken, count: 0}
+  # At most 12 hands-free requests in any 5 minutes.
+  - requests: {kind: voice_turn, between: [0s, 300s], count: 12}
+  - requests: {kind: voice_turn, between: [10s, 310s], count: 12}
+  - requests: {kind: voice_turn, between: [100s, 400s], max: 12}
+  - requests: {kind: voice_turn, between: [120s, 420s], max: 12}
+  - vad: {verdict: rationed, between: [140s, 312s], min: 10}
+  - voice_request: {vad: true, verdict: rationed, between: [140s, 312s], min: 10}
+  - vad: {verdict: triggered, between: [140s, 312s], count: 0}
+  - vad: {verdict: triggered, between: [313s, 325s], count: 1}

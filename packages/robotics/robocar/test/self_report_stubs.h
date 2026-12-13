@@ -12,6 +12,9 @@
 #define ROBOCAR_TEST_SELF_REPORT_STUBS_H
 
 #include <stdbool.h>
+#include <stdint.h>
+
+#include "live_session.h"
 
 typedef struct {
     bool i2c_bus_ready;
@@ -26,8 +29,11 @@ typedef struct {
     const char *ssid;
     const char *api_key;
     const char *version;
-    const char *mqtt_user;  //!< get_mqtt_username(); NULL = unconfigured
-    const char *mqtt_pass;  //!< get_mqtt_password(); NULL = unconfigured
+    const char *mqtt_user;   //!< get_mqtt_username(); NULL = unconfigured
+    const char *mqtt_pass;   //!< get_mqtt_password(); NULL = unconfigured
+    live_mode_t live_mode;   //!< live_session_mode()
+    uint32_t live_sessions;  //!< live_session_stats() sessions
+    uint32_t live_failures;  //!< live_session_stats() failures
 } self_report_stub_state_t;
 
 extern self_report_stub_state_t g_stub;

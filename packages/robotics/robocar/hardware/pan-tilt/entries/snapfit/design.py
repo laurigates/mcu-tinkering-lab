@@ -55,6 +55,9 @@ from build123d import (
 )
 
 HERE = Path(__file__).resolve().parent
+# mechanism.check's wall gate: a tournament entry for MJF, which holds ~1.0 mm
+WALL_FLOOR = 1.0
+WALL_FLOOR_REASON = "MJF tournament entry; JLC3DP's MJF minimum is ~1.0 mm"
 sys.path.insert(0, str(HERE.parents[1]))  # hardware/pan-tilt, for common.*
 
 from common import fixtures as fx  # noqa: E402

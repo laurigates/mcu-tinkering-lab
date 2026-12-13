@@ -55,7 +55,8 @@ world:
   - {at: 2100ms, range_fail: {sensor: rear}}
   - {at: 2200ms, floor: {front: false, rear: true}}
   - {at: 3s, sound: {peak_db: 20, dur: 300ms}}
-  - {at: 4s, voice_turn: {dur: 2s, reply: hi}}
+  - {at: 3500ms, speech: {peak_db: 18, dur: 400ms}}
+  - {at: 4s, voice_turn: {record: 2s}}
   - {at: 5s, every: 10s, until: 25s, console: status}
   - {at: 6s, console: {line: listen}}
   - {at: 7s, frame: {scene: a, pose: L}}
@@ -94,7 +95,14 @@ expect: [{requests: {max: 9}}]
         "dur_ms": 300,
     }
     vt = next(e for e in s.world if e.kind == "voice_turn")
-    assert vt.fields == {"dur_ms": 2000, "reply": "hi"}
+    assert vt.fields == {"record_ms": 2000}
+    speech = next(e for e in s.world if e.kind == "speech")
+    assert speech.to_protocol() == {
+        "t": "speech",
+        "at_ms": 3500,
+        "peak_db": 18,
+        "dur_ms": 400,
+    }
     assert s.responses[0].body == ""
 
 
@@ -274,17 +282,93 @@ def test_build_body_shape_matches_gemini_parse():
 def test_voice_turn_record_window(write_scenario):
     turn = "{at: 0s, frame: {scene: room}}"
     assert turn in MINIMAL
-    ok = MINIMAL.replace(
-        turn, turn + "\n  - {at: 4s, voice_turn: {dur: 3s, record: 1s, reply: hi}}"
-    )
+    ok = MINIMAL.replace(turn, turn + "\n  - {at: 4s, voice_turn: {record: 1s}}")
     s = load_scenario(write_scenario("rec", ok))
     vt = next(e for e in s.world if e.kind == "voice_turn")
-    assert vt.fields == {"dur_ms": 3000, "reply": "hi", "record_ms": 1000}
-    bad = MINIMAL.replace(
-        turn, turn + "\n  - {at: 4s, voice_turn: {dur: 3s, record: 4s, reply: hi}}"
+    assert vt.fields == {"record_ms": 1000}
+    # Without `record`, listen's default window (AUDIO_CLIP_WINDOW_MS_DEFAULT).
+    bare = MINIMAL.replace(turn, turn + "\n  - {at: 4s, voice_turn: {}}")
+    vt = next(
+        e
+        for e in load_scenario(write_scenario("bare", bare)).world
+        if e.kind == "voice_turn"
     )
-    with pytest.raises(ScenarioError, match="record"):
-        load_scenario(write_scenario("rec_bad", bad))
+    assert vt.fields == {"record_ms": 4000}
+
+
+@pytest.mark.parametrize(
+    "old", ["{dur: 3s, reply: hi}", "{dur: 3s, record: 1s, reply: hi}"]
+)
+def test_voice_turn_refuses_the_phase_1_fields(write_scenario, old):
+    turn = "{at: 0s, frame: {scene: room}}"
+    bad = MINIMAL.replace(turn, turn + f"\n  - {{at: 4s, voice_turn: {old}}}")
+    with pytest.raises(ScenarioError, match="voice_responses"):
+        load_scenario(write_scenario("rec-bad", bad))
+
+
+VOICE = """\
+seed: 1
+duration: 30s
+world:
+  - {at: 0s, frame: {scene: room}}
+  - {at: 4s, voice_turn: {record: 1s}}
+models: {planner: inline, voice: inline}
+default: {status: 200}
+voice_responses:
+  - {status: 200, latency: 2s, reply: "A cup."}
+  - {status: 500, latency: 300ms}
+  - {status: 200, body: {candidates: []}}
+voice_default: {status: 200, reply: __IGNORE__}
+expect: [{requests: {max: 9}}]
+"""
+
+
+def test_voice_responses_expand_to_text_bodies(write_scenario):
+    s = load_scenario(write_scenario("voice", VOICE))
+    assert s.voice_binding == "inline"
+    first, failed, raw = s.voice_responses
+    assert (first.status, first.latency_ms) == (200, 2000)
+    parts = json.loads(first.body)["candidates"][0]["content"]["parts"]
+    assert parts == [{"text": "A cup."}]
+    assert (failed.status, failed.body) == (500, "")
+    assert json.loads(raw.body) == {"candidates": []}
+    assert s.voice_default is not None
+    assert "__IGNORE__" in s.voice_default.body
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "match"),
+    [
+        (
+            "models: {planner: inline, voice: inline}",
+            "models: {planner: inline}",
+            "models.voice",
+        ),
+        (
+            "models: {planner: inline, voice: inline}",
+            "models: {planner: inline, voice: live}",
+            "models.voice",
+        ),
+        ('reply: "A cup."', 'reply: "A cup.", body: "{}"', "either"),
+        ("{status: 500, latency: 300ms}", "{status: 500, reply: nope}", "status 200"),
+        (
+            '{status: 200, latency: 2s, reply: "A cup."}',
+            "{status: 200, latency: 2s}",
+            "reply",
+        ),
+        ("{status: 500, latency: 300ms}", "{status: 500, call: stop}", "unknown key"),
+    ],
+)
+def test_voice_responses_are_validated(write_scenario, old, new, match):
+    assert old in VOICE
+    with pytest.raises(ScenarioError, match=match):
+        load_scenario(write_scenario("voice-bad", VOICE.replace(old, new)))
+
+
+def test_inline_voice_binding_needs_replies(write_scenario):
+    text = VOICE.split("voice_responses:")[0] + "expect: [{requests: {max: 9}}]\n"
+    with pytest.raises(ScenarioError, match="voice_responses"):
+        load_scenario(write_scenario("voice-none", text))
 
 
 def test_build_body_carries_a_note_call():

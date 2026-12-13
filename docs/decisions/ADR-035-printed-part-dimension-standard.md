@@ -177,11 +177,11 @@ Values left where they are:
 - **M2 pilot in resin.** 1.6 mm is just above JLC3DP's 1.5 mm resin minimum
   hole, with about 0.3 mm shrink (C3 in the reference). The coupon has an M2
   pilot; the `sla` coupon tests it.
-- **`mechanism.check` reports the thinnest wall but does not fail on it**;
-  only clashes, and now off-grid holes, fail. `tools/enclosure` fails under
-  2.0 mm. Making the mechanism gate fail on walls under `MIN_WALL` would fail
-  the pan-tilt, whose 1.0 mm MJF webs are deliberate (its README, "Walls").
-  It needs a per-design floor first.
+- ~~**`mechanism.check` reports the thinnest wall but does not fail on it**~~.
+  Resolved by #1051: `check` fails a printed part under the design's floor,
+  `MIN_WALL` unless `design.py` sets `WALL_FLOOR` with a `WALL_FLOOR_REASON`
+  (the MJF pan-tilt and its tournament entries: 1.0 mm). `check.json` reports
+  the floor and any part under it.
 
 ## Consequences
 

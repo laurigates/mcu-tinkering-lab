@@ -16,6 +16,10 @@ thinkpack_ota_error_t thinkpack_ota_manifest_validate(const ota_manifest_payload
     if (m->total_size == 0) {
         return THINKPACK_OTA_ERR_MANIFEST_INVALID;
     }
+    /* Lifts the 184 KB RAM cap of #1102 to the size of one app slot. */
+    if (m->total_size > THINKPACK_OTA_MAX_IMAGE_SIZE) {
+        return THINKPACK_OTA_ERR_MANIFEST_INVALID;
+    }
     if (m->chunk_count == 0 || m->chunk_count > THINKPACK_OTA_MAX_CHUNKS) {
         return THINKPACK_OTA_ERR_MANIFEST_INVALID;
     }

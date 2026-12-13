@@ -13,7 +13,7 @@ def scenario_with(write_scenario):
             "world": world
             or [
                 {"at": "0s", "frame": {"scene": "room"}},
-                {"at": "16s", "voice_turn": {"dur": "2s", "reply": "hello"}},
+                {"at": "16s", "voice_turn": {"record": "1s"}},
             ],
             "models": {"planner": "inline"},
             "default": {"status": 200},
@@ -614,3 +614,89 @@ def test_toy_greeting_and_speakers_are_counted(scenario_with):
 def test_toy_enums_are_validated(scenario_with, bad):
     with pytest.raises(ScenarioError):
         evaluate(scenario_with(bad), [])
+
+
+def vreq(at):
+    return {
+        "t": "model_request",
+        "at_ms": at,
+        "id": at,
+        "kind": "voice_turn",
+        "descriptor": {"history": 1, "kind": "voice_turn", "vad": True},
+    }
+
+
+def test_requests_count_the_planner_unless_kind_says_otherwise(scenario_with):
+    scn = scenario_with(
+        {"requests": {"count": 1}},
+        {"requests": {"kind": "voice_turn", "count": 2}},
+        {
+            "model_request": {
+                "kind": "voice_turn",
+                "vad": True,
+                "history": 1,
+                "count": 2,
+            }
+        },
+    )
+    trace = [req(15000), vreq(20000), vreq(30000)]
+    assert all(o.passed for o in evaluate(scn, trace))
+    # A voice request does not stand in for a planner one.
+    outcomes = evaluate(scn, [vreq(20000), vreq(30000)])
+    assert not outcomes[0].passed and "kind='plan'" in outcomes[0].message
+
+
+def turn(at, **kw):
+    rec = {
+        "t": "voice_turn",
+        "at_ms": at,
+        "vad": True,
+        "start": "ok",
+        "outcome": "spoken",
+        "end": "silence",
+        "preroll_ms": 1500,
+        "clip_ms": 3200,
+        "speech_frames": 16,
+        "woke": True,
+        "tripped": False,
+    }
+    return rec | kw
+
+
+def test_voice_turn_filters_exact_and_numeric_fields(scenario_with):
+    scn = scenario_with(
+        {"voice_turn": {"outcome": "spoken", "preroll_ms": [1000, 1500], "count": 1}}
+    )
+    assert one(scn, [turn(23000)]).passed
+    o = one(scn, [turn(23000, preroll_ms=500)])
+    assert not o.passed and "preroll_ms=[1000, 1500]" in o.message
+    assert not one(scn, [turn(23000, outcome="ignored")]).passed
+
+
+def test_vad_and_voice_request_records(scenario_with):
+    scn = scenario_with(
+        {"vad": {"verdict": "rationed", "count": 1}},
+        {"voice_request": {"vad": False, "verdict": "ceiling", "count": 1}},
+    )
+    trace = [
+        {"t": "vad", "at_ms": 1, "verdict": "triggered"},
+        {"t": "vad", "at_ms": 2, "verdict": "rationed"},
+        {"t": "voice_request", "at_ms": 3, "vad": False, "verdict": "ceiling"},
+        {"t": "voice_request", "at_ms": 4, "vad": True, "verdict": "ceiling"},
+    ]
+    assert all(o.passed for o in evaluate(scn, trace))
+
+
+@pytest.mark.parametrize(
+    ("expect", "match"),
+    [
+        ({"voice_turn": {"outcome": "said"}}, "outcome"),
+        ({"voice_turn": {"clip_ms": [5, 1]}}, "clip_ms"),
+        ({"vad": {"verdict": "cooldown"}}, "verdict"),
+        ({"voice_request": {"verdict": "busy"}}, "verdict"),
+        ({"requests": {"kind": "voice", "count": 1}}, "kind"),
+    ],
+)
+def test_voice_assertions_are_validated(scenario_with, expect, match):
+    with pytest.raises(ScenarioError, match=match):
+        scenario_with(expect)

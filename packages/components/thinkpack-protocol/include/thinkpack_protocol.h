@@ -236,9 +236,15 @@ typedef struct __attribute__((packed)) {
 
 /** Maximum payload bytes carried in a single OTA chunk. */
 #define THINKPACK_OTA_CHUNK_DATA_MAX 180
-/** Maximum number of chunks in a single OTA session (≈180 KB @180 B/chunk).
- *  Larger firmware must be split into multiple sessions or chunk size raised. */
-#define THINKPACK_OTA_MAX_CHUNKS 1024
+/** Largest image one OTA session carries: the size of an app slot in
+ *  components/thinkpack-ota/partitions.csv (ota_0 and ota_1, 0x1F0000). */
+#define THINKPACK_OTA_MAX_IMAGE_SIZE 0x1F0000u
+/** Maximum number of chunks in a single OTA session: enough for
+ *  THINKPACK_OTA_MAX_IMAGE_SIZE at THINKPACK_OTA_CHUNK_DATA_MAX per chunk
+ *  (11,287 chunks; chunk_index is a uint16_t). */
+#define THINKPACK_OTA_MAX_CHUNKS                                          \
+    ((THINKPACK_OTA_MAX_IMAGE_SIZE + THINKPACK_OTA_CHUNK_DATA_MAX - 1u) / \
+     THINKPACK_OTA_CHUNK_DATA_MAX)
 /** Sentinel target_box_mask meaning "everyone". */
 #define THINKPACK_OTA_TARGET_ALL 0xFFu
 

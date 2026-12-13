@@ -47,9 +47,11 @@ static bool lqr_k_valid;
 static float steps_per_m;  // from steps_per_rev and wheel_diam_m
 static drive_t drive;      // speed/turn references; zeroed on every state change
 static float open_loop_sps[STEPPER_COUNT];
-static uint32_t gesture_ticks;  // consecutive ticks satisfying arm/clear condition
-static arm_gate_t arm_gate;     // last raw sample and CMD_ARM's gravity gate
-static bool pack_low;           // core 0's pack cutoff latch (CMD_SET_PACK_LOW)
+static uint32_t gesture_ticks;     // consecutive ticks satisfying arm/clear condition
+static arm_gate_t arm_gate;        // last raw sample and CMD_ARM's gravity gate
+static bool pack_low;              // core 0's pack cutoff latch (CMD_SET_PACK_LOW)
+static fault_cause_t fault_cause;  // why the last FAULT was entered; cleared on arming
+static float fault_pitch_deg;      // the pitch in that tick
 static bool save_ok;
 static uint32_t save_count;
 static bool watchdog_started;
@@ -172,6 +174,8 @@ static void publish(uint32_t tick, bool imu_ok, float pitch, float gyro, float l
     snapshot.arm_holdoff_ticks =
         arm_gesture_held_off(tick, arm_holdoff_until) ? arm_holdoff_until - tick : 0u;
     snapshot.pack_low = pack_low;
+    snapshot.fault_cause = (uint8_t)fault_cause;
+    snapshot.fault_pitch_deg = fault_pitch_deg;
     snapshot.core1_starting = core1_starting;
     __compiler_memory_barrier();
     snapshot.seq++;  // even: stable
@@ -190,6 +194,8 @@ static void enter_state(balance_state_t next)
         angle_setpoint = 0.0f;
         wheel_pos_steps = 0.0f;
         last_accel_sps2 = 0.0f;
+        fault_cause = FAULT_CAUSE_NONE;
+        fault_pitch_deg = 0.0f;
         ctrl_switch_on_run(&ctrl_sw);
         stepper_enable(true);
         if (!watchdog_started) {
@@ -464,11 +470,16 @@ void balance_control_core1_main(void)
         arm_gate_observe(&arm_gate, params.imu_mount, imu_ok, s.accel_g, s.gyro_dps);
 
         switch (state) {
-            case BAL_STATE_RUN:
-                if (!imu_ok || fabsf(pitch) > TILT_CUTOFF_DEG || pack_low) {
+            case BAL_STATE_RUN: {
+                const fault_cause_t cause =
+                    run_fault_cause(imu_ok, pitch, TILT_CUTOFF_DEG, pack_low);
+                if (cause != FAULT_CAUSE_NONE) {
+                    fault_cause = cause;
+                    fault_pitch_deg = pitch;
                     enter_state(BAL_STATE_FAULT);
                     break;
                 }
+            }
                 {
                     // The drive is a moving reference for both laws: they
                     // regulate the error against it, so the lean that

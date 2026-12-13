@@ -58,6 +58,16 @@ typedef enum {
     BAL_STATE_FAULT = 2,  // tilt or low-pack cutoff tripped; clears after upright hold
 } balance_state_t;
 
+// Why core 1 last left RUN for FAULT (run_fault_cause(), arm_gate.h). Set in
+// the tick it faulted and cleared on the next arm, so a later tick's imu_ok
+// cannot turn an IMU fault into a tilt one (#1128).
+typedef enum {
+    FAULT_CAUSE_NONE = 0,
+    FAULT_CAUSE_TILT = 1,      // pitch past TILT_CUTOFF_DEG
+    FAULT_CAUSE_IMU = 2,       // the IMU read failed
+    FAULT_CAUSE_PACK_LOW = 3,  // core 0's pack cutoff latch (CMD_SET_PACK_LOW)
+} fault_cause_t;
+
 typedef enum {
     CMD_SET_PARAM = 0,  // param_id + value
     CMD_ARM = 1,        // refused while a still IMU reads upside down
@@ -158,6 +168,11 @@ typedef struct {
     // True while core 1 is still in its startup (IMU init and the boot gyro
     // calibration, up to IMU_CAL_BOOT_TRIES s), before its loop's first tick.
     bool core1_starting;
+    // Why the last FAULT was entered (fault_cause_t) and the pitch in that
+    // tick (stale when the cause is the IMU). NONE until the first fault, and
+    // again from each arm.
+    uint8_t fault_cause;
+    float fault_pitch_deg;
 } balance_snapshot_t;
 
 #endif  // BALANCEBOT_IPC_H

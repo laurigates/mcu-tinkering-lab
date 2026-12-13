@@ -76,7 +76,7 @@ shift || true
 case "$cmd" in
     lint)
         # Default blocks (exit 1 on findings); --advisory reports without failing
-        # (CI uploads tmp/cppcheck-report.txt as an artifact instead of failing).
+        # (CI runs it blocking and uploads tmp/cppcheck-report.txt either way).
         exitcode=1
         [[ "${1:-}" == "--advisory" ]] && exitcode=0
         _require cppcheck "brew install cppcheck (or apt-get install cppcheck)"

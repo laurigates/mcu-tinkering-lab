@@ -43,6 +43,38 @@ WHEEL_DRIVES = ("forward", "reverse", "coast", "brake")  # twin_exec.c decode_wh
 # reactive_head_mode_name() in main/reactive_controller.c
 HEAD_MODES = ("unavailable", "centre", "aim", "turn", "lease", "gaze")
 LADDER_MULTIPLIERS = (1, 2, 4, 8, 20)  # k_ladder in plan_activity.c
+REQUEST_KINDS = ("plan", "voice_turn")
+# The voice path (twin_main.c, issue #981). voice_request: enqueue()'s verdict
+# (voice_turn_core_enqueue(), plus the depth-1 queue being full).
+VOICE_REQUEST_VERDICTS = (
+    "ok",
+    "queue_full",
+    "bad_window",
+    "mic_not_ready",
+    "speaking",
+    "no_link",
+    "gated",
+    "rationed",
+    "ceiling",
+)
+# voice_turn.start: voice_turn_core_start()'s verdict at the start of the turn.
+VOICE_START = ("ok", "no_link", "gated", "rationed", "ceiling")
+# voice_turn.outcome: how run_turn() ended.
+VOICE_OUTCOMES = (
+    "spoken",
+    "ignored",
+    "dropped",
+    "unusable",
+    "http_error",
+    "refused",
+    "no_key",
+    "record_failed",
+    "post_failed",
+)
+# voice_endpoint_verdict_name(), and "-" for a turn that recorded nothing.
+VOICE_ENDS = ("silence", "max", "-")
+# ambient_listener_core_vad() verdicts the twin traces (idle and cooldown are not).
+VAD_VERDICTS = ("triggered", "rationed", "failed", "gate_closed")
 
 _WINDOW = {"between", "within", "after"}
 _COUNTS = {"count", "min", "max"}
@@ -172,8 +204,9 @@ def _no_utterance(
 def _request_times(
     scn: Scenario, trace: list[dict[str, Any]], args: dict[str, Any], where: str
 ) -> tuple[Indexed, int, int]:
+    """The model requests of ``kind`` (default ``plan``, the planner's) in the window."""
     lo, hi = _window(scn, args, where)
-    hits, _ = _select(trace, "model_request", lo, hi)
+    hits, _ = _select(trace, "model_request", lo, hi, kind=args.get("kind", "plan"))
     return hits, lo, hi
 
 
@@ -184,7 +217,40 @@ def _requests(
     err = _check_count(args, len(hits), None)
     if err is None:
         return None
-    return f"model_request in [{format_ms(lo)}, {format_ms(hi)}]: {err}\n" + _cite(hits)
+    kind = args.get("kind", "plan")
+    return (
+        f"model_request(kind={kind!r}) in [{format_ms(lo)}, {format_ms(hi)}]: {err}\n"
+        + _cite(hits)
+    )
+
+
+def _counted_numeric(
+    t: str, exact: tuple[str, ...], numeric: tuple[str, ...]
+) -> Callable[[Scenario, list[dict[str, Any]], dict[str, Any], str], str | None]:
+    """Like ``_counted``, with ``numeric`` filters taking a number or ``[lo, hi]``."""
+
+    def check(
+        scn: Scenario, trace: list[dict[str, Any]], args: dict[str, Any], where: str
+    ):
+        lo, hi = _window(scn, args, where)
+        hits, every = _select(trace, t, lo, hi, **{f: args.get(f) for f in exact})
+        for name in numeric:
+            if name in args:
+                nlo, nhi = _bounds(args[name])
+                hits = [
+                    (i, r)
+                    for i, r in hits
+                    if _is_number(r.get(name)) and nlo <= r[name] <= nhi
+                ]
+        err = _check_count(args, len(hits), 1)
+        if err is None:
+            return None
+        shown = {k: args[k] for k in (*exact, *numeric) if args.get(k) is not None}
+        head = f"{t}({_describe(shown)}) in [{format_ms(lo)}, {format_ms(hi)}]: {err}"
+        cited = hits if hits else every
+        return head + "\n" + _cite(cited, "matching" if hits else f"all '{t}' records")
+
+    return check
 
 
 def _period_ms(scn: Scenario) -> int:
@@ -421,6 +487,15 @@ def _state_at(kind: _StateKind):
     return check
 
 
+_VOICE_TURN_NUMERIC = {
+    "clip_ms",
+    "preroll_ms",
+    "speech_frames",
+    "rec_start_ms",
+    "rec_end_ms",
+}
+
+
 @dataclass(frozen=True)
 class _Spec:
     keys: set[str]
@@ -456,11 +531,59 @@ REGISTRY: dict[str, _Spec] = {
         _counted("suppressed", ("reason", "text_contains"), 1),
         {"reason": SUPPRESS_REASONS},
     ),
-    "requests": _Spec(_WINDOW | _COUNTS, set(), _requests),
+    # The planner's requests unless `kind` names another (voice_turn).
+    "requests": _Spec(
+        _WINDOW | _COUNTS | {"kind"}, set(), _requests, {"kind": REQUEST_KINDS}
+    ),
     "request_intervals": _Spec(
         _WINDOW | {"intervals", "tolerance", "exact"}, {"intervals"}, _request_intervals
     ),
     "request_ladder": _Spec(_WINDOW | {"tolerance", "exact"}, set(), _request_ladder),
+    # The voice path (issue #981): each request for a turn and its verdict, each
+    # turn as it ended, and each hands-free trigger the listener acted on.
+    "voice_request": _Spec(
+        _WINDOW | _COUNTS | {"vad", "verdict"},
+        set(),
+        _counted("voice_request", ("vad", "verdict"), 1),
+        {"verdict": VOICE_REQUEST_VERDICTS, "vad": (True, False)},
+    ),
+    "voice_turn": _Spec(
+        _WINDOW
+        | _COUNTS
+        | {
+            "vad",
+            "start",
+            "outcome",
+            "end",
+            "woke",
+            "tripped",
+            "clip_ms",
+            "preroll_ms",
+            "speech_frames",
+            "rec_start_ms",
+            "rec_end_ms",
+        },
+        set(),
+        _counted_numeric(
+            "voice_turn",
+            ("vad", "start", "outcome", "end", "woke", "tripped"),
+            ("clip_ms", "preroll_ms", "speech_frames", "rec_start_ms", "rec_end_ms"),
+        ),
+        {
+            "vad": (True, False),
+            "start": VOICE_START,
+            "outcome": VOICE_OUTCOMES,
+            "end": VOICE_ENDS,
+            "woke": (True, False),
+            "tripped": (True, False),
+        },
+    ),
+    "vad": _Spec(
+        _WINDOW | _COUNTS | {"verdict"},
+        set(),
+        _counted("vad", ("verdict",), 1),
+        {"verdict": VAD_VERDICTS},
+    ),
     "announce": _Spec(
         _WINDOW | _COUNTS | {"what"},
         {"what"},
@@ -510,15 +633,30 @@ REGISTRY: dict[str, _Spec] = {
         _counted("note_not_offered", ("text_contains",), 1),
     ),
     # `toy` is the mode greet_toy was declared under: off when it was not.
+    # `kind` is plan or voice_turn; a voice_turn request's descriptor carries
+    # `vad` and `history` (voice_history_count() when the body was built).
     "model_request": _Spec(
-        _WINDOW | _COUNTS | {"gate", "speak_allowed", "scene", "pose", "note", "toy"},
+        _WINDOW
+        | _COUNTS
+        | {"kind", "gate", "speak_allowed", "scene", "pose", "note", "toy", "vad"}
+        | {"history"},
         set(),
         _counted(
             "model_request",
-            ("gate", "speak_allowed", "scene", "pose", "note", "toy"),
+            (
+                "kind",
+                "gate",
+                "speak_allowed",
+                "scene",
+                "pose",
+                "note",
+                "toy",
+                "vad",
+                "history",
+            ),
             1,
         ),
-        {"toy": TOY_MODES},
+        {"toy": TOY_MODES, "kind": REQUEST_KINDS},
     ),
     # `pose` is the dwell pose of the frame the cycle captured: C, L, R, F, or
     # "-" for a frame taken off every pose or before the head settled.
@@ -650,6 +788,20 @@ def validate_expectation(scenario: Scenario, item: object, where: str) -> None:
         raise ScenarioError(f"{scenario.path}: {w}.exact: expected true/false")
     if "tolerance" in args:
         scenario.resolve_time(args["tolerance"], where=f"{w}.tolerance")
+    if name == "voice_turn":
+        for k in _VOICE_TURN_NUMERIC & set(args):
+            v = args[k]
+            ok = _is_number(v) or (
+                isinstance(v, list)
+                and len(v) == 2
+                and all(_is_number(x) for x in v)
+                and v[0] <= v[1]
+            )
+            if not ok:
+                raise ScenarioError(
+                    f"{scenario.path}: {w}.{k}: expected a number or [lo, hi] "
+                    f"with lo <= hi, got {v!r}"
+                )
     if name in _STATE_ASSERTIONS:
         kind = _STATE_ASSERTIONS[name]
         if kind.t == "pose" and scenario.plant is None:

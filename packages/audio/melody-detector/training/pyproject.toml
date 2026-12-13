@@ -88,6 +88,11 @@ markers = [
     "slow: marks tests as slow (deselect with '-m \"not slow\"')",
 ]
 
+[tool.coverage.report]
+# CI's `pytest --cov` reported 90 % on 2026-12-06; the floor leaves room for
+# a small refactor. tools/test_pytest_config.py holds it at 85 or more (#1364).
+fail_under = 85
+
 [tool.coverage.run]
 source = ["src/melody_train"]
 omit = ["*/tests/*", "*/__init__.py"]

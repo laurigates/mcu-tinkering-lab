@@ -62,6 +62,7 @@ add_executable(robocar-twin
     src/twin_signals.c
     # The decision path, compiled unmodified from the firmware.
     "${MAIN_SRC_DIR}/planner_cycle_core.c"
+    "${MAIN_SRC_DIR}/planner_capture_core.c"
     "${MAIN_SRC_DIR}/attention_core.c"
     "${MAIN_SRC_DIR}/speech_evidence.c"
     "${MAIN_SRC_DIR}/note_gate.c"
@@ -83,6 +84,20 @@ add_executable(robocar-twin
     # Toy greetings (issue #1380) and the flag latch a `flag` event drives.
     "${MAIN_SRC_DIR}/toy_greet_core.c"
     "${MAIN_SRC_DIR}/feature_flags_core.c"
+    # The voice path (issue #981): a voice turn's decisions and bookkeeping,
+    # the spend fuse, the conversation history and the request body, and the
+    # listener's per-frame screening, speech trigger, pre-roll and endpoint.
+    "${MAIN_SRC_DIR}/voice_turn_core.c"
+    "${MAIN_SRC_DIR}/voice_budget.c"
+    "${MAIN_SRC_DIR}/voice_history.c"
+    "${MAIN_SRC_DIR}/audio_clip.c"
+    "${MAIN_SRC_DIR}/base64.c"
+    "${MAIN_SRC_DIR}/ambient_listener_core.c"
+    "${MAIN_SRC_DIR}/speech_trigger.c"
+    "${MAIN_SRC_DIR}/voice_preroll.c"
+    "${MAIN_SRC_DIR}/voice_endpoint.c"
+    # Which console handler a line reaches (`listen`, `voice`, `plan`).
+    "${MAIN_SRC_DIR}/console_cmd_core.c"
     # The executor, compiled unmodified (ADR-036 §1). main/ultrasonic.c is left
     # out: src/twin_exec.c supplies ultrasonic.h over ultrasonic_core.c, so a
     # reading takes the firmware's read cycle, and the PCA9685 write and STBY
@@ -119,3 +134,12 @@ add_test(NAME twin_smoke
     COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke.sh" "$<TARGET_FILE:robocar-twin>")
 add_test(NAME twin_plant_protocol
     COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/tests/plant.sh" "$<TARGET_FILE:robocar-twin>")
+# The drift guard (issue #981): the main/ sources above stay free of FreeRTOS
+# and ESP-IDF-only includes, and every main/*_core.c is built somewhere.
+# Also a pre-commit hook; here so `just robocar-twin::test` runs it too.
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME twin_drift_guard
+        COMMAND "${Python3_EXECUTABLE}" -m unittest discover
+                -s "${CMAKE_CURRENT_SOURCE_DIR}/tests" -p "test_*.py")
+endif()

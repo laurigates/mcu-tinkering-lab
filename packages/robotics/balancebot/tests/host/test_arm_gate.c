@@ -174,6 +174,26 @@ static void test_holdoff_across_wrap(void)
     check(!arm_gesture_held_off(until, until), "ends on the deadline");
 }
 
+// Core 1's RUN cutoff and the cause it records in the snapshot (#1128 item
+// 3). A failed read leaves the pitch stale, so the IMU is named first; the
+// tilt cutoff before the pack, since a robot past it has already fallen.
+static void test_fault_cause(void)
+{
+    check(run_fault_cause(true, 0.0f, 30.0f, false) == FAULT_CAUSE_NONE, "upright: no fault");
+    check(run_fault_cause(true, 29.9f, 30.0f, false) == FAULT_CAUSE_NONE, "under cutoff: none");
+    check(run_fault_cause(true, 30.0f, 30.0f, false) == FAULT_CAUSE_NONE, "on cutoff: none");
+    check(run_fault_cause(true, 30.1f, 30.0f, false) == FAULT_CAUSE_TILT, "past cutoff: tilt");
+    check(run_fault_cause(true, -45.0f, 30.0f, false) == FAULT_CAUSE_TILT, "backwards: tilt");
+    check(run_fault_cause(false, 0.0f, 30.0f, false) == FAULT_CAUSE_IMU, "read failed: IMU");
+    check(run_fault_cause(false, 80.0f, 30.0f, false) == FAULT_CAUSE_IMU,
+          "read failed, stale pitch past cutoff: IMU, not tilt");
+    check(run_fault_cause(true, 0.0f, 30.0f, true) == FAULT_CAUSE_PACK_LOW, "pack low: pack");
+    check(run_fault_cause(true, 50.0f, 30.0f, true) == FAULT_CAUSE_TILT,
+          "past cutoff and pack low: tilt");
+    check(run_fault_cause(false, 0.0f, 30.0f, true) == FAULT_CAUSE_IMU,
+          "read failed and pack low: IMU");
+}
+
 int main(void)
 {
     test_same_tick_mount_change_refuses();
@@ -186,6 +206,7 @@ int main(void)
     test_holdoff_never_shortened();
     test_holdoff_rejects_bad_requests();
     test_holdoff_across_wrap();
+    test_fault_cause();
     printf("test_arm_gate: all tests passed\n");
     return 0;
 }

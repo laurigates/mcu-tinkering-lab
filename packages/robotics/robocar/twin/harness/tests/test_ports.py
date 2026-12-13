@@ -171,5 +171,75 @@ expect: [{requests: {max: 1}}]
 """,
     )
     port = port_for(load_scenario(p))
-    assert isinstance(port, ReplayPort)
-    assert port.directory == p.resolve().parent.parent / "cassettes" / "rp"
+    planner = port._ports["plan"]
+    assert isinstance(planner, ReplayPort)
+    assert planner.directory == p.resolve().parent.parent / "cassettes" / "rp"
+
+
+def voice_req(body='{"contents":[]}', i=7):
+    return ModelRequest(
+        id=i,
+        at_ms=22208,
+        kind="voice_turn",
+        descriptor={"history": 0, "kind": "voice_turn", "vad": True},
+        key=hashlib.sha256(body.encode()).hexdigest(),
+        body=body,
+    )
+
+
+def test_port_for_routes_voice_requests_to_models_voice(write_scenario):
+    p = write_scenario(
+        "routed",
+        """\
+seed: 1
+duration: 10s
+world: [{at: 0s, frame: {scene: r}}]
+models: {planner: inline, voice: inline}
+default: {status: 200, latency: 2s}
+voice_default: {status: 200, latency: 700ms, reply: "Hello."}
+expect: [{requests: {max: 1}}]
+""",
+    )
+    port = port_for(load_scenario(p))
+    assert port.respond(make_req()).latency_ms == 2000
+    voice = port.respond(voice_req())
+    assert voice.latency_ms == 700 and "Hello." in voice.body
+
+
+def test_a_voice_request_without_models_voice_fails_loudly(write_scenario):
+    p = write_scenario(
+        "unbound",
+        """\
+seed: 1
+duration: 10s
+world: [{at: 0s, frame: {scene: r}}]
+models: {planner: inline}
+default: {status: 200}
+expect: [{requests: {max: 1}}]
+""",
+    )
+    port = port_for(load_scenario(p))
+    with pytest.raises(ModelPortError, match=r"binds no models\.voice"):
+        port.respond(voice_req())
+
+
+def test_voice_replay_is_keyed_by_the_body(write_scenario, tmp_path):
+    p = write_scenario(
+        "vreplay",
+        """\
+seed: 1
+duration: 10s
+world: [{at: 0s, frame: {scene: r}}]
+models: {planner: inline, voice: "replay:cassettes/v"}
+default: {status: 200}
+expect: [{requests: {max: 1}}]
+""",
+    )
+    scn = load_scenario(p)
+    port = port_for(scn)
+    req = voice_req()
+    write_cassette(scn.twin_dir / "cassettes" / "v", req, ModelResponse(200, 900, "{}"))
+    assert port.respond(req).latency_ms == 900
+    # A changed prompt is a changed body: a new key, and no cassette for it.
+    with pytest.raises(ModelPortError, match="keyed by:   request body"):
+        port.respond(voice_req(body='{"contents":[1]}'))

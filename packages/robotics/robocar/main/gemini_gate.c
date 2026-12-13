@@ -143,9 +143,14 @@ bool gemini_gate_check(const char *who)
     return allow;
 }
 
+bool gemini_gate_is_open(void)
+{
+    return gemini_gate_allows(decide_now());
+}
+
 bool gemini_gate_refuse_early(const char *who)
 {
-    if (gemini_gate_allows(decide_now())) {
+    if (gemini_gate_is_open()) {
         return false;
     }
     return !gemini_gate_check(who);

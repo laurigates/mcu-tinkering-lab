@@ -80,12 +80,16 @@ attached. Publish a plain-text line — the exact same grammar as the console,
 not JSON — to `MQTT_COMMAND_TOPIC` (`robocar/commands`, QoS 1):
 
 ```bash
-just robocar::cmd "plan resume"   # credentials from the environment, else fnox
+just robocar::cmd "plan resume"   # broker and credentials from the environment, else fnox
 mosquitto_pub -h <host> -p <port> -u <user> -P <password> -q 1 -t robocar/commands -m "F"
 ```
 
-`cmd` publishes to `ROBOCAR_MQTT_URI` or its default; the robot's own `mqtt`
-command prints the broker it uses.
+`cmd` publishes to `ROBOCAR_MQTT_URI`, read like the credentials from the
+environment, else fnox; there is no committed default (#1353). The robot's own
+`mqtt` command prints the broker it uses: store that once with
+`fnox set ROBOCAR_MQTT_URI mqtt://<host>:<port>`. `cmd` hands the login to
+`mosquitto_pub` in a private options file (`$XDG_CONFIG_HOME/mosquitto_pub`,
+deleted on exit), not as `-P`, so `ps` never shows the password.
 
 `mqtt_command.c` (pure C, host-tested in `test/test_mqtt_command.c`) validates
 and classifies the payload before anything acts on it:
@@ -144,9 +148,14 @@ username and a password configured, the full command set above is available.
   clients — give the broker `allow_anonymous false` and an ACL on
   `robocar/commands`, or a configured robot is as open as an unconfigured one.
 - **The mode is stated twice**: once in the boot log right after NVS init (on
-  every board, WiFi or not), and as `mqtt_commands=full|read-only` at the end
+  every board, WiFi or not), and as `mqtt_commands=full|read-only` near the end
   of the self-report facts line that `robocar/status` publishes — which is
   where somebody whose MQTT drive command did nothing will look.
+- **Live is on the same line** (#1346): `live=on|off|failed live_sessions=<n>
+  live_failures=<n>` closes it. `failed` means three opens in a row failed and
+  the fallback switched Live off until `voice live on` or a reboot; `off` means
+  it was never on or someone switched it off. A switch does not make the robot
+  re-announce its status.
 - **Only a command that will run wakes the planner, and only with full
   access.** A refused command has no effect at all, and an anonymous client
   polling `plan` must not hold the planner awake and spending. The wake still

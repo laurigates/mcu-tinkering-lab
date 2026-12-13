@@ -20,9 +20,10 @@ CFLAGS = -std=c11 -Wall -Wextra \
 
 COMMON_SRCS = ../chunk_state.c \
               ../manifest_parser.c \
+              ../sender.c \
               ../sha256_verify.c
 
-TARGETS = test_chunk_state test_manifest_parser test_sha256_verify
+TARGETS = test_chunk_state test_manifest_parser test_sha256_verify test_sender
 
 .PHONY: all test clean
 
@@ -40,6 +41,9 @@ test_manifest_parser: test_manifest_parser.c $(COMMON_SRCS)
 	$(CC) $(CFLAGS) -o $@ $^
 
 test_sha256_verify: test_sha256_verify.c $(COMMON_SRCS)
+	$(CC) $(CFLAGS) -o $@ $^
+
+test_sender: test_sender.c $(COMMON_SRCS)
 	$(CC) $(CFLAGS) -o $@ $^
 
 clean:

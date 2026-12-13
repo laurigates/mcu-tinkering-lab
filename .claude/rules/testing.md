@@ -30,22 +30,22 @@ uv sync --extra dev          # the core (numpy, pymunk, pyyaml) and the test too
 uv run pytest tests/ --cov
 ```
 
-- Maintain test coverage for simulation code. CI enforces
-  `--cov-fail-under=25` over the whole package on the core and `dev`
+- Maintain test coverage for simulation code. The whole-package floor is
+  `fail_under` in the simulation's `pyproject.toml` (90 %, measured 96 % after
+  the legacy model was deleted in #1189), measured on the core and `dev`
   dependencies, and no module is omitted from the measurement to meet it
-  (ADR-036). That floor does not hold the plant's tests in place: with
-  `test_plant.py`, `test_plant_stepper.py` and `test_plant_demo.py` left out
-  the total still passes it (31 % on 2026-11-14, against 41 % with them, when
-  `plant.py` stood at 99 %). Read `plant.py` and `arena.py` in the
-  `--cov-report=term` table when changing the plant's tests
+  (ADR-036). `test.yml` also holds `plant.py` and `arena.py` at 95 %, because
+  under the old 25 % floor the total passed with the plant's tests left out.
+  Read `plant.py` and `arena.py` in the `--cov-report=term` table when
+  changing the plant's tests
 - Run tests before committing Python changes
 - The plant (`robocar_sim.plant`) must stay deterministic: `tests/test_plant.py`
   and `tests/test_plant_stepper.py` compare two runs in-process and across
   processes
 - `ty` ignores unresolved imports there, so `tests/test_imports.py` is what
   fails when a module imports one that was removed. A module that needs a
-  `viz`-extra package is listed with it in that test and skipped in CI, which
-  does not install `viz`
+  `viz`-extra package at module level is listed with it in that test and
+  skipped in CI, which does not install `viz`
 
 ## Suites That Create a Git Repository
 

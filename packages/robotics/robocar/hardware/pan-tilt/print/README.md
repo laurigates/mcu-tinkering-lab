@@ -125,6 +125,10 @@ the extra order line buys nothing.
 
 ### Walls
 
+The wall gate fails any part under the floor `design.py` declares,
+`WALL_FLOOR = 1.0`, with its reason in `WALL_FLOOR_REASON` (#1051); both are
+in `check.json`.
+
 Gate readings (thinnest, mm): tower 1.0, yoke 1.0 (see below), bearing cap 1.1,
 keeper 1.8, outrigger 2.0, cradle 1.3, brow pods 1.2, brows 1.2, coupon 1.0. JLC3DP's MJF
 guidance is about 1.0 mm minimum, rising with part size

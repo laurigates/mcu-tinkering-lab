@@ -140,6 +140,7 @@ jobs:
         check-ota-consumer-agreement
         check-ota-consumer-agreement-tests
         post-edit-lint-hook
+        dev-tools
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -161,7 +162,7 @@ jobs:
           cache-suffix: config-hooks
 
       - name: Install pre-commit
-        run: pip install pre-commit
+        run: pip install -r tools/dev-tools/requirements.txt
 
       # For the actionlint hook, which runs the actionlint on PATH. The
       # release tarball is checked against the sha256 pinned here, taken from
@@ -227,7 +228,7 @@ jobs:
           just: true
 
       - name: Install pre-commit
-        run: pip install pre-commit
+        run: pip install -r tools/dev-tools/requirements.txt
 
       - name: Cache pre-commit environments
         uses: actions/cache@v5.1.0
@@ -242,10 +243,8 @@ jobs:
       # sim deps installed (local<->CI parity gap, issue #369).
       # Since ADR-036 this installs the core (numpy, pymunk, pyyaml) and the dev
       # extra, not the viz extra. ty therefore resolves everything the plant,
-      # the arena and the robot model import, and does not resolve cv2,
-      # matplotlib or spatialmath: calls into those from the legacy
-      # camera_simulation.py are unchecked here, and checked for a developer
-      # who has synced `--extra viz`.
+      # the arena and the trace viewer import, and does not resolve
+      # matplotlib, which only the plant demo's plot imports.
       - name: Sync simulation dev dependencies (for ty pre-commit hook)
         working-directory: packages/robotics/robocar/simulation
         # --locked: install the committed uv.lock and fail if pyproject.toml
@@ -297,11 +296,11 @@ jobs:
             --cov-report=xml \
             --cov-report=term \
             --cov-report=html \
-            --cov-fail-under=25 \
             -v
 
-      # The 25 % floor above is a whole-package figure: without the plant's
-      # three test files the total fell from 41 % to 31 % and still passed,
+      # The whole-package floor is `fail_under` in pyproject.toml (#1364). With
+      # the old 25 % floor, leaving out the plant's
+      # three test files dropped the total from 41 % to 31 % and still passed,
       # with plant.py at 36 % (#1191). This floor holds the plant and the
       # arena, measured at 99 % (plant.py misses 4 of 299 lines).
       - name: Hold the plant's coverage
@@ -412,7 +411,10 @@ jobs:
     if: >
       needs.detect-changes.outputs.c-code == 'true' ||
       github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    # Fixed image: the apt cppcheck below follows it, and the gate blocks.
+    # Ubuntu 24.04 ships cppcheck 2.13 (clean on main); ubuntu-latest's 2.19
+    # reports 21 more findings. Moving the image is a PR that clears them.
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
@@ -420,13 +422,15 @@ jobs:
       - name: Install cppcheck
         run: sudo apt-get update && sudo apt-get install -y cppcheck
 
-      # Advisory: uploads a report but does not fail the job. The find/exclude
-      # list and cppcheck flags live once in tools/cquality.sh (shared with the
-      # justfile lint-c recipe and the post-edit hook).
-      - name: Run cppcheck (advisory)
-        run: tools/cquality.sh lint --advisory
+      # Blocking, as `just lint-c` is locally (#1364). The find/exclude list
+      # and cppcheck flags live once in tools/cquality.sh (shared with the
+      # justfile lint-c recipe and the post-edit hook). A newer local
+      # cppcheck (Homebrew's) can find more than CI's 2.13.
+      - name: Run cppcheck
+        run: tools/cquality.sh lint
 
       - name: Upload cppcheck report
+        if: ${{ always() }}
         uses: actions/upload-artifact@v7.0.2
         with:
           name: cppcheck-report-${{ github.sha }}
@@ -487,9 +491,9 @@ jobs:
           echo "- C/C++ Linting: ${{ needs.lint-c.result }}" >> $GITHUB_STEP_SUMMARY
           echo "- Format Check: ${{ needs.format-check.result }}" >> $GITHUB_STEP_SUMMARY
 
-          # Fail only on actual failures, not skips. lint-c is advisory and
-          # stays out. detect-changes is in: when it fails every gated job is
-          # skipped, and skips alone would pass.
+          # Fail only on actual failures, not skips. detect-changes is in:
+          # when it fails every gated job is skipped, and skips alone would
+          # pass.
           for result in \
             "${{ needs.detect-changes.result }}" \
             "${{ needs.config-hooks.result }}" \
@@ -498,6 +502,7 @@ jobs:
             "${{ needs.test-python-simulation.result }}" \
             "${{ needs.python-suites.result }}" \
             "${{ needs.python-suites-drift.result }}" \
+            "${{ needs.lint-c.result }}" \
             "${{ needs.format-check.result }}"; do
             if [ "$result" = "failure" ]; then
               echo "::error::Critical quality checks failed!"

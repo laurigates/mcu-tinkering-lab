@@ -25,6 +25,7 @@ EVENT_KINDS = (
     "range_fail",
     "floor",
     "sound",
+    "speech",
     "voice_turn",
     "console",
     "link",
@@ -68,6 +69,10 @@ MOTION_CALLS = ("stop", "drive", "track", "rotate")
 DEFAULT_PLANNER_PERIOD_MS = 15000
 DEFAULT_PROMPT_TOKENS = 1200
 DEFAULT_OUTPUT_TOKENS = 30
+# A voice turn's request, by model_request kind; the planner's is "plan".
+VOICE_KIND = "voice_turn"
+# AUDIO_CLIP_WINDOW_MS_DEFAULT in main/audio_clip.h: `listen` with no seconds.
+DEFAULT_LISTEN_WINDOW_MS = 4000
 
 _TOP_KEYS = {
     "id",
@@ -82,6 +87,8 @@ _TOP_KEYS = {
     "plant",
     "responses",
     "default",
+    "voice_responses",
+    "voice_default",
     "expect",
     "rubric",
 }
@@ -134,6 +141,11 @@ class Scenario:
     planner_binding: str
     responses: list[InlineResponse] = field(default_factory=list)
     default_response: InlineResponse | None = None
+    # models.voice: who answers voice_turn requests; None when the scenario
+    # binds no voice model (a voice request then fails the run).
+    voice_binding: str | None = None
+    voice_responses: list[InlineResponse] = field(default_factory=list)
+    voice_default: InlineResponse | None = None
     expect: list[dict[str, Any]] = field(default_factory=list)
     persona: str | None = None
     rubric: list[str] = field(default_factory=list)
@@ -293,19 +305,31 @@ def _event_fields(
             "peak_db": _int(path, d["peak_db"], f"{where}.peak_db"),
             "dur_ms": _ms(path, d["dur"], f"{where}.dur"),
         }
+    if kind == "speech":
+        d = _require_keys(path, spec, where, {"peak_db", "dur"}, set())
+        return {
+            "peak_db": _int(path, d["peak_db"], f"{where}.peak_db"),
+            "dur_ms": _ms(path, d["dur"], f"{where}.dur"),
+        }
     if kind == "voice_turn":
-        d = _require_keys(path, spec, where, {"dur", "reply"}, {"record"})
-        if not isinstance(d["reply"], str) or not d["reply"]:
-            raise _fail(path, f"{where}.reply: expected a non-empty string")
-        dur = _ms(path, d["dur"], f"{where}.dur")
-        out: dict[str, Any] = {"dur_ms": dur, "reply": d["reply"]}
-        if "record" in d:
-            # How long record_clip() holds the mic; the whole turn when omitted.
-            record = _ms(path, d["record"], f"{where}.record")
-            if record > dur:
-                raise _fail(path, f"{where}.record: longer than the turn ({dur} ms)")
-            out["record_ms"] = record
-        return out
+        if spec is None:
+            spec = {}
+        if isinstance(spec, dict) and {"dur", "reply"} & set(spec):
+            raise _fail(
+                path,
+                f"{where}: 'dur' and 'reply' were removed: the turn runs through the "
+                "firmware's voice_turn_core, so its length is the start cue, the "
+                "recording ('record') and the model's latency, and its reply is a "
+                "'voice_responses' entry answering its voice_turn request",
+            )
+        d = _require_keys(path, spec, where, set(), {"record"})
+        # The `listen` window voice_turn_request() is given; listen's default.
+        record = (
+            _ms(path, d["record"], f"{where}.record")
+            if "record" in d
+            else DEFAULT_LISTEN_WINDOW_MS
+        )
+        return {"record_ms": record}
     if kind == "console":
         if isinstance(spec, dict):
             spec = _require_keys(path, spec, where, {"line"}, set())["line"]
@@ -577,6 +601,64 @@ def _parse_response(path: Path, raw: object, where: str) -> InlineResponse:
     return InlineResponse(status=status, latency_ms=latency, body=body)
 
 
+def build_voice_body(reply: str) -> str:
+    """A generateContent body with one text part, as gemini_parse_voice_reply() reads it."""
+    body = {
+        "candidates": [
+            {
+                "content": {"role": "model", "parts": [{"text": reply}]},
+                "finishReason": "STOP",
+            }
+        ]
+    }
+    return json.dumps(body, separators=(",", ":"), ensure_ascii=False)
+
+
+def _parse_voice_response(path: Path, raw: object, where: str) -> InlineResponse:
+    """A scripted reply to a voice_turn request: ``{status, latency, reply | body}``.
+
+    ``reply`` is the model's text (``__IGNORE__`` for speech not addressed to
+    the robot); ``body`` a raw generateContent body.
+    """
+    d = _require_keys(path, raw, where, {"status"}, {"latency", "reply", "body"})
+    status = _int(path, d["status"], f"{where}.status")
+    if status != -1 and not 100 <= status <= 599:
+        raise _fail(
+            path, f"{where}.status: expected an HTTP status or -1, got {status}"
+        )
+    latency = _ms(path, d.get("latency", "1s"), f"{where}.latency")
+    if "reply" in d and "body" in d:
+        raise _fail(path, f"{where}: give either 'reply' or 'body', not both")
+    if "body" in d:
+        body = d["body"]
+        if isinstance(body, dict):
+            body = json.dumps(body, separators=(",", ":"))
+        if not isinstance(body, str):
+            raise _fail(path, f"{where}.body: expected a JSON string or mapping")
+    elif "reply" in d:
+        reply = d["reply"]
+        if not isinstance(reply, str) or not reply:
+            raise _fail(path, f"{where}.reply: expected a non-empty string")
+        if status != 200:
+            raise _fail(path, f"{where}.reply only makes sense with status 200")
+        body = build_voice_body(reply)
+    elif status == 200:
+        raise _fail(path, f"{where}: status 200 needs 'reply' or 'body'")
+    else:
+        body = ""
+    return InlineResponse(status=status, latency_ms=latency, body=body)
+
+
+def _binding(path: Path, value: object, where: str) -> str:
+    if not isinstance(value, str) or not (
+        value == "inline" or (value.startswith("replay:") and len(value) > 7)
+    ):
+        raise _fail(
+            path, f"{where}: expected 'inline' or 'replay:<dir>', got {value!r}"
+        )
+    return value
+
+
 def load_scenario(path: str | Path) -> Scenario:
     """Load and validate one scenario file."""
     from .assertions import validate_expectation  # local import: assertions imports us
@@ -628,15 +710,11 @@ def load_scenario(path: str | Path) -> Scenario:
         path, raw["world"], duration_ms, config, physics=plant is not None
     )
 
-    models = _require_keys(path, raw["models"], "models", {"planner"}, set())
-    binding = models["planner"]
-    if not isinstance(binding, str) or not (
-        binding == "inline" or (binding.startswith("replay:") and len(binding) > 7)
-    ):
-        raise _fail(
-            path,
-            f"models.planner: expected 'inline' or 'replay:<dir>', got {binding!r}",
-        )
+    models = _require_keys(path, raw["models"], "models", {"planner"}, {"voice"})
+    binding = _binding(path, models["planner"], "models.planner")
+    voice_binding = (
+        _binding(path, models["voice"], "models.voice") if "voice" in models else None
+    )
 
     responses_raw = raw.get("responses", [])
     if not isinstance(responses_raw, list):
@@ -657,6 +735,37 @@ def load_scenario(path: str | Path) -> Scenario:
     if binding != "inline" and (responses or default is not None):
         raise _fail(
             path, "'responses'/'default' only apply when models.planner is 'inline'"
+        )
+
+    voice_raw = raw.get("voice_responses", [])
+    if not isinstance(voice_raw, list):
+        raise _fail(path, "voice_responses: expected a list")
+    voice_responses = [
+        _parse_voice_response(path, r, f"voice_responses[{i}]")
+        for i, r in enumerate(voice_raw)
+    ]
+    voice_default = (
+        _parse_voice_response(path, raw["voice_default"], "voice_default")
+        if raw.get("voice_default") is not None
+        else None
+    )
+    if voice_binding is None and (voice_responses or voice_default is not None):
+        raise _fail(
+            path,
+            "'voice_responses'/'voice_default' need models.voice: inline",
+        )
+    if voice_binding == "inline" and not voice_responses and voice_default is None:
+        raise _fail(
+            path,
+            "models.voice is 'inline' but neither 'voice_responses' nor "
+            "'voice_default' given",
+        )
+    if voice_binding not in (None, "inline") and (
+        voice_responses or voice_default is not None
+    ):
+        raise _fail(
+            path,
+            "'voice_responses'/'voice_default' only apply when models.voice is 'inline'",
         )
 
     expect = raw["expect"]
@@ -681,6 +790,9 @@ def load_scenario(path: str | Path) -> Scenario:
         planner_binding=binding,
         responses=responses,
         default_response=default,
+        voice_binding=voice_binding,
+        voice_responses=voice_responses,
+        voice_default=voice_default,
         expect=list(expect),
         persona=persona,
         rubric=list(rubric),

@@ -22,6 +22,11 @@ esp_err_t buzzer_init(void);
  */
 bool buzzer_is_initialized(void);
 void buzzer_play_tone(uint32_t frequency_hz, uint32_t duration_ms);
+/** buzzer_beep(): the voice turn's start cue (voice_turn.c), and the
+ *  behaviour twin's cue length. */
+#define BUZZER_BEEP_HZ 1000
+#define BUZZER_BEEP_MS 200
+
 void buzzer_beep(void);
 void buzzer_melody(void);
 void buzzer_alert(void);

@@ -900,6 +900,11 @@ bool live_session_enabled(void)
     return s_enabled;
 }
 
+live_mode_t live_session_mode(void)
+{
+    return live_mode_of(s_enabled, s_connect_failures);
+}
+
 void live_session_configure(uint32_t idle_ms, uint32_t max_ms)
 {
     if (idle_ms) {

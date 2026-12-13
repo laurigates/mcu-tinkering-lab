@@ -1,0 +1,49 @@
+# US-A1: a person says "Teuvo, what do you see?" and he answers. Hands-free:
+# no console line, only scripted speech reaching the firmware's listener
+# (ambient_listener_core screen/hear/vad, speech_trigger, voice_preroll), the
+# voice turn (voice_turn_core) and its recording's end (voice_endpoint).
+#
+# Timeline: the room tone from 0 s; 1.5 s of speech at +20 dB from 20 s. The
+# frames are 64 ms (AMBIENT_FRAME_SAMPLES at 16 kHz) and end on multiples of
+# 64 ms; a frame that overlaps the speech carries it. The first is the frame
+# ending 20.032 s, and the trigger needs SPEECH_TRIGGER_SUSTAIN_MS_DEFAULT
+# (150 ms) of speech-shaped frames: three frames, so it fires on the frame
+# ending 20.160 s. The turn starts at once; its cue is BUZZER_BEEP_MS +
+# VOICE_TURN_BEEP_SETTLE_MS = 320 ms, so the recording takes the microphone at
+# 20.480 s with the pre-roll in front (VOICE_PREROLL_MS = 1.5 s held, the
+# cue's frames as silence). The speech ends at 21.5 s (last speech frame ends
+# 21.504 s); VOICE_ENDPOINT_SILENCE_MS_DEFAULT (700 ms) later, past
+# VOICE_ENDPOINT_MIN_MS_DEFAULT, the endpointer ends it on silence: 22.208 s.
+# The request goes out then, its reply lands 1.5 s later and is spoken. The
+# planner was dormant all along (nothing woke it); the answered turn wakes it.
+#
+# Not checked here (the J half of US-A1): that the reply is about the frame.
+id: us-a1-asked-hands-free
+stories: [US-A1]
+seed: 11
+duration: 40s
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: kitchen-table, pose: C}}
+  - {at: 20s, speech: {peak_db: 20, dur: 1500ms}}
+models:
+  planner: inline
+  voice: inline
+default: {status: 200, latency: 1s, call: stop}
+voice_responses:
+  - {status: 200, latency: 1500ms, reply: "I see a blue cup on the table."}
+expect:
+  # The trigger: sustained speech, 150 ms of it, no sooner.
+  - vad: {verdict: triggered, count: 1, between: [20160ms, 20160ms]}
+  - voice_request: {vad: true, verdict: ok, count: 1, between: [20160ms, 20160ms]}
+  # The clip starts at least a second before the trigger (the pre-roll), and
+  # the recording ends on the speaker's silence, not at the 6 s ceiling.
+  - voice_turn: {vad: true, start: ok, outcome: spoken, end: silence, preroll_ms: [1000, 1500], rec_start_ms: 20480, rec_end_ms: 22208, speech_frames: [8, 30], count: 1}
+  - model_request: {kind: voice_turn, vad: true, count: 1, between: [22208ms, 22208ms]}
+  - utterance: {source: voice_turn, text_contains: blue cup, count: 1, between: [23708ms, 23708ms]}
+  # The answered turn wakes the dormant planner (voice_turn_core_task_end()):
+  # its next tick, 30 s, makes a request.
+  - voice_turn: {woke: true, count: 1}
+  - requests: {between: [0s, 29s], count: 0}
+  - requests: {between: [30s, 30s], count: 1}
+  - vad: {verdict: triggered, between: [21s, 40s], count: 0}

@@ -86,6 +86,7 @@ A2. **Process-aware wall floor** in `tools/enclosure/enclosure/thickness.py` cal
   non-critical only" [6]; JLC upload screen rejects <1.2 mm wall / <0.8 mm feature [7].
 - Status: `MIN_WALL = 2.0` (case.py l.27) is stricter than all; covered for cases. For mechanisms
   the 1.0 mm MJF floor is prose only (printed-mechanism l.77–80; pan-tilt README "Walls").
+- Done (#1051): `design.py` `WALL_FLOOR` + `WALL_FLOOR_REASON`, gated by `mechanism::check`.
 - Fit: a `--min-wall` / `design.py MIN_WALL` override for `mechanism::check` (1.0 for MJF), so the
   1.0 mm readings are gated rather than just printed. Note [3] says MJF walls <1.5 mm hold only
   ±0.3 mm "or worse" and [8]/[24] call <1.5 risky for structure; the pan-tilt 1.0 mm tab webs

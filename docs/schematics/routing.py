@@ -178,6 +178,20 @@ def _text_box(seg: SegmentText) -> _BBox:
     return _BBox(gx0, gy0, gx1, gy1)
 
 
+def element_label_boxes(el) -> list[tuple[_BBox, str]]:
+    """``(box, text)`` for each non-blank text segment of ``el``, as drawn.
+
+    Routed Paths carry no text and yield nothing.
+    """
+    if isinstance(el, Path):
+        return []
+    return [
+        (_text_box(s.xform(el.transform)), s.text)
+        for s in el.segments
+        if isinstance(s, SegmentText) and s.text.strip()
+    ]
+
+
 @dataclass(frozen=True)
 class _Tag:
     """A power or ground tag: its raw body and the points it is wired to.
@@ -724,19 +738,13 @@ class Router:
         leads = [pts for pts, _ in self._leads()]
         labels = []
         for el in self.d.elements:
-            if isinstance(el, Path):
-                continue
-            texts = [
-                s for s in el.segments if isinstance(s, SegmentText) and s.text.strip()
-            ]
-            if not texts:
+            boxes = element_label_boxes(el)
+            if not boxes:
                 continue
             tag = (
                 self._tag(el, leads) if isinstance(el, (elm.Vdd, elm.Ground)) else None
             )
-            for seg in texts:
-                box = _text_box(seg.xform(el.transform))
-                labels.append(_Label(box, seg.text, tag))
+            labels.extend(_Label(box, text, tag) for box, text in boxes)
         return labels
 
     def _owning_box(self, point: Coord, boxes: list[_BBox]) -> _BBox | None:
@@ -1776,10 +1784,13 @@ def _simplify(points: list[Coord]) -> list[Coord]:
         d2 = (cx - bx, cy - by)
         if abs(d1[0]) < _EPS and abs(d1[1]) < _EPS:
             continue
-        same_dir = (
-            abs(d1[0]) < _EPS and abs(d2[0]) < _EPS and (d1[1] > 0) == (d2[1] > 0)
-        ) or (abs(d1[1]) < _EPS and abs(d2[1]) < _EPS and (d1[0] > 0) == (d2[0] > 0))
-        if not same_dir:
+        # On one axis either way: a run straight on, or one that turns back
+        # over the line it came along (#723). Dropping the turn-around point
+        # leaves a run the wire had already drawn, so it adds no new ground.
+        collinear = (abs(d1[0]) < _EPS and abs(d2[0]) < _EPS) or (
+            abs(d1[1]) < _EPS and abs(d2[1]) < _EPS
+        )
+        if not collinear:
             simplified.append(out[i])
     simplified.append(out[-1])
     # Drop any zero-length trailing segment.
@@ -1788,4 +1799,6 @@ def _simplify(points: list[Coord]) -> list[Coord]:
         and abs(simplified[-1][1] - simplified[-2][1]) < _EPS
     ):
         simplified.pop()
-    return simplified
+    # A dropped turn-around can leave a duplicate or newly collinear point
+    # (out and back to where it started), so repeat until nothing changes.
+    return simplified if simplified == points else _simplify(simplified)

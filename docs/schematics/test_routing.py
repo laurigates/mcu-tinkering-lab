@@ -1819,3 +1819,64 @@ def test_finish_leaves_occupancy_matching_the_drawn_wires(real_circuits):
         for w in router._wires:
             _mark_cells(expected, w.points, router.grid)
         assert router._occupied == expected, c.name
+
+
+# -- small router and rendering gaps (#1296) -------------------------------------
+
+
+def test_simplify_drops_a_run_that_doubles_back_over_the_stub():
+    # #723: the path reached the stub point past the pin and ran back over
+    # the stub it had just drawn. The retraced run is part of the straight
+    # one, so dropping the turn-around point draws the same wire, minus the spur.
+    from routing import _simplify
+
+    spur = [
+        (1.9, -0.5),
+        (1.9, -1.25),
+        (1.25, -1.25),
+        (1.25, -3.0),
+        (1.0, -3.0),
+        (1.65, -3.0),
+    ]
+    assert _simplify(spur) == [
+        (1.9, -0.5),
+        (1.9, -1.25),
+        (1.25, -1.25),
+        (1.25, -3.0),
+        (1.65, -3.0),
+    ]
+
+
+def test_simplify_drops_a_run_that_returns_to_its_start():
+    from routing import _simplify
+
+    assert _simplify([(0.0, 0.0), (1.0, 0.0), (1.0, 2.0), (1.0, 0.0), (3.0, 0.0)]) == [
+        (0.0, 0.0),
+        (3.0, 0.0),
+    ]
+
+
+def test_no_real_wire_doubles_back_on_itself(real_circuits):
+    # #723: guards #592's edge-first _owning_box, which can start one.
+    for c in real_circuits:
+        assert c.metrics.reversals == 0, f"{c.name}: {c.metrics.reversals} reversals"
+
+
+def test_gamepad_synth_i2s_wires_are_straight(real_circuits):
+    # #727: the S3-Zero's side padding moved GPIO5/GPIO7 off BCLK/DIN.
+    (c,) = [c for c in real_circuits if c.name == "gamepad_synth"]
+    i2s = [w.points for w in c.drawing._routers[0]._wires if w.net == "i2s"]
+    assert len(i2s) == 3
+    for points in i2s:
+        assert len(points) == 2, f"I2S wire jogs: {points}"
+
+
+def test_no_label_is_drawn_through_a_foreign_body_in_real_circuits(real_circuits):
+    # #728: gamepad_synth's piezo labels at ofst=0.3 ran through the ground
+    # tags under the piezos, and the label-vs-label gate could not see it.
+    from metrics import label_body_clashes
+
+    for c in real_circuits:
+        assert c.metrics.labels_on_bodies == 0, (
+            f"{c.name}: {label_body_clashes(c.drawing)}"
+        )

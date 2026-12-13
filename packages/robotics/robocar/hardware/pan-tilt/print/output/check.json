@@ -182,6 +182,11 @@
       "valid": true
     }
   },
+  "wall_floor": {
+    "mm": 1.0,
+    "reason": "MJF ~1.0 mm minimum; the MG90D tab-hole web (README, Walls)"
+  },
+  "thin_walls": {},
   "clashes": {},
   "excused": [
     "keeper / pan_horn",

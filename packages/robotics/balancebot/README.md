@@ -102,17 +102,26 @@ set pack_r_kohm 22   # carrier divider R3: 27 (delivered boards, the default) or
 set pack_cells 4     # cell count the pack warning and cutoff scale with (default 3)
 ```
 
-`arm`, `mount`, `load`, `rate` and `cal` judge the state after the commands
+`arm`, `mount`, `load`, `rate`, `cal` and `ctrl` judge the state after the commands
 typed before them have reached core 1 (a pasted `disarm` first is waited for, a
 few control ticks at most), and refuse rather than print `OK` when core 1 would ignore them:
 
 - `arm` in FAULT: `ERR: state FAULT — 'disarm' to clear it, or hold upright …`.
   If the IMU is not responding, holding upright cannot clear the FAULT, so the
   refusal offers only `disarm`.
+- `arm` in IDLE with the IMU not responding: `ERR: IMU not responding — arm
+  not sent; …`. Core 1 would arm and fault in the same tick.
 - `arm` that core 1 takes but faults on in the same tick, because the robot
-  lies past the 30° tilt cutoff or the IMU does not read:
-  `ERR: armed, then FAULT (pitch … deg, tilt cutoff … deg) — …` or
-  `ERR: armed, then FAULT — IMU not responding; …` instead of `OK`.
+  lies past the 30° tilt cutoff, the IMU read fails or the pack cutoff is
+  latched: `ERR: armed, then FAULT (pitch … deg, tilt cutoff … deg) — …`,
+  `ERR: armed, then FAULT — IMU not responding; …` or
+  `ERR: armed, then FAULT — pack low; …` instead of `OK`. The cause is the one
+  core 1 recorded in the tick it faulted, and `stat` shows it on a `fault:`
+  line while the state is FAULT.
+- `ctrl lqr` without valid gains or without a wheel scale (`wheel_diam_m` or
+  `steps_per_rev` not positive): `ERR: lqr refused — …`. Otherwise `ctrl`
+  waits for core 1 and prints `OK` only when core 1 runs the law, and
+  `ERR: core 1 refused …` when it kept the other one.
 - `mount` and `load` while armed: `ERR: disarm first …`. Core 1 keeps the
   mount while armed. If the hold-upright gesture arms it before a `mount` (or
   the mount in `load`) arrives, the CLI says the mount stays where it was and

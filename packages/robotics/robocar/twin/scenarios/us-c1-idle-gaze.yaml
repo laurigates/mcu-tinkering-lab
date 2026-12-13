@@ -25,7 +25,9 @@
 # centre on the first tick at or past that: 3.003 s (91 x 33) at the earliest,
 # 8.019 s (243 x 33) at the latest.
 #
-# Voice turn, 20 s .. 32 s: head_face_forward() is voice_turn_is_busy(), and
+# Voice turn, 20 s .. 32 s (a 2 s `listen`: 320 ms of cue, the recording from
+# the next frame boundary, 20.352 s, and a reply 9.648 s after the post):
+# head_face_forward() is voice_turn_is_busy(), and
 # while it is true the gaze target is centre. The first tick that sees it is
 # 20.031 s (607 x 33); from 40 degrees away the head is at centre 19 ticks
 # later, 20.658 s, and settled 13 ticks after that, 21.087 s. It stays there
@@ -48,10 +50,13 @@ config: {head: true}
 world:
   - {at: 0s, link: {wifi: true, key: true}}
   - {at: 0s, frame: {scene: living-room}}
-  - {at: 20s, voice_turn: {dur: 12s, record: 2s, reply: "A cup and a bowl."}}
+  - {at: 20s, voice_turn: {record: 2s}}
   - {at: 25s, console: status}
 models:
   planner: inline
+  voice: inline
+voice_responses:
+  - {status: 200, latency: 9648ms, reply: "A cup and a bowl."}
 default: {status: 200, latency: 1s, call: stop}
 expect:
   # Boot: centre, the gaze has the head, settled after HEAD_SETTLE_MS.

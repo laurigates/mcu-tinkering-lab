@@ -457,8 +457,8 @@ static void test_rotate_stops_after_its_angle(void)
     ASSERT(goal_state_write(&rot, 60000) == ESP_OK);
 
     /* Tick k runs at k * 33 ms: ticks 0..24 end at 792 ms, tick 25 at 825 ms. */
-    const uint32_t ticks = motion_bound_rotate_ms(90) / REACTIVE_LOOP_PERIOD_MS + 1u; /* 25 */
-    for (uint32_t i = 0; i < ticks; i++) {
+    const uint32_t n_ticks = motion_bound_rotate_ms(90) / REACTIVE_LOOP_PERIOD_MS + 1u; /* 25 */
+    for (uint32_t i = 0; i < n_ticks; i++) {
         reactive_controller_tick_for_test();
     }
     uint8_t ls, rs, ld, rd;

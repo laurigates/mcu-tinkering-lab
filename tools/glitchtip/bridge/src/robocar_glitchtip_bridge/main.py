@@ -1,7 +1,9 @@
 """Subscribe to robot events over MQTT and forward each one to GlitchTip.
 
 Configuration (environment):
-  MQTT_URL                  mqtt://[user:pass@]host[:port]   (default mqtt://localhost:1883)
+  MQTT_URL                  mqtt://[user:pass@]host[:port]   (default: built from
+                            ROBOCAR_MQTT_URI, ROBOCAR_MQTT_USER and
+                            ROBOCAR_MQTT_PASSWORD, else mqtt://localhost:1883)
   MQTT_TOPIC                topic to subscribe               (default robocar/events)
   GLITCHTIP_DSN_ROBOCAR     DSN of the `robocar` project     (source=firmware)
   GLITCHTIP_DSN_ROBOCAR_AI  DSN of the `robocar-ai` project  (source=planner)
@@ -20,8 +22,9 @@ import logging
 import os
 import sys
 import time
+from collections.abc import Mapping
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import quote, unquote, urlparse
 
 import paho.mqtt.client as mqtt
 import sentry_sdk
@@ -97,11 +100,48 @@ def _fetch(sha: str, version: str | None, *, directory: Path, template: str):
     return fetch_release_elf(sha, version, directory, template)
 
 
+DEFAULT_MQTT_URL = "mqtt://localhost:1883"
+
+
+def mqtt_url(env: Mapping[str, str]) -> str:
+    """MQTT_URL if set; else the robot's broker with its credentials quoted in.
+
+    `just glitchtip::bridge` supplies ROBOCAR_MQTT_* from the environment or
+    fnox (tools/with-secrets.sh), so the credentials need no copy in .env.
+    """
+    if env.get("MQTT_URL"):
+        return env["MQTT_URL"]
+    broker = env.get("ROBOCAR_MQTT_URI")
+    if not broker:
+        return DEFAULT_MQTT_URL
+    user = env.get("ROBOCAR_MQTT_USER")
+    if not user:
+        return broker
+    scheme, sep, rest = broker.partition("://")
+    if not sep:
+        scheme, rest = "mqtt", broker
+    auth = quote(user, safe="")
+    password = env.get("ROBOCAR_MQTT_PASSWORD")
+    if password:
+        auth += ":" + quote(password, safe="")
+    return f"{scheme}://{auth}@{rest}"
+
+
+def mqtt_auth(url: str) -> tuple[str | None, str | None]:
+    """User and password from an MQTT URL, percent-decoded."""
+    parsed = urlparse(url)
+    if not parsed.username:
+        return None, None
+    password = parsed.password
+    return unquote(parsed.username), unquote(password) if password else None
+
+
 def main() -> None:
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s"
     )
-    url = urlparse(os.environ.get("MQTT_URL", "mqtt://localhost:1883"))
+    broker = mqtt_url(os.environ)
+    url = urlparse(broker)
     topic = os.environ.get("MQTT_TOPIC", "robocar/events")
     elf_dir = Path(os.environ.get("ELF_DIR", "elf"))
     template = os.environ.get("ELF_RELEASE_URL", DEFAULT_URL_TEMPLATE)
@@ -116,8 +156,9 @@ def main() -> None:
     client = mqtt.Client(
         mqtt.CallbackAPIVersion.VERSION2, client_id=CLIENT_ID, clean_session=False
     )
-    if url.username:
-        client.username_pw_set(url.username, url.password)
+    user, password = mqtt_auth(broker)
+    if user:
+        client.username_pw_set(user, password)
 
     def on_connect(client, _userdata, _flags, reason_code, _properties):
         if reason_code.is_failure:

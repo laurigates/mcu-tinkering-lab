@@ -2,6 +2,7 @@
 
 from types import SimpleNamespace
 
+import pytest
 from build123d import Box, Pos, Rot
 from mechanism import check
 from mechanism.check import Body
@@ -80,3 +81,44 @@ def test_an_off_grid_hole_is_named_by_part_and_fails_the_gate():
     assert check.failed({"clashes": {}, "grid_off": {"bad": [[15.4, 5]]}})
     assert not check.failed({"clashes": {}, "grid_off": {}})
     assert not check.failed({"clashes": {}})
+
+
+def test_the_wall_floor_defaults_to_cadstd_min_wall():
+    floor = check.wall_floor(SimpleNamespace())
+    assert floor == {"mm": 2.0, "reason": "cadstd.MIN_WALL"}
+
+
+def test_a_design_may_lower_its_wall_floor_with_a_reason():
+    d = SimpleNamespace(WALL_FLOOR=1.0, WALL_FLOOR_REASON="MJF webs, see README")
+    assert check.wall_floor(d) == {"mm": 1.0, "reason": "MJF webs, see README"}
+
+
+def test_a_lowered_wall_floor_without_a_reason_is_refused():
+    with pytest.raises(ValueError, match="WALL_FLOOR_REASON"):
+        check.wall_floor(SimpleNamespace(WALL_FLOOR=1.0))
+
+
+def test_a_design_importing_cadstd_min_wall_keeps_the_default_floor():
+    """pan-tilt/print does ``from cadstd import MIN_WALL``; that name must not
+    be read as a floor declaration."""
+    assert check.wall_floor(SimpleNamespace(MIN_WALL=2.0))["mm"] == 2.0
+
+
+def parts(**mm):
+    return {name: {"thinnest_mm": v} for name, v in mm.items()}
+
+
+def test_walls_under_the_floor_are_named_by_part():
+    floor = {"mm": 2.0, "reason": "cadstd.MIN_WALL"}
+    assert check.thin_walls(parts(a=2.0, b=1.2, c=3.0), floor) == {"b": 1.2}
+
+
+def test_a_wall_at_the_floor_within_the_gate_tolerance_passes():
+    """thinnest() samples on a grid, so a 2.0 mm wall can read 1.97."""
+    floor = {"mm": 2.0, "reason": "cadstd.MIN_WALL"}
+    assert check.thin_walls(parts(a=1.97), floor) == {}
+
+
+def test_a_thin_wall_fails_the_gate():
+    assert check.failed({"clashes": {}, "thin_walls": {"b": 1.2}})
+    assert not check.failed({"clashes": {}, "thin_walls": {}})

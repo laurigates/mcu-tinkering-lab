@@ -134,6 +134,13 @@ REQUIRES esp_wifi nvs_flash esp_netif esp_event
 #define WIFI_PASSWORD "..."
 ```
 
+This is the compile-time fallback. The canonical project, robocar, reads WiFi
+from NVS first (written by Improv Serial, only after the network connects) and
+builds release and OTA images with an empty `credentials.h` stub, so a released
+board has no compiled-in network
+(`packages/robotics/robocar/docs/firmware/wifi-and-ota.md`). An audit reports a
+project that has Improv but still requires `credentials.h` to connect.
+
 See sibling skill `credential-setup` for standardized credential handling
 (`.example` template, gitignore, pre-commit protection).
 

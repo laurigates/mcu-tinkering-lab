@@ -19,6 +19,7 @@
 
 #include <assert.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -174,6 +175,10 @@ static int test_worst_case_fits_the_buffer(void)
     /* MAX_SSID_LENGTH - 1 characters, the longest strlcpy will keep. */
     g_stub.ssid = "abcdefghijklmnopqrstuvwxyz01234";
     g_stub.version = "1234567890.1234567890.12345678";
+    /* "failed" is the longest Live word, and both counts at their widest. */
+    g_stub.live_mode = LIVE_MODE_FAILED;
+    g_stub.live_sessions = UINT32_MAX;
+    g_stub.live_failures = UINT32_MAX;
 
     robocar_status_t status;
     self_report_collect(&status);
@@ -188,8 +193,68 @@ static int test_worst_case_fits_the_buffer(void)
     CHECK(strstr(facts, "i2c_peripherals=degraded(motors,leds,servos)") != NULL);
     CHECK(strstr(facts, "gemini_key=exhausted") != NULL);
     CHECK(strstr(facts, "buzzer=not-responding") != NULL);
-    /* "read-only" is the longer of the two mode words, and the key is last. */
+    /* "read-only" is the longer of the two mode words. */
     CHECK(strstr(facts, "mqtt_commands=read-only") != NULL);
+    /* The Live keys are last, so they are the first snprintf would drop. */
+    CHECK(strstr(facts, "live=failed live_sessions=4294967295 live_failures=4294967295") != NULL);
+    return 0;
+}
+
+/**
+ * MQTT could not tell whether Live was on (issue #1346): `robocar/status` had
+ * no voice field. The facts line now says on, off, or failed (switched off by
+ * LIVE_SESSION_MAX_CONNECT_FAILURES failed opens in a row), with the counts.
+ */
+static int test_live_mode_is_reported(void)
+{
+    stub_reset_healthy();
+    char facts[SELF_REPORT_FACTS_MAX];
+
+    facts_now(facts, sizeof(facts));
+    CHECK(strstr(facts, "live=off live_sessions=0 live_failures=0") != NULL);
+
+    g_stub.live_mode = LIVE_MODE_ON;
+    g_stub.live_sessions = 4;
+    g_stub.live_failures = 1;
+    facts_now(facts, sizeof(facts));
+    CHECK(strstr(facts, "live=on live_sessions=4 live_failures=1") != NULL);
+
+    g_stub.live_mode = LIVE_MODE_FAILED;
+    facts_now(facts, sizeof(facts));
+    CHECK(strstr(facts, "live=failed ") != NULL);
+    return 0;
+}
+
+/** A Live switch or a session count is not a health change: flipping
+ *  `voice live` from the console must not make the robot re-announce. */
+static int test_live_does_not_reannounce(void)
+{
+    stub_reset_healthy();
+    robocar_status_t status;
+    self_report_collect(&status);
+    const uint32_t before = self_report_health_signature(&status);
+
+    g_stub.live_mode = LIVE_MODE_FAILED;
+    g_stub.live_sessions = 7;
+    g_stub.live_failures = 3;
+    self_report_collect(&status);
+    CHECK(self_report_health_signature(&status) == before);
+    return 0;
+}
+
+/** on while enabled; failed when the failure fallback switched it off; off
+ *  when someone did. */
+static int test_live_mode_rule(void)
+{
+    CHECK(live_mode_of(true, 0) == LIVE_MODE_ON);
+    CHECK(live_mode_of(true, LIVE_SESSION_MAX_CONNECT_FAILURES - 1) == LIVE_MODE_ON);
+    CHECK(live_mode_of(false, 0) == LIVE_MODE_OFF);
+    CHECK(live_mode_of(false, LIVE_SESSION_MAX_CONNECT_FAILURES - 1) == LIVE_MODE_OFF);
+    CHECK(live_mode_of(false, LIVE_SESSION_MAX_CONNECT_FAILURES) == LIVE_MODE_FAILED);
+    CHECK(strcmp(live_mode_name(LIVE_MODE_ON), "on") == 0);
+    CHECK(strcmp(live_mode_name(LIVE_MODE_OFF), "off") == 0);
+    CHECK(strcmp(live_mode_name(LIVE_MODE_FAILED), "failed") == 0);
+    CHECK(strcmp(live_mode_name((live_mode_t)99), "?") == 0);
     return 0;
 }
 
@@ -376,6 +441,9 @@ int main(void)
         {"key_untested_to_ok_does_not_reannounce", test_key_untested_to_ok_does_not_reannounce},
         {"cliff_sensors_are_reported", test_cliff_sensors_are_reported},
         {"collect_reads_live_state", test_collect_reads_live_state},
+        {"live_mode_is_reported", test_live_mode_is_reported},
+        {"live_does_not_reannounce", test_live_does_not_reannounce},
+        {"live_mode_rule", test_live_mode_rule},
     };
 
     for (size_t i = 0; i < sizeof(tests) / sizeof(tests[0]); ++i) {

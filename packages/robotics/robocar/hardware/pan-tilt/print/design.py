@@ -162,6 +162,10 @@ TB_SHOULDER_H = 0.6  # the shoulder stands this proud of the boss face
 OUTRIGGER_SLOT = 1.0  # foot holes slotted +-this in Y to set the shoulder gap
 
 WALL = MIN_WALL
+# mechanism.check's wall gate: MJF holds ~1.0 mm, and the MG90D tab-hole web
+# beside the case window is 1.0 mm by the servo's own drawing (README, "Walls").
+WALL_FLOOR = 1.0
+WALL_FLOOR_REASON = "MJF ~1.0 mm minimum; the MG90D tab-hole web (README, Walls)"
 # Servo tab holes and the keeper screws are TAPPED M2 (drill Ø1.6, tap M2x0.4)
 # and take M2 machine screws. Tapping avoids a self-tapper's forming load, but
 # a loaded 60-degree thread still pushes the web outward (about tan 30 = 0.58 of

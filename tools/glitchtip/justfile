@@ -37,7 +37,13 @@ bridge:
     set -a; source .env; set +a
     eval "$caller_env"
     export ELF_DIR="${ELF_DIR:-{{_dir}}/elf}"
-    exec uv run --project bridge robocar-glitchtip-bridge
+    if [ -n "${MQTT_URL:-}" ]; then
+        exec uv run --project bridge robocar-glitchtip-bridge
+    fi
+    # No MQTT_URL: the bridge builds it from the robot's broker and login, read
+    # from the environment, else fnox, like `just robocar::cmd` (#1353).
+    exec {{quote(_root / "tools/with-secrets.sh")}} ROBOCAR_MQTT_URI ROBOCAR_MQTT_USER ROBOCAR_MQTT_PASSWORD -- \
+        uv run --project bridge robocar-glitchtip-bridge
 
 [doc("List issues, most recently seen first: id, project, events, last seen, release, title (--json for the raw API)")]
 issues project="" query="is:unresolved" *args:

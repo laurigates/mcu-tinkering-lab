@@ -5,7 +5,6 @@ Test file to verify uv setup and basic imports work correctly.
 
 import asyncio
 import sys
-from pathlib import Path
 
 import pytest
 
@@ -22,33 +21,6 @@ def test_basic_imports():
 
     assert np.__version__
     print(f"✓ NumPy {np.__version__}")
-
-
-def test_simulation_imports():
-    """Test that the camera's OpenCV can be imported (viz extra)"""
-    cv2 = pytest.importorskip("cv2", reason="OpenCV is in the viz extra")
-    print(f"✓ OpenCV {cv2.__version__}")
-
-
-def test_robot_model_import():
-    """Test that our robot model can be imported on the core dependencies"""
-    from robocar_sim.robot_model import DifferentialDriveRobot  # noqa: F401
-
-    print("✓ Robot model imports successfully")
-
-
-def test_config_file_exists():
-    """Test that configuration file exists"""
-    config_path = Path(__file__).parent.parent / "config" / "robot_config.yaml"
-    assert config_path.exists(), f"Configuration file not found: {config_path}"
-
-    import yaml
-
-    with open(config_path) as f:
-        config = yaml.safe_load(f)
-
-    assert "robot" in config, "Robot configuration section missing"
-    print("✓ Configuration file valid")
 
 
 @pytest.mark.asyncio

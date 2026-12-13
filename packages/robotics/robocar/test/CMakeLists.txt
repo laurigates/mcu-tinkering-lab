@@ -644,7 +644,7 @@ if(CJSON_FOUND)
 else()
     # A WARNING, not STATUS, so a local run does not pass by absence unseen
     # (#1300). CI greps for "cJSON not found" and fails; keep the phrase.
-    message(WARNING "cJSON not found — skipping test_gemini_parse, test_event_report_core, test_voice_history, test_live_proto, test_live_session_core and test_voice_prompts. Install via `brew install cjson` or `apt install libcjson-dev`.")
+    message(WARNING "cJSON not found — skipping test_gemini_parse, test_event_report_core, test_voice_history, test_live_proto, test_live_session_core, test_voice_prompts and test_voice_turn_core. Install via `brew install cjson` or `apt install libcjson-dev`.")
 endif()
 
 # -----------------------------------------------------------------------------
@@ -1214,3 +1214,71 @@ target_include_directories(test_mqtt_logger BEFORE PRIVATE
 # strdup and gettimeofday are outside strict C11.
 target_compile_definitions(test_mqtt_logger PRIVATE _GNU_SOURCE CREDENTIALS_FIXTURE_NO_MQTT=1)
 add_test(NAME mqtt_logger COMMAND test_mqtt_logger)
+
+# -----------------------------------------------------------------------------
+# planner_capture_core (the planner's capture-time head sample, issue #981)
+#
+# Where the head was, and whether it had settled, when the frame was taken:
+# the dwell pose the scene gates compare the frame at (ADR-029 §2) and the head
+# angles a written goal carries. Fake readers stand in for the servos and the
+# executor; the behaviour twin compiles the same core.
+# -----------------------------------------------------------------------------
+add_executable(test_planner_capture_core
+    "${MAIN_SRC_DIR}/planner_capture_core.c"
+    "${MAIN_SRC_DIR}/scene_change.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_planner_capture_core.c"
+)
+target_link_libraries(test_planner_capture_core PRIVATE m)
+add_test(NAME planner_capture_core COMMAND test_planner_capture_core)
+
+# -----------------------------------------------------------------------------
+# voice_turn_core (a voice turn's decisions and bookkeeping, issue #981)
+#
+# enqueue()'s and run_turn()'s checks, the hands-free too-little-speech drop,
+# the request body, the charge, __IGNORE__ and the post-speech bookkeeping,
+# against the real pure modules voice_turn.c links, so the behaviour twin can
+# run the same compiled turn. Needs cJSON (voice_history, gemini_parse).
+# -----------------------------------------------------------------------------
+if(CJSON_FOUND)
+    add_executable(test_voice_turn_core
+        "${MAIN_SRC_DIR}/voice_turn_core.c"
+        "${MAIN_SRC_DIR}/voice_budget.c"
+        "${MAIN_SRC_DIR}/voice_history.c"
+        "${MAIN_SRC_DIR}/audio_clip.c"
+        "${MAIN_SRC_DIR}/attention_core.c"
+        "${MAIN_SRC_DIR}/plan_activity.c"
+        "${MAIN_SRC_DIR}/scene_change.c"
+        "${MAIN_SRC_DIR}/ambient_audio.c"
+        "${MAIN_SRC_DIR}/speech_budget.c"
+        "${MAIN_SRC_DIR}/dialogue_style.c"
+        "${MAIN_SRC_DIR}/speech_tags.c"
+        "${MAIN_SRC_DIR}/gemini_parse.c"
+        "${MAIN_SRC_DIR}/note_gate.c"
+        "${MAIN_SRC_DIR}/sound_clips_core.c"
+        "${MAIN_SRC_DIR}/toy_greet_core.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/test_voice_turn_core.c"
+    )
+    target_include_directories(test_voice_turn_core PRIVATE ${CJSON_INCLUDE_DIRS})
+    target_link_directories(test_voice_turn_core PRIVATE ${CJSON_LIBRARY_DIRS})
+    target_link_libraries(test_voice_turn_core PRIVATE ${CJSON_LIBRARIES} Threads::Threads m)
+    add_test(NAME voice_turn_core COMMAND test_voice_turn_core)
+endif()
+
+# -----------------------------------------------------------------------------
+# ambient_listener_core (the listener's per-frame decisions, issue #981)
+#
+# The playback-edge anchor, the own-noise screening and which counter a muted
+# frame goes to, the pre-roll offer, read failures, and the VAD auto-trigger's
+# cooldowns and request results, against the real ambient_audio,
+# speech_trigger and voice_preroll, with the clock and the voice-turn request
+# supplied by the test. The behaviour twin compiles the same core.
+# -----------------------------------------------------------------------------
+add_executable(test_ambient_listener_core
+    "${MAIN_SRC_DIR}/ambient_listener_core.c"
+    "${MAIN_SRC_DIR}/ambient_audio.c"
+    "${MAIN_SRC_DIR}/speech_trigger.c"
+    "${MAIN_SRC_DIR}/voice_preroll.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_ambient_listener_core.c"
+)
+target_link_libraries(test_ambient_listener_core PRIVATE Threads::Threads m)
+add_test(NAME ambient_listener_core COMMAND test_ambient_listener_core)

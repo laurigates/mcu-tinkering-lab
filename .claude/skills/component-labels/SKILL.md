@@ -25,7 +25,7 @@ Studio and no Inkscape GUI: the cut goes through
 
 ```sh
 just labels::setup                                   # once: driver + venv in ~/.cache/inkscape-silhouette
-just labels::candidates > tmp/labels/new.toml        # draft labels for unlabelled parts-stock items
+just labels::candidates > tmp/labels/new.toml        # draft labels for items no data file labels yet
 # review the drafts, move the ones to print into a data file under tools/labels/data/
 just labels::check tools/labels/data/<file>.toml     # validate and lay out
 just labels::build tools/labels/data/<file>.toml     # tmp/labels/<file>/: labels.pdf, cut-p<N>.svg, page-<N>.png
@@ -79,8 +79,9 @@ rejects a kind it does not list. Packages with datasheet dimensions (`chip`,
 ## Parts-stock
 
 `candidates` reads `~/repos/laurigates/parts-stock` (or `$PARTS_STOCK`, or
-`stock=<dir>`) read-only and drafts a label for every item no label names with
-`stock = "<slug>"`. Never write into parts-stock from here; it is a private repo
+`stock=<dir>`) read-only and drafts a label for every item no label in any
+`tools/labels/data/*.toml` names with `stock = "<slug>"` (`data=<file>` checks
+one file only). Never write into parts-stock from here; it is a private repo
 holding order ids and prices. This repo is public, so carry over only label
 text: no order ids, listing ids or prices.
 
@@ -103,8 +104,9 @@ just labels::blade 1                                   # set the depth, then rea
 just labels::probe-marks tools/labels/data/<file>.toml # mark search only, on the loaded sheet
 ```
 
-`blade` confirms the depth command lands: the number in the AutoBlade's
-window should match. `probe-marks` reports `found` or the cutter's reason
+`blade` sends the depth, then asks what the AutoBlade's window shows, and
+sends it again (up to three times) until the answer matches. On 2026-11-12
+three requests for 1 read 10, 0 and 1 (#1135), so one send is not proof. `probe-marks` reports `found` or the cutter's reason
 code (`top`, `left` arguments move where the search starts). Both follow `LABEL_CUTTER`;
 they were used over Bluetooth LE and are untested over USB.
 
@@ -112,6 +114,38 @@ they were used over Bluetooth LE and are untested over USB.
 |---|---|---|---|---|
 | A4 sticker sheet of the 2026-11 inventory run | 1 | 20 (the preset) | 0 (preset: 10) | Three pages cut, 2026-11-11. Stickers peel, but under some cuts the liner is cut part-way and tears when a sticker is removed: slightly too much force |
 | the same stock, printed as `photographic-matte` | 1 | 10 | 0 (preset: 10) | Test cut clean, then the full page (35 stickers, 2 min over BLE), 2026-11-18 |
+
+Every job waits for the cutter to report `ready` (up to `LABEL_READY_WAIT`,
+30 s) and is refused if it does not. The driver itself starts on `moving` too,
+and the job that cut 31 stickers through the liner started on `moving` with
+the blade ending at 10 (#1135).
+
+Once the window has been read at the right depth, later jobs on the same sheet
+can leave the blade alone: `depth=keep` cuts with the plain cut tool and sends
+no depth. Read the window before each page either way.
+
+### Cutting stickers free (through cut)
+
+`build` also writes `cut-p<N>-through.svg`: every outline grown by
+`[sheet] through_margin` (default 1 mm, under half the 3 mm gap so
+neighbours never meet). `cut-through` runs the kiss cut, then the through cut
+as a second job on the same loaded sheet with its own settings:
+
+```sh
+just labels::cut-through <through-depth> <through-pressure> 1 tools/labels/data/<file>.toml
+```
+
+No through-cut settings are known yet (#1110). Find them on scrap first; on
+the mat, check that they do not score it.
+
+### Without the mat
+
+`[sheet] mat = false` lays the pages out for a bare sheet (#1134): the marks,
+and every sticker, start 30 mm in from the leading edge (a cut 10 mm in tore),
+and the bottom mark sits 40 mm short of the trailing edge, so the rollers
+still hold the sheet when the sensor reads it. A matless sheet fits fewer
+stickers. `cut.sh` sees `mat: false` in the plan and starts the search from 0
+with `--cuttingmat=no_mat`. Not yet tried on the cutter.
 
 ### Where the mark search starts
 
@@ -170,27 +204,22 @@ pairing is required was not tested.
 2. **The marks own the corners.** The 5 mm square and the 20 mm L marks at the
    top-left, top-right and bottom-left take a 24 mm square each; the layout
    keeps stickers 2 mm clear, so the first row and the last start at x = 32.
-3. **A plain driver dry run never reaches the cut.** With `--dry_run=True` the
-   driver reads nothing back, and a job with marks waits for the sensor's
-   "found" reply. `cut.sh` dry runs go through `dry_cut.py`, which answers that
-   one reply. The driver also probes USB in a dry run: with a cutter plugged
-   in it opens it, sends it the status and firmware queries, and reads the
-   mark-search reply from it, so the dry run stops at the marks (#1104).
-   `dry_cut.py` makes that probe find nothing, the driver's own path when no
-   cutter is attached, so the transcript is the same plugged in or not. The
+3. **Every job goes through `sendto.py`, not the driver directly.** It waits
+   for `ready` (above), exits non-zero when the driver reports an error (the
+   driver itself exits 0 on "Job aborted"), and keeps a dry run off USB: the
+   driver probes USB in a dry run too, opens a plugged-in cutter and reads the
+   mark-search reply from it, so the dry run stops at the marks (#1104). The
    plain driver's `--dry_run=True`, run outside `cut.sh`, still needs the
-   cable unplugged.
-   **The driver never sends the blade depth to a Portrait 2.** It sends the
-   AutoBlade depth command (`TF`) only to the Cameo 3 and Cameo 4 lines, so
-   `--depth` was dropped and the blade stayed at whatever depth it was last
-   set to: the first test cut went through the liner. `autoblade.py` sends
-   it, live and in a dry run, as `J1` (tool select) then `TF<depth>,1`. The
-   `J1` matters: `TF1,1` on its own moved the blade but left the indicator
-   on 9, then 6, while `J1 TF<d>,1` put it on 1, 5 and 8 when asked for
-   each. A transcript without `J1` and `TF<depth>,1` before the mark commands
-   means the depth is not being set. The cutter takes about 10 s to adjust
-   the blade, and the number in the AutoBlade's window shows where it
-   landed: read it after a test cut.
+   cable unplugged. Each guard replaces a driver method by name and refuses
+   to run if the method is gone, so after a `DRIVER_REV` bump a renamed
+   method fails loudly (#1129).
+   **The depth needs `J1` before it.** `TF1,1` on its own moved the blade
+   but left the indicator on 9, then 6; `J1 TF<d>,1` put it on 1, 5 and 8.
+   The pinned driver sends both to a Portrait 2 (inkscape-silhouette#405;
+   until then `autoblade.py` did). A transcript without `J1` and
+   `TF<depth>,1` before the mark commands, or with them twice, means the
+   depth is not set as intended. The cutter takes about 10 s to adjust the
+   blade, and the number in the AutoBlade's window shows where it landed.
 4. **inkex from PyPI drags in PyGObject**, which needs cairo and
    gobject-introspection to build and which the driver never imports.
    `setup-cutter.sh` installs inkex with `--no-deps` and lists its real

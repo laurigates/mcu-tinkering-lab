@@ -335,6 +335,7 @@ def _run(
                 "t": "model_response",
                 "origin": "harness",
                 "id": req.id,
+                "kind": req.kind,
                 "at_ms": req.at_ms + resp.latency_ms,
                 "status": resp.status,
                 "latency_ms": resp.latency_ms,

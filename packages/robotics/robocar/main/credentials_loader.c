@@ -648,6 +648,11 @@ const char *get_gemini_api_key_source(void)
     return s_gemini_source;
 }
 
+bool credentials_gemini_key_loaded(void)
+{
+    return s_gemini_active >= 0;
+}
+
 bool credentials_nvs_save_gemini(const char *key)
 {
     if (!gemini_key_is_valid(key)) {

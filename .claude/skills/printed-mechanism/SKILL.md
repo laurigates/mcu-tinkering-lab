@@ -16,7 +16,7 @@ refined winner in `print/`, and the record in its README.
 ```sh
 just mechanism::setup                 # libosmesa6 for headless VTK, and the venv
 just mechanism::test                  # pytest: clash, servo envelopes, one render (CI: test.yml Python Suites)
-just mechanism::check <design dir>    # clash sweep + wall per printed part -> output/check.json
+just mechanism::check <design dir>    # clash sweep + wall floor per printed part -> output/check.json
 just mechanism::showcase <design dir> # assembled x5, travel poses, exploded x2, parts
 just mechanism::animate <design dir>  # the sweep as AV1 video + contact sheet, and clashes between gate poses
 just mechanism::quickview <design dir># matplotlib, while iterating
@@ -97,7 +97,10 @@ the designer reported success.
 8. **Walls against the process, not the case convention.** `MIN_WALL` 2.0 mm is
    for resin cases; MJF holds about 1.0 mm, and a tapped hole beside a window
    loses about 0.2 mm more to the thread. Print a coupon of the thinnest webs
-   and the press-fit ribs before the full set.
+   and the press-fit ribs before the full set. `check` fails a printed part
+   under the design's floor: `MIN_WALL` unless `design.py` sets `WALL_FLOOR`
+   (mm) with a `WALL_FLOOR_REASON`, as the MJF pan-tilt does at 1.0 (#1051).
+   Name it `WALL_FLOOR`, not `MIN_WALL`: designs import that from cadstd.
 
 ## Materials at JLC3DP
 

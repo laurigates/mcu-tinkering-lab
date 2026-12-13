@@ -169,10 +169,12 @@ void app_main(void)
     ESP_ERROR_CHECK(thinkpack_mesh_set_event_callback(group_mode_on_event, NULL));
     ESP_ERROR_CHECK(thinkpack_mesh_start());
 
-    /* --- OTA handler (PR F) ---------------------------------------- */
-    /* Initialised AFTER mesh so the ESP-NOW broadcaster has peers to
-     * push to. Failure is non-fatal — Brainbox still operates. */
+    /* --- OTA sender (#1102) ---------------------------------------- */
+    /* After mesh start so the broadcaster can send, and after Improv
+     * returned so the console task is the only UART0 reader. Failure is
+     * non-fatal — Brainbox still operates. */
     (void)ota_handler_init();
+    (void)ota_handler_start_console();
 
     /* --- Power monitor ---------------------------------------------- */
     /* After mesh/OTA so the classifier can eventually feed a

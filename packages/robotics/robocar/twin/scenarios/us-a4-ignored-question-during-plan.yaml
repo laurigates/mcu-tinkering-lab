@@ -1,0 +1,33 @@
+# US-A4, third case: the voice turn that ran during the planner request was
+# not for him. Its reply is __IGNORE__, so nothing is spoken and
+# speech_budget_notes() does not move, and the turn has ended before the
+# planner's reply is handled, so voice_turn_is_busy() is false. Only
+# voice_turn_count() (voice_turn_core_task_begin()) says a person spoke during
+# the request, and that alone must drop the planner's line: it was licensed by
+# the sound of the person's voice.
+#
+# Timeline as us-a4-question-during-plan: console wake at 5 s, request at the
+# 15 s tick with 4 s latency; a 1 s `listen` asked for at 16 s, recording
+# 16.32 s .. 17.32 s, its __IGNORE__ reply at 18 s.
+id: us-a4-ignored-question-during-plan
+stories: [US-A4]
+seed: 7
+duration: 30s
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: kitchen-table, pose: C}}
+  - {at: 5s, console: status}
+  - {at: 16s, voice_turn: {record: 1s}}
+models:
+  planner: inline
+  voice: inline
+responses:
+  - {status: 200, latency: 4s, call: stop, speak: "I heard some strange noise just now."}
+default: {status: 200, latency: 1s, call: stop}
+voice_responses:
+  - {status: 200, latency: 680ms, reply: __IGNORE__}
+expect:
+  - model_request: {kind: plan, between: [15s, 15s], speak_allowed: true, count: 1}
+  - voice_turn: {outcome: ignored, between: [18s, 18s], count: 1}
+  - suppressed: {reason: person_spoke, between: [19s, 19s], count: 1, text_contains: strange noise}
+  - no_utterance: {}

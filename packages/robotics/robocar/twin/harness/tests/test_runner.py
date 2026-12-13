@@ -23,9 +23,10 @@ duration: 60s
 world:
   - {at: 0s, frame: {scene: kitchen-table, pose: C}}
   - {at: 5s, console: status}
-  - {at: 16s, voice_turn: {dur: 2s, reply: "A blue cup."}}
+  - {at: 16s, voice_turn: {record: 1s}}
   - {at: 25s, console: status}
-models: {planner: inline}
+models: {planner: inline, voice: inline}
+voice_responses: [{status: 200, latency: 1s, reply: "A blue cup."}]
 responses:
   - {status: 200, latency: 4s, call: stop, speak: "Some strange noise.", tokens: 100}
   - {status: 200, latency: 1500ms, call: drive, speak: "The table looks tidy.",
@@ -45,11 +46,15 @@ def test_runs_fake_twin_end_to_end(write_scenario, fake_twin_cmd):
     scn = load_scenario(write_scenario("a4-like", A4_LIKE))
     result = run_scenario(scn, fake_twin_cmd, timeout_s=20)
     assert result.trace[-1]["t"] == "done"
-    assert result.request_count == 2
+    # Two planner requests and the voice turn's, which carries no usage.
+    assert result.request_count == 3
+    assert [r["kind"] for r in result.requests] == ["plan", "voice_turn", "plan"]
     assert result.tokens == 142
-    # The harness logs each reply into the trace at the time the twin handles it.
+    # The harness logs each reply into the trace, in the order it served them,
+    # at the time the twin handles it: the voice turn's was asked for inside
+    # the first planner request's latency, and lands before it.
     replies = [r for r in result.trace if r["t"] == "model_response"]
-    assert [r["at_ms"] for r in replies] == [19000, 31500]
+    assert [r["at_ms"] for r in replies] == [19000, 18000, 31500]
     outcomes = evaluate(scn, result.trace)
     assert all(o.passed for o in outcomes), [
         o.message for o in outcomes if not o.passed
@@ -191,11 +196,11 @@ def test_cli_scorecard(write_scenario, fake_twin_cmd, tmp_path):
         "scenarios": 2,
         "passed": 1,
         "failed": 1,
-        "requests": 4,
+        "requests": 6,
         "tokens": 284,
     }
     by_id = {e["id"]: e for e in card["scenarios"]}
-    assert by_id["a4-like"]["passed"] and by_id["a4-like"]["requests"] == 2
+    assert by_id["a4-like"]["passed"] and by_id["a4-like"]["requests"] == 3
     assert "exactly 5, found 2" in by_id["a4-bad"]["failed"][0]["message"]
     assert (tmp_path / "traces" / "a4-like.jsonl").is_file()
 

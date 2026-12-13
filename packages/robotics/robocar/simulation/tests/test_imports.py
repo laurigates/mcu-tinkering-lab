@@ -2,13 +2,13 @@
 
 ``ty`` does not report an import of a module that no longer exists
 (``import-not-found`` is ignored in pyproject.toml), so this is the check that
-nothing kept imports something removed. The plant and the robot model must
-import on the core dependencies. The trace viewer needs the ``view`` extra,
-which ``dev`` installs, so it is imported and never skipped. The legacy camera
-needs third-party packages from the ``viz`` extra and is skipped where those
-are not installed, which is everywhere CI runs. For it, and for
-imports inside functions, ``test_imports_within_the_package_resolve`` reads
-the source instead of running it.
+nothing kept imports something removed. Every module imports on the core
+dependencies, except the trace viewer, which needs the ``view`` extra that
+``dev`` installs. A module that imports a ``viz`` package at module level is
+listed with it and skipped where it is not installed, which is everywhere CI
+runs; for such a module, and for imports inside functions,
+``test_imports_within_the_package_resolve`` reads the source instead of
+running it.
 """
 
 import ast
@@ -22,15 +22,12 @@ import robocar_sim
 # Module name -> the viz-extra packages it imports at module level.
 MODULES = {
     "arena": (),
-    "error_handling": (),
     "jpeg": (),
     "texture": (),
-    "motor_controller": (),
     "plant": (),
+    "physics": (),
     "plant_demo": (),
-    "robot_model": (),
     "trace_view": (),
-    "camera_simulation": ("cv2", "spatialmath"),
 }
 
 
@@ -99,8 +96,8 @@ def _package_imports(tree: ast.Module) -> list[tuple[int, str | None, list[str]]
 def test_imports_within_the_package_resolve(name):
     """Every ``from .module import name`` names a module that is there and a
     name that module binds. It parses the source, so it needs none of a
-    module's third-party packages and covers the three the ``viz`` extra
-    keeps ``test_module_imports`` from running."""
+    module's third-party packages and covers what the ``viz`` extra keeps
+    ``test_module_imports`` from running."""
     package = Path(robocar_sim.__file__).parent
     trees = {
         p.stem: ast.parse(p.read_text(encoding="utf-8")) for p in package.glob("*.py")

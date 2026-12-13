@@ -19,7 +19,7 @@ test:
 check data=_data:
     cd {{_root}} && python3 tools/labels/labels.py check {{data}}
 
-# plan.json, cut-p<N>.svg, labels.pdf and page-<N>.png previews (guides=true draws the cut outlines)
+# plan.json, cut-p<N>.svg and cut-p<N>-through.svg, labels.pdf and page-<N>.png previews (guides=true draws the cut outlines)
 build data=_data guides="false":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -46,13 +46,22 @@ scan kind="ble":
 probe-marks data=_data top="20" left="0":
     cd {{_root}} && "{{_driver}}/venv/bin/python" tools/labels/probe.py "{{_driver}}/src" marks tmp/labels/$(basename {{data}} .toml)/plan.json {{top}} {{left}}
 
-# Set the AutoBlade depth and wait, no cut; then read the number in the blade's window
+# Set the AutoBlade depth, no cut; asks what the blade's window shows and sends again until it matches
 blade depth="1":
     cd {{_root}} && "{{_driver}}/venv/bin/python" tools/labels/probe.py "{{_driver}}/src" depth {{depth}}
 
-# Kiss-cut one printed page over USB, or Bluetooth with LABEL_CUTTER=ble. dry=true checks the job and never opens the cutter
+# Kiss-cut one printed page over USB, or Bluetooth with LABEL_CUTTER=ble. dry=true checks the job and never opens the cutter; depth=keep sends no depth
 cut page="1" data=_data dry="false" depth="1" pressure="10" speed="0":
     cd {{_root}} && DRY_RUN={{dry}} DEPTH={{depth}} PRESSURE={{pressure}} SPEED={{speed}} tools/labels/cut.sh tmp/labels/$(basename {{data}} .toml)/cut-p{{page}}.svg tmp/labels/$(basename {{data}} .toml)/plan.json
+
+# Kiss-cut a page, then cut each sticker free through the liner around it; no through depth/pressure is known yet, find one on scrap first
+cut-through through-depth through-pressure page="1" data=_data dry="false" depth="1" pressure="10" speed="0":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd {{_root}}
+    out=tmp/labels/$(basename {{data}} .toml)
+    DRY_RUN={{dry}} DEPTH={{depth}} PRESSURE={{pressure}} SPEED={{speed}} tools/labels/cut.sh "$out/cut-p{{page}}.svg" "$out/plan.json"
+    DRY_RUN={{dry}} DEPTH={{through-depth}} PRESSURE={{through-pressure}} SPEED={{speed}} tools/labels/cut.sh "$out/cut-p{{page}}-through.svg" "$out/plan.json"
 
 # Cut only the first sticker of a printed page, to set depth and force before the rest
 test-cut page="1" data=_data depth="1" pressure="10" speed="0":
@@ -63,6 +72,6 @@ test-cut page="1" data=_data depth="1" pressure="10" speed="0":
     python3 tools/labels/labels.py build {{data}} "tmp/labels/$name-test" --limit 1
     DEPTH={{depth}} PRESSURE={{pressure}} SPEED={{speed}} tools/labels/cut.sh "tmp/labels/$name-test/cut-p{{page}}.svg" "tmp/labels/$name-test/plan.json"
 
-# Draft labels for parts-stock items no label names yet (reads PARTS_STOCK, writes nothing)
-candidates data=_data stock="":
+# Draft labels for parts-stock items no label in any data file names yet (data= narrows it; reads PARTS_STOCK, writes nothing)
+candidates data="" stock="":
     cd {{_root}} && python3 tools/labels/labels.py candidates {{data}} {{ if stock != "" { "--stock " + stock } else { "" } }}

@@ -18,6 +18,7 @@ test_runner
 packages/components/thinkpack-ota/test/test_chunk_state
 packages/components/thinkpack-ota/test/test_manifest_parser
 packages/components/thinkpack-ota/test/test_sha256_verify
+packages/components/thinkpack-ota/test/test_sender
 target/
 *.o
 *.a

@@ -404,8 +404,7 @@ char *gemini_request_narrate_json(const voice_persona_t *persona, const char *fa
     if (persona == NULL || facts == NULL) {
         return NULL;
     }
-    const char *name =
-        (persona && persona->name && persona->name[0] != '\0') ? persona->name : "Robocar";
+    const char *name = (persona->name && persona->name[0] != '\0') ? persona->name : "Robocar";
 
     /* Delivery tags enabled across all speech paths per ADR-024:
      * Teuvo is allowed to sigh [sighs] or chuckle wryly [laughs] over his own

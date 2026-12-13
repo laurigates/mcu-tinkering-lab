@@ -57,7 +57,7 @@ wheels:
 # One description for all four motors, each as seen at its wheel (after the
 # gearbox).
 motor:
-  # ESTIMATE, the legacy robot_config.yaml winding (3 ohm); WIRING.md's 5 V
+  # ESTIMATE, the removed legacy model's winding (3 ohm); WIRING.md's 5 V
   # current budget quotes the 1.7 A stall current it gives at 5 V.
   # Measure: supply voltage over stall current at the wheel, which includes
   # the TB6612FNG's on-resistance.

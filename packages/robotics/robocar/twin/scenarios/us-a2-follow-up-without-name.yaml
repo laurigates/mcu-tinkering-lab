@@ -1,0 +1,39 @@
+# US-A2: a follow-up asked within the follow-up window starts a turn without
+# his name, and the request carries the first exchange.
+#
+# First question: 1.5 s of speech from 10 s. Three speech-shaped 64 ms frames
+# (SPEECH_TRIGGER_SUSTAIN_MS_DEFAULT, 150 ms) trigger on the frame ending
+# 10.176 s; the turn records from 10.496 s (320 ms cue) until 700 ms of
+# silence after the last speech frame (11.520 s), 12.224 s, and the reply
+# lands 1.5 s later, 13.724 s. voice_turn_core_spoken() opens the follow-up
+# window there (voice_history_mark_conversation_active()).
+#
+# Follow-up: speech from 15 s, triggering on the frame ending 15.168 s, 4.99 s
+# after the first trigger. That is past the in-conversation cooldown
+# (AMBIENT_LISTENER_VAD_CONV_COOLDOWN_MS, 3.5 s) and inside the idle one
+# (AMBIENT_LISTENER_VAD_IDLE_COOLDOWN_MS, 10 s): only a listener that knows
+# the conversation is open asks for the turn. Its request body holds the first
+# reply (voice_history_count() = 1 when the body was built).
+id: us-a2-follow-up-without-name
+stories: [US-A2]
+seed: 12
+duration: 30s
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: kitchen-table, pose: C}}
+  - {at: 10s, speech: {peak_db: 20, dur: 1500ms}}
+  - {at: 15s, speech: {peak_db: 20, dur: 1500ms}}
+models:
+  planner: inline
+  voice: inline
+default: {status: 200, latency: 1s, call: stop}
+voice_responses:
+  - {status: 200, latency: 1500ms, reply: "A blue cup."}
+  - {status: 200, latency: 1500ms, reply: "It holds coffee, I think."}
+expect:
+  - vad: {verdict: triggered, between: [10176ms, 10176ms], count: 1}
+  - vad: {verdict: triggered, between: [15168ms, 15168ms], count: 1}
+  - model_request: {kind: voice_turn, history: 0, between: [10s, 14s], count: 1}
+  - model_request: {kind: voice_turn, history: 1, between: [15s, 20s], count: 1}
+  - voice_turn: {vad: true, outcome: spoken, count: 2}
+  - utterance: {source: voice_turn, text_contains: coffee, between: [15s, 20s], count: 1}

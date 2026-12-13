@@ -119,8 +119,18 @@ setup-all: docker-build install-dev-tools
 install-dev-tools:
     #!/usr/bin/env bash
     set -euo pipefail
-    pip install --upgrade pip
-    pip install pre-commit ruff ty pytest pytest-cov uv
+    # Pinned host tools, each at the version CI runs (#1364): pre-commit from
+    # tools/dev-tools/requirements.txt, ruff at the ruff-pre-commit rev (the
+    # post-edit hook applies fixes only from that version) and ty at the
+    # simulation's pin. pytest and coverage come from each uv project's lock.
+    command -v uv >/dev/null 2>&1 || { echo "uv not found — install with: brew install uv"; exit 1; }
+    pre_commit=$(sed -n 's/^pre-commit==//p' tools/dev-tools/requirements.txt)
+    ruff=$(sed -n '/astral-sh\/ruff-pre-commit/{n;s/.*rev: v//p;}' .pre-commit-config.yaml)
+    ty=$(sed -n 's/.*"ty==\([^"]*\)".*/\1/p' packages/robotics/robocar/simulation/pyproject.toml)
+    for pin in "pre-commit==$pre_commit" "ruff==$ruff" "ty==$ty"; do
+        [[ "$pin" =~ ==[0-9] ]] || { echo "no version found for ${pin%%==*}"; exit 1; }
+        uv tool install --force "$pin"
+    done
     pre-commit install
     command -v clang-format >/dev/null 2>&1 || echo "clang-format not found — install with: brew install clang-format"
     command -v cppcheck >/dev/null 2>&1 || echo "cppcheck not found — install with: brew install cppcheck"

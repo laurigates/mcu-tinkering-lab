@@ -4,8 +4,9 @@
 # voice_turn_is_busy() says a person is talking, and that alone must drop the
 # planner's line (planner_cycle_screen_speech()).
 #
-# Timeline: console wake at 5 s. The voice turn starts at 12 s (recording 3 s)
-# and replies at 22 s. The request at the 15 s tick has 4 s latency, so its
+# Timeline: console wake at 5 s. The voice turn (a 3 s `listen`) starts at
+# 12 s: 320 ms of cue, then the microphone at the next 64 ms frame boundary,
+# 12.352 s, for 3 s; the post at 15.352 s is answered 6.648 s later, at 22 s. The request at the 15 s tick has 4 s latency, so its
 # reply is handled at 19 s, mid-turn.
 id: us-a4-question-still-running
 stories: [US-A4]
@@ -15,9 +16,12 @@ world:
   - {at: 0s, link: {wifi: true, key: true}}
   - {at: 0s, frame: {scene: kitchen-table, pose: C}}
   - {at: 5s, console: status}
-  - {at: 12s, voice_turn: {dur: 10s, record: 3s, reply: "The cup on the table is blue."}}
+  - {at: 12s, voice_turn: {record: 3s}}
 models:
   planner: inline
+  voice: inline
+voice_responses:
+  - {status: 200, latency: 6648ms, reply: "The cup on the table is blue."}
 responses:
   - {status: 200, latency: 4s, call: stop, speak: "Someone seems to be talking nearby."}
 default: {status: 200, latency: 1s, call: stop}

@@ -77,7 +77,7 @@ XIAO ESP32-S3 Sense (ADR-013).
 | Req | Description | State |
 |-----|-------------|-------|
 | R15 | Model id verified against ListModels; currently `gemini-robotics-er-2-preview` | done |
-| R16 | Gemini key from NVS (`gemini auth`), then `credentials.h`; released images carry none | done |
+| R16 | Gemini key from NVS (`gemini auth`), then a local `credentials.h`, then the environment; released and OTA images carry none, so a board keeps its key in NVS | done |
 | R17 | Optionally route requests through the PRD-015 proxy with a per-device token from device-flow enrolment (ADR-034 §1), only after the extra hop's latency is measured | proposed |
 
 ## Success Criteria

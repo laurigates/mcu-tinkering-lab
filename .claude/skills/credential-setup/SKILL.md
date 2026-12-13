@@ -10,6 +10,20 @@ allowed-tools: Read, Write, Edit, Grep, Glob
 
 Standardize credential handling for the project at `$1` (relative path under `packages/<domain>/`).
 
+## Runtime provisioning first (robocar)
+
+`packages/robotics/robocar` keeps every secret in NVS, written at runtime:
+WiFi through Improv Serial, the Gemini key with `gemini auth <key>`, broker
+credentials with `mqtt auth <user> <pass>` and the broker with
+`mqtt broker <uri>` on the serial console. Its `CMakeLists.txt` writes an empty
+`credentials.h` stub when none exists, so CI, web-flasher and OTA images carry
+no secret, and a local `credentials.h` is only a fallback below NVS
+(`packages/robotics/robocar/docs/firmware/wifi-and-ota.md`). Do not send a
+robocar user, or a project that copies its provisioning, to `credentials.h` as
+the way to configure a board; keep the `.example` and the stub, and point to
+the NVS commands. The file pattern below still applies to projects without
+runtime provisioning.
+
 ## Standard Patterns
 
 ### ESP-IDF Projects
