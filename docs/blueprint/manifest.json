@@ -1,9 +1,9 @@
 {
-  "format_version": "3.3.0",
+  "format_version": "3.5.0",
   "created_at": "2026-04-05T00:00:00Z",
-  "updated_at": "2026-11-13T18:58:29Z",
+  "updated_at": "2026-12-14T06:03:15Z",
   "created_by": {
-    "blueprint_plugin": "3.3.0"
+    "blueprint_plugin": "3.52.7"
   },
   "project": {
     "name": "mcu-tinkering-lab",
@@ -21,7 +21,6 @@
     "has_adrs": true,
     "has_prps": true,
     "has_work_orders": true,
-    "has_ai_docs": false,
     "has_modular_rules": true,
     "has_feature_tracker": true,
     "has_document_detection": true,
@@ -154,6 +153,25 @@
         "Relocated manifest from docs/ to docs/blueprint/ (canonical v3.3 path)",
         "Bumped format_version to 3.3.0",
         "Classified workspace role as standalone (no ancestor or descendant blueprints found)"
+      ]
+    },
+    {
+      "from": "3.3.0",
+      "to": "3.4.0",
+      "date": "2026-12-14T06:03:14Z",
+      "changes": [
+        "Added automation block (autonomy_level, interaction_mode, work_orders)",
+        "task_registry auto_run/schedule contract now executed by blueprint-autorun",
+        "autonomy_level 0 auto-selected in non-interactive mode"
+      ]
+    },
+    {
+      "from": "3.4.0",
+      "to": "3.5.0",
+      "date": "2026-12-14T06:03:15Z",
+      "changes": [
+        "id_registry maintained by one engine (blueprint-autorun.sh --registry-reconcile)",
+        "Removed retired structure.has_ai_docs key"
       ]
     }
   ],
@@ -496,51 +514,17 @@
         "title": "Robocar Cliff Detection with Two Downward VL53L4CD Time-of-Flight Sensors on Mux Channels 5 and 6",
         "status": "accepted",
         "created": "2026-11-28"
-      },
-      "PRP-carrier-power-architecture": {
-        "path": "docs/prompts/carrier-power-architecture.md",
-        "title": "Carrier Power Design: Switch, Cutoff, Monitoring and Charging",
-        "status": "planned",
-        "created": "2026-11-24"
-      },
-      "PRP-hardware-in-the-loop-testing": {
-        "path": "docs/prompts/hardware-in-the-loop-testing.md",
-        "title": "Hardware-in-the-Loop (HIL) Testing",
-        "status": "planned",
-        "created": "2026-04-18"
-      },
-      "PRP-hierarchical-ai-controller": {
-        "path": "docs/prompts/hierarchical-ai-controller.md",
-        "title": "Hierarchical AI Controller (Planner + Reactive Executor)",
-        "status": "draft",
-        "created": "2026-04-18"
-      },
-      "PRP-host-based-unit-tests": {
-        "path": "docs/prompts/host-based-unit-tests.md",
-        "title": "Host-Based Unit Tests Expansion",
-        "status": "in-progress",
-        "created": "2026-04-18"
-      },
-      "PRP-melody-detector": {
-        "path": "docs/prompts/melody-detector.md",
-        "title": "Melody Detector — Implementation Plan",
-        "status": "planned",
-        "created": "2026-04-27"
-      },
-      "PRP-ota-update-implementation-plan": {
-        "path": "docs/prompts/ota-update-implementation-plan.md",
-        "title": "OTA Firmware Update System — Implementation Plan",
-        "status": "unknown",
-        "created": "2026-04-18"
-      },
-      "PRP-slam-autonomous-navigation": {
-        "path": "docs/prompts/slam-autonomous-navigation.md",
-        "title": "SLAM and Autonomous Navigation",
-        "status": "planned",
-        "created": "2026-04-18"
       }
     },
     "github_issues": {},
     "last_adr": 35
+  },
+  "automation": {
+    "autonomy_level": 0,
+    "interaction_mode": "normal",
+    "work_orders": {
+      "auto_draft": false,
+      "auto_execute": false
+    }
   }
 }
