@@ -37,7 +37,7 @@ dependencies = [
     # environment, so anything heavier belongs in an extra.
     "numpy==2.5.5",
     "pymunk==7.4.0",
-    "pyyaml==6.0.4",
+    "pyyaml==6.0.5",
 ]
 
 [project.optional-dependencies]
