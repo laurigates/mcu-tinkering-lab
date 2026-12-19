@@ -64,7 +64,7 @@ dev = [
     "pytest-cov==7.1.0",
 
     # Code quality
-    "ruff==0.17.6",
+    "ruff==0.17.7",
     # Pinned: ty is pre-1.0 and its diagnostic set moves between releases
     # (e.g. 0.0.79 added the `redundant-condition` rule and 0.0.78 does not
     # recognise a `# ty: ignore[redundant-condition]` suppression for it).
