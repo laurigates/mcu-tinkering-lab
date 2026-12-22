@@ -425,6 +425,7 @@ int main(void)
         const int before = g_failures;
         k_tests[i].fn();
         printf("[%zu/%zu] %s: %s\n", i + 1, n, k_tests[i].name,
+               // cppcheck-suppress knownConditionTrueFalse // fn() counts failures
                g_failures == before ? "ok" : "FAIL");
     }
     if (g_failures != 0) {

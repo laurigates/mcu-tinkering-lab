@@ -9,10 +9,7 @@ enum { ST_IDLE = 0, ST_RUN = 1, ST_FAULT = 2 };
 static rgb_t scaled(uint8_t r, uint8_t g, uint8_t b, uint32_t level, uint32_t full)
 {
     // level/full of STATUS_RGB_MAX, per channel given as 0..255 weights.
-    if (level > full) {
-        level = full;
-    }
-    const uint32_t k = STATUS_RGB_MAX * level;
+    const uint32_t k = STATUS_RGB_MAX * (level < full ? level : full);
     return (rgb_t){(uint8_t)(r * k / (255u * full)), (uint8_t)(g * k / (255u * full)),
                    (uint8_t)(b * k / (255u * full))};
 }

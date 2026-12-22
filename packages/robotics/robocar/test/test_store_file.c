@@ -42,7 +42,9 @@ static size_t s_len;
 static void put(const char *path, const char *text)
 {
     FILE *f = fopen(path, "w");
-    ASSERT(f != NULL);
+    if (!f) {
+        abort();
+    }
     fputs(text, f);
     fclose(f);
 }

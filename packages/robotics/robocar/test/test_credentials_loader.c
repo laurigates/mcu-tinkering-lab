@@ -888,6 +888,7 @@ int main(void)
         nvs_shim_reset();
         int before = s_failures;
         tests[i].fn();
+        // cppcheck-suppress knownConditionTrueFalse // fn() counts failures
         printf("%s %s\n", s_failures == before ? "PASS" : "FAIL", tests[i].name);
     }
     printf("%d failure(s)\n", s_failures);
