@@ -5,6 +5,7 @@ paths:
   - 'packages/**/main/main.{c,cpp}'
   - 'packages/**/main/CMakeLists.txt'
   - '**/sdkconfig.defaults'
+wrong-claims: []
 ---
 # mDNS Hostname Configuration
 

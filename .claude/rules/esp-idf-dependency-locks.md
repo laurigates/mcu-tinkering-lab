@@ -9,6 +9,7 @@ paths:
   - '.github/workflows/_ci-build-esp32.yml'
   - '.github/workflows/build.yml'
   - '.github/project-matrix.json'
+wrong-claims: []
 ---
 # Tracked ESP-IDF `dependencies.lock` Files and How They Get Updated
 

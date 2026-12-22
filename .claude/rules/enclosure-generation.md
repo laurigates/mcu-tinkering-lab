@@ -3,6 +3,7 @@ reviewed: 2026-11-01
 paths:
   - 'tools/enclosure/**'
   - 'packages/**/hardware/enclosure/**'
+wrong-claims: []
 ---
 # Carrier Cases: Use the `enclosure-cad` Skill
 
