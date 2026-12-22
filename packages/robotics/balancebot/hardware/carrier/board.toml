@@ -12,6 +12,42 @@
 name = "balancebot-carrier"          # the KiCad project directory and file stem here
 paper = "A3"
 
+# The schematic's frames, in reading order (kicad.layout). `parts` lists
+# references, or a [blocks.<id>] of hardware.toml for all its parts; the first
+# part not yet drawn starts the next piece of the drawing. A part left out goes
+# to a frame of its own, "Other parts".
+[[schematic.groups]]
+title = "Pack input"
+parts = ["J1", "F1", "Q1", "R4", "D2", "R2", "R3", "C3"]
+
+[[schematic.groups]]
+title = "5 V buck module and XIAO feed"
+parts = ["J2", "JP1", "D1"]
+
+[[schematic.groups]]
+title = "MCU"
+parts = ["U1", "R1"]
+
+[[schematic.groups]]
+title = "IMU"
+parts = ["J3", "J7"]
+
+[[schematic.groups]]
+title = "Left motor"
+parts = ["A1", "J4", "R7", "C1"]
+
+[[schematic.groups]]
+title = "Right motor"
+parts = ["A2", "J5", "R8", "C2"]
+
+[[schematic.groups]]
+title = "Expansion header"
+parts = ["J6", "D3", "R5", "R6"]
+
+[[schematic.groups]]
+title = "Test headers"
+parts = ["J8", "J9"]
+
 # Board outline: a rectangle, origin at its top-left corner. `forward` is the
 # robot's forward direction on the board (y is down, so -y is the top edge);
 # the board is mounted top face up.

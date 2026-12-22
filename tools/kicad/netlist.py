@@ -85,6 +85,8 @@ class Component:
     on_board: bool
     part_key: str  # hardware.toml part id, or "mcu"
     registry: str  # parts-registry slug
+    # (symbol pin number, the registry's name for it), where it says more than the number
+    pin_names: tuple[tuple[str, str], ...] = ()
 
     @property
     def lcsc(self) -> str:
@@ -231,6 +233,7 @@ def build(
         sym_pins = symbols.pins(block)
         flags = symbols.flags(block)
         lcsc = lcsc or spec.lcsc
+        by_name = registry.pin_map(spec, board, sym_pins)
         comp = Component(
             ref=ref,
             value=value or spec.value or name,
@@ -241,8 +244,10 @@ def build(
             on_board=flags["on_board"],
             part_key=key,
             registry=slug,
+            pin_names=tuple(
+                (n, pin) for pin, nums in by_name.items() for n in nums if n != pin
+            ),
         )
-        by_name = registry.pin_map(spec, board, sym_pins)
         placed[key] = _Placed(key, comp, spec, board, sym_pins, by_name)
 
     def nodes(where: str, part: str, pin: str) -> list[tuple[str, str]]:

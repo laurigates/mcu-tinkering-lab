@@ -19,6 +19,22 @@
 #
 # Coordinates: millimetres from the outline's top-left corner, x right, y down.
 
+# The schematic's frames, in reading order (kicad.layout). `parts` lists
+# references, or a [blocks.<id>] of hardware.toml for all its parts; the first
+# part not yet drawn starts the next piece of the drawing. A part left out goes
+# to a frame of its own, "Other parts".
+[[schematic.groups]]
+title = "Head 1"
+parts = ["U1", "J2"]
+
+[[schematic.groups]]
+title = "Head 2"
+parts = ["U3", "J16"]
+
+[[schematic.groups]]
+title = "Head 3"
+parts = ["U4", "J17"]
+
 [project]
 name = "robocar-head"
 side = "head"

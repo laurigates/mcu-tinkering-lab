@@ -27,9 +27,70 @@
 [project]
 name = "robocar-carrier"     # the KiCad project directory and file stem here
 side = "main"                # the heads are ../../head/hardware/carrier/
-# The schematic writer grows the sheet until the drawing fits; this carrier's
-# needs A2, so the sheet is named as the generated file has it.
+# The smallest sheet the schematic writer may use; it goes to a larger one when
+# the drawing does not fit.
 paper = "A2"
+
+# The schematic's frames, in reading order (kicad.layout). `parts` lists
+# references, or a [blocks.<id>] of hardware.toml for all its parts; the first
+# part not yet drawn starts the next piece of the drawing. A part left out goes
+# to a frame of its own, "Other parts". `width` is where a frame's pieces wrap, mm.
+[[schematic.groups]]
+title = "Pack input and switch"
+parts = ["J3", "input", "R17", "R18", "C9"]
+
+[[schematic.groups]]
+title = "Soft latch and power button"
+parts = ["J19", "latch", "R32"]
+
+[[schematic.groups]]
+title = "5 V buck module and head feed"
+parts = ["J4", "JP1", "D1"]
+
+[[schematic.groups]]
+title = "3.3 V regulator"
+parts = ["U2", "C7", "C8"]
+
+[[schematic.groups]]
+title = "2S USB-C charger"
+parts = ["J20", "charger", "F2", "C20", "J21"]
+width = 200.0
+
+[[schematic.groups]]
+title = "Head ribbon"
+parts = ["J1", "J15"]
+
+[[schematic.groups]]
+title = "I2C mux and pull-ups"
+parts = ["A3", "C5", "R12", "R13", "R2", "R3", "R4", "R5", "R10", "R11", "R6", "R7", "R8", "R9", "R34", "R35", "R36", "R37"]
+
+[[schematic.groups]]
+title = "I2C devices"
+parts = ["J9", "J7", "J8", "J22", "J23"]
+
+[[schematic.groups]]
+title = "Servo and PWM driver"
+parts = ["A2", "C1", "C4"]
+
+[[schematic.groups]]
+title = "Motor driver"
+parts = ["A1", "J6", "J5", "C2"]
+
+[[schematic.groups]]
+title = "Headlights"
+parts = ["R40", "R42", "Q4", "R38", "J24", "R41", "R43", "Q5", "R39", "J25"]
+
+[[schematic.groups]]
+title = "GPIO expander"
+parts = ["A5", "J18", "C6"]
+
+[[schematic.groups]]
+title = "Speaker amplifier and buzzer"
+parts = ["A4", "C3", "R1", "BZ1"]
+
+[[schematic.groups]]
+title = "Test headers"
+parts = ["J11", "J12", "J13", "J14"]
 
 # 100 x 100 mm keeps the order in JLCPCB's smallest price band (Lauri: stay
 # within it). No ready-made chassis plate constrains it, and hole placement has

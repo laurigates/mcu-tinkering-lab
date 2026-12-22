@@ -4,9 +4,10 @@
 
 Writes, in `<carrier>/<name>/` (`name` from board.toml `[project]`):
 
-- `<name>.kicad_sch`: every component of `netlist.build()` on a grid, each
-  connected pin a 2.54 mm wire stub ending in a global label named for its net,
-  each no-connect pin a no-connect mark, and a PWR_FLAG on every net that has a
+- `<name>.kicad_sch`: every component of `netlist.build()`, placed and wired by
+  `kicad.layout` in the groups of board.toml's `[schematic]` table, supplies
+  and grounds as power symbols, each other net named by global labels, each
+  no-connect pin a no-connect mark, and a PWR_FLAG on every net that has a
   `power_in` pin and no `power_out` pin (ERC needs a driver);
 - `sym-lib-table` and `fp-lib-table` (`kicad.libtables`): every library
   nickname the schematic uses, pointed at the vendored copy.
@@ -17,10 +18,10 @@ would write, or when the hand-kept `<name>.kicad_pro` no longer names
 to `[]`).
 
 The schematic is not hand-editable: a GUI edit is exactly what `--check`
-reports. Layout is deterministic, not pretty; the readable drawing of the
-circuit is the docs schematic (ADR-023). Every UUID is uuid5 under a namespace
-keyed by the project's carrier directory, so a change to one part's
-pins changes only that part's lines.
+reports. To move a part, change `[[schematic.groups]]` (`layout.groups_from`).
+Every UUID is uuid5 under a namespace keyed by the project's carrier
+directory; a symbol's depends on its reference alone, so the board's footprint
+paths survive a new layout.
 """
 
 from __future__ import annotations
@@ -29,11 +30,12 @@ import argparse
 import json
 import sys
 import uuid
-from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
-from . import library, libtables, netlist, paths, symbols
+from . import layout, library, libtables, netlist, paths, symbols
 from .errors import KicadError
+from .layout import UNIT, UPRIGHT, Drawing, Item, Orient, Point
 from .paths import REPO_ROOT
 
 VERSION = "20260306"
@@ -42,14 +44,17 @@ GENERATOR_VERSION = "10.0"
 COMMENT = "Generated from hardware.toml by tools/kicad; do not edit"
 FLAG = "power:PWR_FLAG"
 FLAG_PREFIX = "#FLG"
+# Symbols whose own pin names are Pin_1, Pin_2: the registry's are written beside.
+NAMELESS = "Connector_Generic:Conn_01x"
 
-GRID = 2.54  # symbol origins snap to this; library pins sit on 1.27 multiples
-STUB = 2.54  # wire from a pin to its label
-MARGIN = 20.32  # each side of a cell, for stubs and labels
-ROW_GAP = 17.78
-START = 25.4
-RIGHT_MARGIN = 20.0  # wrap before paper width minus this
-TITLE_BLOCK = 40.0  # the last row must end above paper height minus this
+POWER = {True: "power:GND", False: "power:VCC"}  # is_ground(net) -> its symbol
+POWER_PREFIX = "#PWR"
+
+BORDER = 15.24  # clear of the sheet's frame
+TITLE_BLOCK = (111.76, 35.56)  # kept free in the lower right corner
+# Turned symbols on which KiCad shows a "left" field running left.
+FLIPPED = frozenset({(90, False), (180, False), (0, True)})
+LINE = 1.905  # between a part's reference and its value
 # Landscape sizes in mm, smallest first: a sheet that overflows moves to the next.
 PAPERS = {
     "A4": (297.0, 210.0),
@@ -57,11 +62,6 @@ PAPERS = {
     "A2": (594.0, 420.0),
     "A1": (841.0, 594.0),
 }
-
-# A library pin's angle points from its connection point toward the body. The
-# stub runs the other way, in schematic coordinates (y down).
-OUTWARD = {0: (-1, 0), 180: (1, 0), 90: (0, 1), 270: (0, -1)}
-LABEL_ANGLE = {(-1, 0): 180, (1, 0): 0, (0, 1): 270, (0, -1): 90}
 
 
 def q(s: str) -> str:
@@ -73,10 +73,6 @@ def fmt(v: float) -> str:
     """4-decimal fixed point, trailing zeros stripped, never `-0`."""
     s = f"{v:.4f}".rstrip("0").rstrip(".")
     return "0" if s in ("-0", "") else s
-
-
-def snap(v: float) -> float:
-    return round(round(v / GRID) * GRID, 4)
 
 
 def namespace(key: str) -> uuid.UUID:
@@ -91,22 +87,6 @@ def project_key(project: Path, repo_root: Path = REPO_ROOT) -> str:
         return carrier.relative_to(repo_root.resolve()).as_posix()
     except ValueError:
         raise KicadError(f"{carrier}: not inside the repo {repo_root}") from None
-
-
-@dataclass(frozen=True)
-class _Item:
-    """One symbol instance to place: a component or a power flag."""
-
-    ref: str
-    lib_id: str
-    value: str
-    footprint: str
-    fields: tuple[tuple[str, str], ...]
-    block: str
-    pins: tuple[symbols.Pin, ...]
-    extent: tuple[float, float, float, float]
-    uid: str  # uuid key of the symbol; "sym/<ref>" or "flag/<net>"
-    pin_key: str  # prefix of its pin/wire/label/nc keys; "<ref>" or "flag/<net>"
 
 
 class _Writer:
@@ -125,11 +105,12 @@ class _Writer:
         at: tuple[float, float],
         hide: bool,
         justify: str = "",
+        angle: int = 0,
         ind: str = "\t\t",
     ) -> str:
         lines = [
             f"{ind}(property {q(name)} {q(value)}",
-            f"{ind}\t(at {fmt(at[0])} {fmt(at[1])} 0)",
+            f"{ind}\t(at {fmt(at[0])} {fmt(at[1])} {angle})",
         ]
         if hide:
             lines.append(f"{ind}\t(hide yes)")
@@ -141,21 +122,48 @@ class _Writer:
         ]
         return "\n".join(lines)
 
-    def symbol(self, item: _Item, at: tuple[float, float]) -> str:
+    def symbol(
+        self,
+        item: Item,
+        at: tuple[float, float],
+        orient: Orient = UPRIGHT,
+        text: tuple[float, float, str] = (0.0, 0.0, "side"),
+    ) -> str:
+        """The instance at `at` (mm); `text` is where its reference and value go.
+
+        "side": two lines from there, "above": two lines ending there, "along":
+        centred over and under a part lying in a row ("along tall": further out,
+        for a body more than a unit high). A power symbol shows its
+        value alone: centred ("flag"), or running "left" or "right" from there.
+        """
         x, y = at
-        x0, y0, _x1, y1 = item.extent
+        tx, ty, how = text
         flag = item.ref.startswith("#")
         flags = symbols.flags(item.block)
         yn = {True: "yes", False: "no"}
+        above, below = {
+            "side": (-LINE / 2, LINE / 2),
+            "above": (-LINE, 0.0),
+            "along": (-2 * UNIT, 2 * UNIT),
+            "along tall": (-2.75 * UNIT, 2.75 * UNIT),
+        }.get(how, (0.0, 0.0))
+        # KiCad turns a field with its symbol: on one lying down a horizontal
+        # field is stored at 90, and a flip swaps left and right.
+        turned = 90 if orient[0] in (90, 270) else 0
+        justify = {"side": "left", "above": "left", "left": "right", "right": "left"}
+        justify = justify.get(how, "")
+        if justify and orient in FLIPPED:
+            justify = {"left": "right", "right": "left"}[justify]
         props = [
             self.prop(
                 "Reference",
                 item.ref,
-                (x + x0, y - y1 - 1.27) if not flag else at,
+                at if flag else (tx, ty + above),
                 hide=flag,
-                justify="" if flag else "left",
+                justify="" if flag else justify,
+                angle=0 if flag else turned,
             ),
-            self.prop("Value", item.value, (x + x0, y - y0 + 2.54), False, "left"),
+            self.prop("Value", item.value, (tx, ty + below), False, justify, turned),
             self.prop("Footprint", item.footprint, at, True),
             self.prop("Datasheet", "", at, True),
             self.prop("Description", "", at, True),
@@ -171,7 +179,8 @@ class _Writer:
             [
                 "\t(symbol",
                 f"\t\t(lib_id {q(item.lib_id)})",
-                f"\t\t(at {fmt(x)} {fmt(y)} 0)",
+                f"\t\t(at {fmt(x)} {fmt(y)} {orient[0]})",
+                *(["\t\t(mirror y)"] if orient[1] else []),
                 "\t\t(unit 1)",
                 "\t\t(body_style 1)",
                 f"\t\t(exclude_from_sim {yn[flags['exclude_from_sim']]})",
@@ -215,7 +224,7 @@ class _Writer:
         return "\n".join(
             [
                 f"\t(global_label {q(net)}",
-                "\t\t(shape bidirectional)",
+                "\t\t(shape passive)",
                 f"\t\t(at {fmt(at[0])} {fmt(at[1])} {angle})",
                 *_effects("\t\t", justify),
                 f'\t\t(uuid "{self.uid(key)}")',
@@ -234,12 +243,56 @@ class _Writer:
             ]
         )
 
+    def junction(self, key: str, at: tuple[float, float]) -> str:
+        return "\n".join(
+            [
+                "\t(junction",
+                f"\t\t(at {fmt(at[0])} {fmt(at[1])})",
+                "\t\t(diameter 0)",
+                "\t\t(color 0 0 0 0)",
+                f'\t\t(uuid "{self.uid(key)}")',
+                "\t)",
+            ]
+        )
 
-def _effects(ind: str, justify: str = "") -> list[str]:
+    def text(
+        self, key: str, s: str, at: tuple[float, float], justify: str, size: float
+    ) -> str:
+        return "\n".join(
+            [
+                f"\t(text {q(s)}",
+                "\t\t(exclude_from_sim no)",
+                f"\t\t(at {fmt(at[0])} {fmt(at[1])} 0)",
+                *_effects("\t\t", justify, size),
+                f'\t\t(uuid "{self.uid(key)}")',
+                "\t)",
+            ]
+        )
+
+    def frame(self, key: str, a: tuple[float, float], b: tuple[float, float]) -> str:
+        return "\n".join(
+            [
+                "\t(rectangle",
+                f"\t\t(start {fmt(a[0])} {fmt(a[1])})",
+                f"\t\t(end {fmt(b[0])} {fmt(b[1])})",
+                "\t\t(stroke",
+                "\t\t\t(width 0)",
+                "\t\t\t(type dash)",
+                "\t\t)",
+                "\t\t(fill",
+                "\t\t\t(type none)",
+                "\t\t)",
+                f'\t\t(uuid "{self.uid(key)}")',
+                "\t)",
+            ]
+        )
+
+
+def _effects(ind: str, justify: str = "", size: float = 1.27) -> list[str]:
     lines = [
         f"{ind}(effects",
         f"{ind}\t(font",
-        f"{ind}\t\t(size 1.27 1.27)",
+        f"{ind}\t\t(size {fmt(size)} {fmt(size)})",
         f"{ind}\t)",
     ]
     if justify:
@@ -248,19 +301,15 @@ def _effects(ind: str, justify: str = "") -> list[str]:
     return lines
 
 
-def pin_point(at: tuple[float, float], pin: symbols.Pin) -> tuple[float, float]:
-    """Where a library pin lands on the sheet: library y points up."""
-    return (round(at[0] + pin.x, 4), round(at[1] - pin.y, 4))
-
-
-def stub_end(at: tuple[float, float], pin: symbols.Pin) -> tuple[float, float]:
-    if pin.angle not in OUTWARD:
-        raise KicadError(
-            f"pin {pin.number} at angle {pin.angle}: expected 0/90/180/270"
-        )
-    dx, dy = OUTWARD[pin.angle]
-    p = pin_point(at, pin)
-    return (round(p[0] + dx * STUB, 4), round(p[1] + dy * STUB, 4))
+def pins_at(
+    item: Item, x: int, y: int, orient: Orient
+) -> list[tuple[symbols.Pin, Point]]:
+    """Each pin and the point, in units, where the sheet has it."""
+    out = []
+    for p in item.pins:
+        dx, dy = layout.pin_offset(p, orient)
+        out.append((p, (x + dx, y + dy)))
+    return out
 
 
 def _item(
@@ -272,8 +321,10 @@ def _item(
     block: str,
     uid: str,
     pin_key: str,
-) -> _Item:
-    return _Item(
+    part_key: str = "",
+    names: tuple[tuple[str, str], ...] = (),
+) -> Item:
+    return Item(
         ref=ref,
         lib_id=lib_id,
         value=value,
@@ -284,10 +335,12 @@ def _item(
         extent=symbols.extent(block),
         uid=uid,
         pin_key=pin_key,
+        part_key=part_key,
+        names=names,
     )
 
 
-def _check_stacked(item: _Item, net_of: dict[tuple[str, str], str]) -> None:
+def _check_stacked(item: Item, net_of: dict[tuple[str, str], str]) -> None:
     """Pins at one point must share a net; otherwise the drawing would short them."""
     at: dict[tuple[float, float], tuple[str, str]] = {}
     for p in item.pins:
@@ -303,51 +356,31 @@ def _check_stacked(item: _Item, net_of: dict[tuple[str, str], str]) -> None:
         at.setdefault(point, (p.number, net))
 
 
-def _pack(
-    rows: list[list[_Item]], paper: tuple[float, float]
-) -> list[tuple[_Item, tuple[float, float]]] | None:
-    """Shelf-pack each group of items, a new shelf per group; None if it overflows."""
-    width, height = paper
-    out = []
-    y = START
-    for group in rows:
-        if not group:
-            continue
-        x, row_h = START, 0.0
-        for item in group:
-            x0, y0, x1, y1 = item.extent
-            cell = (x1 - x0) + 2 * MARGIN
-            if x + cell > width - RIGHT_MARGIN and x > START:
-                x, y, row_h = START, y + row_h, 0.0
-            out.append((item, (snap(x - x0 + MARGIN), snap(y + y1 + 7.62))))
-            row_h = max(row_h, (y1 - y0) + ROW_GAP)
-            x += cell
-        y += row_h
-    return out if y <= height - TITLE_BLOCK else None
-
-
 def render(
     nl: netlist.Netlist,
     project_name: str,
     key: str,
     paper: str = "A3",
     vendored: Path = library.VENDORED,
+    groups: Any = None,
 ) -> str:
-    """The `.kicad_sch` text of `nl`; `key` is the uuid namespace key (`project_key`)."""
-    return _render(nl, project_name, key, paper, vendored)[0]
+    """The `.kicad_sch` text of `nl`; `key` is the uuid namespace key (`project_key`).
+
+    `groups` is board.toml's `[schematic]` table, or None to group by anchor.
+    """
+    return _render(nl, project_name, key, paper, vendored, groups)[0]
 
 
-def _render(
+def compose(
     nl: netlist.Netlist,
     project_name: str,
-    key: str,
     paper: str,
-    vendored: Path,
-) -> tuple[str, list[str]]:
-    """The schematic text and the sorted lib_ids it embeds."""
+    vendored: Path = library.VENDORED,
+    groups: Any = None,
+) -> tuple[Drawing, str]:
+    """The sheet's drawing, checked against `nl`, and the paper it needs."""
     if paper not in PAPERS:
         raise KicadError(f"paper {paper!r}: expected one of {sorted(PAPERS)}")
-    w = _Writer(namespace(key), project_name)
     net_of = {node: name for name, nodes in nl.nets.items() for node in nodes}
     no_connect = set(nl.no_connect)
     blocks: dict[str, str] = {}
@@ -367,6 +400,8 @@ def _render(
             block_of(c.lib_id),
             f"sym/{c.ref}",
             c.ref,
+            c.part_key,
+            c.pin_names if c.lib_id.startswith(NAMELESS) else (),
         )
         for c in nl.comps
     ]
@@ -381,6 +416,10 @@ def _render(
                 raise KicadError(
                     f"{item.ref}.{p.number}: on no net and not a no-connect"
                 )
+    size = {name: len(nodes) for name, nodes in nl.nets.items()}
+    for net, count in size.items():
+        if layout.is_ground(net) or layout.is_supply(net, count):
+            etypes.setdefault(net, set()).add("power_in")  # its power symbols
     flagged = sorted(
         n for n, t in etypes.items() if "power_in" in t and "power_out" not in t
     )
@@ -402,37 +441,40 @@ def _render(
         for p in flags[-1].pins:
             net_of[(ref, p.number)] = net
 
-    order = list(PAPERS)
-    placed = None
-    for size in order[order.index(paper) :]:
-        placed = _pack([comps, flags], PAPERS[size])
-        if placed is not None:
-            paper = size
-            break
-    if placed is None:
-        raise KicadError(
-            f"{project_name}: {len(comps)} symbols do not fit on {order[-1]}"
-        )
+    if groups is None:
+        split = layout.auto_groups(comps, net_of)
+    else:
+        split = layout.groups_from(groups, comps, f"{project_name}: board.toml")
+    by_ref = {item.ref: item for item in comps}
+    frames = [layout.draw_group(g, by_ref, net_of, size) for g in split]
+    if flags:
+        frames.append(layout.flag_group(list(zip(flags, flagged, strict=True)), size))
+    sheet, paper = _sheet(frames, paper, project_name)
+    layout.check_nets(sheet, net_of, pins_at)
+    drawn = sorted(i.ref for i, *_ in sheet.syms)
+    if drawn != sorted([*by_ref, *(f.ref for f in flags)]):
+        raise KicadError(f"{project_name}: the layout lost or repeated a part: {drawn}")
 
-    body = []
-    for item, at in placed:
-        body.append(w.symbol(item, at))
-        drawn: set[tuple[float, float]] = set()
-        for p in item.pins:
-            point = pin_point(at, p)
-            if point in drawn:
-                continue  # a stacked pin: one stub per point
-            drawn.add(point)
-            k = f"{item.pin_key}/{p.number}"
-            net = net_of.get((item.ref, p.number))
-            if net is None:
-                body.append(w.no_connect(f"nc/{k}", point))
-                continue
-            end = stub_end(at, p)
-            body.append(w.wire(f"wire/{k}", point, end))
-            body.append(w.label(f"label/{k}", net, end, LABEL_ANGLE[OUTWARD[p.angle]]))
+    return sheet, paper
 
-    used = sorted({i.lib_id for i, _ in placed})
+
+def _render(
+    nl: netlist.Netlist,
+    project_name: str,
+    key: str,
+    paper: str,
+    vendored: Path,
+    groups: Any = None,
+) -> tuple[str, list[str]]:
+    """The schematic text and the sorted lib_ids it embeds."""
+    w = _Writer(namespace(key), project_name)
+    sheet, paper = compose(nl, project_name, paper, vendored, groups)
+    blocks = {i.lib_id: i.block for i, *_ in sheet.syms}
+    for lib_id in {POWER[layout.is_ground(net)] for net, *_ in sheet.powers}:
+        blocks[lib_id] = symbols.load(lib_id, vendored=vendored)
+    powers = [_power(net, n, blocks) for n, (net, *_) in enumerate(sheet.powers, 1)]
+    body = _body(w, sheet, powers)
+    used = sorted(blocks)
     lib_symbols = [symbols.embed(blocks[lib_id], lib_id) for lib_id in used]
     text = "\n".join(
         [
@@ -463,6 +505,76 @@ def _render(
     return text, used
 
 
+def _sheet(frames: list[Drawing], paper: str, name: str) -> tuple[Drawing, str]:
+    """The frames packed on `paper`, or the first larger size that holds them.
+
+    In the order given if that fits, else tallest first, before a larger sheet.
+    """
+    order = list(PAPERS)
+    tallest = sorted(frames, key=lambda f: -f.boxes[0][3])
+    for size in order[order.index(paper) :]:
+        area = [int((v - 2 * BORDER) // UNIT) for v in PAPERS[size]]
+        corner = (round(TITLE_BLOCK[0] / UNIT), round(TITLE_BLOCK[1] / UNIT))
+        for queue in (frames, tallest):
+            spots = layout.pack(queue, area[0], area[1], corner)
+            if spots is not None:
+                out = Drawing()
+                offset = round(BORDER / UNIT)
+                for frame, (x, y) in zip(queue, spots, strict=True):
+                    out.add(frame, x + offset, y + offset)
+                return out, size
+    raise KicadError(f"{name}: {len(frames)} groups do not fit on {order[-1]}")
+
+
+def _power(net: str, number: int, blocks: dict[str, str]) -> Item:
+    ref = f"{POWER_PREFIX}{number:03d}"
+    lib_id = POWER[layout.is_ground(net)]
+    key = f"pwr/{number}"
+    return _item(ref, lib_id, net, "", (), blocks[lib_id], key, key)
+
+
+def _body(w: _Writer, d: Drawing, powers: list[Item]) -> list[str]:
+    """Every element of the sheet. A net's wires and labels are keyed by count."""
+
+    def mm(p: tuple[float, float]) -> tuple[float, float]:
+        return (round(p[0] * UNIT, 4), round(p[1] * UNIT, 4))
+
+    seen: dict[str, int] = {}
+
+    def key(kind: str, net: str) -> str:
+        k = f"{kind}/{net}"
+        seen[k] = seen.get(k, 0) + 1
+        return f"{k}/{seen[k]}"
+
+    out = [w.frame(key("frame", ""), mm(b[:2]), mm(b[2:])) for b in d.frames]
+    out += [w.text(key("text", s), s, mm((x, y)), j, z) for s, x, y, j, z in d.texts]
+    points: list[Point] = []
+    for item, x, y, orient, (tx, ty, how) in d.syms:
+        out.append(w.symbol(item, mm((x, y)), orient, (*mm((tx, ty)), how)))
+        points += sorted({at for _, at in pins_at(item, x, y, orient)})
+    for item, (net, at, way) in zip(powers, d.powers, strict=True):
+        out.append(w.symbol(item, mm(at), *_power_pose(net, at, way)))
+        points.append(at)
+    out += [w.wire(key("wire", n), mm(a), mm(b)) for a, b, n in d.wires]
+    out += [w.junction(key("junction", ""), mm(p)) for p in layout.junctions(d, points)]
+    out += [w.label(key("label", n), n, mm(p), angle) for n, p, angle in d.labels]
+    out += [w.no_connect(f"nc/{ref}/{pin}", mm(p)) for ref, pin, p in d.ncs]
+    return out
+
+
+def _power_pose(
+    net: str, at: Point, way: Point
+) -> tuple[Orient, tuple[float, float, str]]:
+    """A power symbol's rotation, and where its name goes, for a body `way` of `at`."""
+    # Upright, a supply's body is above its pin and a ground's below.
+    up = {(0, -1): 0, (-1, 0): 90, (0, 1): 180, (1, 0): 270}[way]
+    angle = (up + 180) % 360 if layout.is_ground(net) else up
+    reach = 3.0 if way[1] else 2.5
+    x, y = (at[0] + way[0] * reach) * UNIT, (at[1] + way[1] * reach) * UNIT
+    how = {0: "flag", 1: "right", -1: "left"}[way[0]]
+    return (angle, False), (round(x, 4), round(y, 4), how)
+
+
 def outputs(project: Path, repo_root: Path = REPO_ROOT) -> dict[Path, str]:
     """Each file `kicad.schematic` writes for `project` -> its content."""
     vendored = repo_root / library.VENDORED.relative_to(REPO_ROOT)
@@ -470,7 +582,12 @@ def outputs(project: Path, repo_root: Path = REPO_ROOT) -> dict[Path, str]:
     kicad_dir = paths.carrier_dir(project) / cfg.name
     nl = netlist.build(project, repo_root, vendored)
     sch, used = _render(
-        nl, cfg.name, project_key(project, repo_root), cfg.paper, vendored
+        nl,
+        cfg.name,
+        project_key(project, repo_root),
+        cfg.paper,
+        vendored,
+        cfg.data.get("schematic"),
     )
     return {
         kicad_dir / f"{cfg.name}.kicad_sch": sch,

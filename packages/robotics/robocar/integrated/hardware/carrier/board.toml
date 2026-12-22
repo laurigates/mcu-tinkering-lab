@@ -25,6 +25,70 @@
 name = "robocar-integrated-carrier"
 paper = "A2"
 
+# The schematic's frames, in reading order (kicad.layout). `parts` lists
+# references, or a [blocks.<id>] of hardware.toml for all its parts; the first
+# part not yet drawn starts the next piece of the drawing. A part left out goes
+# to a frame of its own, "Other parts".
+[[schematic.groups]]
+title = "Pack input"
+parts = ["J3", "input", "R28", "R29", "C22"]
+
+[[schematic.groups]]
+title = "5 V buck and head feed"
+parts = ["buck", "JP1", "D1", "C19"]
+
+[[schematic.groups]]
+title = "3.3 V regulator"
+parts = ["U2", "C7", "C8"]
+
+[[schematic.groups]]
+title = "Head ribbon"
+parts = ["J1", "J15"]
+
+[[schematic.groups]]
+title = "I2C mux and pull-ups"
+parts = ["U5", "C5", "R14", "R15", "R16", "R2", "R3", "R4", "R5", "R10", "R11", "R6", "R7", "R8", "R9"]
+
+[[schematic.groups]]
+title = "I2C devices"
+parts = ["J9", "J7", "J8"]
+
+[[schematic.groups]]
+title = "Servo and LED driver"
+parts = ["U6", "J20", "J21", "J22", "J23", "R17", "R18", "R19", "R20", "R21", "R22", "R23", "R24", "C1", "C4"]
+
+[[schematic.groups]]
+title = "Motor driver"
+parts = ["U7", "J6", "J5", "C2", "C15", "C16", "C21"]
+
+[[schematic.groups]]
+title = "GPIO expander"
+parts = ["U9", "J18", "C6"]
+
+[[schematic.groups]]
+title = "Speaker amplifier"
+parts = ["U8", "J19", "FB1", "C3", "C17", "C18"]
+
+[[schematic.groups]]
+title = "Buzzer"
+parts = ["R1", "BZ1"]
+
+[[schematic.groups]]
+title = "Test headers"
+parts = ["J11", "J12", "J13", "J14"]
+
+[[schematic.groups]]
+title = "Head 1"
+parts = ["U1", "J2"]
+
+[[schematic.groups]]
+title = "Head 2"
+parts = ["U3", "J16"]
+
+[[schematic.groups]]
+title = "Head 3"
+parts = ["U4", "J17"]
+
 [outline]
 origin = [100.0, 100.0]
 size = [94.0, 100.0]
