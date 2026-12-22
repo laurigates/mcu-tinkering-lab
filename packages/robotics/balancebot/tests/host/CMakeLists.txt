@@ -17,6 +17,15 @@ foreach(name pid imu_filter crc32 lqr param_record arm_gate cli_gate imu_cal sta
     add_test(NAME ${name} COMMAND test_${name})
 endforeach()
 
+# The companion link's codec (ADR-048) lives outside src/ because the ESP32-S3
+# firmware compiles it too. src/ is on the path for ipc.h, whose state and
+# fault codes the test holds equal to the link's.
+set(LINK ${CMAKE_CURRENT_LIST_DIR}/../../link)
+add_executable(test_link_codec test_link_codec.c ${LINK}/link_codec.c)
+target_include_directories(test_link_codec PRIVATE ${LINK} ${SRC})
+target_compile_options(test_link_codec PRIVATE -Wall -Wextra -Wconversion -Werror)
+add_test(NAME link_codec COMMAND test_link_codec)
+
 # The param record carries a CRC32 and validates the pack-sense fields with
 # pack_sense.c.
 target_sources(test_param_record PRIVATE ${SRC}/crc32.c ${SRC}/pack_sense.c)
