@@ -23,8 +23,9 @@ plays back pitch-shifted.
 
 `play.py` turns the probe into a play session. Teuvo watches through a
 workstation camera, listens on its mic and talks through its speaker while a
-child plays. Every session leaves a transcript to tune the game against. No
-board is involved, and tool calls are answered by a stub and logged.
+child plays. Every session leaves a transcript to tune the game against. Tool
+calls are answered by a stub and logged, unless `--robot` sends them to the
+real robot (below).
 
 ```bash
 just robocar::live-play-devices                       # camera and audio indices
@@ -52,7 +53,9 @@ The session ends on Ctrl-C, on `--max-minutes` (default 10), or on the server's
   covers how Teuvo plays in every game: short lines, the child leads, he
   comments only on what is visible, and he calls `wait` when nothing is new.
 - **Games** are TOML files in `games/` with `title`, `prompt`, `heartbeat` and
-  `opening`. A new game is a new file.
+  `opening`, and optionally `drive = true` (offer the `drive` tool) and
+  `heartbeat_s`. A new game is a new file. Set `drive` only for a game played on
+  the floor: the building and Moomin games run on a table.
 - **Frames** go in at 1 per second, the documented video rate. A frame alone
   never starts a reply. The game's `heartbeat` text goes out at most every
   `--heartbeat-s` (8 s), and only after `--quiet-s` (2.5 s) of silence from
@@ -64,8 +67,9 @@ The session ends on Ctrl-C, on `--max-minutes` (default 10), or on the server's
   4 heartbeats, one of them about a tower that was not there. With `wait`, a
   45-second run gave the greeting and then answered 4 of 4 heartbeats with
   `wait`.
-- **Tools**: `wait`, `look(pan_deg, tilt_deg)` and `sound(name)`. The sound
-  names are extracted from `main/sound_clips_core.c`. All three are
+- **Tools**: `wait`, `look(pan_deg, tilt_deg)`, `sound(name)` and, in a game
+  that asks for it, `drive(direction, seconds)`. The sound
+  names are extracted from `main/sound_clips_core.c`. All of them are
   `NON_BLOCKING`, and the stub's answers go back with `SILENT` scheduling so
   Teuvo does not talk about them.
 - **Echo**: the mic is muted from Teuvo's first reply sample until
@@ -73,10 +77,83 @@ The session ends on Ctrl-C, on `--max-minutes` (default 10), or on the server's
   him interrupt himself. `--barge-in` turns that off.
 - **Session length**: context-window compression is on. Without it an
   audio+video session ends after 2 minutes.
-- **Not set**: `enable_affective_dialog`. The docs list it for
+- **Off by default**: `enable_affective_dialog`. The docs list it for
   `gemini-3.8-live`, but on 2026-11-16 it closed the session with 1007
   "invalid argument" on both v1beta and v1alpha. A bisect that kept every other
-  field showed it alone causes the close.
+  field showed it alone causes the close. `--affective-dialog` turns it on, to
+  re-check after a model or google-genai update (#1209).
+
+### Playing with the real robot
+
+```bash
+just robocar::live-play-robot                          # hide-and-seek, built-in camera
+just robocar::live-play-robot hide-and-seek http://<phone>:8080/video gemini-3.8-live --camera-on-robot
+```
+
+`--robot` (`robot.py`, #1208) turns each tool call into a console line on
+`robocar/commands`. It needs the three `ROBOCAR_MQTT_*` settings
+`just robocar::cmd` uses, and a robot with a broker login: without one the topic
+is read-only. The session refuses to start if the robot has not published its
+status within 10 s or reports `mqtt_commands=read-only`.
+
+| Tool | Lines sent | Limit |
+|---|---|---|
+| `drive` | `forward`, `backward`, `rotate_ccw`, `rotate_cw`, `stop` | 0.2 to 2 s per call. The word is repeated every 0.5 s, because the firmware holds it for 1 s; if the link drops, the wheels stop within that second |
+| `look` | `servo pan <deg>`, `servo tilt <deg>` | Clamped to the firmware's travel limits. Renewed every 20 s, before the 30 s head lease ends |
+| `sound` | `sound <clip>` | The mic is muted for 2 s, since the clip plays on the robot |
+
+- **Reflexes stay in charge.** Movement goes through `dispatch_movement()`, so
+  the obstacle and cliff reflexes still hold the wheels. The tool result can say
+  only that a line was sent, not that the robot moved.
+- **An interruption stops the wheels.** With the default half-duplex mic a child
+  is not heard while Teuvo talks, so "seis!" works then only with `--barge-in`.
+- **The robot's own mind is paused.** At the start the session sends `voice vad
+  off`, `voice live stop` and `plan requests 1`. Without them the robot would
+  answer the child itself and its planner would drive between play's movements.
+  A robot that has just booted can still make one planner request. At the end it
+  sends `plan requests 500` (the firmware default), `plan resume` and `voice vad
+  on`. If you run with another ceiling, for example from a flag, pass
+  `--planner-requests <n>`. After a crash of `play.py`, reboot the robot to get
+  the normal settings back.
+- **Teuvo's voice** still comes from the workstation's speaker, and he listens
+  through its mic. Only sound clips play on the robot.
+- **The camera is not Teuvo's own yet.** The firmware sends no video over the
+  network; `snap` works over USB only. By default the frames come from the
+  workstation's camera, and the instruction tells Teuvo that it stands still in
+  the room. `--camera` also takes a stream URL, so a phone or a `cam-webserver`
+  board fixed to the robot can stand in; add `--camera-on-robot` with it.
+
+Not yet tried with a real robot or a live session: whether 1 frame per second is
+enough for searching while driving.
+
+### When Teuvo answers something nobody said
+
+A run on 2026-11-16 transcribed "안녕 하세요" and "León" with nobody talking
+(#1209). A [forum report](https://discuss.ai.google.dev/t/gemini-3-8-live-hallucinates-user-speech-que-when-nobody-has-said-anything-3-1-does-not/191293)
+from 2026-10-22 describes the same on `gemini-3.8-live`: 450 ms of quiet
+background sound gave a one-word phantom in 3 of 3 runs, and in 0 of 3 on
+`gemini-3.1-flash-live-preview`. Low start sensitivity stopped it there (0 of 9)
+but also dropped short real words such as "Hey" (2 of 2). A child's "joo" may go
+the same way, so the default is unchanged and these are options:
+
+| Option | Live API field |
+|---|---|
+| `--start-sensitivity low\|high` | `start_of_speech_sensitivity` |
+| `--end-sensitivity low\|high` | `end_of_speech_sensitivity` |
+| `--vad-prefix-ms <n>` | `prefix_padding_ms` |
+| `--vad-silence-ms <n>` | `silence_duration_ms` |
+
+Pass them through the recipe's `args`. To tell speaker leakage from room noise,
+compare a run on speakers with one on headphones, both without talking:
+
+```bash
+just robocar::live-play building 0 gemini-3.8-live "--max-minutes 1"
+just robocar::live-play building 0 gemini-3.8-live "--max-minutes 1 --barge-in"   # headphones
+just robocar::live-play building 0 gemini-3.8-live "--max-minutes 1 --start-sensitivity low"
+```
+
+A phantom shows as a **Lapsi** line in `transcript.md`; `mic.wav` holds what was
+sent, and `session.json` records the detection settings.
 
 ## What it measures
 
