@@ -3,6 +3,7 @@ reviewed: 2026-10-13
 paths:
   - 'docs/schematics/**'
   - 'docs/decisions/ADR-021-*'
+wrong-claims: []
 ---
 # Schematic Layout: What Is Hand-Authored, and What a Symbol Change Touches
 

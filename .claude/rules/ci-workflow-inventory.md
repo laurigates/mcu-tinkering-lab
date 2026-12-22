@@ -1,10 +1,11 @@
 ---
-reviewed: 2026-11-24
+reviewed: 2026-12-22
 paths:
   - '.github/**'
   - 'tools/test_workflows.py'
   - 'tools/*python*suites*.py'
   - 'tools/verify-release-assets.sh'
+wrong-claims: []
 ---
 
 # CI/CD Workflows
@@ -19,7 +20,7 @@ Most workflows delegate to reusable workflows from
 | `build-python-simulation.yml` | Push/PR to main/develop | Build the Python simulation package (import check) | No (local) |
 | `test.yml` | Push/PR to main/develop | Pre-commit, simulation pytest, cppcheck, format check, and the Python Suites matrix: every uv project test suite in `.github/python-suites.json` (tools/enclosure, mechanism, cadstd, glitchtip bridge, the robocar behaviour twin per [ADR-030](../../docs/decisions/ADR-030-robocar-behaviour-twin.md) as two suites, `robocar-twin` for its scripted scenarios and `robocar-twin-physics` for the ones stepped against the simulation's plant per [ADR-036](../../docs/decisions/ADR-036-robocar-twin-plant-port.md), the live probe, the TTS generator, and the make-only component host suites, `just components::test`) on its own path changes, with `UV_LOCKED=1`. The CI Config Hooks job runs, on every event, the hooks that guard workflows, ESP-IDF version pins, the root justfile, `project-matrix.json`, the just pin, the release-please components the OTA topics use and the Claude post-edit hook, since a PR touching only those runs no Code Quality Checks; `tools/test_workflows.py` fails when a hook watching `.github/`, `.claude/hooks/` or a root file other than Markdown is left uncovered (#1089) | No (local) |
 | `build-firmware.yml` | Release published / manual | Check the tag is `<component>-v<semver>`, then build + attach the flasher-enabled ESP-IDF binaries to the release and deploy the web flasher; a Pico SDK project's release (balancebot) also gets its `.uf2`, built by `_ci-build-pico.yml` at the tag. Release-asset check: `tools/verify-release-assets.sh` | No (local); Pico via local `_ci-build-pico.yml` |
-| `release-please.yml` | Push to main | Auto-generate release PRs from conventional commits | No (local): calls `release-please-action` directly with the App token, so it lacks `reusable-release-please.yml`'s missed-release guard |
+| `release-please.yml` | Push to main / manual | Release PRs from conventional commits, with a warning when releasable commits produced no release. A second job rewrites `closes` to `refs` in the release PR body (#1200) until the reusable pins release-please-action v5.0.2 or later | `reusable-release-please.yml` |
 | `claude.yml` | @claude mention | Interactive Claude assistance in issues/PRs | `reusable-claude.yml` |
 | `auto-fix.yml` | CI failure / manual | Analyze and auto-fix CI failures with Claude | `reusable-auto-fix.yml` |
 | `enforce-conventional-commits.yml` | PR opened/edited/sync | Auto-fix PR titles to conventional commits format | `reusable-enforce-conventional-commits.yml` |
@@ -31,7 +32,7 @@ Most workflows delegate to reusable workflows from
 | `sync-ai-rules.yml` | Weekly / manual | Sync AI coding rules from `.github` repo | `reusable-sync-ai-rules.yml` |
 | `carrier-check.yml` | Push/PR (path-filtered) | KiCad-free carrier check: `tools/kicad` tests, vendored-library hashes, schematic regenerates byte-identical, board pads match the join, the check stamp matches the committed files, every BOM part has an `lcsc` or `buy` source (`kicad.sourcing`), each board revision fits its order ledger (`kicad.revision`) ([ADR-027](../../docs/decisions/ADR-027-kicad-carrier-generation.md)) | No (local) |
 | `refresh-idf-locks.yml` | Monthly / manual | Regenerate every git-tracked ESP-IDF `dependencies.lock` and open one PR with the diff — see [`.claude/rules/esp-idf-dependency-locks.md`](esp-idf-dependency-locks.md) | No (local) |
-| `issue-labels.yml` | Issue and PR events / push of the taxonomy / weekly / manual | Type and routing labels (`build:`, `area:`, `core:`) from titles, quoted paths and changed files; clears `blocked` when every linked blocker closes; weekly label audit. No model. Writes for every event but `pull_request`, with `pr-labels: false` (a manual run defaults to `dry-run: true`); a second call on `pull_request` is always `dry-run: true` and only previews a PR's labels in its job summary (#1066) | `reusable-issue-labels.yml` |
+| `issue-labels.yml` | Issue and PR events / push of the taxonomy / weekly / manual | Type and routing labels (`build:`, `area:`, `core:`) from titles, quoted paths and changed files, on issues and pull requests (not release-please or Renovate heads); clears `blocked` when every linked blocker closes; weekly label audit. No model. A manual run defaults to `dry-run: true` (#1066) | `reusable-issue-labels.yml` |
 | `build-guide-check.yml` | Push/PR (path-filtered) / manual | Runs `tools/check-typst-docs.py`, then regenerates each `docs/auto/pin_defs.typ` and pinout SVG and recompiles every committed Typst document with the pinned CLI; fails on any drift — see [`.claude/rules/build-guide-drift-guard.md`](build-guide-drift-guard.md) | No (local) |
 | `hardware-check.yml` | Push/PR (path-filtered) / manual | `just hardware::check` spelled out: the `tools/hardware` unit tests, then `hardware.docs --check` on every generated Markdown block | No (local) |
 | `schematics-check.yml` | Push/PR (path-filtered) / manual | The `docs/schematics` test suites, then re-renders every circuit and fails when an SVG differs from the committed one; PNG drift is only a notice | No (local) |

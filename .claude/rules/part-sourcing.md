@@ -4,6 +4,7 @@ paths:
   - 'packages/**/hardware.toml'
   - 'packages/**/hardware/**'
   - 'docs/reference/parts/**'
+wrong-claims: []
 ---
 # Every Part on a Carrier Needs a Source Before the Board Is Ordered
 

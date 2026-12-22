@@ -2,6 +2,7 @@
 reviewed: 2026-10-13
 paths:
   - 'packages/**/*.{c,h,cpp}'
+wrong-claims: []
 ---
 # FreeRTOS Task Gotchas on ESP-IDF: Yield-on-Overrun and TLS Stack Sizing
 

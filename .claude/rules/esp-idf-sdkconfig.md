@@ -2,6 +2,7 @@
 reviewed: 2026-10-13
 paths:
   - '**/sdkconfig*'
+wrong-claims: []
 ---
 # ESP-IDF sdkconfig Management
 

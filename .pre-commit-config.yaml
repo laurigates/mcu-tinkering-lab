@@ -389,9 +389,16 @@ repos:
 
       - id: check-doc-facts
         name: Hand-written docs agree with the firmware
-        entry: python3 tools/check-doc-facts.py
+        entry: uv run --no-project --with pyyaml==6.0.3 python tools/check-doc-facts.py
         language: system
-        files: '(pin_config\.h|WIRING\.md|README\.md|build-guide\.typ|tools/check-doc-facts\.py)$'
+        files: '(^packages/.*\.[ch]|WIRING\.md|README\.md|build-guide\.typ|tools/check-doc-facts\.py|^\.claude/rules/[^/]+\.md)$'
+        pass_filenames: false
+
+      - id: check-doc-facts-tests
+        name: check-doc-facts unit tests
+        entry: uv run --no-project --with pyyaml==6.0.3 python -m unittest tools/test_check_doc_facts.py
+        language: system
+        files: '^(tools/(check-doc-facts|test_check_doc_facts)\.py|\.claude/rules/[^/]+\.md)$'
         pass_filenames: false
 
       # Every relative Markdown link names a tracked file (#1147). Moving or

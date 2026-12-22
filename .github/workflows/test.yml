@@ -115,10 +115,10 @@ jobs:
   # list and the built-in partition tables, the root justfile's module list,
   # project-matrix.json, the just pin in setup-tools, which decides the
   # `just --dry-run` text check-flash-recipes reads, the release-please
-  # component the OTA notify topic is built from (#1148) and the Claude Code
-  # post-edit hook (#1130). any-code does not list those files, so a
-  # workflow-, Dockerfile- or justfile-only PR used to run none of these
-  # hooks (#1089). Widening any-code would run Code Quality
+  # component the OTA notify topic is built from (#1148), the Claude Code
+  # post-edit hook (#1130) and the wrong claims .claude/rules/ declares (#488).
+  # any-code does not list those files, so a workflow-, Dockerfile-, justfile-
+  # or rule-only PR used to run none of these hooks (#1089). Widening any-code would run Code Quality
   # Checks (about 2 minutes) on every such PR; these hooks take a few seconds,
   # so they run here on every event. Commands live in .pre-commit-config.yaml;
   # this list names hooks. tools/test_workflows.py fails when a hook that
@@ -132,6 +132,8 @@ jobs:
         actionlint
         kconfig-symbols
         check-md-links
+        check-doc-facts
+        check-doc-facts-tests
         check-flash-recipes
         check-flash-recipes-tests
         release-please-versions

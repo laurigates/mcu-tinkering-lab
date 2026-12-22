@@ -2,6 +2,7 @@
 reviewed: 2026-10-13
 paths:
   - 'packages/**/*.{c,h,cpp}'
+wrong-claims: []
 ---
 # ESP_LOG Format Argument Must Be a String Literal
 

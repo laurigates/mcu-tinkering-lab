@@ -3,6 +3,7 @@ reviewed: 2026-10-27
 paths:
   - 'packages/**/*.yaml'
   - 'packages/**/secrets.yaml.example'
+wrong-claims: []
 ---
 # ESPHome OTA: Encrypt With the API Key, Not a Password
 
