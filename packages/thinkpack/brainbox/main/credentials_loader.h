@@ -14,8 +14,8 @@
 #include <stdbool.h>
 
 // Maximum lengths for credentials
-#define MAX_SSID_LENGTH 32
-#define MAX_PASSWORD_LENGTH 64
+#define MAX_SSID_LENGTH 33      // 32 bytes and the NUL
+#define MAX_PASSWORD_LENGTH 65  // 64 bytes and the NUL
 #define MAX_API_KEY_LENGTH 256
 
 /**

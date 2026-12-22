@@ -16,7 +16,7 @@ idf_component_register(
     INCLUDE_DIRS "."
     REQUIRES thinkpack-protocol thinkpack-mesh thinkpack-behaviors
              thinkpack-ota thinkpack-power
-             esp_wifi esp_event esp_netif esp_http_client esp_timer
+             wifi-sta esp_wifi esp_netif esp_http_client esp_timer
              nvs_flash mdns driver esp_adc json improv-wifi
              led_strip app_update
     PRIV_REQUIRES freertos
