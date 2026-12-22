@@ -7,9 +7,7 @@ idf_component_register(
     EMBED_TXTFILES "index.html"
     REQUIRES
         nvs_flash
-        esp_wifi
-        esp_netif
-        esp_event
+        wifi-sta
         esp_timer
         esp_http_server
         esp_http_client
