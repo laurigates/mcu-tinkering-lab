@@ -42,7 +42,7 @@ What is already there:
 | Header GPIOs | 11 | 15 | 15 |
 | Antenna | external, on a U.FL lead | ceramic, on the board | on the board |
 | Socket footprint and parts entry in the repo | yes | no | no |
-| In the parts drawer | not recorded | yes | yes |
+| On hand | yes, many (Lauri, 2026-12-22) | yes | yes |
 
 The XIAO is chosen for three reasons:
 
@@ -67,7 +67,6 @@ The link takes D6 on purpose. The ROM prints boot text on D6 at every reset. A
 framed link with a checksum discards it, and an amplifier would play it. The
 S3's own console is on USB.
 
-An S3-Zero from the drawer is fine for trying the link before a XIAO arrives.
 The Sense version adds a camera, which #1216 rules out as far as possible. Its
 PDM microphone could still suit the sound game (#1223), and it has the same
 header, so it can go in the same socket later.
@@ -229,10 +228,9 @@ Bench lines for steps 2 and 3 go on #1293 with their PRs.
 
 ## Open questions
 
-1. Is a spare XIAO ESP32-S3 on hand? The label data does not list one.
-2. Can the LM2596 module carry both boards and the amplifier? §3's measurement
+1. Can the LM2596 module carry both boards and the amplifier? §3's measurement
    answers it.
-3. How much does the upper board change `l_eff_m`?
+2. How much does the upper board change `l_eff_m`?
 
 ## Sources
 
