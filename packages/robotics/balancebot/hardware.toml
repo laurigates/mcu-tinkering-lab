@@ -234,13 +234,16 @@ value = "Motor right"
 #
 # F1, a 3 A hold PTC, limits a short anywhere on VBAT (the drivers' VMOT, the
 # buck lead, the divider) to the pack's fault current for its trip time.
-# BSMD1812-300-24V (C7500481), BHFUSE datasheet: Ihold 3.00 A, Itrip 6.00 A at
-# 25 C, Vmax 24 V, Imax 40 A, R1max 0.060 ohm; Ihold derates to 2.55 A at 40 C.
-# The 16 V part in the same family (C883162, the integrated robocar carrier's)
-# leaves 3.4 V over a full 3S pack's 12.6 V; the 24 V one leaves 11.4 V, for the
-# overshoot of hot-plugging a pack into 200 uF of bulk capacitance, and fits the
-# same 1812 pads. That overshoot can exceed Q1's +-20 V VGSS, so D2 clamps Q1's
-# gate (below).
+# BSMD2920-300-24V (C2977527), BHFUSE BSMD2920 datasheet (revision 2025):
+# Ihold 3.00 A, Itrip 5.00 A at 25 C (LCSC's page says 6 A), Vmax 24 V, Imax
+# 40 A, Rmin 0.012 ohm, R1max 0.048 ohm, 20 s to trip at 8 A; Ihold derates to
+# 2.52 A at 40 C and 2.26 A at 50 C. 2920, not the 1812 it was until 2026-12
+# (#906): a 3 A / 24 V 1812 comes only from Chinese makers at LCSC, while the
+# 2920 pads also take Bourns MF-LSMF300/24X-2 (C719172) and Littelfuse
+# SMDC300F/24-2 (C315964). A 16 V part leaves 3.4 V over a full 3S pack's
+# 12.6 V; the 24 V one leaves 11.4 V, for the overshoot of hot-plugging a pack
+# into 200 uF of bulk capacitance. That overshoot can exceed Q1's +-20 V VGSS,
+# so D2 clamps Q1's gate (below).
 #
 # Q1, a P-MOSFET high-side switch: drain to F1 (the pack side), source to VBAT,
 # gate to GND through R4. Plugged in the right way the body diode conducts
@@ -283,10 +286,10 @@ value = "Motor right"
 name = "3 A hold PTC fuse, pack input"
 kind = "fuse"
 build = "carrier"
-part = "polyfuse-1812"
+part = "polyfuse-2920"
 ref = "F1"
 value = "3A hold 24V"
-lcsc = "C7500481"
+lcsc = "C2977527"
 
 [parts.rp_fet]
 name = "ZXMP4A16G reverse-polarity P-MOSFET"
@@ -294,6 +297,7 @@ kind = "mosfet"
 build = "carrier"
 part = "zxmp4a16g"
 ref = "Q1"
+buy = "owned:ZXMP4A16GTA, the designed part, TME order 2026-10-31"
 
 [parts.rp_gate]
 name = "10 kΩ gate resistor to GND"
@@ -305,13 +309,22 @@ value = "10k"
 lcsc = "C17414"
 buy = "aliexpress:32901883276"  # 10K variant
 
+# The TME order's stand-in for D2 (#907): Diotec BZT52C15, VZ 13.8-15.6 V and
+# 500 mW as the JSCJ part. It comes in SOD-123F, with flat leads under the body:
+# they reach the SOD-123 pads, but look at both fillets after soldering.
 [parts.rp_zener]
 name = "BZT52C15 gate-source zener for Q1"
 kind = "diode"
 build = "carrier"
 part = "bzt52c15"
 ref = "D2"
+buy = "owned:Diotec BZT52C15-DIO (SOD-123F), TME order 2026-10-31"
 
+# C1 and C2. The TME order's stand-in (#907), Nichicon UWT1V101MCL1GS, has the
+# same size, value and voltage, but its series sheet rates it at 84 mA ripple
+# (120 Hz), 126 mA at 10 kHz and 1000 h at 105 C and gives no ESR, on a rail two
+# stepper drivers chop. Use it for the hand-built board only, and feel for heat
+# after a minute of driving; C2836437 stays the part for a new one.
 [parts.bulk_left]
 name = "100 µF 35 V bulk capacitor, left driver"
 kind = "capacitor"
@@ -338,6 +351,22 @@ kind = "diode"
 build = "carrier"
 part = "b5819w"
 ref = "D1"
+buy = "owned:Diodes 1N5819HW-7-F, TME order 2026-10-31"  # #907: 40 V, 1 A, Vf 0.45 V max at 1 A, SOD-123
+
+# JP1, the USB / BAT solder jumper between the buck's output and D1 (#1252,
+# Lauri 2026-11-27). With the pack on, D1 holds the XIAO's 5V pad, which is its
+# USB-C VBUS, at about 4.9 V, and a USB-C host that sees VBUS already present
+# does not enumerate the XIAO (#1230). Open for USB work, closed to run from the
+# pack. It stays open as delivered: bridge it once the firmware is on. It
+# carries D1's current, at most 1 A. The bus at J8's 5V pin stays on the buck's
+# side, so the buck can be metered with the jumper open.
+[parts.feed_jumper]
+name = "USB / BAT jumper, buck to XIAO 5V (open)"
+kind = "jumper"
+build = "carrier"
+part = "solder-jumper-2-open"
+ref = "JP1"
+value = "BAT feed"
 
 [parts.sense_top]
 name = "100 kΩ pack divider, top"
@@ -477,6 +506,8 @@ value = "VIO link"
 buy = "owned:fitted by hand when needed: a 0 ohm 0805 or a wire offcut across the pads"
 
 # J7: Qwiic-order I2C tap on the IMU bus (see the PIN_IMU_SDA/SCL nets above).
+# It is also the IMU's test points (#1253): SDA, SCL and the GY-521's 3V3 beside
+# J3, labelled, so a held bus line or a dead supply is a meter check.
 [parts.qwiic]
 name = "Qwiic-order I2C tap"
 kind = "connector"
@@ -551,7 +582,13 @@ to = ["mcu.5V"]
 name = "BUCK_5V"
 build = "carrier"
 from = "buck.OUT+"
-to = ["buck_diode.A", "test.5V"]
+to = ["feed_jumper.A", "test.5V"]
+
+[[rails]]
+name = "BAT_5V"
+build = "carrier"
+from = "feed_jumper.B"
+to = ["buck_diode.A"]
 
 [[rails]]
 name = "XIAO_5V"

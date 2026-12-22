@@ -1,0 +1,34 @@
+# US-A5: the beep that starts a turn is not a sound in the room.
+#
+# He is dormant from boot, and nothing here wakes the planner but a sound: the
+# frame does not change, there is no console line, and a push-to-talk turn
+# whose request fails wakes nobody (voice_turn_core_task_end() wakes the
+# planner only after an answer). So a planner request means the listener heard
+# something.
+#
+#  - 25 s: a push-to-talk turn. Its cue is 200 ms of 1 kHz
+#    (BUZZER_BEEP_HZ, BUZZER_BEEP_MS), some 30 dB over the room at his own
+#    microphone (TWIN_CUE_PEAK_DB, an estimate). The frames it overlaps are
+#    muted (ambient_gate_accepts()), then he records and the listener hears
+#    nothing until 27.3 s. Heard, the cue would be the audio event that puts a
+#    request on the 30 s tick.
+#  - 50 s: the control. A door, 200 ms at 25 dB: the 60 s tick requests, so
+#    the listener was not simply deaf.
+id: us-a5-start-cue-is-not-heard
+stories: [US-A5]
+seed: 14
+duration: 70s
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: hallway, pose: C}}
+  - {at: 25s, voice_turn: {record: 2s}}
+  - {at: 50s, sound: {peak_db: 25, dur: 200ms}}
+models:
+  planner: inline
+  voice: inline
+default: {status: 200, latency: 1s, call: stop}
+voice_default: {status: 500, latency: 500ms}
+expect:
+  - voice_turn: {outcome: http_error, woke: false, between: [25s, 29s], count: 1}
+  - requests: {between: [0s, 59s], count: 0}
+  - requests: {between: [60s, 60s], count: 1}

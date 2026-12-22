@@ -42,7 +42,7 @@ cp main/credentials.h.example main/credentials.h
 2. `status_led_init()` → set BOOT mode
 3. `usb_composite_init()` → TinyUSB HID keyboard + CDC
 4. Poll `usb_composite_is_mounted()` (30s timeout)
-5. `wifi_manager_init()` + `wifi_manager_connect()` (if credentials present)
+5. `wifi_link_init()` + `wifi_link_connect()`, then poll `wifi_link_is_connected()` (30s timeout)
 6. `state_machine_init()` → restore persisted NVS state
 7. Spawn CDC echo / command passthrough task on core 1
 
@@ -54,7 +54,7 @@ cp main/credentials.h.example main/credentials.h
 |-----------|---------|
 | `usb_composite` | TinyUSB HID Boot Keyboard (EP 0x81) + CDC-ACM (EPs 0x82/0x03/0x83) |
 | `status_led` | Mode table on the shared WS2812 layer (`packages/components/status-led`) — caller-driven via `status_led_update()` at ≥50Hz |
-| `wifi_manager` | WiFi connection with exponential backoff retry via `esp_timer` (not blocking) |
+| `wifi-sta` | Shared WiFi station setup and background reconnect (`packages/components/wifi-sta`) |
 | `state_machine` | NVS-persisted multi-step workflow state; survives power cycles |
 
 **`usb_composite` key API:** `usb_keyboard_type_string()`, `usb_keyboard_press_with_modifier()`, `usb_cdc_write()`, `usb_cdc_read()`. ASCII → HID keycode mapping covers full US QWERTY including shifted chars. Timing: 20ms key hold, 10ms between chars.

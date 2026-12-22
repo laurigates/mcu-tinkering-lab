@@ -153,6 +153,35 @@ ref = "C19"
 value = "100uF 35V"
 lcsc = "C2836437"
 
+# The pack-voltage divider into the XIAO's D3 (GPIO4, ADC1_CH3), as on the
+# socketed carrier (#1270, ADR-038; the values' reasoning is there): 8.4 V reads
+# 1.51 V, 69 uA. It hangs off VBAT, after F1, and reaches the head over the
+# ribbon's pin 9. This board has no soft switch, so the divider drains the pack
+# whenever it is plugged in, as the buck's EN divider does.
+[parts.sense_top]
+name = "100 kΩ pack divider, top"
+kind = "resistor"
+part = "r0805"
+ref = "R28"
+value = "100k"
+lcsc = "C149504"
+
+[parts.sense_bottom]
+name = "22 kΩ pack divider, bottom"
+kind = "resistor"
+part = "r0805"
+ref = "R29"
+value = "22k"
+lcsc = "C17560"
+
+[parts.sense_filter]
+name = "100 nF pack divider filter"
+kind = "capacitor"
+part = "c0805"
+ref = "C22"
+value = "100nF"
+lcsc = "C49678"
+
 # --- Passives the breakouts carried -----------------------------------------
 
 [parts.decouple_exp]
@@ -193,6 +222,16 @@ name = "B5819W Schottky, 5V to the XIAO's 5V pad"
 kind = "diode"
 part = "b5819w"
 ref = "D1"
+
+# JP1, the USB / BAT solder jumper in D1's feed (#1315), as on the socketed
+# carrier and the balancebot (#1230): open for USB work, closed to run from the
+# pack; open as delivered.
+[parts.feed_jumper]
+name = "USB / BAT jumper, 5V to the XIAO (open)"
+kind = "jumper"
+part = "solder-jumper-2-open"
+ref = "JP1"
+value = "BAT feed"
 
 [parts.motor_vm1_c]
 name = "10 µF ceramic, TB6612FNG VM1"
@@ -320,15 +359,16 @@ lcsc = "C17557"
 # The amplifier's own supply, AMP_5V, through a ferrite bead from 5V: it keeps
 # the class-D switching off the motor and logic rail, and it lets the autorouter
 # give 5V tracks wider than the MAX98357A's 0.5 mm-pitch pins allow (one width
-# per net). Murata BLM21PG221SN1D (C85840): 220 Ω at 100 MHz, 2 A, 45 mΩ DCR
-# (JLCPCB's listing, 2026-10-19). The amplifier's 1 A peaks drop about 45 mV.
+# per net). Murata BLM18PG121SN1D (C14709), 0603: 120 Ω at 100 MHz, 2 A, 50 mΩ
+# DCR. The amplifier's 1 A peaks drop about 50 mV. It replaces the 0805
+# BLM21PG221SN1D (C85840, 220 Ω; #1315): less impedance, the same current.
 [parts.amp_fb]
 name = "Ferrite bead, MAX98357A supply"
 kind = "ferrite-bead"
-part = "ferrite-bead-0805"
+part = "ferrite-bead-0603"
 ref = "FB1"
-value = "220R@100MHz 2A"
-lcsc = "C85840"
+value = "120R@100MHz 2A"
+lcsc = "C14709"
 
 # --- Off-board loads that plugged into the breakouts ------------------------
 
@@ -444,7 +484,7 @@ ref = "J18"
 [parts.tp_power]
 name = "Supply test header"
 kind = "test-header"
-part = "testpoint-power-1x4"
+part = "testpoint-power-1x5"
 ref = "J11"
 
 [parts.tp_i2c]
@@ -700,7 +740,7 @@ ref = "H10"
 
 # --- The head boards and the ribbon ------------------------------------------
 # As on the socketed carrier: the XIAO on the head, a 2x7 IDC ribbon to the
-# main board's J1. 3V3, D3 and D7 stay open on the head. Three heads, three
+# main board's J1. 3V3 and D7 stay open on the head. Three heads, three
 # ways of mounting the ribbon header (the socketed carrier's, 2026-10-16):
 # head 1 is U1 with J2, the spares U3 with J16 (head 2) and U4 with J17
 # (head 3), on nets HEAD2_* and HEAD3_*. Only one is fitted at a time.
@@ -708,7 +748,7 @@ ref = "H10"
 part = "idc-2x07-xiao-cable"
 head_ref = "J2"
 main_ref = "J1"
-head_no_connect = ["3V3", "D3", "D7"]
+head_no_connect = ["3V3", "D7"]
 spare_heads = [
     { mcu_ref = "U3", head_ref = "J16" },
     { mcu_ref = "U4", head_ref = "J17" },
@@ -778,6 +818,20 @@ role = "UART0_TX_PIN"
 to = "uart_tap.TX"
 note = "ROM boot log, 115200 baud"
 
+[[nets]]
+role = "PACK_SENSE_PIN"
+to = "sense_top.B"
+note = "100 kΩ from VBAT"
+
+[[nets]]
+role = "PACK_SENSE_PIN"
+to = "sense_bottom.A"
+note = "22 kΩ to GND: 8.4 V (full 2S) reads 1.51 V"
+
+[[nets]]
+role = "PACK_SENSE_PIN"
+to = "sense_filter.A"
+
 [[undrawn]]
 role = "MIC_PDM_CLK_PIN"
 why = "wired to the PDM microphone on the Sense expansion board, not brought out to a header"
@@ -786,15 +840,11 @@ why = "wired to the PDM microphone on the Sense expansion board, not brought out
 role = "MIC_PDM_DATA_PIN"
 why = "wired to the PDM microphone on the Sense expansion board, not brought out to a header"
 
-# The power switch, latch and pack divider are on the socketed carrier only
-# (ADR-038, #1270); this carrier keeps D3 and D7 open on the head.
+# The power switch and latch are on the socketed carrier only (ADR-038, #1270);
+# this carrier keeps D7 open on the head.
 [[undrawn]]
 role = "POWER_HOLD_PIN"
 why = "the power latch's HOLD output is on the socketed carrier only; this carrier has no power switch yet and leaves D7 open"
-
-[[undrawn]]
-role = "PACK_SENSE_PIN"
-why = "the pack-voltage divider is on the socketed carrier only; this carrier leaves D3 open"
 
 # --- PCA9685 channels ---------------------------------------------------------
 # Every channel role in pin_config.h is wired: the LEDs and servos through
@@ -970,6 +1020,7 @@ to = [
     "buck.VIN",
     "bulk_in.+",
     "tp_power.VBAT",
+    "sense_top.A",
 ]
 
 # The buck's output. The servo headers' V+ is this rail, as the PCA9685
@@ -978,7 +1029,7 @@ to = [
 name = "5V"
 from = "buck.VOUT"
 to = [
-    "xiao_diode.A",
+    "feed_jumper.A",
     "motor_driver.VM",
     "motor_vm_c.A",
     "motor_vm1_c.A",
@@ -993,6 +1044,11 @@ to = [
 ]
 
 # The ribbon's 5V, behind D1 (above).
+[[rails]]
+name = "BAT_5V"
+from = "feed_jumper.B"
+to = ["xiao_diode.A"]
+
 [[rails]]
 name = "XIAO_5V"
 from = "xiao_diode.K"
@@ -1147,6 +1203,8 @@ to = [
     "tp_i2c.GND",
     "gnd_post_amp.GND",
     "gnd_post_ldo.GND",
+    "sense_bottom.B",
+    "sense_filter.B",
 ]
 
 [[outputs]]
@@ -1195,6 +1253,7 @@ I2C_SCL_PIN = "I2C_SCL"
 MOTOR_STBY_PIN = "MOTOR_STBY"
 TCA9548A_RST_PIN = "MUX_RST"
 UART0_TX_PIN = "UART0_TX"
+PACK_SENSE_PIN = "PACK_SENSE"
 PIEZO_PIN = "PIEZO"
 I2S_BCLK_PIN = "I2S_BCLK"
 I2S_LRCLK_PIN = "I2S_LRCLK"

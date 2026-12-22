@@ -66,3 +66,6 @@ expect:
   - wheels: {left: brake, right: brake, count: 4}
   - wheels: {left: brake, right: brake, after: "range[1]", within: 297ms, count: 1}
   - wheels: {left: coast, right: coast, count: 4}
+  # Nothing asked him to move, so no trip sounds the horn (step 6b of
+  # reactive_task(); us-a5-horn-is-not-heard has the trip that does).
+  - playback: {count: 0}

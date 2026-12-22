@@ -9,6 +9,7 @@ paths:
   - '**/WIRING.md'
   - '**/hardware.toml'
   - 'packages/robotics/robocar/bringup/**'
+wrong-claims: []
 ---
 # A Working Circuit Is Not a Correctly Connected One
 

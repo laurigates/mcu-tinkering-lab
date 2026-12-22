@@ -30,7 +30,7 @@
 #include "state_machine.h"
 #include "status_led.h"
 #include "usb_composite.h"
-#include "wifi_manager.h"
+#include "wifi_sta.h"
 
 static const char *TAG = "it-troubleshooter";
 
@@ -135,7 +135,10 @@ void app_main(void)
     status_led_set_mode(STATUS_LED_WIFI_CONNECTING);
     status_led_update();
 
-    ret = wifi_manager_init(WIFI_SSID, WIFI_PASS);
+    ret = wifi_link_init("it-troubleshooter");
+    if (ret == ESP_OK) {
+        ret = wifi_link_connect(WIFI_SSID, WIFI_PASS);
+    }
     if (ret != ESP_OK) {
         ESP_LOGW(TAG, "WiFi init failed (%s) — aborting", esp_err_to_name(ret));
         status_led_set_mode(STATUS_LED_ERROR);
@@ -145,12 +148,12 @@ void app_main(void)
 
     /* 6. Wait for WiFi connected */
     wait_ms = 0;
-    while (!wifi_manager_is_connected() && wait_ms < WIFI_CONNECT_TIMEOUT_MS) {
+    while (!wifi_link_is_connected() && wait_ms < WIFI_CONNECT_TIMEOUT_MS) {
         status_led_update();
         vTaskDelay(pdMS_TO_TICKS(10));
         wait_ms += 10;
     }
-    if (!wifi_manager_is_connected()) {
+    if (!wifi_link_is_connected()) {
         ESP_LOGW(TAG, "WiFi connect timeout after %d ms", WIFI_CONNECT_TIMEOUT_MS);
         status_led_set_mode(STATUS_LED_ERROR);
         status_led_update();

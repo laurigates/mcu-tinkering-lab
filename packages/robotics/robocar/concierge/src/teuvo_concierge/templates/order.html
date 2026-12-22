@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Tilaus {{ order.code }}{% endblock %}
+{% block main %}
+<h1>Tilaus {{ order.code }}</h1>
+<p><strong>{{ state_text }}</strong></p>
+<p>{{ order.text }}</p>
+<p class="price">{{ order.fee_eur }} €</p>
+{% if order.invoice_url %}<p><a href="{{ order.invoice_url }}" rel="noreferrer">Lasku</a></p>{% endif %}
+{% if order.pr_url %}<p><a href="{{ order.pr_url }}" rel="noreferrer">Suunnitelma</a></p>{% endif %}
+{% if can_withdraw %}<p><a href="/o/{{ token }}/peruuta">Peruuta sopimus tästä</a></p>{% endif %}
+{% endblock %}

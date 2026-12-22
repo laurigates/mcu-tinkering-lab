@@ -19,7 +19,8 @@ After each step of the wire list, hold one probe on the net's first pad and touc
 |---|---|---|---|
 | ☐ | VBAT | A1.8 (B17) | A2.8 (L17), C1.1 (C20), C2.1 (L20), D2.1 (F16), J2.1 (F22), Q1.3 (F20), R2.1 (I13) |
 | ☐ | GND | A1.1 (B10) | A1.12 (G14), A1.7 (B16), A2.1 (L10), A2.12 (Q14), A2.7 (L16), C1.2 (D20), C2.2 (M20), C3.2 (J17), J1.2 (I24), J2.2 (G22), J2.4 (I22), J3.2 (J7), J3.7 (O7), R3.2 (J15), R4.2 (J19), U1.13 (G2) |
-| ☐ | BUCK_5V | D1.2 (L23) | J2.3 (H22) |
+| ☐ | BUCK_5V | J2.3 (H22) | JP1.1 (P20) |
+| ☐ | BAT_5V | D1.2 (L23) | JP1.2 (P21) |
 | ☐ | XIAO_5V | D1.1 (K23) | U1.14 (G1) |
 
 ## Step 3: Logic power

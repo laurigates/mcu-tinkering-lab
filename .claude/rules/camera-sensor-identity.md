@@ -5,6 +5,14 @@ paths:
   - '**/*cam*/**'
   - '**/frame_dump.*'
   - '**/scene_change.*'
+wrong-claims:
+  - patterns: ['OV2640']
+    source: 'main/*.[ch]'
+    source-matches: 'OV3660_PID|0x3660'
+    why: >-
+      This board reports PID 0x3660. The two sensors take incompatible register
+      maps and an incompatible set_gainceiling() argument, so naming the wrong
+      one sends the next reader to the wrong datasheet.
 ---
 # Read the Sensor PID Before Reasoning About Any Camera Register
 

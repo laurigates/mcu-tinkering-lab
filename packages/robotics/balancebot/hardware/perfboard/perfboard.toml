@@ -43,6 +43,8 @@ C1 = [2, 19, 0]
 C2 = [11, 19, 0]
 J2 = [5, 21, 90]
 D1 = [10, 22, 0]
+# The USB / BAT jumper in D1's feed, right of C2.
+JP1 = [15, 19, 0]
 J4 = [1, 23, 90]
 J1 = [7, 23, 90]
 J5 = [13, 23, 90]
@@ -53,10 +55,15 @@ Q1 = [5, 17, 0]
 R4 = [9, 19, 90]
 D2 = [5, 15, 90]
 
-# The PCB's 1812 PTC has no through-hole twin in the registry.
+# The PCB's 2920 PTC has no through-hole twin in the registry.
 [swaps.F1]
 footprint = "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical"
 value = "radial PTC, 3 A hold"
+
+# The PCB's solder jumper is a 2-pin header here: a shunt on it is "BAT: CLOSE".
+[swaps.JP1]
+footprint = "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+value = "1x2 header and shunt"
 
 # Build steps, one solder-side panel each. Every net belongs to exactly one;
 # within a step, nets take the palette's slots in this order (at most 8).
@@ -68,7 +75,7 @@ nets = ["PACK_IN", "PACK_FUSED", "PFET_GATE"]
 [[steps]]
 title = "Power"
 subtitle = "VBAT, GND and the 5 V feed"
-nets = ["VBAT", "GND", "BUCK_5V", "XIAO_5V"]
+nets = ["VBAT", "GND", "BUCK_5V", "BAT_5V", "XIAO_5V"]
 
 [[steps]]
 title = "Logic power"

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Tilaus {{ order.code }}{% endblock %}
+{% block main %}
+<h1>Tilaus {{ order.code }}</h1>
+<p>{{ order.text }}</p>
+<p class="price">{{ order.fee_eur }} €</p>
+{% if order.link_url %}
+<p>Tarjous sisältää suunnitelman, ei rakentamista. Lue tiedot alta ennen maksamista.</p>
+<p><a class="pay" href="{{ order.link_url }}" rel="noreferrer">Siirry maksamaan</a></p>
+{% else %}
+<p>Maksulinkkiä valmistellaan. Lataa sivu hetken päästä uudelleen.</p>
+{% endif %}
+{% include "_terms.html" %}
+{% endblock %}

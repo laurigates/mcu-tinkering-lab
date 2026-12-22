@@ -10,6 +10,7 @@
  */
 
 #include "self_report_stubs.h"
+#include "core_load.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -223,3 +224,6 @@ BaseType_t xPortGetCoreID(void)
 {
     return 0;
 }
+
+/* Empty in a normal build too. */
+void core_load_log(void) {}

@@ -117,9 +117,10 @@ expect:
 the plant refuses a negative one.
 
 `config` keys: `planner_period_ms`, `plan_budget_max_requests` and
-`plan_budget_max_tokens` (integers), and two executor inputs that are off
+`plan_budget_max_tokens` (integers), two executor inputs that are off
 unless set, `head` and `cliff` (true/false; what each does is in the
-[twin README](../README.md#the-executor)).
+[twin README](../README.md#the-executor)), and `attended_boot`, true unless set
+to `false` ([the attended window](../README.md#the-attended-window)).
 
 World events, each with `at:` and optionally `every:` + `until:`:
 
@@ -132,7 +133,7 @@ World events, each with `at:` and optionally `every:` + `until:`:
 | `sound` | `{peak_db, dur}`: broadband noise `peak_db` over the room tone. Heard by the ambient gate; not speech-shaped, so it never triggers a turn |
 | `speech` | `{peak_db, dur}`: a voice-band signal `peak_db` over the room tone, what the listener's trigger and a hands-free recording's endpointer hear ([twin README](../README.md#the-voice-path)) |
 | `voice_turn` | `{record}` or `{}`: a push-to-talk request with a `record` window, default 4 s (`listen`). The reply is the next `voice_responses` entry; `dur` and `reply` were removed |
-| `console` | a console line; `listen`, `voice vad`, `voice ration`, `voice turns`, `voice resume` and `plan resume` act as the firmware's console does, and every line wakes the planner |
+| `console` | a console line; `listen`, `voice vad`, `voice ration`, `voice turns`, `voice resume`, `plan resume`, `gemini gate` and `gemini window` act as the firmware's console does, and every line wakes the planner and reopens the attended window |
 | `link` | `{wifi, key}` |
 | `flag` | `{toy-greetings: off \| greet \| banter}`: a remote flag value, applied through the latch `feature_flags.c` uses (issue #1380) |
 
@@ -167,10 +168,13 @@ Assertions: `utterance` (filters `source`, `text_contains`, `speakers`), `no_utt
 `toy`), `note_offered` (filter `trigger`),
 `note` (filters `trigger`, `kind`, `text_contains`), `note_not_offered`,
 `model_request` (filters `kind`, and `gate`, `speak_allowed`, `scene`, `pose`,
-`note`, `toy`, `vad`, `history` from the descriptor) and `cycle` (filters
+`note`, `toy`, `vad`, `history` from the descriptor, and `prompt_contains`,
+`prompt_lacks`: a string or a list, matched exactly against the text parts of
+the request body, so only for `kind: voice_turn` or with `plant: physics`) and `cycle` (filters
 `cause`, `requested`, `gate`, `pose`, `spent_req`, `spent_tok`). The voice
-path has three: `voice_request` (filters `vad`, `verdict`), `vad` (filter
-`verdict`) and `voice_turn` (filters `vad`, `start`, `outcome`, `end`, `woke`,
+path has four: `voice_request` (filters `vad`, `verdict`), `vad` (filter
+`verdict`), `playback` (filters `source`, `tts`, `clip`, and numeric
+`speech_ms`, `start_ms`, `end_ms`) and `voice_turn` (filters `vad`, `start`, `outcome`, `end`, `woke`,
 `tripped`, and numeric `clip_ms`, `preroll_ms`, `speech_frames`,
 `rec_start_ms`, `rec_end_ms`); the records are described in the
 [twin README](../README.md#the-voice-path). Each failure names the trace

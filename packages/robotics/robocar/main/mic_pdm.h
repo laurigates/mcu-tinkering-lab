@@ -37,21 +37,30 @@
  * listener's reads, and — just as importantly — the listener's noise floor does
  * not learn from a conversation it was excluded from.
  *
- * Staleness is the thing to watch
- * -------------------------------
- * I2S RX is a descriptor FIFO that keeps filling whether or not anyone is
- * reading.  Whenever the reader is away — computing a fingerprint, dumping a
- * frame over the console, or descheduled — the DMA banks samples, and the next
- * mic_pdm_read() returns the OLDEST of them, not the newest.  So a returned
- * frame can describe a moment up to MIC_PDM_BACKLOG_MS in the past.
+ * A capture task fills a ring; readers take from the ring
+ * -------------------------------------------------------
+ * The readers run at priority 3 on core 1, under the TTS fetch and the Live
+ * WebSocket (4), which hold the core for seconds of software TLS. Reading the
+ * DMA directly, they lost whatever arrived past its 256 ms: about 13 % of the
+ * idle listener's audio, and the words that opened a Live session (#1346). So a
+ * task above those (MIC_CAPTURE_TASK_PRIORITY) moves each DMA buffer into
+ * MIC_PDM_RING_MS of PSRAM, and mic_pdm_read() takes from there. It copies 1 kB
+ * every 32 ms and otherwise sleeps, so its priority costs the others nothing.
  *
- * That matters for exactly one thing: any caller gating capture on
- * audio_player_is_active() is testing NOW against samples from THEN, and a
- * frame containing the robot's own voice can arrive after the amplifier has
- * gone quiet.  Callers must therefore call mic_pdm_flush() when playback ends,
- * before trusting the next frame.  MIC_PDM_BACKLOG_MS is kept deliberately
- * small for the same reason: it is an upper bound on how stale an accepted
- * frame can be, and any hangover a caller applies has to exceed it.
+ * There is one read position. Whoever holds the lock continues where the last
+ * holder stopped, with no gap.
+ *
+ * A frame can be seconds old: use its stamp
+ * -----------------------------------------
+ * After a stall a reader works through the ring faster than real time, so the
+ * frame in hand describes a moment up to MIC_PDM_RING_MS ago. Testing
+ * audio_player_is_active() at that point tests NOW against samples from THEN,
+ * and the robot hears its own voice. mic_pdm_read_stamped() returns when the
+ * samples were captured and what the robot's noise sources were doing at that
+ * moment (mic_stamp_t); decisions about a frame use that.
+ *
+ * The stamp itself can trail the sound by the DMA depth, MIC_PDM_BACKLOG_MS,
+ * if the capture task was held up. Every hangover has to exceed that.
  *
  * There is no hardware help available
  * -----------------------------------
@@ -69,19 +78,35 @@
 #include <stdint.h>
 
 #include "esp_err.h"
+#include "mic_ring_core.h"
 #include "pin_config.h"  // MIC_PDM_CLK_PIN / MIC_PDM_DATA_PIN / MIC_SAMPLE_RATE_HZ
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-/** Upper bound on how far behind real time a returned frame can be, in
- *  milliseconds — the RX DMA depth expressed as time at MIC_SAMPLE_RATE_HZ.
- *  Sized small on purpose; see the staleness note above. */
+/** RX DMA depth as time at MIC_SAMPLE_RATE_HZ: how long the capture task can be
+ *  held up before audio is lost, and how late a stamp can be. */
 #define MIC_PDM_BACKLOG_MS 256
 
+/** How far a reader can fall behind before audio is lost. Covers the TLS
+ *  handshakes and stream decodes that starve priority 3 (over 5 s measured) and
+ *  a Live describe_view, which holds the reading task for one HTTP request.
+ *  256 kB of PSRAM. */
+#define MIC_PDM_RING_MS 8192
+
+/** Above the TLS tasks (4), the audio player and the camera (5). The stack is
+ *  in PSRAM, so the task must never touch flash or NVS. */
+#define MIC_CAPTURE_TASK_STACK_SIZE 4096
+#define MIC_CAPTURE_TASK_PRIORITY 6
+#define MIC_CAPTURE_TASK_CORE 1
+
+/** Fills in a stamp's playing, cue and servo_ms. Runs on the capture task for
+ *  every chunk: it must only read state, never wait. */
+typedef void (*mic_pdm_probe_fn)(mic_stamp_t *stamp);
+
 /**
- * @brief Allocate and start the I2S0 PDM RX channel.
+ * @brief Start the I2S0 PDM RX channel, the ring and the capture task.
  *
  * Safe to call after audio_player_init(); the order of the two does not matter,
  * because each allocates its own direction on the shared controller.
@@ -95,8 +120,16 @@ esp_err_t mic_pdm_init(void);
 /** True once the RX channel exists and is enabled. */
 bool mic_pdm_is_ready(void);
 
-/** DMA buffers dropped since boot because no reader took them in time. */
+/** DMA buffers dropped since boot because the capture task did not take them in
+ *  time. */
 uint32_t mic_pdm_overflows(void);
+
+/** Audio overwritten in the ring since boot before a reader got to it, in ms. */
+uint32_t mic_pdm_lost_ms(void);
+
+/** Install the source of the stamps' noise flags. Without one, frames are
+ *  stamped as captured in silence. */
+void mic_pdm_set_probe(mic_pdm_probe_fn probe);
 
 /**
  * @brief Take exclusive use of the microphone.
@@ -112,28 +145,28 @@ esp_err_t mic_pdm_lock(uint32_t timeout_ms);
 void mic_pdm_unlock(void);
 
 /**
- * @brief Read up to @p max_samples 16-bit mono samples.
+ * @brief Read @p max_samples 16-bit mono samples, waiting for them as needed.
  *
- * The caller must hold the lock.  Returns short reads: @p out_samples is the
- * count actually delivered and may be less than requested even on ESP_OK.
+ * The caller must hold the lock. @p out_samples is the count delivered; it is
+ * short only when the call fails.
  *
- * @param timeout_ms  A real millisecond bound.  Never portMAX_DELAY — the I2S
- *                    driver converts this through pdMS_TO_TICKS internally, so
- *                    the sentinel would silently become ~72 minutes rather than
- *                    "forever", and a wedged DMA would look like a hung task
- *                    instead of a logged error.
+ * @param stamp       Overwritten with when the samples were captured and which
+ *                    noise overlapped any of them. May be NULL.
+ * @param timeout_ms  Bound on the wait for each 32 ms of audio, not on the whole
+ *                    read. ESP_ERR_TIMEOUT means the microphone stopped
+ *                    delivering.
  */
+esp_err_t mic_pdm_read_stamped(int16_t *dst, size_t max_samples, size_t *out_samples,
+                               mic_stamp_t *stamp, uint32_t timeout_ms);
+
+/** mic_pdm_read_stamped() for a caller with no use for the stamp. */
 esp_err_t mic_pdm_read(int16_t *dst, size_t max_samples, size_t *out_samples, uint32_t timeout_ms);
 
 /**
- * @brief Discard whatever the RX DMA has banked, so the next read is fresh.
+ * @brief Skip everything captured so far, so the next read starts now.
  *
- * Call this after any period during which nobody was reading — most importantly
- * the moment audio_player_is_active() goes false.  Without it the first frames
- * after playback are the robot's own voice, delivered late, and every gate
- * downstream is testing the present against the past.
- *
- * The caller must hold the lock.
+ * Up to one chunk (32 ms) still in the DMA can follow. The caller must hold the
+ * lock.
  */
 void mic_pdm_flush(void);
 

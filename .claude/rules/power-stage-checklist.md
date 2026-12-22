@@ -5,6 +5,7 @@ paths:
   - 'packages/**/hardware/**'
   - 'packages/**/WIRING.md'
   - 'docs/reference/parts/**'
+wrong-claims: []
 ---
 # A Battery-Powered Power Stage: Check These Against the Datasheet
 

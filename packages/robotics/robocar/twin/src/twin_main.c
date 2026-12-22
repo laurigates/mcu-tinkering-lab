@@ -10,12 +10,13 @@
  * reactive_controller.c with motor_controller.c, ultrasonic_core.c, head_aim.c,
  * idle_gaze.c and cliff_core.c for the executor (ADR-036 §1), and
  * voice_turn_core.c, voice_budget.c, ambient_listener_core.c, speech_trigger.c,
- * voice_preroll.c and voice_endpoint.c for the voice path (issue #981). This
- * file owns only what planner_task.c, gemini_backend.c, ambient_listener.c and
- * voice_turn.c own on the robot: sequencing, I/O and time. Where it mirrors one
- * of those, the comment names the firmware lines it follows. What sits under
+ * voice_preroll.c and voice_endpoint.c for the voice path, with gemini_gate.c
+ * for the attended window on every request (issue #981). This file owns only what planner_task.c,
+ * gemini_backend.c, ambient_listener.c and voice_turn.c own on the robot: sequencing, I/O and time.
+ * Where it mirrors one of those, the comment names the firmware lines it follows. What sits under
  * the executor (the rangefinder bus, the PCA9685, the floor sensors) is in
- * twin_exec.c.
+ * twin_exec.c, what sits under the attended window (NVS, the reset reason) in
+ * twin_gate.c, and when the speaker is busy in twin_playback.c.
  *
  * Protocol (one JSON object per line):
  *   stdin:  config, world events, {"t":"run"}, then one model_response per
@@ -24,7 +25,7 @@
  *           render_response per render_request (ADR-041 §2).
  *   stdout: trace records (cycle, goal, force_stop, utterance, suppressed,
  *           announce, backoff, note_offered, note, note_not_offered, wheels,
- *           head, voice_request, voice_turn, vad), model_request (kind plan or
+ *           head, voice_request, voice_turn, vad, playback), model_request (kind plan or
  *           voice_turn), plant_request, render_request, and a final done.
  *
  * Firmware modules log with printf on the host (goal_state.c's host branch), so
@@ -53,6 +54,7 @@
 #include "esp_err.h"
 #include "esp_timer.h"
 #include "feature_flags_core.h"
+#include "gemini_gate.h"
 #include "gemini_parse.h"
 #include "gemini_request.h"
 #include "goal_state.h"
@@ -65,12 +67,15 @@
 #include "reactive_controller.h"
 #include "scene_change.h"
 #include "servo_controller.h"
+#include "sound_clips_core.h"
 #include "speech_budget.h"
 #include "speech_queue.h" /* SPEECH_TEXT_MAX */
 #include "speech_tags.h"
 #include "speech_trigger.h"
 #include "toy_greet_core.h"
 #include "twin_exec.h"
+#include "twin_gate.h"
+#include "twin_playback.h"
 #include "twin_sha256.h"
 #include "twin_signals.h"
 #include "voice_budget.h"
@@ -247,6 +252,9 @@ typedef struct {
     long max_tokens;
     bool head;  /* servos present: the executor aims the head (ADR-036 §1) */
     bool cliff; /* cliff reflex armed */
+    /* false: the boot follows a panic, so it is no sign of a person and the
+     * attended window starts closed (gemini_gate_init()). */
+    bool attended_boot;
     /* "plant":"external": range and floor readings come from a plant_response
      * after each executor tick, not from world events (ADR-036 §3). */
     bool plant_external;
@@ -262,6 +270,7 @@ static twin_config_t s_cfg = {
     .max_tokens = -1,
     .head = false,
     .cliff = false,
+    .attended_boot = true,
     .plant_external = false,
     /* VOICE_PERSONA_DEFAULT in config.h, which the twin cannot include (it
      * pulls in credentials.h); a scenario's `persona` names another. */
@@ -358,6 +367,50 @@ static struct {
  *  after the turn so a frame stamped after the cue still sees it overlapped. */
 static uint64_t s_cue_start_ms = UINT64_MAX;
 static uint64_t s_cue_end_ms;
+
+/* ---- The robot's own noise, as his microphone hears it ---- */
+
+typedef enum {
+    NOISE_CUE,     /* the piezo's beep (buzzer_beep()) */
+    NOISE_SPEAKER, /* his voice or a sound clip */
+    NOISE_SERVO,   /* a servo turning the head */
+    NOISE_COUNT,
+} noise_kind_t;
+
+/** The latest intervals of each kind. A `listen` recording reads its frames when
+ *  it ends, so what sounded up to its longest window ago must still be here:
+ *  intervals that touch are kept as one. */
+#define NOISE_LOG 32
+static struct {
+    uint64_t start_ms;
+    uint64_t end_ms;
+} s_noise[NOISE_COUNT][NOISE_LOG];
+static size_t s_noise_count[NOISE_COUNT];
+
+static void note_noise(noise_kind_t kind, uint64_t start_ms, uint64_t end_ms)
+{
+    if (s_noise_count[kind] > 0) {
+        const size_t last = (s_noise_count[kind] - 1u) % NOISE_LOG;
+        if (start_ms <= s_noise[kind][last].end_ms) {
+            s_noise[kind][last].end_ms = end_ms;
+            return;
+        }
+    }
+    const size_t i = s_noise_count[kind]++ % NOISE_LOG;
+    s_noise[kind][i].start_ms = start_ms;
+    s_noise[kind][i].end_ms = end_ms;
+}
+
+static bool noise_overlaps(noise_kind_t kind, uint64_t start_ms, uint64_t end_ms)
+{
+    const size_t n = s_noise_count[kind] < NOISE_LOG ? s_noise_count[kind] : NOISE_LOG;
+    for (size_t i = 0; i < n; i++) {
+        if (start_ms < s_noise[kind][i].end_ms && end_ms > s_noise[kind][i].start_ms) {
+            return true;
+        }
+    }
+    return false;
+}
 
 /* ---- Ambient listener (ambient_listener.c's task, around ambient_listener_core) ---- */
 
@@ -545,6 +598,7 @@ static void read_setup(void)
             }
             s_cfg.head = opt_bool_field(obj, "head", false, t);
             s_cfg.cliff = opt_bool_field(obj, "cliff", false, t);
+            s_cfg.attended_boot = opt_bool_field(obj, "attended_boot", true, t);
             s_cfg.plant_external = false;
             if (field(obj, "plant", false, t)) {
                 char plant[16];
@@ -686,8 +740,9 @@ static void voice_record_frame(const int16_t *pcm, size_t n);
 
 /**
  * The microphone's PCM for the 64 ms frame ending at @p frame_end_ms: room tone,
- * or the scripted sound or speech it overlaps (the last one listed wins). A
- * frame that overlaps a burst at all carries it whole. Returns the room tone's
+ * or the scripted sound or speech it overlaps (the last one listed wins), with
+ * the robot's own noise on top: the start cue, the speaker and the servos. A
+ * frame that overlaps any of them at all carries it whole. Returns the room tone's
  * precomputed fingerprint in @p fp for a room frame, NULL otherwise, as
  * ambient_listener_core_hear() takes it.
  */
@@ -701,16 +756,34 @@ static const int16_t *frame_pcm(uint64_t frame_end_ms, int16_t *buf,
             burst = &s_bursts[i];
         }
     }
-    if (burst == NULL) {
+    const bool cue = noise_overlaps(NOISE_CUE, frame_start, frame_end_ms);
+    const bool speaker = noise_overlaps(NOISE_SPEAKER, frame_start, frame_end_ms);
+    const bool servo = noise_overlaps(NOISE_SERVO, frame_start, frame_end_ms);
+    const bool own_noise = cue || speaker || servo;
+    if (burst == NULL && !own_noise) {
         /* The room tone is the same PCM every frame, so its fingerprint is
          * computed once (main) rather than 15 times a second. */
         *fp = &s_room_fp;
         return s_room_pcm;
     }
-    if (burst->speech) {
-        twin_pcm_speech(s_cfg.seed, burst->frames++, burst->peak_db, buf, AMBIENT_FRAME_SAMPLES);
+    const size_t n = AMBIENT_FRAME_SAMPLES;
+    if (burst == NULL) {
+        memcpy(buf, s_room_pcm, n * sizeof(buf[0]));
+    } else if (burst->speech) {
+        twin_pcm_speech(s_cfg.seed, burst->frames++, burst->peak_db, buf, n);
     } else {
-        twin_pcm_burst(s_cfg.seed, burst->frames++, burst->peak_db, buf, AMBIENT_FRAME_SAMPLES);
+        twin_pcm_burst(s_cfg.seed, burst->frames++, burst->peak_db, buf, n);
+    }
+    const uint32_t frame_index = (uint32_t)(frame_end_ms / AUDIO_FRAME_MS);
+    if (cue) {
+        twin_pcm_add_tone(BUZZER_BEEP_HZ, frame_start * AMBIENT_SAMPLE_RATE_HZ / 1000u,
+                          TWIN_CUE_PEAK_DB, buf, n);
+    }
+    if (speaker) {
+        twin_pcm_add_voice(s_cfg.seed, frame_index, TWIN_SPEAKER_PEAK_DB, buf, n);
+    }
+    if (servo) {
+        twin_pcm_add_noise(s_cfg.seed, frame_index, TWIN_SERVO_PEAK_DB, buf, n);
     }
     *fp = NULL;
     return buf;
@@ -741,16 +814,45 @@ static const char *enqueue_name(voice_turn_enqueue_t v)
     }
 }
 
+/** main.c handle_gemini_cmd(): the two lines that set the attended window. */
+static void gemini_line(const char *line)
+{
+    char op[8] = {0};
+    char arg[128] = {0};
+    char extra[2] = {0};
+    if (sscanf(line, "gemini %7s %127s %1s", op, arg, extra) != 2) {
+        return;
+    }
+    if (strcmp(op, "gate") == 0) {
+        gemini_gate_mode_t mode;
+        if (gemini_gate_mode_parse(arg, &mode)) {
+            (void)gemini_gate_set_mode(mode);
+        }
+    } else if (strcmp(op, "window") == 0) {
+        char *end = NULL;
+        const unsigned long minutes = strtoul(arg, &end, 10);
+        if (*end == '\0' && minutes > 0 && minutes <= GEMINI_GATE_WINDOW_MS_MAX / 60000u) {
+            (void)gemini_gate_set_window_ms((uint32_t)minutes * 60000u);
+        }
+    }
+}
+
 /**
  * A console line, as main.c's command_task() and execute_console_line() handle
- * it. console_cmd_lookup() (console_cmd_core.c) says which handler the line
- * reaches; of those, the twin acts on the voice-turn and spend lines, parsed
- * as console_voice.c and console_planner.c parse them, calling the same
- * functions. Every other line only wakes the planner, as every completed line
- * does (main.c:1882).
+ * it: the line is a sign of a person, so it wakes the planner and reopens the
+ * attended window before anything acts on it. console_cmd_lookup() (console_cmd_core.c) says which
+ * handler the line reaches; of those, the twin acts on the voice-turn and spend lines, parsed as
+ * console_voice.c and console_planner.c parse them, calling the same functions. `gemini gate` and
+ * `gemini window` are serial-only and matched before that table (main.c handle_gemini_cmd()).
  */
 static void console_line(const char *line)
 {
+    plan_activity_wake();
+    gemini_gate_note_presence();
+    if (strncmp(line, "gemini ", 7) == 0) {
+        gemini_line(line);
+        return;
+    }
     switch (console_cmd_lookup(line)) {
         case CONSOLE_CMD_LISTEN: {
             /* console_voice.c handle_listen_cmd() */
@@ -798,8 +900,6 @@ static void console_line(const char *line)
         default:
             break;
     }
-    /* main.c:1882 — any completed console line wakes the planner. */
-    plan_activity_wake();
 }
 
 /* Toy greetings (issue #1380): the flag latch feature_flags.c keeps, and the
@@ -904,8 +1004,8 @@ static const char *vad_verdict_name(ambient_listener_vad_verdict_t v)
  * ambient_listener_task()'s loop body: screen under the lock (with the pre-roll
  * offer), then hear and the VAD decision, through ambient_listener_core. The
  * start cue is sampled on both sides of the read in the firmware, so a frame
- * overlapping the cue sees it. Playback and the head's servo hangover are not
- * modelled (README "Not modelled").
+ * overlapping the cue sees it; playback and the last servo move are sampled
+ * once, after it.
  */
 static void audio_frame(void)
 {
@@ -930,9 +1030,9 @@ static void audio_frame(void)
     const ambient_listener_frame_in_t in = {
         .now_ms = t,
         .read_ok = true,
-        .playback_active = false,
+        .playback_active = twin_playback_active(s_now_ms),
         .cue_active = frame_start < s_cue_end_ms && s_now_ms > s_cue_start_ms,
-        .servo_last_move_ms = 0,
+        .servo_last_move_ms = servo_last_move_ms(),
     };
     const ambient_listener_verdict_t verdict =
         ambient_listener_core_screen(&s_listener, &in, pcm, AMBIENT_FRAME_SAMPLES, &s_preroll);
@@ -948,10 +1048,9 @@ static void audio_frame(void)
         .speech = heard.speech,
         .vad_enabled = heard.speech && s_vad_enabled,
         .voice_busy = heard.speech && s_vcore.busy,
-        .playback_active = false,
+        .playback_active = heard.speech && twin_playback_active(s_now_ms),
         .in_conversation = heard.speech && voice_history_in_conversation(t),
-        /* The attended window (gemini_gate) is not modelled: always open. */
-        .gate_open = heard.speech,
+        .gate_open = heard.speech && gemini_gate_is_open(),
     };
     const ambient_listener_vad_t vad =
         ambient_listener_core_vad(&s_listener, &vin, request_vad, NULL);
@@ -1202,6 +1301,12 @@ static void executor_tick(void)
              (unsigned long long)s_now_ms, r.pan_deg, r.tilt_deg, r.mode,
              r.settled ? "true" : "false");
     }
+    if (r.head_moved) {
+        note_noise(NOISE_SERVO, s_now_ms, s_now_ms + REACTIVE_LOOP_PERIOD_MS);
+    }
+    if (r.horn) {
+        twin_playback_request_clip(SOUND_CLIP_HORN, s_now_ms);
+    }
     if (s_cfg.plant_external) {
         /* After the tick's own records. The tick just run has index
          * twin_exec_ticks() - 1. */
@@ -1209,10 +1314,46 @@ static void executor_tick(void)
     }
 }
 
+static const char *tts_name(twin_tts_t v)
+{
+    switch (v) {
+        case TWIN_TTS_OK:
+            return "ok";
+        case TWIN_TTS_NO_WORDS:
+            return "no_words";
+        case TWIN_TTS_NO_KEY:
+            return "no_key";
+        case TWIN_TTS_NO_LINK:
+            return "no_link";
+        case TWIN_TTS_GATED:
+            return "gated";
+        default:
+            return "unknown";
+    }
+}
+
+/** The TTS task takes its next line or reflex clip (gemini_tts.c tts_task()). */
+static void playback_step(void)
+{
+    const twin_playback_env_t env = {
+        .key = s_key, .wifi = s_wifi, .gate_allows = gemini_gate_check};
+    twin_playback_report_t r;
+    twin_playback_step(s_now_ms, &env, &r);
+    if (r.plays) {
+        note_noise(NOISE_SPEAKER, r.start_ms, r.end_ms);
+    }
+    const char *const clip = sound_clip_name(r.clip);
+    emit("{\"t\":\"playback\",\"at_ms\":%llu,\"source\":\"%s\",\"tts\":\"%s\",\"clip\":\"%s\","
+         "\"speech_ms\":%u,\"start_ms\":%lld,\"end_ms\":%lld}",
+         (unsigned long long)s_now_ms, r.reflex ? "reflex" : "line", tts_name(r.tts),
+         clip ? clip : "-", (unsigned)r.speech_ms, r.plays ? (long long)r.start_ms : -1LL,
+         r.plays ? (long long)r.end_ms : -1LL);
+}
+
 /**
  * Advance the virtual clock to @p t_ms, applying everything due on the way in
- * time order: world events, the end of a voice turn, microphone frames,
- * executor ticks. At the same instant world events go first, so an event at a
+ * time order: world events, the voice turn's steps, the TTS task's, microphone
+ * frames, executor ticks. At the same instant world events go first, so an event at a
  * tick's time is seen by that tick, and the executor goes last, so its tick
  * sees everything else that happened at that instant. A sound is the exception
  * in effect, not in order: it is heard through frames, and the first frame
@@ -1237,6 +1378,11 @@ static void advance_to(uint64_t t_ms)
             next = s_vt.due_ms;
             which = 1;
         }
+        const uint64_t playback_ms = twin_playback_due_ms(s_now_ms);
+        if (playback_ms <= t_ms && playback_ms < next) {
+            next = playback_ms;
+            which = 4;
+        }
         if (s_next_audio_ms <= t_ms && s_next_audio_ms < next) {
             next = s_next_audio_ms;
             which = 2;
@@ -1255,6 +1401,8 @@ static void advance_to(uint64_t t_ms)
             apply_event(&s_events[s_event_next++]);
         } else if (which == 1) {
             voice_step();
+        } else if (which == 4) {
+            playback_step();
         } else if (which == 2) {
             audio_frame();
             s_next_audio_ms += AUDIO_FRAME_MS;
@@ -1318,7 +1466,7 @@ static model_reply_t await_response(uint32_t id)
 
 /**
  * The request descriptor: a phase-1 proxy for the request body gemini_backend.c
- * would send (gemini_request.c is not extracted yet, ADR-030 §2). Keys in sorted
+ * would send, for a scripted frame, which has no image to put in one. Keys in sorted
  * order with no whitespace, so the bytes are the canonical form the harness
  * hashes. The cycle index is deliberately absent: the same evidence must map to
  * the same cassette whenever it occurs.
@@ -1412,7 +1560,7 @@ static void emit_body_request(uint32_t id, uint64_t request_ms, const char *kind
 
 /**
  * gemini_backend_plan() on the twin. The guard order is that function's
- * (fuse, then WiFi, then key), and so is the result handling,
+ * (fuse, then WiFi, then the attended window, then key), and so is the result handling,
  * with gemini_http.c:95 turning any status other than 200 into an error:
  * a non-200 status is a failed request, counted against the request ceiling
  * and charged no tokens (plan_budget_note(-1, false)); a 200 is parsed, and the
@@ -1420,13 +1568,16 @@ static void emit_body_request(uint32_t id, uint64_t request_ms, const char *kind
  * produced a goal (-1 when usage is absent, which plan_budget charges at its
  * assumed figure).
  *
+ * @p refused names what stopped a request that returned ESP_ERR_INVALID_STATE,
+ * for the trace: the firmware takes the same quiet path for all of them.
+ *
  * World events due inside the request's latency are applied before the reply
  * is handled, so a voice turn that starts mid-request is visible to the
  * planner's after-request snapshot exactly as on the robot.
  */
 static esp_err_t backend_plan(uint64_t request_ms, goal_t *goal, char *speech, size_t cap,
                               note_trigger_t note_offer, gemini_note_t *note,
-                              const toy_offer_t *toy, toy_call_t *toy_call)
+                              const toy_offer_t *toy, toy_call_t *toy_call, const char **refused)
 {
     speech[0] = '\0';
     toy_call_clear(toy_call);    /* gemini_backend_plan() clears it on every path */
@@ -1436,10 +1587,19 @@ static esp_err_t backend_plan(uint64_t request_ms, goal_t *goal, char *speech, s
         goal->kind = GOAL_KIND_STOP;
         return ESP_ERR_NOT_ALLOWED;
     }
-    if (!s_wifi || !s_key) {
+    *refused = NULL;
+    if (!s_wifi) {
+        *refused = "no_link";
+    } else if (gemini_gate_refuse_early("planner")) {
+        *refused = "gated";
+    } else if (!s_key) {
+        *refused = "no_link"; /* "the same quiet path" (gemini_backend_plan()) */
+    }
+    if (*refused != NULL) {
         goal->kind = GOAL_KIND_STOP;
         return ESP_ERR_INVALID_STATE;
     }
+    (void)gemini_gate_check("planner"); /* gemini_http_post() counts it */
 
     /* build_request_json() decides whether to offer `speak` from the gates as
      * they stand before the request (its may_speak); the verdict
@@ -1512,16 +1672,18 @@ static esp_err_t backend_plan(uint64_t request_ms, goal_t *goal, char *speech, s
 /**
  * speech_queue_post() (speech_queue.c post()): the one choke point every
  * spoken line passes, where speech_tags_sanitize() drops delivery tags off the
- * allow-list and a line that was nothing but tags is refused. @p out receives
- * the line as the TTS task would get it. The queue always has room: TTS
- * playback is not modelled.
- * @return false when the post is refused.
+ * allow-list, a line that was nothing but tags is refused, and a line that
+ * finds the queue full is dropped. @p out receives the line as the TTS task
+ * would get it.
  */
-static bool speech_post(const char *text, char *out, size_t cap)
+static esp_err_t speech_post(const char *text, char *out, size_t cap)
 {
     snprintf(out, cap, "%s", text);
     (void)speech_tags_sanitize(out);
-    return out[0] != '\0';
+    if (out[0] == '\0') {
+        return ESP_ERR_INVALID_ARG;
+    }
+    return twin_playback_post(out) ? ESP_OK : ESP_ERR_NO_MEM;
 }
 
 /* ========================================================================== */
@@ -1557,10 +1719,17 @@ static const char *start_name(voice_turn_start_t v)
     }
 }
 
+/** voice_turn.c's gate callback: @p ctx is the caller's name. */
+static bool voice_gate_refused(void *ctx)
+{
+    return gemini_gate_refuse_early((const char *)ctx);
+}
+static char s_voice_who[] = "voice turn";
+
 /**
  * voice_turn.c enqueue(): voice_turn_core_enqueue()'s checks, then
  * xQueueSend(s_queue, req, 0), with its esp_err_t mapping. The microphone is
- * always ready, nothing ever plays and the attended gate is not modelled.
+ * always ready.
  */
 static esp_err_t voice_request(uint32_t window_ms, bool vad)
 {
@@ -1569,10 +1738,10 @@ static esp_err_t voice_request(uint32_t window_ms, bool vad)
         .sample_rate_hz = AMBIENT_SAMPLE_RATE_HZ,
         .vad = vad,
         .mic_ready = true,
-        .playback_active = false,
+        .playback_active = twin_playback_active(s_now_ms),
         .link_up = s_wifi,
-        .gate_refused = NULL,
-        .gate_ctx = NULL,
+        .gate_refused = voice_gate_refused,
+        .gate_ctx = s_voice_who,
     };
     const voice_turn_enqueue_t verdict = voice_turn_core_enqueue(&in, (uint32_t)s_now_ms);
     esp_err_t err;
@@ -1698,6 +1867,13 @@ static void voice_post(void)
     }
 
     s_vt.tripped = voice_turn_core_charge(s_vt.req.vad, now);
+    if (!gemini_gate_check(s_voice_who)) {
+        /* gemini_http_post(): the window lapsed while he recorded. Already
+         * charged; run_turn() ends it as a failed request. */
+        free(body);
+        voice_finish("ok", "gated");
+        return;
+    }
 
     char descriptor[160];
     snprintf(descriptor, sizeof(descriptor), "{\"history\":%u,\"kind\":\"voice_turn\",\"vad\":%s}",
@@ -1770,7 +1946,7 @@ static void voice_step(void)
             voice_turn_core_task_begin(&s_vcore, now);
             /* run_turn(): link, gate and budget before the beep. */
             const voice_turn_start_t start =
-                voice_turn_core_start(s_wifi, NULL, NULL, s_vt.req.vad, now);
+                voice_turn_core_start(s_wifi, voice_gate_refused, s_voice_who, s_vt.req.vad, now);
             if (start != VOICE_TURN_START_OK) {
                 voice_finish(start_name(start), "refused");
                 return;
@@ -1791,6 +1967,7 @@ static void voice_step(void)
             s_vt.cue_end_ms = s_now_ms + BUZZER_BEEP_MS + VOICE_TURN_BEEP_SETTLE_MS;
             s_cue_start_ms = s_vt.cue_start_ms;
             s_cue_end_ms = s_vt.cue_end_ms;
+            note_noise(NOISE_CUE, s_now_ms, s_now_ms + BUZZER_BEEP_MS);
             s_vt.phase = VT_CUE;
             /* mic_pdm_lock() is granted when the listener's read ends. */
             s_vt.due_ms = (s_vt.cue_end_ms + AUDIO_FRAME_MS - 1) / AUDIO_FRAME_MS * AUDIO_FRAME_MS;
@@ -1856,7 +2033,7 @@ static void voice_step(void)
                 return;
             }
             char posted[SPEECH_TEXT_MAX];
-            if (!speech_post(reply, posted, sizeof(posted))) {
+            if (speech_post(reply, posted, sizeof(posted)) != ESP_OK) {
                 voice_finish("ok", "post_failed"); /* "reply dropped" */
                 return;
             }
@@ -2068,8 +2245,9 @@ static uint64_t planner_tick(uint64_t tick_ms)
     planner_speech_snapshot_t at_request = {0};
     at_request.speech_notes = speech_budget_notes();
     at_request.voice_turns = s_vcore.turns_started;
+    const char *refused = NULL;
     const esp_err_t ret = backend_plan(now_ms, &goal, speech, sizeof(speech), note_offer, &note,
-                                       &s_toy_offer, &s_toy_call);
+                                       &s_toy_offer, &s_toy_call, &refused);
 
     const char *const gate_verdict =
         planner_cycle_after_request(now_ms, (uint32_t)(esp_timer_get_time() / 1000));
@@ -2115,13 +2293,18 @@ static uint64_t planner_tick(uint64_t tick_ms)
             greeting && toy_verdict == TOY_VERDICT_BANTER &&
             toy_greet_dialogue(persona->name, &s_toy_call, dialogue, sizeof(dialogue)) > 0;
         char posted[SPEECH_TEXT_MAX];
-        if (speech_post(two_voices ? dialogue : speech, posted, sizeof(posted))) {
+        const esp_err_t post_err =
+            speech_post(two_voices ? dialogue : speech, posted, sizeof(posted));
+        if (post_err == ESP_OK) {
             planner_cycle_note_spoken(speech, (uint32_t)(esp_timer_get_time() / 1000));
             emit("{\"t\":\"utterance\",\"at_ms\":%llu,\"source\":\"planner\",\"speakers\":%d,"
                  "\"text\":%s}",
                  (unsigned long long)s_now_ms, two_voices ? 2 : 1, jstr(posted));
+        } else if (post_err == ESP_ERR_NO_MEM) {
+            emit("{\"t\":\"suppressed\",\"at_ms\":%llu,\"reason\":\"queue_full\",\"text\":%s}",
+                 (unsigned long long)s_now_ms, jstr(posted));
         }
-        if (greeting && posted[0] != '\0') {
+        if (greeting && post_err == ESP_OK) {
             toy_recall_note(&s_toy_recall, s_toy_call.toy, s_toy_call.box, fp.pose,
                             (uint32_t)(esp_timer_get_time() / 1000));
             greeted = true;
@@ -2156,7 +2339,7 @@ static uint64_t planner_tick(uint64_t tick_ms)
         emit("{\"t\":\"goal\",\"at_ms\":%llu,\"kind\":\"%s\"}", (unsigned long long)s_now_ms,
              goal_kind_name(goal.kind));
     } else if (result == PLANNER_RESULT_STOP_IDLE) {
-        force_stop("no_link");
+        force_stop(refused);
     } else {
         force_stop("backend_error");
         emit("{\"t\":\"backoff\",\"at_ms\":%llu,\"periods\":%u}", (unsigned long long)s_now_ms,
@@ -2194,6 +2377,8 @@ int main(void)
     /* Firmware init order: main.c init_hierarchical_ai() (goal_state, then the
      * speech gates, then plan_budget and plan_activity). */
     s_now_ms = 0;
+    twin_gate_set_boot(s_cfg.attended_boot);
+    gemini_gate_init(); /* main.c app_main(), after nvs_flash_init() */
     goal_state_set_clock_override(esp_timer_get_time);
     if (goal_state_init() != ESP_OK) {
         die(5, "goal_state_init failed");

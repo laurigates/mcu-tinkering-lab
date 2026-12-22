@@ -1,5 +1,5 @@
 {
- "board_sha256": "06729d87d537be9c392def6cb8409edc417adcd3c1d8e0892e889d8fcea4d6be",
+ "board_sha256": "496faa17c1f3f5d387fc9feb721c928e572694c50a5e42957d0d44a90a6db452",
  "kicad_cli_version": "10.0.6",
  "netlist": {
   "components": {
@@ -60,9 +60,9 @@
     "value": "B5819W"
    },
    "F1": {
-    "footprint": "Fuse:Fuse_1812_4532Metric_Pad1.30x3.40mm_HandSolder",
+    "footprint": "Fuse:Fuse_2920_7451Metric_Pad2.10x5.45mm_HandSolder",
     "in_bom": true,
-    "lcsc": "C7500481",
+    "lcsc": "C2977527",
     "lib_id": "Device:Polyfuse",
     "value": "3A hold 24V"
    },
@@ -156,6 +156,13 @@
     "lcsc": "",
     "lib_id": "Connector_Generic:Conn_01x02",
     "value": "GND post"
+   },
+   "JP1": {
+    "footprint": "Jumper:SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm",
+    "in_bom": false,
+    "lcsc": "",
+    "lib_id": "Jumper:SolderJumper_2_Open",
+    "value": "BAT feed"
    },
    "Q1": {
     "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
@@ -291,11 +298,17 @@
      "12"
     ]
    ],
-   "BUCK_5V": [
+   "BAT_5V": [
     [
      "D1",
      "2"
     ],
+    [
+     "JP1",
+     "2"
+    ]
+   ],
+   "BUCK_5V": [
     [
      "J2",
      "3"
@@ -303,6 +316,10 @@
     [
      "J8",
      "3"
+    ],
+    [
+     "JP1",
+     "1"
     ]
    ],
    "DIR_L": [
@@ -761,5 +778,5 @@
    ]
   }
  },
- "schematic_sha256": "ee161519017cd8073653eba50e94bc9d86cb889a2b68eaa021d88cd9f683c133"
+ "schematic_sha256": "4d239c29222234a6e0bf9ac404df7650b56a58b5348444d6f2c921bf592d96bf"
 }

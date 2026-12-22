@@ -57,6 +57,13 @@ reversed plug is harmless are in the main board's
   signals unrouted in 25 attempts. The heads' signals are I2C, I2S, UART0 and
   slow control lines.
 
+- **The plug's outline and "5V" marks** (#1315): F.SilkS and B.SilkS show the
+  body of the 2 × 8 IDC socket (FC-16) around each ribbon header, and "5V" beside
+  pins 1 and 16. The body is drawn 21.1 mm long, from Adam Tech's 2FCS length for this
+  size, and 5.5 mm wide, an estimate.
+- **`HEAD3_XIAO_5V`** left the edge beside the y 70.5 saw line for a fixed B.Cu
+  track 1.3 mm inside it.
+
 ## Pre-order checks (Lauri)
 
 1. **The header behind or in front of the head.** For each head you mean to
@@ -66,7 +73,11 @@ reversed plug is harmless are in the main board's
    as tall as the socketed XIAO, so it may touch the XIAO or only leave toward
    the bottom edge. This can wait for the plugs: heads 1 and 3 do not depend
    on it.
-2. **Saw kerf against the bands.** A blade wider than about 1 mm leaves no bare
+2. **The plug against the M2 screws on head 3.** By the outline above, a plug on
+   J17 just reaches the screw positions H9 and H10, on the same face as a nut
+   or a head there. Measure an FC-16 socket before ordering: over about 20 mm
+   long it needs the screws' heads on the front and no nut behind.
+3. **Saw kerf against the bands.** A blade wider than about 1 mm leaves no bare
    margin beside the cut line in a 3 mm band.
 
 ## Separating the heads
@@ -83,10 +94,9 @@ none needs a relief hole.
 4. **Sand each head back to its lines, 29.5 × 29.5 mm,** on sandpaper on a flat
    surface, checking with calipers. The cradle's inner size is 30.0 × 30.0 mm.
 
-The closest copper to any cut is a HEAD3_XIAO_5V track, 0.91 mm inside head
-3's top edge (the y 70.5 line; `carrier-review`, 2026-11-26). That is above the
-board's 0.5 mm copper-to-edge clearance, but leaves no room for a kerf on the
-line: saw in the waste strip above it and sand down to the line.
+The closest copper to any cut is head 3's ground pour, 1.00 mm inside its top
+edge (the y 70.5 line; `carrier-review`, 2026-12-22); J17's courtyard is 0.96 mm
+from the same line. That leaves no room for a kerf on the line: saw in the waste strip above it and sand down to the line.
 
 FR-4 dust contains glass fibre: wet-sand, and wear a mask. The heat-set
 inserts go in the cradle, not the PCB: H5–H10 are plain 2.2 mm clearance holes.

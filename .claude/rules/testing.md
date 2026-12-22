@@ -18,6 +18,7 @@ paths:
   - '.github/python-suites.json'
   - '.github/workflows/test.yml'
   - '.github/workflows/_ci-build-esp32.yml'
+wrong-claims: []
 ---
 
 # Testing Requirements

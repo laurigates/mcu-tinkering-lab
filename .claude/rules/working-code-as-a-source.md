@@ -6,6 +6,7 @@ paths:
   - 'docs/reference/**'
   - '**/hardware.toml'
   - '**/sdkconfig.defaults'
+wrong-claims: []
 ---
 
 # Read Working Driver Code Before Choosing a Part's Operating Parameters

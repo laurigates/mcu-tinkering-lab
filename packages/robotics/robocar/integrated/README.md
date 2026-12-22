@@ -39,8 +39,8 @@ takes about 1 mm from each, so the main board is 63.5 mm wide once separated):
 
 | Main board | Socketed | Integrated |
 |---|---|---|
-| Size | about 70.5 x 100 mm | 64.5 x 76 mm |
-| Area | about 7050 mm² | 4902 mm² (−30 %) |
+| Size | about 70.5 x 100 mm | 64.5 x 77 mm |
+| Area | about 7050 mm² | 4967 mm² (−30 %) |
 
 | Whole PCB | Socketed | Integrated |
 |---|---|---|
@@ -48,10 +48,9 @@ takes about 1 mm from each, so the main board is 63.5 mm wide once separated):
 
 Both PCBs carry the same three head boards, the 29.5 mm square for the pan-tilt
 cradle, in a column on the right: the integrated column is the socketed one moved
-6 mm left. The integrated main board ends at y 76, so the strip below it
-(64.5 x 24 mm) is waste; the outline stays 100 mm tall for the heads. J3's
-courtyard ends 0.06 mm short of the y 76 line (`carrier-review`): saw that
-line on the waste side. The integrated main board keeps
+6 mm left. The integrated main board ends at y 77, so the strip below it
+(64.5 x 23 mm) is waste; the outline stays 100 mm tall for the heads. The cut
+was at y 76 until #1315, 0.06 mm from J3's courtyard; at 77 it clears it by 1.06 mm. The integrated main board keeps
 the socketed one's layout habits (connectors along the front and rear edges, M3
 holes in the corners, 0.5 mm edge keepouts), so the difference is the chips, not a
 tighter layout style. Its parts' courtyards fill half of it; the socketed board's
@@ -72,12 +71,17 @@ placement leaves. As of this commit:
 
 | Main board | Socketed | Integrated |
 |---|---|---|
-| Parts | 40 | 77 |
-| Courtyard area | 5381 mm² | 2298 mm² (−57 %) |
-| SMD / through-hole parts | 20 / 20 | 58 / 19 |
-| Pads | 202 | 316 |
+| Parts | 105 | 83 |
+| Courtyard area | 6763 mm² | 2358 mm² (−65 %) |
+| SMD / through-hole parts | 76 / 29 | 63 / 20 |
+| Pads | 389 | 332 |
 
-Where the area goes:
+The socketed board has since gained the USB-C charger, the soft power switch,
+the headlights and the ToF sockets, none of which this board carries, so the
+area it saves by integrating the chips is less than the table says.
+
+Where the area went when both boards had the same functions (before the
+charger and the r2 additions, so 40 and 77 parts):
 
 - The 31 parts the two main boards share take 1362 mm². Most of it is the
   connectors, the 2x10 GPIO mirror header and the M3 holes' surroundings, none of
@@ -110,7 +114,7 @@ Other differences the numbers do not show:
 Every SMD part on the front carries an LCSC number (#808), so JLCPCB can
 assemble the whole main board. `just robocar-integrated::carrier-fab`
 writes `output/assembly/<name>-bom-jlc-<sha7>.csv` and
-`<name>-cpl-jlc-<sha7>.csv`, named for the commit: 25 BOM lines, 60
+`<name>-cpl-jlc-<sha7>.csv`, named for the commit: 26 BOM lines, 63
 placements, one per SMD part. The chips and the inductor take their number
 from their registry entry (`docs/reference/parts/`), the passives from
 `hardware.toml`.
@@ -128,16 +132,17 @@ from their registry entry (`docs/reference/parts/`), the passives from
 | F1 | BSMD1812-300-16V, 3 A hold, 16 V | C883162 | Extended |
 | Q1 | DMP3018SFV-7 P-MOSFET, PowerDI3333-8 | C461075 | Extended |
 | D1 | B5819W Schottky, SOD-123 | C8598 | Basic |
-| FB1 | Murata BLM21PG221SN1D, 220 Ω, 2 A, 45 mΩ | C85840 | Extended |
+| FB1 | Murata BLM18PG121SN1D, 0603, 120 Ω, 2 A, 50 mΩ | C14709 | Basic |
 | C19 | 100 µF 35 V electrolytic, 6.3 x 7.7 mm | C2836437 | Extended |
 | C1-C3, C7, C8 | 22 µF 16 V tantalum, 3528 | C8020 | Extended |
 | C13, C14, C20 | 22 µF 25 V X5R 0805 | C45783 | Basic |
 | C9, C11, C16, C17, C21 | 10 µF 25 V X5R 0805 | C15850 | Basic |
-| C4-C6, C10, C12, C15, C18 | 100 nF 50 V X7R 0805 | C49678 | Basic |
+| C4-C6, C10, C12, C15, C18, C22 | 100 nF 50 V X7R 0805 | C49678 | Basic |
 | R2-R11, R14, R15 | 2.2 kΩ 0805 | C17520 | Basic |
 | R13, R16, R27 | 10 kΩ | C17414 | Basic |
 | R12 | 56 kΩ | C17756 | Extended |
-| R25 | 100 kΩ | C149504 | Basic |
+| R25, R28 | 100 kΩ | C149504 | Basic |
+| R29 | 22 kΩ | C17560 | Basic |
 | R26 | 36 kΩ | C4360 | Extended |
 | R17, R20, R23, R24 | 220 Ω | C17557 | Basic |
 | R18, R19, R21, R22 | 47 Ω | C17714 | Basic |
@@ -158,9 +163,11 @@ these chips with pin 1 bottom-left where KiCad has it top-left.
 holds the offset per LCSC number, derived by `kicad.lcsc_rotation` from LCSC's
 footprint pad by pad, and `kicad.jlc` adds it to KiCad's rotation in
 `cpl-jlc.csv`: 270° for U5, U7, U8, U9, U10 and Q1, 180° for U2, 0° for U6
-(the PCA9685PW's LCSC footprint has pin 1 top-left) and for every two-pad part.
+(the PCA9685PW's LCSC footprint has pin 1 top-left) and for every two-pad part;
+FB1's (C14709) is still marked "not checked".
 Without it the CPL would have put five chips at 90° and the LDO at 180°.
-`carrier-fab` fails on a placed LCSC number with no checked offset. JLCPCB's
+`carrier-fab` fails on a placed LCSC number with no checked offset, FB1's included
+until it is derived. JLCPCB's
 preview is still the last check: compare each chip's pin-1 dot with the
 silkscreen before paying.
 
@@ -204,9 +211,9 @@ other offers change it from order to order. The part prices are fixed:
   (2026-10-19), plus Q1 at $1.23 (2026-10-22). The chips are most of it: PCA9685 $3.33, MCP23017 $1.77,
   MAX98357A $1.32, TB6612FNG $1.15, TCA9548A $0.81. Attrition parts come on
   top.
-- **Extended parts:** 14 BOM lines, each with a per-order loading fee unless an
-  offer waives it: the six chips, Q1, L1, F1, FB1, C19, the tantalums (C8020),
-  R12 and R26. The other 11 lines are Basic, D1 included (JLCPCB's parts
+- **Extended parts:** 13 BOM lines, each with a per-order loading fee unless an
+  offer waives it: the six chips, Q1, L1, F1, C19, the tantalums (C8020),
+  R12 and R26. The other 13 lines are Basic, D1 included (JLCPCB's parts
   search, 2026-10-22).
 
 ## Panel: hand-saw
@@ -218,11 +225,10 @@ JLCPCB counts one outline with no slots, tabs or v-cuts as one design
 inside a copper-free keepout band.
 
 **Saw on the waste side of each line, then file to the line.** On the y 70.5
-line (head 2 above, head 3 below) the nearest copper is HEAD3_I2C_SDA, 0.79 mm
+line (head 2 above, head 3 below) the nearest copper is HEAD3_XIAO_5V, 0.85 mm
 from the line; on every other line it is 1.00 mm or more (`carrier-review`).
 A saw kerf of about 1 mm centred on the y 70.5 line would leave about 0.3 mm of
-board over that track. The y 76 line under the main board passes 0.06 mm from
-J3's courtyard (the XT30 body), so saw that one on the waste side too. The
+board over that track. The
 x 64.5 line between the main board and the heads has no waste strip: the two
 share it, so saw on the line and the kerf comes out of both (about 1 mm each,
 [Footprint comparison](#footprint-comparison)). Check a cut head against the
@@ -279,8 +285,14 @@ The circuit choices that are not a copy of a breakout:
   could fail to start it. The cutoff is coarse, with no specified falling
   threshold: the pack carries an external 2S protection board (BMS) for its
   cells' undervoltage, overcurrent and short protection, and is charged with
-  a 2S charger. F1, a 3 A hold PTC between Q1 and VBAT, limits a short on
+  a 2S charger. R28 (100 kΩ) over R29 (22 kΩ), with C22, puts VBAT on the XIAO's
+  D3 for firmware's own cutoff (#1270), over the ribbon's pin 9: 8.4 V reads
+  1.51 V, as on the socketed carrier. F1, a 3 A hold PTC between Q1 and VBAT, limits a short on
   VBAT.
+- **USB / BAT jumper.** JP1, a solder jumper in D1's feed, is open as delivered:
+  open for USB work, bridged to run from the pack
+  ([why](../hardware/carrier/README.md#the-usb--bat-jumper)).
+- **No power switch.** The socketed carrier's latch is not here, so D7 stays open.
 - **Reverse polarity.** Q1, a P-MOSFET high-side switch between the XT30 and
   F1 (drain to the XT30's +, source to F1, gate to GND through R27, 10 kΩ),
   as on the balancebot carrier: plugged in the right way the body diode
@@ -366,7 +378,8 @@ pin on its nets accepts:
 | five_volt | +5V, XIAO_5V | 0.8 mm, 1.0/0.5 mm vias | none: the 0.8 mm track lands on the TB6612FNG's 0.4 mm pins, 0.202 mm from their neighbours |
 | motor_power | MOT_* | 0.45 mm | TB6612FNG pads |
 | head_power | HEAD*_XIAO_5V, HEAD*_GND | 0.5 mm | |
-| logic_power | +3V3 | 0.35 mm | |
+| head_signal | the heads' signals | 0.2 mm | the ribbon header's 0.65 mm between pads |
+| logic_power | +3V3, BAT_5V | 0.35 mm | |
 | signal | everything else | 0.25 mm | MAX98357A pads, 0.25 mm at 0.5 mm pitch |
 
 Tracks laid down before routing (`[[tracks]]`, locked on the board):
@@ -474,7 +487,7 @@ with layer-aware scripts (copper path length, vias, narrowest track):
 | B1: output capacitors not on L1 | L1 to C13: 75.1 mm, 2 vias, 0.45 mm | 4.6 mm, no via, 1 mm |
 | B1: feedback sense | R12 on the amplifier branch | its own 0.25 mm track from C20, 26.9 mm, no load current |
 | B2: pack input | J3 to F1 0.25 mm | J3:2 to Q1:5 3.48 mm at 1.2 mm, Q1:1 to F1:1 2.30 mm at 1.5 mm (N9) |
-| M1: 5 V through one 0.8/0.4 mm via | LDO 67.6 mm, FB1 45.2 mm, 2 vias each; VM1 and the servos through the same via | LDO (U2:3) 19.02 mm, FB1 31.57 mm, 1 mm, no via; VM1 (U7:24) 42.49 mm, 0.6 mm at its narrowest, no via; the servos (J20:2, J21:2) 63.20 / 59.40 mm, 0.6 mm at their narrowest, one via each; D1 (the head cable) 113.40 mm, 0.48 mm at its narrowest, 3 vias. DC resistance: see the S4f row |
+| M1: 5 V through one 0.8/0.4 mm via | LDO 67.6 mm, FB1 45.2 mm, 2 vias each; VM1 and the servos through the same via | LDO (U2:3) 19.02 mm, FB1 31.57 mm, 1 mm, no via; VM1 (U7:24) 37.09 mm, 0.6 mm at its narrowest, no via; the servos (J20:2, J21:2) 69.92 / 66.12 mm, 0.6 mm at their narrowest, two vias each; JP1 (the head cable's feed) 123.70 mm, 0.6 mm at its narrowest, 3 vias, then 5.76 mm to D1. DC resistance: see the S4f row |
 | M2: U10's GND pin had no via | nearest 4.3 mm, through C11 | its own, 0.92 mm away (`[fanout] own`) |
 | m1: C18 to the amplifier's VDD | 18.4 mm, 2 vias | 2.2 mm |
 | m2: C5 / C6 to their VCC pins | 9.5 mm / 11.7 mm, 2 vias | 4.93 mm / 2.99 mm, no via |
@@ -490,13 +503,13 @@ with layer-aware scripts (copper path length, vias, narrowest track):
 | S7: C15's GND to U7's GND pin | 20.6 mm | U7:18 to C16's GND pad and via on a fixed 0.3 mm track, 2.15 mm |
 | S1: silkscreen lines under JLCPCB's 0.15 mm | thinnest 0.100 mm, 83 parts under 0.15 mm (`carrier-review`); Gerber apertures 0.100/0.120/0.127 mm | thinnest 0.150 mm; F.Silkscreen apertures 0.150, 0.160, 0.504 mm (`pcb/silk.py`, rebuilt) |
 | S3: U8's ground to the plane | `cuts GND J3:1`: the via at (48.00, 49.00) alone cuts U8:2, 3, 11, 15, 17 | `cuts: none`; U8:3 takes its own via |
-| S4a: top-left GND piece | 141.7 mm² tracks-only piece at J7:4; U5:12 no via within 2.5 mm | J7:4 and J11:3 on the main plane (`plane`); one tracks-only piece with no through-hole pad remains, 23.0 mm² at x 11.9-20.1, y 8.6-17.9, and U5:12 still has no via (below) |
+| S4a: top-left GND piece | 141.7 mm² tracks-only piece at J7:4; U5:12 no via within 2.5 mm | J7:4 and J11:2 on the main plane (`plane`), and U5:12 has a fixed via; two other pieces are tracks-only (below) |
 | S4b: B.Cu under the 5 V trunk | VBAT ran under it on B.Cu, x 24.76, y 55.79-69.05 | kept GND by `[[route_keepouts]]`; VBAT crosses under it once, at y 57.40, and a second VBAT B.Cu run, (24.36, 51.38) to (21.91, 53.83), passes under the +5V branch just past the trunk's end |
-| S4d: VBAT, F1:2 to U10:3 (`path`, `resistance`) | 39.98 mm, 2 vias, 0.600 mm narrowest, ~28.2 mΩ | 37.92 mm, 2 vias, 0.600 mm narrowest, ~24.2 mΩ (SF1) |
-| S4f: DC resistance from L1:2 (`resistance`) | D1 ~50.0 mΩ, J20:2 ~36.3, J21:2 ~34.0, U7:24 (VM1) ~15.9 | D1 ~67.5 mΩ (113.40 mm, 3 vias), J20:2 ~34.1, J21:2 ~32.1, U7:24 ~20.6 (42.49 mm, no via, necked to 0.6 mm) |
-| N1, SF2: servo GND piece (J20:3, J21:3, C1:2) | 85.3 mm² tracks-only, joined through one 0.25 mm F.Cu track; J20:3 ~12.50 mΩ from J3:1 on the board the seventh review read | J21:3 tied to U6's GND pin 1 by a fixed 0.8 mm F.Cu track; J20:3 ~2.64 mΩ, J21:3 ~2.84, C1:2 ~5.84 from J3:1; a 13.5 mm² piece at x 7.3-11.9, y 22.7-35.5 is still tracks-only |
+| S4d: VBAT, F1:2 to U10:3 (`path`, `resistance`) | 39.98 mm, 2 vias, 0.600 mm narrowest, ~28.2 mΩ | 21.10 mm, 2 vias, 0.600 mm narrowest, ~15.0 mΩ |
+| S4f: DC resistance from L1:2 (`resistance`) | D1 ~50.0 mΩ, J20:2 ~36.3, J21:2 ~34.0, U7:24 (VM1) ~15.9 | JP1:1 ~71.4 mΩ (123.70 mm, 3 vias) and ~6.5 on from JP1:2 to D1, J20:2 ~36.7, J21:2 ~34.5, U7:24 ~16.5 (37.09 mm, no via, necked to 0.6 mm) |
+| N1, SF2: servo GND piece (J20:3, J21:3, C1:2) | 85.3 mm² tracks-only, joined through one 0.25 mm F.Cu track; J20:3 ~12.50 mΩ from J3:1 on the board the seventh review read | J21:3 tied to U6's GND pin 1 by a fixed 0.8 mm F.Cu track; J20:3 ~7.43 mΩ, J21:3 ~6.64, C1:2 ~7.37 from J3:1 |
 | SF1: VBAT under L1 | 0.6 mm on B.Cu, (27.38, 69.38) to (37.71, 69.38) | that run 0.8 mm: the router keepout beside VBAT's input via stood 0.18 mm from an 0.8 mm track; 0.6 mm left near the input via (S4d) |
-| N-a: J11:3 (test-header GND) to J3:1 | ~11.06 mΩ on the board the seventh review read (`resistance`) | ~3.48 mΩ, J11:3 on the main plane |
+| N-a: J11's GND to J3:1 | ~11.06 mΩ on the board the seventh review read (`resistance`) | ~4.9 mΩ from J11:2 and ~3.4 from J11:4, both on the main plane (J11 is 1x5 since #969, GND on 2 and 4) |
 | N7: copper under head 3's M2 screw heads | H10 0.563 mm to HEAD3_MOTOR_STBY, H9 0.640 mm to HEAD3_UART0_TX (`clearance-to-holes`) | nearest copper to each is HEAD3_GND pour at 0.250 mm; no track within the 4 mm router keepout square round either |
 | N9: reverse-polarity protection | none | Q1 DMP3018SFV between the XT30 and F1, gate to GND through R27 ([Design notes](#design-notes)) |
 
@@ -511,36 +524,32 @@ pad but `[fanout] in_pad`.
 Not changed: Freerouting still necks +5V to 0.6 mm in places; at U7's VM pins
 (13, 14, 24) the 0.8 mm track lands on the pins and ends 0.202 mm from the
 signal pins 15 and 23. VBAT still necks to 0.6 mm on its way to the input
-capacitors (S4d above: 0.600 mm narrowest, ~24.2 mΩ from F1:2 to U10:3, a
+capacitors (S4d above: 0.600 mm narrowest, ~15.0 mΩ from F1:2 to U10:3, a
 `resistance` estimate, not a measurement), on F.Cu beside its input via; the
 run under L1 is 0.8 mm. R13's
 ground goes to its own via on the B.Cu plane, not straight to U10's GND pin.
 The amplifier's exposed-pad via stays open, not filled and capped (a paid
 option on two layers; the MAX98357A dissipates about 0.2 W and its GND pins
-also tie to the pad, so voids under it cost little). The 1 mm east 5 V branch
-runs 1.00 mm from the y 76 saw line (`carrier-review`), from x 34 to x 42.5:
-saw that line on the waste side.
+also tie to the pad, so voids under it cost little). The y 77 saw
+line has 1.00 mm to the GND pour and 1.06 mm to J3's courtyard
+(`carrier-review`); the closest copper to any saw line is head 3's 5V track,
+0.85 mm from the y 70.5 line: saw that one on the head 2 side.
 
 Still open:
 
-- Two small pieces of GND pour are still joined to the main plane only by
-  tracks (`carrier-measure plane`): 23.0 mm² at x 11.9-20.1, y 8.6-17.9 and
-  13.5 mm² at x 7.3-11.9, y 22.7-35.5. Reserving room for U5:12's via made
-  Freerouting leave connections unrouted; `carrier-review` lists U5:12 with
-  no via within 2.5 mm.
-- The +5V route to D1 (the head cable) grew from 91.72 mm, 1 via, ~52.5 mΩ
-  to 113.40 mm, 3 vias, 0.48 mm at its narrowest, ~67.5 mΩ, and VM1 (U7:24)
-  from ~19.8 to ~20.6 mΩ, necked to 0.6 mm. On the board the seventh review
-  read, +5V reached D1 along an F.Cu corridor at x 32; on this route that
-  corridor holds VBAT's 0.6 mm branch to the J11 test header, (32.00, 51.38)
-  to (32.00, 23.54), and +5V detours west through J21:2 and onto B.Cu. The
-  re-route after the servo-ground tie (SF2) produced it; the tie does not
-  block the corridor itself. Four further routes of the same board.toml gave
-  the same paths. The eighth review also found every +5V load west of the
-  trunk (both motors, both servos, D1) behind one 0.6 x 3.1 mm F.Cu track,
-  (21.60, 52.08) to (18.50, 52.08), against the five_volt class's 0.8 mm;
-  pinning it as a fixed 0.8 mm track needs a re-route and was left for a
-  later round.
+- Two pieces of GND pour are joined to the main plane only by tracks
+  (`carrier-measure plane`): 196.2 mm² at x 40.0-60.6, y 4.0-24.2, which holds
+  the head cable's ground J1:13, J15:1 and J18:1, and 10.3 mm² at J14:2.
+  J1:13 is ~20.0 mΩ from J3:1 (`resistance`), so 10 mV at 0.5 A. The route
+  with the #1315 changes caused this: before it the head's ground was on the
+  main plane, and the servo grounds J20:3 and J21:3 were ~3.2 and ~3.1 mΩ from
+  J3:1 against ~7.4 and ~6.6 now.
+- The +5V feed to the servos, J11 and the head cable goes through two
+  1.0/0.5 mm vias in series, (16.87, 41.49) and (9.80, 39.12) (`cuts`), and
+  the head cable's through a third at (44.15, 11.43). The feed to D1 grew from
+  ~56 to ~78 mΩ with the same route, plus JP1's solder; at 0.5 A that is about
+  40 mV of the XIAO's 5 V. A fixed track for it, and one tying the head's
+  ground to the main plane, are left for a later round.
 - F1 (3 A hold) derates to about 2.55 A at 40 °C and 2.28 A at 50 °C
   (BSMD1812 datasheet), under the 2.4-3.1 A input at a 3 A load; the socketed
   carrier's review proposes the BSMD1812-400 (4 A hold).

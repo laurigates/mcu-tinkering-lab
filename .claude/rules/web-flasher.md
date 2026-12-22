@@ -9,6 +9,7 @@ paths:
   - 'tools/check-app-partition-fit.sh'
   - '.github/project-matrix.json'
   - '.github/workflows/build.yml'
+wrong-claims: []
 ---
 # Web Flasher Development Rules
 

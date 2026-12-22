@@ -883,6 +883,38 @@ class ConfigTests(unittest.TestCase):
             with self.subTest(key=key):
                 self.fails(lambda d, k=key, v=value: d["silk"].update({k: v}), msg)
 
+    def test_silk_lines_and_text_sides(self):
+        """[silk] lines, and what may go on the back face."""
+        good = [[1.0, 1.0, 5.0, 1.0], [1.0, 2.0, 5.0, 2.0, "back"]]
+        text = {"text": "5V", "at": [5.0, 5.0], "size": 1.0}
+
+        def put(lines, **extra):
+            return lambda d: d["silk"].update(lines=lines, texts=[{**text, **extra}])
+
+        ok = self.with_data(
+            lambda d: (
+                d["silk"].update(lines=good),
+                d["silk"]["texts"][0].update(side="back"),
+            )
+        )
+        self.assertEqual(boardcheck.validate_config(ok, self.nl), [])
+        shape = 'or [x0, y0, x1, y1, "back"], with a length'
+        for name, edit, msg in (
+            ("not a list", put(5), "[silk] lines must be a list"),
+            ("three numbers", put([[1.0, 1.0, 5.0]]), shape),
+            ("unknown side", put([[1.0, 1.0, 5.0, 1.0, "front"]]), shape),
+            ("no length", put([[1.0, 1.0, 1.0, 1.0]]), shape),
+            ("off the board", put([[1.0, 1.0, 900.0, 1.0]]), "is not inside [outline]"),
+            ("text side", put([], side="top"), "side is 'top'"),
+            (
+                "orientation mark on the back",
+                put([], side="back", **{"for": "J3"}),
+                "belongs on the front",
+            ),
+        ):
+            with self.subTest(name):
+                self.fails(edit, msg)
+
     def test_unhashable_values_in_membership_tests(self):
         """A TOML list used as a dict key or set element raised TypeError."""
         cases = (

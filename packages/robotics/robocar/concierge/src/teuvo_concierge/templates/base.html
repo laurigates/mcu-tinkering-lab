@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Teuvon päivitykset{% endblock %}</title>
+<style>
+:root { color-scheme: light dark; }
+body { font: 1rem/1.5 system-ui, sans-serif; max-width: 38rem; margin: 0 auto; padding: 1.5rem 1rem; }
+h1 { font-size: 1.5rem; } h2 { font-size: 1.05rem; margin: 1.5rem 0 .25rem; }
+p { margin: .25rem 0 1rem; overflow-wrap: anywhere; }
+label { display: block; font-weight: 600; }
+input { font: inherit; padding: .6rem; margin: .25rem 0 1rem; width: 100%; box-sizing: border-box; }
+button, .pay { font: inherit; font-weight: 600; padding: .7rem 1.2rem; border: 0; border-radius: .4rem; background: #1f5fbf; color: #fff; text-decoration: none; display: inline-block; }
+.price { font-size: 1.5rem; font-weight: 600; }
+.error { border-left: .25rem solid #c33; padding-left: .75rem; }
+footer { margin-top: 2.5rem; font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>{% block main %}{% endblock %}</main>
+<footer><a href="/">Tilauskoodi</a> · <a href="/linkki">Kadonnut linkki</a> · <a href="/ehdot">Ehdot</a></footer>
+</body>
+</html>
