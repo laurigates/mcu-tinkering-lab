@@ -56,6 +56,7 @@ jobs:
   svgs-up-to-date:
     name: Verify rendered SVGs match circuit source
     runs-on: ubuntu-latest
+    timeout-minutes: 15  # an apt mirror can hang (#1447)
     steps:
       - uses: actions/checkout@v7.0.1
 

@@ -1639,10 +1639,23 @@ class CppcheckGateTest(unittest.TestCase):
         self.assertNotIn("--advisory", lint)
 
     def test_lint_c_runs_on_a_fixed_image(self):
-        # The apt cppcheck follows the runner image: ubuntu-latest moved to
-        # cppcheck 2.19, which reports 21 findings 2.13 does not. A blocking
-        # gate needs a fixed version; moving it is a PR that clears them.
-        self.assertEqual(load("test.yml")["jobs"]["lint-c"]["runs-on"], "ubuntu-24.04")
+        # The apt cppcheck follows the runner image, and a newer one can find
+        # more: 2.19 reported 27 findings 2.13 did not. A blocking gate needs a
+        # fixed version; moving it is a PR that clears the new findings.
+        self.assertEqual(load("test.yml")["jobs"]["lint-c"]["runs-on"], "ubuntu-26.04")
+
+    def test_every_job_that_uses_apt_has_a_timeout(self):
+        # An apt mirror hung lint-c for over 40 minutes on #1434 and the
+        # balancebot build for 50 on #1447; the default limit is 6 hours.
+        jobs = {
+            (path.name, job_id): job.get("timeout-minutes")
+            for path in workflow_files()
+            for job_id, job in load(path.name)["jobs"].items()
+            if any("apt-get" in str(s.get("run", "")) for s in job.get("steps") or [])
+        }
+        self.assertIn(("test.yml", "lint-c"), jobs)
+        slow = {k: v for k, v in jobs.items() if not isinstance(v, int) or v > 45}
+        self.assertEqual(slow, {}, "set timeout-minutes on the job")
 
     def test_the_report_uploads_on_failure_too(self):
         steps = load("test.yml")["jobs"]["lint-c"]["steps"]

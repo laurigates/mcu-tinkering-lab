@@ -1,0 +1,5 @@
+self-hosted-runner:
+  labels:
+    # A GitHub-hosted image that actionlint 1.7.12's built-in list predates.
+    # Remove it once the pinned actionlint knows the label.
+    - ubuntu-26.04
