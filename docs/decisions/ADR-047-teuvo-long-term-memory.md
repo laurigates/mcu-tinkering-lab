@@ -1,6 +1,7 @@
 # ADR-047: Teuvo's Long-Term Memory: a Small Fact Store on the Robot, Archived Over MQTT
 
-**Status**: proposed (storage mix decided by Lauri, 2026-11-20, #955)
+**Status**: proposed (storage mix decided by Lauri, 2026-11-20, #955; what is
+remembered about people, 2026-12-22)
 **Date**: 2026-12-22
 **Confidence**: 5/10 (design only. The caps and expiry times are guesses, and
 no Live session has been given a `remember` tool yet)
@@ -70,6 +71,10 @@ trigger (ADR-039 §2) already is that call. Add them there once it exists.
 ### 2. People
 
 Teuvo remembers about a person only what someone says to him, names included.
+
+**Decided on 2026-12-22 (Lauri):** names and told facts are stored, and they go
+to the MQTT archive like any other fact. The options turned down were keeping
+facts about people on the robot only, and storing nothing about people.
 
 - **No recognition.** No face or voice is stored, compared or matched to a
   name. This keeps ADR-039's rule. The Robotics-ER terms also require notice,
