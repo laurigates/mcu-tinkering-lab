@@ -45,7 +45,7 @@ are not.
 | C3, R1–R3 | 0805 SMD | Ceramic disc; resistors stood upright |
 | D1 | B5819W (SOD-123) | 1N5819, the same diode in DO-41, stood upright |
 | D2 | BZT52C15 15 V zener (SOD-123) | 1N4744A, a 15 V zener in DO-41, stood upright |
-| F1 | 3 A hold PTC, 1812 SMD | Radial PTC, 3 A hold, ≥ 16 V, leads bent to 2.54 mm |
+| F1 | 3 A hold PTC, 2920 SMD | Radial PTC, 3 A hold, ≥ 16 V, leads bent to 2.54 mm |
 | Q1 | ZXMP4A16G (SOT-223) | A TO-220 P-FET with the same G, D, S pin order and VGS ≥ ±20 V (IRF9540N, IRF4905) |
 | R4 | 0805 SMD | Resistor stood upright |
 | H1–H4 | M3 holes | Use the proto board's own corner holes |

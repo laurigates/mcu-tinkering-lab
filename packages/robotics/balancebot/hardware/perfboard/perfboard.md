@@ -27,6 +27,7 @@ Neighbouring holes (length 1) can be a solder bridge instead of a wire.
 | J3 | GY-521 MPU6050 | I7 | `PinSocket_1x08_P2.54mm_Vertical` |
 | J4 | Motor left | B24 | `PinHeader_1x04_P2.54mm_Vertical` |
 | J5 | Motor right | N24 | `PinHeader_1x04_P2.54mm_Vertical` |
+| JP1 | 1x2 header and shunt | P20 | `PinHeader_1x02_P2.54mm_Vertical` |
 | Q1 | TO-220 P-FET (G D S) | F18 | `PinHeader_1x03_P2.54mm_Vertical` |
 | R1 | 10k | H11 | `R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical` |
 | R2 | 100k | I13 | `R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical` |
@@ -79,8 +80,9 @@ VBAT, GND and the 5 V feed.
 | ☐ | 30 | GND | 20 AWG | splice (L8) | J3.7 (O7) | 4 |
 | ☐ | 31 | GND | 20 AWG | splice (L8) | J3.2 (J7) | 3 |
 | ☐ | 32 | GND | 20 AWG | J3.2 (J7) | U1.13 (G2) | 8 |
-| ☐ | 33 | BUCK_5V | 26–30 AWG | D1.2 (L23) | J2.3 (H22) | 6 |
-| ☐ | 34 | XIAO_5V | 26–30 AWG | D1.1 (K23) | U1.14 (G1) | 26 |
+| ☐ | 33 | BUCK_5V | 26–30 AWG | J2.3 (H22) | JP1.1 (P20) | 10 |
+| ☐ | 34 | BAT_5V | 26–30 AWG | D1.2 (L23) | JP1.2 (P21) | 6 |
+| ☐ | 35 | XIAO_5V | 26–30 AWG | D1.1 (K23) | U1.14 (G1) | 26 |
 
 ## Step 3: Logic power
 
@@ -88,20 +90,20 @@ VBAT, GND and the 5 V feed.
 
 | ✓ | # | Net | Gauge | From | To | Length (holes) |
 |---|---|---|---|---|---|---|
-| ☐ | 35 | +3V3 | 26–30 AWG | A1.10 (G16) | A1.11 (G15) | 1 |
-| ☐ | 36 | +3V3 | 26–30 AWG | A1.11 (G15) | A1.13 (G13) | 3 |
-| ☐ | 37 | +3V3 | 26–30 AWG | A1.13 (G13) | A1.14 (G12) | 1 |
-| ☐ | 38 | +3V3 | 26–30 AWG | A1.14 (G12) | R1.1 (H11) | 2 |
-| ☐ | 39 | +3V3 | 26–30 AWG | R1.1 (H11) | splice (H9) | 2 |
-| ☐ | 40 | +3V3 | 26–30 AWG | splice (H9) | J3.1 (I7) | 3 |
-| ☐ | 41 | +3V3 | 26–30 AWG | J3.1 (I7) | U1.12 (G3) | 6 |
-| ☐ | 42 | +3V3 | 26–30 AWG | splice (H9) | A2.14 (Q12) | 12 |
-| ☐ | 43 | +3V3 | 26–30 AWG | A2.14 (Q12) | A2.13 (Q13) | 1 |
-| ☐ | 44 | +3V3 | 26–30 AWG | A2.13 (Q13) | A2.11 (Q15) | 3 |
-| ☐ | 45 | +3V3 | 26–30 AWG | A2.11 (Q15) | A2.10 (Q16) | 1 |
-| ☐ | 46 | NENABLE | 26–30 AWG | A1.9 (G17) | R1.2 (I11) | 8 |
-| ☐ | 47 | NENABLE | 26–30 AWG | R1.2 (I11) | U1.8 (G7) | 6 |
-| ☐ | 48 | NENABLE | 26–30 AWG | A1.9 (G17) | A2.9 (Q17) | 11 |
+| ☐ | 36 | +3V3 | 26–30 AWG | A1.10 (G16) | A1.11 (G15) | 1 |
+| ☐ | 37 | +3V3 | 26–30 AWG | A1.11 (G15) | A1.13 (G13) | 3 |
+| ☐ | 38 | +3V3 | 26–30 AWG | A1.13 (G13) | A1.14 (G12) | 1 |
+| ☐ | 39 | +3V3 | 26–30 AWG | A1.14 (G12) | R1.1 (H11) | 2 |
+| ☐ | 40 | +3V3 | 26–30 AWG | R1.1 (H11) | splice (H9) | 2 |
+| ☐ | 41 | +3V3 | 26–30 AWG | splice (H9) | J3.1 (I7) | 3 |
+| ☐ | 42 | +3V3 | 26–30 AWG | J3.1 (I7) | U1.12 (G3) | 6 |
+| ☐ | 43 | +3V3 | 26–30 AWG | splice (H9) | A2.14 (Q12) | 12 |
+| ☐ | 44 | +3V3 | 26–30 AWG | A2.14 (Q12) | A2.13 (Q13) | 1 |
+| ☐ | 45 | +3V3 | 26–30 AWG | A2.13 (Q13) | A2.11 (Q15) | 3 |
+| ☐ | 46 | +3V3 | 26–30 AWG | A2.11 (Q15) | A2.10 (Q16) | 1 |
+| ☐ | 47 | NENABLE | 26–30 AWG | A1.9 (G17) | R1.2 (I11) | 8 |
+| ☐ | 48 | NENABLE | 26–30 AWG | R1.2 (I11) | U1.8 (G7) | 6 |
+| ☐ | 49 | NENABLE | 26–30 AWG | A1.9 (G17) | A2.9 (Q17) | 11 |
 
 ## Step 4: Motor coils
 
@@ -109,14 +111,14 @@ Driver outputs to the motor headers.
 
 | ✓ | # | Net | Gauge | From | To | Length (holes) |
 |---|---|---|---|---|---|---|
-| ☐ | 49 | MOTL_A1 | 20 AWG | A1.4 (B13) | J4.1 (B24) | 12 |
-| ☐ | 50 | MOTL_A2 | 20 AWG | A1.3 (B12) | J4.2 (C24) | 15 |
-| ☐ | 51 | MOTL_B1 | 20 AWG | A1.5 (B14) | J4.3 (D24) | 12 |
-| ☐ | 52 | MOTL_B2 | 20 AWG | A1.6 (B15) | J4.4 (E24) | 12 |
-| ☐ | 53 | MOTR_A1 | 20 AWG | A2.4 (L13) | J5.1 (N24) | 13 |
-| ☐ | 54 | MOTR_A2 | 20 AWG | A2.3 (L12) | J5.2 (O24) | 15 |
-| ☐ | 55 | MOTR_B1 | 20 AWG | A2.5 (L14) | J5.3 (P24) | 14 |
-| ☐ | 56 | MOTR_B2 | 20 AWG | A2.6 (L15) | J5.4 (Q24) | 14 |
+| ☐ | 50 | MOTL_A1 | 20 AWG | A1.4 (B13) | J4.1 (B24) | 12 |
+| ☐ | 51 | MOTL_A2 | 20 AWG | A1.3 (B12) | J4.2 (C24) | 15 |
+| ☐ | 52 | MOTL_B1 | 20 AWG | A1.5 (B14) | J4.3 (D24) | 12 |
+| ☐ | 53 | MOTL_B2 | 20 AWG | A1.6 (B15) | J4.4 (E24) | 12 |
+| ☐ | 54 | MOTR_A1 | 20 AWG | A2.4 (L13) | J5.1 (N24) | 13 |
+| ☐ | 55 | MOTR_A2 | 20 AWG | A2.3 (L12) | J5.2 (O24) | 15 |
+| ☐ | 56 | MOTR_B1 | 20 AWG | A2.5 (L14) | J5.3 (P24) | 15 |
+| ☐ | 57 | MOTR_B2 | 20 AWG | A2.6 (L15) | J5.4 (Q24) | 15 |
 
 ## Step 5: Signals
 
@@ -124,13 +126,13 @@ XIAO to drivers, IMU and the pack divider.
 
 | ✓ | # | Net | Gauge | From | To | Length (holes) |
 |---|---|---|---|---|---|---|
-| ☐ | 57 | STEP_L | 26–30 AWG | A1.15 (G11) | U1.9 (G6) | 6 |
-| ☐ | 58 | DIR_L | 26–30 AWG | A1.16 (G10) | U1.10 (G5) | 6 |
-| ☐ | 59 | STEP_R | 26–30 AWG | A2.15 (Q11) | U1.11 (G4) | 18 |
-| ☐ | 60 | DIR_R | 26–30 AWG | A2.16 (Q10) | U1.7 (A7) | 19 |
-| ☐ | 61 | IMU_SDA | 26–30 AWG | J3.4 (L7) | U1.5 (A5) | 13 |
-| ☐ | 62 | IMU_SCL | 26–30 AWG | J3.3 (K7) | U1.6 (A6) | 11 |
-| ☐ | 63 | IMU_INT | 26–30 AWG | J3.8 (P7) | U1.4 (A4) | 18 |
-| ☐ | 64 | PACK_SENSE | 26–30 AWG | C3.1 (I17) | R3.1 (I15) | 2 |
-| ☐ | 65 | PACK_SENSE | 26–30 AWG | R3.1 (I15) | R2.2 (J13) | 3 |
-| ☐ | 66 | PACK_SENSE | 26–30 AWG | R2.2 (J13) | U1.1 (A1) | 21 |
+| ☐ | 58 | STEP_L | 26–30 AWG | A1.15 (G11) | U1.9 (G6) | 6 |
+| ☐ | 59 | DIR_L | 26–30 AWG | A1.16 (G10) | U1.10 (G5) | 6 |
+| ☐ | 60 | STEP_R | 26–30 AWG | A2.15 (Q11) | U1.11 (G4) | 18 |
+| ☐ | 61 | DIR_R | 26–30 AWG | A2.16 (Q10) | U1.7 (A7) | 19 |
+| ☐ | 62 | IMU_SDA | 26–30 AWG | J3.4 (L7) | U1.5 (A5) | 13 |
+| ☐ | 63 | IMU_SCL | 26–30 AWG | J3.3 (K7) | U1.6 (A6) | 11 |
+| ☐ | 64 | IMU_INT | 26–30 AWG | J3.8 (P7) | U1.4 (A4) | 18 |
+| ☐ | 65 | PACK_SENSE | 26–30 AWG | C3.1 (I17) | R3.1 (I15) | 2 |
+| ☐ | 66 | PACK_SENSE | 26–30 AWG | R3.1 (I15) | R2.2 (J13) | 3 |
+| ☐ | 67 | PACK_SENSE | 26–30 AWG | R2.2 (J13) | U1.1 (A1) | 21 |
