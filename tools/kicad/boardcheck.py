@@ -1162,6 +1162,20 @@ def validate_config(
     return errors
 
 
+def require_valid(
+    project: Path, cfg: paths.BoardConfig, repo_root: Path = REPO_ROOT
+) -> None:
+    """Raise KicadError listing every `validate_config` problem of `cfg`.
+
+    For a tool that runs on the strength of a check stamp: board.toml can have
+    been edited since, and the stamp does not cover it.
+    """
+    vendored = repo_root / library.VENDORED.relative_to(REPO_ROOT)
+    errors = validate_config(cfg, netlist.build(project, repo_root, vendored), vendored)
+    if errors:
+        raise KicadError("\n".join(errors))
+
+
 Point = tuple[float, float]
 
 
