@@ -2,8 +2,8 @@
  * @file main.c
  * @brief ThinkPack chatterbox — touch-driven audio box on ESP32-S3 SuperMini.
  *
- * Initialises NVS, the netif event loop, WiFi (STA mode for ESP-NOW), the
- * I2S audio engine, touch peripheral, and joins the ThinkPack mesh.  The
+ * Initialises NVS, the I2S audio engine and the touch peripheral, and joins
+ * the ThinkPack mesh, which brings up WiFi (STA mode for ESP-NOW).  The
  * touch driver drives a thinkpack_audio_sm_t via standalone_mode; group_mode
  * handles MSG_AUDIO_CLIP_BROADCAST.
  *
@@ -18,10 +18,8 @@
 #include <string.h>
 
 #include "audio_engine.h"
-#include "esp_event.h"
 #include "esp_log.h"
 #include "esp_mac.h"
-#include "esp_netif.h"
 #include "esp_timer.h"
 #include "espnow_mesh.h"
 #include "freertos/FreeRTOS.h"
@@ -75,8 +73,6 @@ static void audio_task(void *arg)
 void app_main(void)
 {
     ESP_ERROR_CHECK(nvs_flash_init());
-    ESP_ERROR_CHECK(esp_netif_init());
-    ESP_ERROR_CHECK(esp_event_loop_create_default());
 
     uint8_t mac[6];
     ESP_ERROR_CHECK(esp_read_mac(mac, ESP_MAC_WIFI_STA));
