@@ -1,0 +1,50 @@
+# US-A5: the horn he sounds at an obstacle does not start a conversation, and
+# he sounds it once, not at every trip.
+#
+# The drive is us-d1-front-reflex-brakes's: woken at 5 s, planned at 15 s,
+# driving from 16.005 s for at most MOTION_BOUND_CAP_MS (3 s).
+#
+#  - 17.326 s: something 14 cm ahead. The reflex trips on the tick at 17.622 s
+#    and holds back a drive that was asked for, so it requests the horn
+#    (reactive_task() step 6b; in the twin, twin_exec.c horn_due()). The idle
+#    TTS task looks for a requested clip every 50 ms, so it plays from 17.65 s
+#    for 900 ms, the length of main/sounds/horn.pcm: no words, so no request.
+#  - The horn is loud and in the voice band at his microphone. Heard, it would
+#    ask for a voice turn before 18 s. He is deaf to it, and for 800 ms after
+#    it (PLAYER_IDLE_TIMEOUT_MS + AMBIENT_PLAYBACK_HANGOVER_MS_DEFAULT): a
+#    word called at 18.6 s, over the horn's last echo, is lost.
+#  - 18.312 s: the way was clear for a moment and is blocked again. A second
+#    trip under the same drive, inside the horn's 20 s
+#    (SOUND_REFLEX_COOLDOWN_MS): he brakes and stays silent.
+#  - 25 s: a person speaks, and a turn starts. The control.
+id: us-a5-horn-is-not-heard
+stories: [US-A5, US-D1]
+seed: 7
+duration: 29s
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: hallway}}
+  - {at: 0s, range: 120}
+  - {at: 5s, console: status}
+  - {at: 17.326s, range: 14}
+  - {at: 17.8s, range: 120}
+  - {at: 18.3s, range: 14}
+  - {at: 18.6s, speech: {peak_db: 20, dur: 500ms}}
+  - {at: 19.5s, range: 120}
+  - {at: 25s, speech: {peak_db: 20, dur: 1500ms}}
+models:
+  planner: inline
+  voice: inline
+default:
+  status: 200
+  latency: 1s
+  call: drive
+  args: {heading_deg: 0, distance_cm: 100, speed_pct: 60}
+voice_responses:
+  - {status: 200, latency: 500ms, reply: "Yes?"}
+expect:
+  - wheels: {left: brake, right: brake, between: [17.326s, 19s], count: 2}
+  - playback: {source: reflex, count: 1}
+  - playback: {source: reflex, tts: no_words, clip: horn, start_ms: [17622, 17680], end_ms: [18522, 18580], count: 1}
+  - vad: {between: [0s, 24.9s], count: 0}
+  - vad: {verdict: triggered, between: [25s, 25250ms], count: 1}
