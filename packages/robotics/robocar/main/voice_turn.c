@@ -174,20 +174,21 @@ static esp_err_t http_event_handler(esp_http_client_event_t *evt)
     return ESP_OK;
 }
 
-/** Read exactly @p n samples, absorbing short reads. Returns samples read. */
-static size_t read_exact(int16_t *dst, size_t n, esp_err_t *err)
+/** Bound on the wait for each 32 ms of audio (mic_pdm_read()). */
+#define MIC_READ_TIMEOUT_MS 1000
+
+/** One frame for a VAD turn, the robot's own noise silenced: this task may take
+ *  the lock with the start cue, or playback the listener had not reached yet,
+ *  still ahead in the microphone's ring. Returns samples read. */
+static size_t read_frame(int16_t *dst, size_t n, esp_err_t *err)
 {
-    size_t filled = 0;
-    *err = ESP_OK;
-    while (filled < n) {
-        size_t got = 0;
-        *err = mic_pdm_read(dst + filled, n - filled, &got, 1000);
-        if (*err != ESP_OK || got == 0) {
-            break;
-        }
-        filled += got;
+    size_t got = 0;
+    mic_stamp_t stamp;
+    *err = mic_pdm_read_stamped(dst, n, &got, &stamp, MIC_READ_TIMEOUT_MS);
+    if (stamp.playing || stamp.cue) {
+        audio_clip_silence(dst, got);
     }
-    return filled;
+    return got;
 }
 
 /**
@@ -195,8 +196,8 @@ static size_t read_exact(int16_t *dst, size_t n, esp_err_t *err)
  *
  * Starts with the listener's pre-roll — the speech that set off the trigger —
  * and does NOT flush: the listener released the lock straight after offering its
- * last frame, so what the DMA holds now is the continuation of the ring, and the
- * clip is one unbroken stretch of audio. Then records listener-sized frames
+ * last frame, so the next read continues the pre-roll, and the clip is one
+ * unbroken stretch of audio. Then records listener-sized frames
  * until voice_endpoint says the speaker has stopped, or the buffer is full.
  * The caller holds the microphone lock.
  */
@@ -213,7 +214,7 @@ static size_t record_vad(int16_t *pcm, size_t samples, record_result_t *res, esp
     res->floor_db = ambient_audio_floor_db();
 
     /* The clock is derived from samples recorded rather than read from
-     * esp_timer: it is the audio's own time, unaffected by the DMA backlog or by
+     * esp_timer: it is the audio's own time, unaffected by the capture backlog or by
      * this task being descheduled. Only the origin comes from the wall clock. */
     const uint32_t t0 = (uint32_t)(esp_timer_get_time() / 1000);
     voice_endpoint_t ep;
@@ -226,7 +227,7 @@ static size_t record_vad(int16_t *pcm, size_t samples, record_result_t *res, esp
         if (want > AMBIENT_FRAME_SAMPLES) {
             want = AMBIENT_FRAME_SAMPLES;
         }
-        const size_t got = read_exact(pcm + filled, want, err);
+        const size_t got = read_frame(pcm + filled, want, err);
         if (got == 0) {
             break;
         }
@@ -266,7 +267,7 @@ static size_t record_vad(int16_t *pcm, size_t samples, record_result_t *res, esp
  * a chat with the robot would raise the floor enough to deafen the gate
  * afterwards.
  *
- * A fixed-window turn (`listen`) flushes the DMA and records @p samples after
+ * A fixed-window turn (`listen`) flushes the backlog and records @p samples after
  * the beep, as it always has. A VAD turn keeps the triggering speech and stops
  * on silence instead (record_vad(), issue #616).
  *
@@ -290,9 +291,9 @@ static esp_err_t record_clip(int16_t *pcm, size_t samples, bool vad, record_resu
         filled = record_vad(pcm, samples, res, &err);
     } else {
         ambient_listener_take_preroll(NULL, 0); /* discard */
-        /* Drop whatever the DMA accumulated while we were beeping and settling. */
+        /* Drop whatever was captured while we were beeping and settling. */
         mic_pdm_flush();
-        filled = read_exact(pcm, samples, &err);
+        err = mic_pdm_read(pcm, samples, &filled, MIC_READ_TIMEOUT_MS);
     }
     mic_pdm_unlock();
 
