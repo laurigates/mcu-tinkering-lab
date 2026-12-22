@@ -1421,6 +1421,22 @@ class PermissionsTest(unittest.TestCase):
                 self.assertEqual(caller.get("permissions"), scopes)
 
 
+class IssueLabelsTest(unittest.TestCase):
+    """One call labels issues and pull requests (#1066, decided 2026-11-20)."""
+
+    def test_pull_requests_are_labelled_except_bot_heads(self):
+        workflow = load("issue-labels.yml")
+        self.assertIn("pull_request", workflow[True])
+        (job,) = workflow["jobs"].values()
+        self.assertNotIn("if", job)
+        self.assertTrue(job["with"]["pr-labels"])
+        # Only a manual run has inputs, so every other event writes.
+        self.assertEqual(job["with"]["dry-run"], "${{ inputs.dry-run || false }}")
+        self.assertEqual(
+            job["with"]["skip-heads"].split(","), ["release-please--*", "renovate/*"]
+        )
+
+
 def glob_regex(glob: str) -> re.Pattern:
     """A dorny/paths-filter (picomatch) glob as a regex: ``**`` spans
     directories, ``*`` stays within one."""
