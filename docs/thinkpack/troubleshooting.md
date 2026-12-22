@@ -89,9 +89,10 @@ stops and never completes.
 
 - **Cause:** The network name or password is wrong in NVS. This is most
   common right after a factory reset.
-  **Fix:** Connect Brainbox over USB, open the [web flasher](../flasher/index.html),
-  click "Configure", and enter your credentials. Brainbox uses the
-  Improv WiFi protocol for browser-based setup.
+  **Fix:** Connect Brainbox's UART USB port, open the
+  [web flasher](../flasher/index.html), install Brainbox again with "Erase
+  device" ticked, and enter your credentials when it asks. Brainbox takes a
+  network over USB (Improv WiFi) only while it has none stored.
 
 - **Cause:** Your WiFi is 5 GHz only. ESP32 only speaks 2.4 GHz.
   **Fix:** Enable the 2.4 GHz band on your router, or create a guest

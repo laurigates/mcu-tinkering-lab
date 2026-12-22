@@ -195,7 +195,7 @@ static void test_a_cue_frame_is_kept_as_silence(void)
 
     int16_t beep[8];
     for (int i = 0; i < 8; ++i) {
-        beep[i] = 30000;
+        beep[i] = (i % 2) ? 30000 : -30000;
     }
     voice_preroll_offer(&rb, beep, 8, true, true);
     ramp(f, 8, 300);
@@ -212,6 +212,28 @@ static void test_a_cue_frame_is_kept_as_silence(void)
     /* A NULL frame is fine while the cue is active: nothing is copied. */
     voice_preroll_offer(&rb, NULL, 4, true, true);
     ASSERT(voice_preroll_count(&rb) == 4);
+}
+
+static void test_cue_silence_sits_on_the_microphones_dc(void)
+{
+    /* The PDM mic rides on a DC offset. Zeros under the cue were a step of that
+     * size, which set the clip's peak in place of the speech (#1292: raw_peak
+     * equal to dc on every `listen:` line). */
+    int16_t store[64];
+    voice_preroll_t rb;
+    voice_preroll_init(&rb, store, 64);
+
+    int16_t beep[8];
+    for (int i = 0; i < 8; ++i) {
+        beep[i] = (int16_t)(1266 + ((i % 2) ? 9000 : -9000));
+    }
+    voice_preroll_offer(&rb, beep, 8, true, true);
+
+    int16_t out[8];
+    ASSERT(voice_preroll_take(&rb, out, 8) == 8);
+    for (int i = 0; i < 8; ++i) {
+        ASSERT(out[i] == 1266);
+    }
 }
 
 static void test_quarantine_outranks_the_cue(void)
@@ -259,6 +281,8 @@ int main(void)
     test_run("a quarantined frame never enters and empties the ring",
              test_a_quarantined_frame_never_enters_and_empties_the_ring);
     test_run("a cue frame is kept as silence", test_a_cue_frame_is_kept_as_silence);
+    test_run("cue silence sits on the microphone's DC",
+             test_cue_silence_sits_on_the_microphones_dc);
     test_run("quarantine outranks the cue", test_quarantine_outranks_the_cue);
     test_run("a disabled ring holds nothing", test_a_disabled_ring_holds_nothing);
 

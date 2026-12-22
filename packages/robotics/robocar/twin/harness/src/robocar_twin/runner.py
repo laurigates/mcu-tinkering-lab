@@ -13,8 +13,8 @@ The per-tick plant exchange is not copied into the trace. The runner appends a
 ``off_floor`` differs from the one before, the first reading included, and a
 ``render`` record, with the frame's luma, for each render. A ``model_request``
 that carries its request body (a rendered frame's, ADR-041 section 7) is
-copied without the body, which holds the frame's JPEG, and with its length in
-``body_bytes``.
+copied without the body, which holds the frame's JPEG or the clip, and with its
+length in ``body_bytes`` and the text it asks the model with in ``prompt``.
 """
 
 from __future__ import annotations
@@ -96,6 +96,16 @@ def usage_tokens(status: int, body: str) -> int:
         return 0
     total = usage.get("totalTokenCount")
     return total if isinstance(total, int) and not isinstance(total, bool) else 0
+
+
+def prompt_text(body: str) -> str | None:
+    """The text parts of a generateContent request, one per line; None if unreadable."""
+    try:
+        contents = json.loads(body)["contents"]
+        texts = [p["text"] for c in contents for p in c["parts"] if "text" in p]
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return None
+    return "\n".join(texts) if all(isinstance(t, str) for t in texts) else None
 
 
 def _tail(trace: list[dict[str, Any]], n: int = 5) -> str:
@@ -294,7 +304,8 @@ def _run(
                 | {
                     "body_bytes": len(body.encode("utf-8"))
                     if isinstance(body, str)
-                    else None
+                    else None,
+                    "prompt": prompt_text(body) if isinstance(body, str) else None,
                 }
             )
         else:

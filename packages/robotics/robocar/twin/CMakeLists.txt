@@ -58,6 +58,8 @@ endif()
 add_executable(robocar-twin
     src/twin_main.c
     src/twin_exec.c
+    src/twin_gate.c
+    src/twin_playback.c
     src/twin_sha256.c
     src/twin_signals.c
     # The decision path, compiled unmodified from the firmware.
@@ -96,6 +98,10 @@ add_executable(robocar-twin
     "${MAIN_SRC_DIR}/speech_trigger.c"
     "${MAIN_SRC_DIR}/voice_preroll.c"
     "${MAIN_SRC_DIR}/voice_endpoint.c"
+    # The attended window on every Gemini request, over the reset reason and the
+    # NVS integers in src/twin_gate.c.
+    "${MAIN_SRC_DIR}/gemini_gate.c"
+    "${MAIN_SRC_DIR}/gemini_gate_core.c"
     # Which console handler a line reaches (`listen`, `voice`, `plan`).
     "${MAIN_SRC_DIR}/console_cmd_core.c"
     # The executor, compiled unmodified (ADR-036 §1). main/ultrasonic.c is left
@@ -117,8 +123,10 @@ add_executable(robocar-twin
 # Shims first so they shadow ESP-IDF headers, as in the firmware's host tests.
 # The two pca9685 directories are what motor_controller.c's i2c_bus.h include
 # resolves <i2cdev.h> and <pca9685.h> against (../test/CMakeLists.txt,
-# test_motor_controller).
+# test_motor_controller). The twin's own shims come before all of them: they
+# hold what gemini_gate.c needs and the firmware's host tests do not.
 target_include_directories(robocar-twin PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/shims"
     "${SHIM_DIR}/pca9685_host"
     "${SHIM_DIR}/pca9685_decl"
     "${SHIM_DIR}"
@@ -126,6 +134,24 @@ target_include_directories(robocar-twin PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     ${CJSON_INCLUDE_DIRS}
 )
+# The speaker's timing rules on their own (tests/test_twin_playback.c).
+add_executable(test_twin_playback
+    tests/test_twin_playback.c
+    src/twin_playback.c
+    "${MAIN_SRC_DIR}/sound_clips_core.c"
+)
+target_include_directories(test_twin_playback PRIVATE
+    "${SHIM_DIR}" "${MAIN_SRC_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/src")
+# How long each clip plays: the size of the PCM the firmware embeds.
+foreach(clip horn aoogah bell boing)
+    set(clip_pcm "${MAIN_SRC_DIR}/sounds/${clip}.pcm")
+    file(SIZE "${clip_pcm}" clip_bytes)
+    string(TOUPPER "${clip}" clip_upper)
+    foreach(target robocar-twin test_twin_playback)
+        target_compile_definitions(${target} PRIVATE TWIN_CLIP_${clip_upper}_BYTES=${clip_bytes})
+    endforeach()
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${clip_pcm}")
+endforeach()
 target_link_directories(robocar-twin PRIVATE ${CJSON_LIBRARY_DIRS})
 target_link_libraries(robocar-twin PRIVATE ${CJSON_LIBRARIES} Threads::Threads m)
 
@@ -134,6 +160,7 @@ add_test(NAME twin_smoke
     COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke.sh" "$<TARGET_FILE:robocar-twin>")
 add_test(NAME twin_plant_protocol
     COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/tests/plant.sh" "$<TARGET_FILE:robocar-twin>")
+add_test(NAME twin_playback COMMAND test_twin_playback)
 # The drift guard (issue #981): the main/ sources above stay free of FreeRTOS
 # and ESP-IDF-only includes, and every main/*_core.c is built somewhere.
 # Also a pre-commit hook; here so `just robocar-twin::test` runs it too.

@@ -10,6 +10,7 @@
  */
 
 #include "self_report_stubs.h"
+#include "core_load.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -95,7 +96,7 @@ bool wifi_is_connected(void)
 {
     return g_stub.wifi_connected;
 }
-const char *get_wifi_ssid(void)
+const char *wifi_target_ssid(void)
 {
     return g_stub.ssid;
 }
@@ -223,3 +224,6 @@ BaseType_t xPortGetCoreID(void)
 {
     return 0;
 }
+
+/* Empty in a normal build too. */
+void core_load_log(void) {}

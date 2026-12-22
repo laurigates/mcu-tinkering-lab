@@ -85,7 +85,7 @@ The XIAO ESP32-S3 uses native USB-Serial-JTAG — no external USB-serial adapter
 
 ## WiFi provisioning
 
-No credentials are compiled in. When the firmware boots without a WiFi connection it starts **Improv WiFi Serial** on the USB console — open the board in [ESP Web Tools](https://esphome.github.io/esp-web-tools/) (or any Improv Serial provisioner) in Chrome and send the WiFi credentials. They are written to NVS only after they are proven to connect, so a typo cannot overwrite a working network. For local builds with hardcoded credentials, copy `main/credentials.h.example` to `main/credentials.h`.
+No credentials are compiled in. When the firmware boots without a WiFi connection it starts **Improv WiFi Serial** on the USB console — open the board in [ESP Web Tools](https://esphome.github.io/esp-web-tools/) (or any Improv Serial provisioner) in Chrome and send the WiFi credentials. They are written to NVS only after they are proven to connect, so a typo cannot overwrite a working network. The robot remembers up to five networks and joins the strongest one in range; `wifi` on the serial console lists them. For local builds with hardcoded credentials, copy `main/credentials.h.example` to `main/credentials.h`.
 
 Note this is Improv **Serial**, over the same USB port used for flashing — not the BLE variant, so nothing needs to be paired.
 
@@ -105,6 +105,11 @@ carry the log.
 ## OTA updates
 
 OTA is enabled (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y`) and configured to pull releases from `laurigates/mcu-tinkering-lab` GitHub. `version.txt` is the single source of truth (managed by release-please).
+
+A development build goes to an untethered robot with `just robocar::ota-dev`,
+and `just robocar::logs` follows its log over MQTT. Both need `mqtt auth`, and
+the first also `mqtt ota on`, set once over USB
+([Dev OTA](docs/firmware/wifi-and-ota.md#dev-ota-install-any-build-over-wifi)).
 
 ## Key files
 

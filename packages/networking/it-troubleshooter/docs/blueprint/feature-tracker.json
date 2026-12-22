@@ -56,7 +56,7 @@
           "title": "WiFi Hotspot Connection",
           "description": "Connect to pre-configured WiFi hotspot on device boot",
           "status": "completed",
-          "implemented_in": ["components/wifi_manager/wifi_manager.c"]
+          "implemented_in": ["../../components/wifi-sta/wifi_sta.c"]
         },
         "FR2.2": {
           "id": "FR2.2",

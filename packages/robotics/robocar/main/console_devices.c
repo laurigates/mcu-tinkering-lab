@@ -19,6 +19,7 @@
 #include "frame_dump.h"
 #include "gpio_expander.h"
 #include "i2c_bus.h"
+#include "ota_dev.h"
 #include "ota_manager.h"
 #include "reactive_controller.h"
 
@@ -254,6 +255,25 @@ void handle_cliff_cmd(const char *buf)
 }
 
 /**
+ * @brief `ota dev <url> <sha256>` — install a build from the LAN (ADR-046).
+ *
+ * A refusal is also published: the sender is on MQTT and cannot see printf().
+ */
+static void handle_ota_dev(const char *buf)
+{
+    ota_dev_request_t req;
+    const ota_dev_parse_t parsed = ota_dev_parse(buf, &req);
+    const char *refused =
+        parsed == OTA_DEV_PARSE_OK ? ota_manager_install_dev(&req) : ota_dev_parse_reason(parsed);
+    if (refused != NULL) {
+        printf("ota: dev install refused: %s\n", refused);
+        ota_dev_publish("failed", parsed == OTA_DEV_PARSE_OK ? req.sha256 : NULL, refused);
+        return;
+    }
+    printf("ota: dev install queued\n");
+}
+
+/**
  * @brief `ota` console command: the pre-install sequence's state, a check now,
  *        or a postpone of an announced update.
  *
@@ -275,13 +295,17 @@ void handle_ota_cmd(const char *buf)
         }
         return;
     }
+    if (n == 1 && strcmp(sub, "dev") == 0) {
+        handle_ota_dev(buf);
+        return;
+    }
     if (n == 1 && strcmp(sub, "check") == 0) {
         const esp_err_t err = ota_manager_check_update();
         printf("ota: check %s\n", err == ESP_OK ? "queued" : esp_err_to_name(err));
         return;
     }
     if (n == 1) {
-        printf("ota: usage: ota | ota check | ota postpone\n");
+        printf("ota: usage: ota | ota check | ota postpone | ota dev <url> <sha256>\n");
         return;
     }
 
@@ -292,5 +316,9 @@ void handle_ota_cmd(const char *buf)
     printf("  update: %s%s%s\n", ota_manager_phase_name(phase),
            (phase != OTA_PHASE_IDLE && pending[0]) ? " — " : "",
            (phase != OTA_PHASE_IDLE && pending[0]) ? pending : "");
-    printf("  usage: ota check | ota postpone\n");
+    printf("  dev installs: %s%s\n", ota_dev_allowed() ? "allowed" : "refused (`mqtt ota on`)",
+           ota_dev_on_trial()  ? "; running a dev image on trial"
+           : ota_dev_running() ? "; running a dev image"
+                               : "");
+    printf("  usage: ota check | ota postpone | ota dev <url> <sha256>\n");
 }

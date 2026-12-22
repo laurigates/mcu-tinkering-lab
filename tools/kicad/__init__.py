@@ -48,6 +48,9 @@ Modules, one responsibility each:
                 each cart line must match, and why one is unfit to order
 - `jlc`         CLI: kicad-cli's BOM and CPL cut to JLCPCB's assembly format
 - `vendor`      CLI: pin, compare and rebuild the vendored library subtrees
+- `sourcing`    CLI: each BOM part's source, and quotes past their age limit
+- `standard`    CLI: the carrier design standard's checks (test headers, unused
+                MCU pins) and `carrier-standard.toml`, their exceptions
 - `derive_xiao` CLI: the socket XIAO parts derived from Seeed's DIP ones
 - `sockets`     CLI: breakout socket footprints from the board pages' pad
                 centres (`lib/breakout-sockets/`)
@@ -69,9 +72,11 @@ Modules, one responsibility each:
 
 `pcb/` is not part of the package: `build_board.py` (place, assign nets,
 silkscreen), `route_board.py` (Freerouting, then the pour), `dsn.py` (the
-DSN net-class rewrite), `review.py` and `dump.py` (the copper as JSON for
+DSN net-class rewrite), `precheck.py` (fixed tracks too close to another net and
+walled-in pads, before routing), `review.py` and `dump.py` (the copper as JSON for
 `measure`) run as scripts under KiCad's bundled Python 3.9, read
 `boardinput`'s JSON, and import nothing from here (test_pcb_py39 pins that).
+`pcb/pcbnew_tests.py` tests them under that Python; `test_pcbnew` runs it.
 
 Import nothing here: `python3 -m kicad.<module>` must not pay for, or fail on,
 modules it does not use.

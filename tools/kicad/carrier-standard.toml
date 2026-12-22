@@ -1,0 +1,10 @@
+# Exceptions to the carrier design standard (docs/reference/carrier-standard.md),
+# read by `python3 -m kicad.standard`. `at` names a test header's ref, or an MCU
+# pad (on every MCU copy of the project). An entry that excuses nothing fails
+# the check: remove it, or its name from `at`, in the change that fixes the board.
+
+[[exceptions]]
+check = "unused-pin"
+project = "packages/robotics/robocar/integrated"
+at = ["D7"]
+reason = "the head board has no room for a header and the 14-way ribbon one free conductor (pin 9), which carries the D3 pack divider (#1315)"

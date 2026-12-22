@@ -146,6 +146,30 @@ cmd line:
         XDG_CONFIG_HOME="$cfg" mosquitto_pub -h "$host" -p "$port" -q 1 -t robocar/commands -m "$1"; \
         echo "sent: $1"' _ "$1"
 
+# Follow the robot's log over MQTT, without a cable: `just robocar::logs`, or
+# `just robocar::logs | grep planner`. Starts with whatever the robot sends
+# next; the lines from before a (re)connect wait on the robot and come first.
+# Needs broker credentials on the robot (`mqtt auth`); same broker and login as
+# `cmd`. See ADR-046.
+[group: "device"]
+logs:
+    @"{{with_secrets}}" ROBOCAR_MQTT_URI ROBOCAR_MQTT_USER ROBOCAR_MQTT_PASSWORD -- bash -c '\
+        set -euo pipefail; \
+        hostport="${ROBOCAR_MQTT_URI#mqtt://}"; host="${hostport%%:*}"; port="${hostport##*:}"; \
+        [ "$port" != "$hostport" ] || port=1883; \
+        cfg=$(mktemp -d); trap "rm -rf -- $cfg" EXIT; \
+        printf -- "-u %s\n-P %s\n" "$ROBOCAR_MQTT_USER" "$ROBOCAR_MQTT_PASSWORD" > "$cfg/mosquitto_sub"; \
+        XDG_CONFIG_HOME="$cfg" mosquitto_sub -h "$host" -p "$port" -N -t robocar/logs/console'
+
+# Build this checkout and install it over WiFi, whatever its version, then
+# wait until the robot has confirmed it or gone back to the build before
+# (ADR-046). Once per robot, over USB: `just robocar::console "mqtt ota on"`.
+# This machine serves the image, so the robot has to be able to reach it.
+[group: "device"]
+ota-dev: build
+    "{{with_secrets}}" ROBOCAR_MQTT_URI ROBOCAR_MQTT_USER ROBOCAR_MQTT_PASSWORD -- \
+        uv run tools/ota-dev.py build/{{bin_name}}.bin
+
 # Send console lines over USB and print the replies:
 # `just robocar::console "gemini" "power"`. Reaches the serial-only commands
 # (`mqtt`, `gemini`, `power`) that `cmd` cannot. Opening the port may reset the
@@ -405,6 +429,20 @@ live-play game="building" camera="0" model="gemini-3.8-live" args="":
     cd tools/live-probe
     uv sync --quiet --extra play
     "{{with_secrets}}" GEMINI_API_KEY -- uv run --extra play python play.py "$out" --game "games/{{game}}.fi.toml" --camera "{{camera}}" --model "{{model}}" {{args}}
+
+# The same session with the real robot: look, sound and drive go to it over MQTT
+# (tools/live-probe/README.md § Playing with the real robot). Needs the
+# ROBOCAR_MQTT_* secrets `cmd` uses, and mutes the robot's own planner and
+# hands-free voice until the session ends. `camera` also takes a stream URL.
+[group: "voice"]
+live-play-robot game="hide-and-seek" camera="0" model="gemini-3.8-live" args="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p ../../../tmp/live-probe/play
+    out="$(cd ../../../tmp/live-probe/play && pwd)"
+    cd tools/live-probe
+    uv sync --quiet --extra play
+    "{{with_secrets}}" GEMINI_API_KEY ROBOCAR_MQTT_URI ROBOCAR_MQTT_USER ROBOCAR_MQTT_PASSWORD -- uv run --extra play python play.py "$out" --robot --game "games/{{game}}.fi.toml" --camera "{{camera}}" --model "{{model}}" {{args}}
 
 # Cameras and audio devices play.py can use, with the indices its flags take.
 [group: "voice"]

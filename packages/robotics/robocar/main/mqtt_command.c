@@ -140,7 +140,8 @@ static const char *movement_word_for(const char *line)
  * the robot.
  */
 static const char *const k_read_only_lines[] = {
-    "plan", "trace", "mic", "cam", "servo", "gpio", "voice", "voice said", "idle", "cliff", "quest",
+    "plan",  "trace",      "mic",  "cam",   "servo", "gpio",
+    "voice", "voice said", "idle", "cliff", "quest", "oled",
 };
 
 mqtt_command_access_t mqtt_command_access_for_credentials(const char *username,

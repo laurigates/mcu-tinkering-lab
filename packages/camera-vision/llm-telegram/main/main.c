@@ -1,13 +1,9 @@
 #include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
-#include "esp_event.h"
 #include "esp_log.h"
-#include "esp_netif.h"
 #include "esp_system.h"
-#include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
-#include "freertos/event_groups.h"
 #include "freertos/task.h"
 #include "mdns.h"
 #include "nvs_flash.h"
@@ -19,15 +15,9 @@
 #include "motor_controller.h"
 #include "telegram_bot.h"
 #include "vision_interpreter.h"
+#include "wifi_sta.h"
 
 static const char *TAG = "MAIN";
-
-// Event group for WiFi connection
-// Canonical STA setup — see .claude/skills/wifi-sta-setup/SKILL.md
-static EventGroupHandle_t wifi_event_group;
-const int WIFI_CONNECTED_BIT = BIT0;
-const int WIFI_FAIL_BIT = BIT1;
-static int s_retry_num = 0;
 
 // Global app configuration
 static app_config_t app_config;
@@ -38,101 +28,6 @@ static telegram_bot_t telegram_bot;
 // Task handles
 static TaskHandle_t camera_task_handle = NULL;
 static TaskHandle_t telegram_task_handle = NULL;
-
-// WiFi event handler — canonical with disconnect reason code logging
-static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id,
-                               void *event_data)
-{
-    if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_START) {
-        esp_wifi_connect();
-    } else if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_DISCONNECTED) {
-        wifi_event_sta_disconnected_t *disconnected = (wifi_event_sta_disconnected_t *)event_data;
-        ESP_LOGW(TAG, "WiFi disconnected. Reason: %d (%s)", disconnected->reason,
-                 disconnected->reason == WIFI_REASON_NO_AP_FOUND         ? "AP not found"
-                 : disconnected->reason == WIFI_REASON_AUTH_FAIL         ? "Auth failed"
-                 : disconnected->reason == WIFI_REASON_ASSOC_FAIL        ? "Assoc failed"
-                 : disconnected->reason == WIFI_REASON_HANDSHAKE_TIMEOUT ? "Handshake timeout"
-                                                                         : "Other");
-        xEventGroupClearBits(wifi_event_group, WIFI_CONNECTED_BIT);
-
-        if (s_retry_num < WIFI_MAXIMUM_RETRY) {
-            esp_wifi_connect();
-            s_retry_num++;
-            ESP_LOGI(TAG, "Retry %d/%d to connect to the AP", s_retry_num, WIFI_MAXIMUM_RETRY);
-        } else {
-            xEventGroupSetBits(wifi_event_group, WIFI_FAIL_BIT);
-            ESP_LOGE(TAG, "Failed to connect to AP after %d retries", WIFI_MAXIMUM_RETRY);
-        }
-    } else if (event_base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP) {
-        ip_event_got_ip_t *event = (ip_event_got_ip_t *)event_data;
-        ESP_LOGI(TAG, "Got IP: " IPSTR, IP2STR(&event->ip_info.ip));
-        s_retry_num = 0;
-        xEventGroupSetBits(wifi_event_group, WIFI_CONNECTED_BIT);
-    }
-}
-
-// Initialize WiFi — canonical STA setup (see .claude/skills/wifi-sta-setup)
-static esp_err_t wifi_init(void)
-{
-    ESP_LOGI(TAG, "Initializing WiFi");
-
-    wifi_event_group = xEventGroupCreate();
-
-    ESP_ERROR_CHECK(esp_netif_init());
-    ESP_ERROR_CHECK(esp_event_loop_create_default());
-    esp_netif_create_default_wifi_sta();
-
-    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
-    ESP_ERROR_CHECK(esp_wifi_init(&cfg));
-
-    // Regulatory: allow channels 1–13 (default clips to 1–11 and hides APs on 12/13)
-    wifi_country_t country = {
-        .cc = "FI", .schan = 1, .nchan = 13, .policy = WIFI_COUNTRY_POLICY_AUTO};
-    ESP_ERROR_CHECK(esp_wifi_set_country(&country));
-
-    // Disable power save for better connectivity
-    ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
-
-    ESP_ERROR_CHECK(
-        esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &wifi_event_handler, NULL));
-    ESP_ERROR_CHECK(
-        esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &wifi_event_handler, NULL));
-
-    wifi_config_t wifi_config = {
-        .sta =
-            {
-                // Mixed-mode tolerant: accepts APs that advertise WPA or WPA2
-                .threshold.authmode = WIFI_AUTH_WPA_WPA2_PSK,
-                // PMF capable-but-not-required fixes 4-way handshake timeouts
-                // against APs that advertise PMF (common on modern WiFi 6).
-                .pmf_cfg = {.capable = true, .required = false},
-                .scan_method = WIFI_FAST_SCAN,
-                .sort_method = WIFI_CONNECT_AP_BY_SIGNAL,
-            },
-    };
-
-    strncpy((char *)wifi_config.sta.ssid, app_config.wifi_ssid, sizeof(wifi_config.sta.ssid) - 1);
-    strncpy((char *)wifi_config.sta.password, app_config.wifi_password,
-            sizeof(wifi_config.sta.password) - 1);
-
-    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
-    ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));
-    ESP_ERROR_CHECK(esp_wifi_start());
-
-    ESP_LOGI(TAG, "WiFi initialization finished. Waiting for connection...");
-
-    // Wait for either CONNECTED or FAIL (set by event handler after retry cap)
-    EventBits_t bits = xEventGroupWaitBits(wifi_event_group, WIFI_CONNECTED_BIT | WIFI_FAIL_BIT,
-                                           pdFALSE, pdFALSE, portMAX_DELAY);
-
-    if (bits & WIFI_CONNECTED_BIT) {
-        ESP_LOGI(TAG, "Connected to WiFi SSID: %s", app_config.wifi_ssid);
-        return ESP_OK;
-    } else {
-        ESP_LOGE(TAG, "Failed to connect to WiFi");
-        return ESP_FAIL;
-    }
-}
 
 // Camera capture callback
 static void camera_capture_callback(const uint8_t *data, size_t size, void *user_data)
@@ -324,8 +219,11 @@ void app_main(void)
     // Print configuration
     config_print(&app_config);
 
-    // Initialize WiFi
-    ESP_ERROR_CHECK(wifi_init());
+    // Join WiFi. The rest of the boot needs the network, so a failed join
+    // aborts here and the reboot tries again.
+    ESP_ERROR_CHECK(wifi_link_init("esp32cam-llm-telegram"));
+    ESP_ERROR_CHECK(wifi_link_connect(app_config.wifi_ssid, app_config.wifi_password));
+    ESP_ERROR_CHECK(wifi_link_wait_connected(WIFI_LINK_WAIT_FOREVER));
 
     // Initialize mDNS for esp32cam-llm-telegram.local hostname
     ESP_ERROR_CHECK(mdns_init());

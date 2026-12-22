@@ -28,11 +28,10 @@
  *     talked onto speech after it would hand the model two halves of different
  *     moments as one utterance.
  *   - **Start cue** (the voice turn's beep and its settle time): the frame is
- *     kept as SILENCE of the same length. The piezo sits next to the microphone,
- *     so a recorded beep would both be transcribed and set the clip's peak,
- *     which pins audio_clip_normalise()'s gain near 1x and leaves the speech
- *     inaudible. Silence keeps the timing honest instead; words spoken over the
- *     beep are lost, which is the cost of keeping the cue.
+ *     kept as SILENCE of the same length, at the frame's mean. The piezo sits next to the
+ * microphone, so a recorded beep would both be transcribed and set the clip's peak, which pins
+ * audio_clip_normalise()'s gain near 1x and leaves the speech inaudible. Silence keeps the timing
+ * honest instead; words spoken over the beep are lost, which is the cost of keeping the cue.
  *   - **Otherwise** the frame is kept as-is, displacing the oldest samples once
  *     the ring is full.
  *
@@ -96,7 +95,7 @@ void voice_preroll_reset(voice_preroll_t *rb);
  * @brief Offer one microphone frame. See the header note for the three cases.
  *
  * @param pcm              The frame; may be NULL only when @p capture_allowed is
- *                         false or @p cue_active is true (nothing is copied).
+ *                         false or @p cue_active is true (then the silence is 0).
  * @param n                Samples in the frame.
  * @param capture_allowed  ambient_capture_allowed()'s verdict for this frame.
  * @param cue_active       The voice turn's start cue overlapped this frame.

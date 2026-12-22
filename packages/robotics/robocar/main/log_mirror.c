@@ -38,6 +38,7 @@
 #include "freertos/ringbuf.h"
 #include "freertos/task.h"
 #include "log_mirror_core.h"
+#include "log_mqtt.h"
 #include "pin_config.h"
 
 #if LOG_MIRROR_UART0_ENABLED
@@ -66,6 +67,7 @@ static void mirror_enqueue(const char *fmt, va_list args)
     /* The GlitchTip breadcrumb ring (ADR-033) takes the same rendered line.
      * Like this hook it makes no logging calls and never waits. */
     event_report_breadcrumb(line, len);
+    log_mqtt_enqueue(line, len);
     if (xRingbufferSend(s_queue, line, len, 0) != pdTRUE) {
         atomic_fetch_add(&s_dropped, 1);
     }
@@ -179,6 +181,10 @@ esp_err_t log_mirror_init(void)
         s_queue = NULL;
         return ESP_ERR_NO_MEM;
     }
+
+    /* Its queue, too, exists before the hook. Without it the log still goes to
+     * USB and UART0; log_mqtt_start() reports it. */
+    (void)log_mqtt_init();
 
     /* The queue and the drain task exist before the hook can see them. */
     atomic_store(&s_ready, true);

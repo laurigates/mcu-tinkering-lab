@@ -22,9 +22,8 @@
 #    is answered, so the trigger is not simply deaf in this room. (Past the
 #    listener's 10 s idle cooldown from the cough's trigger.)
 #
-# Not here: the start cue as an in-band tone. The twin's cue is not a sound,
-# and while it plays a turn is running, so the listener asks for nothing
-# anyway (ambient_listener_core_vad(): voice_busy).
+# His own sounds, the cue, his voice, the horn and the servos, are in the other
+# us-a5 scenarios.
 id: us-a5-noise-does-not-start-a-turn
 stories: [US-A5]
 seed: 14

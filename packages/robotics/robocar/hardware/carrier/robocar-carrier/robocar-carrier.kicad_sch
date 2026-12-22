@@ -1835,6 +1835,251 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Connector_Generic:Conn_01x05"
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 0 7.62 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Conn_01x05"
+				(at 0 -7.62 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Generic connector, single row, 01x05, script generated (kicad-library-utils/schlib/autogen/connector/)"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "connector"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Connector*:*_1x??_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Conn_01x05_1_1"
+				(rectangle
+					(start -1.27 6.35)
+					(end 1.27 -6.35)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(rectangle
+					(start -1.27 5.207)
+					(end 0 4.953)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 2.667)
+					(end 0 2.413)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 0.127)
+					(end 0 -0.127)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -2.413)
+					(end 0 -2.667)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -4.953)
+					(end 0 -5.207)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(pin passive line
+					(at -5.08 5.08 0)
+					(length 3.81)
+					(name "Pin_1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 2.54 0)
+					(length 3.81)
+					(name "Pin_2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name "Pin_3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -2.54 0)
+					(length 3.81)
+					(name "Pin_4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -5.08 0)
+					(length 3.81)
+					(name "Pin_5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Connector_Generic:Conn_01x07"
 			(pin_names
 				(offset 1.016)
@@ -7577,6 +7822,184 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Jumper:SolderJumper_2_Open"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom no)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "JP"
+				(at 0 2.032 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "SolderJumper_2_Open"
+				(at 0 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 -7.62 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Solder Jumper, 2-pole, open"
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "solder jumper SPST"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "SolderJumper*Open*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "SolderJumper_2_Open_0_1"
+				(polyline
+					(pts
+						(xy -0.254 1.016) (xy -0.254 -1.016)
+					)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -0.254 -1.016)
+					(mid -1.2656 0)
+					(end -0.254 1.016)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(arc
+					(start 0.254 1.016)
+					(mid 1.2656 0)
+					(end 0.254 -1.016)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.254 1.016) (xy 0.254 -1.016)
+					)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "SolderJumper_2_Open_1_1"
+				(pin passive line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name "A"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 5.08 0 180)
+					(length 3.81)
+					(name "B"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Mechanical:MountingHole"
 			(pin_names
 				(offset 1.016)
@@ -11557,7 +11980,7 @@
 		)
 		(uuid "7aeac023-3b74-5993-b31a-583d7736d543")
 	)
-	(global_label "EXP_GPA7"
+	(global_label "CHG_CD"
 		(shape bidirectional)
 		(at 231.14 55.88 180)
 		(effects
@@ -11685,7 +12108,7 @@
 		)
 		(uuid "b8d3e15d-5b06-5dab-b70e-546276e1c850")
 	)
-	(global_label "EXP_GPB1"
+	(global_label "CHG_PG"
 		(shape bidirectional)
 		(at 231.14 66.04 180)
 		(effects
@@ -15562,7 +15985,7 @@
 		)
 		(uuid "01a564f8-6839-5631-92d0-a5a1c53be56f")
 	)
-	(global_label "+5V"
+	(global_label "BAT_5V"
 		(shape bidirectional)
 		(at 458.47 127 0)
 		(effects
@@ -16085,7 +16508,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Fuse:Fuse_1812_4532Metric_Pad1.30x3.40mm_HandSolder"
+		(property "Footprint" "Fuse:Fuse_2920_7451Metric_Pad2.10x5.45mm_HandSolder"
 			(at 645.16 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -16118,7 +16541,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C47263807"
+		(property "LCSC" "C910845"
 			(at 645.16 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -18567,7 +18990,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector_Generic:Conn_01x04")
+		(lib_id "Connector_Generic:Conn_01x05")
 		(at 520.7 157.48 0)
 		(unit 1)
 		(body_style 1)
@@ -18578,7 +19001,7 @@
 		(dnp no)
 		(uuid "fdea71e2-c7ab-54fa-b6a4-9c545fd7e341")
 		(property "Reference" "J11"
-			(at 515.62 152.4 0)
+			(at 515.62 149.86 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -18588,7 +19011,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "Test: 3V3 5V GND VBAT"
+		(property "Value" "Test: 3V3 G 5V G VBAT"
 			(at 515.62 166.37 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18599,7 +19022,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
+		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical"
 			(at 520.7 157.48 0)
 			(hide yes)
 			(show_name no)
@@ -18644,11 +19067,46 @@
 		(pin "4"
 			(uuid "a897f1f9-b65c-597d-830b-a31bcccb173b")
 		)
+		(pin "5"
+			(uuid "da63170e-bfe4-5337-bf46-da675a1d891f")
+		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
 					(reference "J11")
 					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 515.62 152.4) (xy 513.08 152.4)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "352e7335-1cfa-5c18-84b7-7ddfe57fb6db")
+	)
+	(global_label "+3V3"
+		(shape bidirectional)
+		(at 513.08 152.4 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "0d8bf98f-87e6-5acd-9d2d-bb5ed7317e54")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 513.08 152.4 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
 				)
 			)
 		)
@@ -18661,9 +19119,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "352e7335-1cfa-5c18-84b7-7ddfe57fb6db")
+		(uuid "ac8eab72-3ec9-5f2e-84ea-ba529894ad06")
 	)
-	(global_label "+3V3"
+	(global_label "GND"
 		(shape bidirectional)
 		(at 513.08 154.94 180)
 		(effects
@@ -18672,7 +19130,7 @@
 			)
 			(justify right)
 		)
-		(uuid "0d8bf98f-87e6-5acd-9d2d-bb5ed7317e54")
+		(uuid "ad8a9ceb-e180-5eef-a744-d24aa2eca117")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 513.08 154.94 0)
 			(hide yes)
@@ -18693,7 +19151,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "ac8eab72-3ec9-5f2e-84ea-ba529894ad06")
+		(uuid "3cbcdd2b-bc30-5f63-bb91-42908c28eebf")
 	)
 	(global_label "+5V"
 		(shape bidirectional)
@@ -18704,7 +19162,7 @@
 			)
 			(justify right)
 		)
-		(uuid "ad8a9ceb-e180-5eef-a744-d24aa2eca117")
+		(uuid "ffec994a-23ef-5928-8930-a8ff90c152de")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 513.08 157.48 0)
 			(hide yes)
@@ -18725,7 +19183,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "3cbcdd2b-bc30-5f63-bb91-42908c28eebf")
+		(uuid "ad49f748-5eac-5920-b26b-4855b47dc8d5")
 	)
 	(global_label "GND"
 		(shape bidirectional)
@@ -18736,7 +19194,7 @@
 			)
 			(justify right)
 		)
-		(uuid "ffec994a-23ef-5928-8930-a8ff90c152de")
+		(uuid "69062e23-af58-56c0-b8ab-2e5fac561537")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 513.08 160.02 0)
 			(hide yes)
@@ -18757,7 +19215,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "ad49f748-5eac-5920-b26b-4855b47dc8d5")
+		(uuid "c8440fd8-2e67-56fa-94ac-2edd0928654f")
 	)
 	(global_label "VBAT"
 		(shape bidirectional)
@@ -18768,7 +19226,7 @@
 			)
 			(justify right)
 		)
-		(uuid "69062e23-af58-56c0-b8ab-2e5fac561537")
+		(uuid "48090764-5eb7-57a0-9044-4ed4b1891538")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 513.08 162.56 0)
 			(hide yes)
@@ -19800,7 +20258,7 @@
 		)
 		(uuid "92d8b7c6-d121-5b9a-bbb0-a5230c8b586f")
 	)
-	(global_label "EXP_GPB1"
+	(global_label "CHG_PG"
 		(shape bidirectional)
 		(at 764.54 160.02 0)
 		(effects
@@ -20152,7 +20610,7 @@
 		)
 		(uuid "ddb431f0-4b8b-52de-a8b8-4c499045f719")
 	)
-	(global_label "EXP_GPA7"
+	(global_label "CHG_CD"
 		(shape bidirectional)
 		(at 746.76 175.26 180)
 		(effects
@@ -20893,7 +21351,7 @@
 		)
 		(uuid "154e606d-7103-5ec9-80a4-0706375fde74")
 	)
-	(global_label "+3V3"
+	(global_label "GND"
 		(shape bidirectional)
 		(at 203.2 195.58 180)
 		(effects
@@ -20925,7 +21383,7 @@
 		)
 		(uuid "7dd06bb0-ac9d-5501-8614-ff4028908522")
 	)
-	(global_label "GND"
+	(global_label "+3V3"
 		(shape bidirectional)
 		(at 203.2 198.12 180)
 		(effects
@@ -21108,7 +21566,7 @@
 		)
 		(uuid "22935770-4fb1-5ab0-ac33-0980b713ce4b")
 	)
-	(global_label "+3V3"
+	(global_label "GND"
 		(shape bidirectional)
 		(at 251.46 195.58 180)
 		(effects
@@ -21140,7 +21598,7 @@
 		)
 		(uuid "a8d4af67-f725-56a8-926b-e74ceacf9adf")
 	)
-	(global_label "GND"
+	(global_label "+3V3"
 		(shape bidirectional)
 		(at 251.46 198.12 180)
 		(effects
@@ -21517,18 +21975,18 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:L")
-		(at 393.7 198.12 0)
+		(lib_id "Jumper:SolderJumper_2_Open")
+		(at 398.78 195.58 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "fee050ec-a0be-5f30-9dd4-666321579fa1")
-		(property "Reference" "L1"
-			(at 393.7 193.04 0)
+		(uuid "a4dd06a1-d315-51cf-a02a-28add300b4fb")
+		(property "Reference" "JP1"
+			(at 393.7 193.294 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -21538,8 +21996,8 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1uH"
-			(at 393.7 204.47 0)
+		(property "Value" "BAT feed"
+			(at 393.7 199.136 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -21549,8 +22007,8 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Inductor_SMD:L_1008_2520Metric"
-			(at 393.7 198.12 0)
+		(property "Footprint" "Jumper:SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm"
+			(at 398.78 195.58 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21561,7 +22019,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 393.7 198.12 0)
+			(at 398.78 195.58 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21572,7 +22030,152 @@
 			)
 		)
 		(property "Description" ""
-			(at 393.7 198.12 0)
+			(at 398.78 195.58 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "67d10c96-700b-5210-a03a-1246fe1576e2")
+		)
+		(pin "2"
+			(uuid "dc6c8431-0919-5784-92e8-1335e5fa6006")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "JP1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 393.7 195.58) (xy 391.16 195.58)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "08c7db79-00a0-562c-860a-5ff2d3fc2583")
+	)
+	(global_label "+5V"
+		(shape bidirectional)
+		(at 391.16 195.58 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "41f181d9-b6fd-55c0-b971-cc2213b62bfe")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 391.16 195.58 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 403.86 195.58) (xy 406.4 195.58)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "500c2592-5a40-5470-803e-5d2d3183ff6b")
+	)
+	(global_label "BAT_5V"
+		(shape bidirectional)
+		(at 406.4 195.58 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "4a3cc13a-0f69-5631-937e-0620b403160e")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 406.4 195.58 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:L")
+		(at 444.5 198.12 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "fee050ec-a0be-5f30-9dd4-666321579fa1")
+		(property "Reference" "L1"
+			(at 444.5 193.04 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "1uH"
+			(at 444.5 204.47 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Inductor_SMD:L_1008_2520Metric"
+			(at 444.5 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 444.5 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 444.5 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21583,7 +22186,7 @@
 			)
 		)
 		(property "LCSC" "C435392"
-			(at 393.7 198.12 0)
+			(at 444.5 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21610,7 +22213,7 @@
 	)
 	(wire
 		(pts
-			(xy 393.7 194.31) (xy 393.7 191.77)
+			(xy 444.5 194.31) (xy 444.5 191.77)
 		)
 		(stroke
 			(width 0)
@@ -21620,7 +22223,7 @@
 	)
 	(global_label "CHG_SW"
 		(shape bidirectional)
-		(at 393.7 191.77 90)
+		(at 444.5 191.77 90)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -21629,7 +22232,7 @@
 		)
 		(uuid "ac309054-80c5-5685-9e9d-bc3e2731fe62")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 393.7 191.77 0)
+			(at 444.5 191.77 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21642,7 +22245,7 @@
 	)
 	(wire
 		(pts
-			(xy 393.7 201.93) (xy 393.7 204.47)
+			(xy 444.5 201.93) (xy 444.5 204.47)
 		)
 		(stroke
 			(width 0)
@@ -21652,7 +22255,7 @@
 	)
 	(global_label "CHG_PMID"
 		(shape bidirectional)
-		(at 393.7 204.47 270)
+		(at 444.5 204.47 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -21661,204 +22264,7 @@
 		)
 		(uuid "48fbe175-f7b4-5a13-a48d-16380b5d834b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 393.7 204.47 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Transistor_FET:DMP3013SFV")
-		(at 439.42 200.66 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "329984d5-0d75-52c2-9934-076d75fb74a8")
-		(property "Reference" "Q1"
-			(at 434.34 194.31 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "DMP3018SFV"
-			(at 434.34 208.28 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Package_SON:Diodes_PowerDI3333-8"
-			(at 439.42 200.66 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 439.42 200.66 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 439.42 200.66 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C461075"
-			(at 439.42 200.66 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "f7c0acf4-da09-526c-ad90-af1ecf4e1710")
-		)
-		(pin "2"
-			(uuid "3a6a9631-bb4f-5ae5-be86-610764efcfc4")
-		)
-		(pin "3"
-			(uuid "ed8d3a4d-695c-5e30-ac05-ebac958fa91e")
-		)
-		(pin "4"
-			(uuid "d20cd406-3599-5daa-917c-dafc3f9b8ad5")
-		)
-		(pin "5"
-			(uuid "96d3ff5c-984f-557b-885f-8b712753d971")
-		)
-		(instances
-			(project "robocar-carrier"
-				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "Q1")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 441.96 205.74) (xy 441.96 208.28)
-		)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(uuid "c7744b16-8cad-5a0f-9da2-1f18ae656442")
-	)
-	(global_label "PACK_COMMON"
-		(shape bidirectional)
-		(at 441.96 208.28 270)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "54510b7b-582d-56f7-a163-f0eef5003a7a")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 441.96 208.28 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 434.34 200.66) (xy 431.8 200.66)
-		)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(uuid "741a78ab-0d2c-5954-8847-dca47c00fbc7")
-	)
-	(global_label "PACK_GATE"
-		(shape bidirectional)
-		(at 431.8 200.66 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "67416422-f4ac-5c66-b42f-741c68303f09")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 431.8 200.66 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 441.96 195.58) (xy 441.96 193.04)
-		)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(uuid "7a4c7cdf-4668-5c58-83e1-f00a1a767cc8")
-	)
-	(global_label "PACK_IN"
-		(shape bidirectional)
-		(at 441.96 193.04 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "d637b28f-d261-5371-aa49-2d0fc5b556f5")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 441.96 193.04 0)
+			(at 444.5 204.47 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21879,8 +22285,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "355467f4-6005-5902-b711-9ca2a05be597")
-		(property "Reference" "Q2"
+		(uuid "329984d5-0d75-52c2-9934-076d75fb74a8")
+		(property "Reference" "Q1"
 			(at 485.14 194.31 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21947,24 +22353,24 @@
 			)
 		)
 		(pin "1"
-			(uuid "94b434e8-b803-5cce-9e85-25444128b9b8")
+			(uuid "f7c0acf4-da09-526c-ad90-af1ecf4e1710")
 		)
 		(pin "2"
-			(uuid "0405f74d-5c11-5059-9099-b5509e25e094")
+			(uuid "3a6a9631-bb4f-5ae5-be86-610764efcfc4")
 		)
 		(pin "3"
-			(uuid "acff35e3-bcf1-5393-bde5-26d0d189aa13")
+			(uuid "ed8d3a4d-695c-5e30-ac05-ebac958fa91e")
 		)
 		(pin "4"
-			(uuid "0c2656ae-9e2d-51eb-a6dd-20febc8727f5")
+			(uuid "d20cd406-3599-5daa-917c-dafc3f9b8ad5")
 		)
 		(pin "5"
-			(uuid "310be138-de29-5bb1-b217-4b64eb3c14a6")
+			(uuid "96d3ff5c-984f-557b-885f-8b712753d971")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "Q2")
+					(reference "Q1")
 					(unit 1)
 				)
 			)
@@ -21978,7 +22384,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "95122800-e4c7-5b9f-b393-d4470e9a9672")
+		(uuid "c7744b16-8cad-5a0f-9da2-1f18ae656442")
 	)
 	(global_label "PACK_COMMON"
 		(shape bidirectional)
@@ -21989,7 +22395,7 @@
 			)
 			(justify right)
 		)
-		(uuid "0ac356a1-994a-54e9-939d-36beb3f3040d")
+		(uuid "54510b7b-582d-56f7-a163-f0eef5003a7a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 492.76 208.28 0)
 			(hide yes)
@@ -22010,7 +22416,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "9f8ff5dc-8839-5dfb-a26b-0030f5b48dd5")
+		(uuid "741a78ab-0d2c-5954-8847-dca47c00fbc7")
 	)
 	(global_label "PACK_GATE"
 		(shape bidirectional)
@@ -22021,7 +22427,7 @@
 			)
 			(justify right)
 		)
-		(uuid "f554b0d2-a6bc-596e-9f4f-2c09e78843e0")
+		(uuid "67416422-f4ac-5c66-b42f-741c68303f09")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 482.6 200.66 0)
 			(hide yes)
@@ -22042,9 +22448,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "2f13bd83-a0ae-58b5-a0eb-4c2b6baea682")
+		(uuid "7a4c7cdf-4668-5c58-83e1-f00a1a767cc8")
 	)
-	(global_label "PACK_SWD"
+	(global_label "PACK_IN"
 		(shape bidirectional)
 		(at 492.76 193.04 90)
 		(effects
@@ -22053,7 +22459,7 @@
 			)
 			(justify left)
 		)
-		(uuid "7924fd73-31e3-51fc-ae8c-313ea5c79ab3")
+		(uuid "d637b28f-d261-5371-aa49-2d0fc5b556f5")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 492.76 193.04 0)
 			(hide yes)
@@ -22067,7 +22473,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Transistor_FET:Q_NMOS_GSD")
+		(lib_id "Transistor_FET:DMP3013SFV")
 		(at 541.02 200.66 0)
 		(unit 1)
 		(body_style 1)
@@ -22076,8 +22482,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "1d43beef-fcbd-5b05-93dc-02c0263f93ac")
-		(property "Reference" "Q3"
+		(uuid "355467f4-6005-5902-b711-9ca2a05be597")
+		(property "Reference" "Q2"
 			(at 535.94 194.31 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22088,7 +22494,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "2N7002"
+		(property "Value" "DMP3018SFV"
 			(at 535.94 208.28 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22099,7 +22505,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+		(property "Footprint" "Package_SON:Diodes_PowerDI3333-8"
 			(at 541.02 200.66 0)
 			(hide yes)
 			(show_name no)
@@ -22132,8 +22538,205 @@
 				)
 			)
 		)
-		(property "LCSC" "C8545"
+		(property "LCSC" "C461075"
 			(at 541.02 200.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "94b434e8-b803-5cce-9e85-25444128b9b8")
+		)
+		(pin "2"
+			(uuid "0405f74d-5c11-5059-9099-b5509e25e094")
+		)
+		(pin "3"
+			(uuid "acff35e3-bcf1-5393-bde5-26d0d189aa13")
+		)
+		(pin "4"
+			(uuid "0c2656ae-9e2d-51eb-a6dd-20febc8727f5")
+		)
+		(pin "5"
+			(uuid "310be138-de29-5bb1-b217-4b64eb3c14a6")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "Q2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 543.56 205.74) (xy 543.56 208.28)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "95122800-e4c7-5b9f-b393-d4470e9a9672")
+	)
+	(global_label "PACK_COMMON"
+		(shape bidirectional)
+		(at 543.56 208.28 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "0ac356a1-994a-54e9-939d-36beb3f3040d")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 543.56 208.28 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 535.94 200.66) (xy 533.4 200.66)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "9f8ff5dc-8839-5dfb-a26b-0030f5b48dd5")
+	)
+	(global_label "PACK_GATE"
+		(shape bidirectional)
+		(at 533.4 200.66 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "f554b0d2-a6bc-596e-9f4f-2c09e78843e0")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 533.4 200.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 543.56 195.58) (xy 543.56 193.04)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "2f13bd83-a0ae-58b5-a0eb-4c2b6baea682")
+	)
+	(global_label "PACK_SWD"
+		(shape bidirectional)
+		(at 543.56 193.04 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "7924fd73-31e3-51fc-ae8c-313ea5c79ab3")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 543.56 193.04 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Transistor_FET:Q_NMOS_GSD")
+		(at 591.82 200.66 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "1d43beef-fcbd-5b05-93dc-02c0263f93ac")
+		(property "Reference" "Q3"
+			(at 586.74 194.31 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "2N7002"
+			(at 586.74 208.28 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+			(at 591.82 200.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 591.82 200.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 591.82 200.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C8545"
+			(at 591.82 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22163,7 +22766,7 @@
 	)
 	(wire
 		(pts
-			(xy 535.94 200.66) (xy 533.4 200.66)
+			(xy 586.74 200.66) (xy 584.2 200.66)
 		)
 		(stroke
 			(width 0)
@@ -22173,7 +22776,7 @@
 	)
 	(global_label "PWR_HOLD"
 		(shape bidirectional)
-		(at 533.4 200.66 180)
+		(at 584.2 200.66 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -22182,7 +22785,7 @@
 		)
 		(uuid "e9a3721c-d4b5-5bc2-a6ca-9bbbf675ecf0")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 533.4 200.66 0)
+			(at 584.2 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22195,7 +22798,7 @@
 	)
 	(wire
 		(pts
-			(xy 543.56 205.74) (xy 543.56 208.28)
+			(xy 594.36 205.74) (xy 594.36 208.28)
 		)
 		(stroke
 			(width 0)
@@ -22205,7 +22808,7 @@
 	)
 	(global_label "GND"
 		(shape bidirectional)
-		(at 543.56 208.28 270)
+		(at 594.36 208.28 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -22214,7 +22817,7 @@
 		)
 		(uuid "6cef42db-5f54-5800-b72d-caee4ebdcb3f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 543.56 208.28 0)
+			(at 594.36 208.28 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22227,7 +22830,7 @@
 	)
 	(wire
 		(pts
-			(xy 543.56 195.58) (xy 543.56 193.04)
+			(xy 594.36 195.58) (xy 594.36 193.04)
 		)
 		(stroke
 			(width 0)
@@ -22237,7 +22840,7 @@
 	)
 	(global_label "PWR_SW"
 		(shape bidirectional)
-		(at 543.56 193.04 90)
+		(at 594.36 193.04 90)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -22246,187 +22849,7 @@
 		)
 		(uuid "74dfd156-1af1-5ecd-8656-a5382db4b8e1")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 543.56 193.04 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Transistor_BJT:Q_NPN_CBE")
-		(at 589.28 200.66 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "5f51d6f2-de48-5800-b989-6b6bd298ef60")
-		(property "Reference" "Q4"
-			(at 584.2 194.31 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "BC337"
-			(at 584.2 208.28 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline"
-			(at 589.28 200.66 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 589.28 200.66 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 589.28 200.66 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "1f5bec5a-183f-50cb-a787-b9fc60b32200")
-		)
-		(pin "2"
-			(uuid "826f0425-7f0e-58f2-8a77-0b07be4fd5d3")
-		)
-		(pin "3"
-			(uuid "36fdacaa-253e-5c66-9e4a-7044d11429a1")
-		)
-		(instances
-			(project "robocar-carrier"
-				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "Q4")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 591.82 195.58) (xy 591.82 193.04)
-		)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(uuid "1916f75f-66fd-5298-8195-48309bd968e7")
-	)
-	(global_label "HL_L_SW"
-		(shape bidirectional)
-		(at 591.82 193.04 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "5e2fbfdb-1350-5ba0-98cd-72da03387e49")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 591.82 193.04 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 584.2 200.66) (xy 581.66 200.66)
-		)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(uuid "32f36594-78b7-5b51-91e7-74042c5768d2")
-	)
-	(global_label "HL_L_BASE"
-		(shape bidirectional)
-		(at 581.66 200.66 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "537f0ef6-aab1-5763-b29b-157c41c0eace")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 581.66 200.66 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 591.82 205.74) (xy 591.82 208.28)
-		)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(uuid "f6885775-d76f-5861-952e-af2182d9b2c3")
-	)
-	(global_label "GND"
-		(shape bidirectional)
-		(at 591.82 208.28 270)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "cecac187-6dd6-5e7a-a1a6-64605fcde6bd")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 591.82 208.28 0)
+			(at 594.36 193.04 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22447,8 +22870,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "a106a27f-d720-5eef-895e-4332de9be391")
-		(property "Reference" "Q5"
+		(uuid "5f51d6f2-de48-5800-b989-6b6bd298ef60")
+		(property "Reference" "Q4"
 			(at 635 194.31 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22504,18 +22927,18 @@
 			)
 		)
 		(pin "1"
-			(uuid "6a899ae8-048c-5686-9480-d7393781e53a")
+			(uuid "1f5bec5a-183f-50cb-a787-b9fc60b32200")
 		)
 		(pin "2"
-			(uuid "882e75a9-a519-558b-9200-bd827986a459")
+			(uuid "826f0425-7f0e-58f2-8a77-0b07be4fd5d3")
 		)
 		(pin "3"
-			(uuid "62fe8cfd-c193-5214-ae98-918921623436")
+			(uuid "36fdacaa-253e-5c66-9e4a-7044d11429a1")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "Q5")
+					(reference "Q4")
 					(unit 1)
 				)
 			)
@@ -22529,9 +22952,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "f50e379a-9ca5-5398-b859-a88cc926a131")
+		(uuid "1916f75f-66fd-5298-8195-48309bd968e7")
 	)
-	(global_label "HL_R_SW"
+	(global_label "HL_L_SW"
 		(shape bidirectional)
 		(at 642.62 193.04 90)
 		(effects
@@ -22540,7 +22963,7 @@
 			)
 			(justify left)
 		)
-		(uuid "3a735d77-37bc-56c3-a91e-ba2caef2724c")
+		(uuid "5e2fbfdb-1350-5ba0-98cd-72da03387e49")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 642.62 193.04 0)
 			(hide yes)
@@ -22561,9 +22984,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "1dfad311-5dac-5feb-bd42-2de09f92849a")
+		(uuid "32f36594-78b7-5b51-91e7-74042c5768d2")
 	)
-	(global_label "HL_R_BASE"
+	(global_label "HL_L_BASE"
 		(shape bidirectional)
 		(at 632.46 200.66 180)
 		(effects
@@ -22572,7 +22995,7 @@
 			)
 			(justify right)
 		)
-		(uuid "280199b6-0ec6-5c60-9099-51cf20466031")
+		(uuid "537f0ef6-aab1-5763-b29b-157c41c0eace")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 632.46 200.66 0)
 			(hide yes)
@@ -22593,7 +23016,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "e35c9899-f1d9-568a-b836-bd2415e881b4")
+		(uuid "f6885775-d76f-5861-952e-af2182d9b2c3")
 	)
 	(global_label "GND"
 		(shape bidirectional)
@@ -22604,7 +23027,7 @@
 			)
 			(justify right)
 		)
-		(uuid "5c5fcd26-ed0e-5e6b-a418-6440fa142652")
+		(uuid "cecac187-6dd6-5e7a-a1a6-64605fcde6bd")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 642.62 208.28 0)
 			(hide yes)
@@ -22618,8 +23041,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:R")
-		(at 685.8 198.12 0)
+		(lib_id "Transistor_BJT:Q_NPN_CBE")
+		(at 690.88 200.66 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -22627,9 +23050,9 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "effe4872-cf36-50b0-a674-57e21d79362e")
-		(property "Reference" "R1"
-			(at 684.784 193.04 0)
+		(uuid "a106a27f-d720-5eef-895e-4332de9be391")
+		(property "Reference" "Q5"
+			(at 685.8 194.31 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -22639,8 +23062,8 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100"
-			(at 684.784 204.47 0)
+		(property "Value" "BC337"
+			(at 685.8 208.28 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -22650,8 +23073,8 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
-			(at 685.8 198.12 0)
+		(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline"
+			(at 690.88 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22662,7 +23085,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 685.8 198.12 0)
+			(at 690.88 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22673,7 +23096,187 @@
 			)
 		)
 		(property "Description" ""
-			(at 685.8 198.12 0)
+			(at 690.88 200.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "6a899ae8-048c-5686-9480-d7393781e53a")
+		)
+		(pin "2"
+			(uuid "882e75a9-a519-558b-9200-bd827986a459")
+		)
+		(pin "3"
+			(uuid "62fe8cfd-c193-5214-ae98-918921623436")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "Q5")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 693.42 195.58) (xy 693.42 193.04)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "f50e379a-9ca5-5398-b859-a88cc926a131")
+	)
+	(global_label "HL_R_SW"
+		(shape bidirectional)
+		(at 693.42 193.04 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "3a735d77-37bc-56c3-a91e-ba2caef2724c")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 693.42 193.04 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 685.8 200.66) (xy 683.26 200.66)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "1dfad311-5dac-5feb-bd42-2de09f92849a")
+	)
+	(global_label "HL_R_BASE"
+		(shape bidirectional)
+		(at 683.26 200.66 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "280199b6-0ec6-5c60-9099-51cf20466031")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 683.26 200.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 693.42 205.74) (xy 693.42 208.28)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "e35c9899-f1d9-568a-b836-bd2415e881b4")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 693.42 208.28 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "5c5fcd26-ed0e-5e6b-a418-6440fa142652")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 693.42 208.28 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 736.6 198.12 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "effe4872-cf36-50b0-a674-57e21d79362e")
+		(property "Reference" "R1"
+			(at 735.584 193.04 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100"
+			(at 735.584 204.47 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 736.6 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 736.6 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 736.6 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22684,7 +23287,7 @@
 			)
 		)
 		(property "LCSC" "C17408"
-			(at 685.8 198.12 0)
+			(at 736.6 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22711,7 +23314,7 @@
 	)
 	(wire
 		(pts
-			(xy 685.8 194.31) (xy 685.8 191.77)
+			(xy 736.6 194.31) (xy 736.6 191.77)
 		)
 		(stroke
 			(width 0)
@@ -22721,7 +23324,7 @@
 	)
 	(global_label "PIEZO"
 		(shape bidirectional)
-		(at 685.8 191.77 90)
+		(at 736.6 191.77 90)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -22730,7 +23333,7 @@
 		)
 		(uuid "e7d4db4f-9857-5a0c-9cbb-88509b95075a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 685.8 191.77 0)
+			(at 736.6 191.77 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22743,7 +23346,7 @@
 	)
 	(wire
 		(pts
-			(xy 685.8 201.93) (xy 685.8 204.47)
+			(xy 736.6 201.93) (xy 736.6 204.47)
 		)
 		(stroke
 			(width 0)
@@ -22753,7 +23356,7 @@
 	)
 	(global_label "PIEZO_DRV"
 		(shape bidirectional)
-		(at 685.8 204.47 270)
+		(at 736.6 204.47 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -22762,7 +23365,7 @@
 		)
 		(uuid "229f2924-c942-579d-8adc-13c289ffca1c")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 685.8 204.47 0)
+			(at 736.6 204.47 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22775,7 +23378,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 728.98 198.12 0)
+		(at 779.78 198.12 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -22785,7 +23388,7 @@
 		(dnp no)
 		(uuid "95636dd8-1d65-52b2-a575-1dc95ea30111")
 		(property "Reference" "R2"
-			(at 727.964 193.04 0)
+			(at 778.764 193.04 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -22796,7 +23399,7 @@
 			)
 		)
 		(property "Value" "2.2k"
-			(at 727.964 204.47 0)
+			(at 778.764 204.47 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -22807,7 +23410,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
-			(at 728.98 198.12 0)
+			(at 779.78 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22818,7 +23421,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 728.98 198.12 0)
+			(at 779.78 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22829,7 +23432,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 728.98 198.12 0)
+			(at 779.78 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22840,7 +23443,7 @@
 			)
 		)
 		(property "LCSC" "C17520"
-			(at 728.98 198.12 0)
+			(at 779.78 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22867,7 +23470,7 @@
 	)
 	(wire
 		(pts
-			(xy 728.98 194.31) (xy 728.98 191.77)
+			(xy 779.78 194.31) (xy 779.78 191.77)
 		)
 		(stroke
 			(width 0)
@@ -22877,7 +23480,7 @@
 	)
 	(global_label "+3V3"
 		(shape bidirectional)
-		(at 728.98 191.77 90)
+		(at 779.78 191.77 90)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -22886,7 +23489,7 @@
 		)
 		(uuid "9079c398-f8ff-5b75-aed1-ad497407b4fe")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 728.98 191.77 0)
+			(at 779.78 191.77 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22899,7 +23502,7 @@
 	)
 	(wire
 		(pts
-			(xy 728.98 201.93) (xy 728.98 204.47)
+			(xy 779.78 201.93) (xy 779.78 204.47)
 		)
 		(stroke
 			(width 0)
@@ -22909,7 +23512,7 @@
 	)
 	(global_label "CH0_SDA"
 		(shape bidirectional)
-		(at 728.98 204.47 270)
+		(at 779.78 204.47 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -22918,163 +23521,7 @@
 		)
 		(uuid "d43298ea-7aaf-591b-b774-1746631a5c07")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 728.98 204.47 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:R")
-		(at 772.16 198.12 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "c1fdeb85-2017-5344-bb70-475d1e5c26bb")
-		(property "Reference" "R3"
-			(at 771.144 193.04 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "2.2k"
-			(at 771.144 204.47 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
-			(at 772.16 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 772.16 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 772.16 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C17520"
-			(at 772.16 198.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "776458ed-76ca-5d0b-8da8-32a7846f80e3")
-		)
-		(pin "2"
-			(uuid "7dc8ea8a-38c0-58c6-ad43-98e3e3f2adcb")
-		)
-		(instances
-			(project "robocar-carrier"
-				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R3")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 772.16 194.31) (xy 772.16 191.77)
-		)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(uuid "1d2563af-3d19-5bc4-b983-aa47d5cf67b7")
-	)
-	(global_label "+3V3"
-		(shape bidirectional)
-		(at 772.16 191.77 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "1c5f8ef4-2b50-5656-b2d5-21e116be5621")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 772.16 191.77 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 772.16 201.93) (xy 772.16 204.47)
-		)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(uuid "325dfe79-2538-5767-b580-7d7786cefa35")
-	)
-	(global_label "CH0_SCL"
-		(shape bidirectional)
-		(at 772.16 204.47 270)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "859d6405-c02b-557c-ac14-1afa7c5e4c70")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 772.16 204.47 0)
+			(at 779.78 204.47 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23095,8 +23542,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "0c3bd81d-8f5d-5379-b9ed-6d76bcfbd410")
-		(property "Reference" "R4"
+		(uuid "c1fdeb85-2017-5344-bb70-475d1e5c26bb")
+		(property "Reference" "R3"
 			(at 44.704 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23163,15 +23610,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "b9dc8420-c631-583a-8c4c-5b73a3731c9e")
+			(uuid "776458ed-76ca-5d0b-8da8-32a7846f80e3")
 		)
 		(pin "2"
-			(uuid "9d5a4448-1ce8-5123-bc06-6c92c16ad67d")
+			(uuid "7dc8ea8a-38c0-58c6-ad43-98e3e3f2adcb")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R4")
+					(reference "R3")
 					(unit 1)
 				)
 			)
@@ -23185,7 +23632,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "4151b90d-a79a-569d-bcdc-7afdcc3fb376")
+		(uuid "1d2563af-3d19-5bc4-b983-aa47d5cf67b7")
 	)
 	(global_label "+3V3"
 		(shape bidirectional)
@@ -23196,7 +23643,7 @@
 			)
 			(justify left)
 		)
-		(uuid "9a1f8a22-a3ec-53cd-b8d4-c6738c859bb6")
+		(uuid "1c5f8ef4-2b50-5656-b2d5-21e116be5621")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 45.72 252.73 0)
 			(hide yes)
@@ -23217,9 +23664,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "dd1b9d81-754a-5952-80cd-7f041089e280")
+		(uuid "325dfe79-2538-5767-b580-7d7786cefa35")
 	)
-	(global_label "CH1_SDA"
+	(global_label "CH0_SCL"
 		(shape bidirectional)
 		(at 45.72 265.43 270)
 		(effects
@@ -23228,7 +23675,7 @@
 			)
 			(justify right)
 		)
-		(uuid "0cae327a-63f0-5eff-9e1d-fb12bfd25518")
+		(uuid "859d6405-c02b-557c-ac14-1afa7c5e4c70")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 45.72 265.43 0)
 			(hide yes)
@@ -23251,8 +23698,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "6dd5ef43-8a95-5a9b-b2a5-2ec8f12fcf11")
-		(property "Reference" "R5"
+		(uuid "0c3bd81d-8f5d-5379-b9ed-6d76bcfbd410")
+		(property "Reference" "R4"
 			(at 87.884 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23319,15 +23766,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "489bd1dc-d565-5d16-9266-ca6b9cc16109")
+			(uuid "b9dc8420-c631-583a-8c4c-5b73a3731c9e")
 		)
 		(pin "2"
-			(uuid "003f3314-0f2a-56cf-8783-6be4fdab0d7a")
+			(uuid "9d5a4448-1ce8-5123-bc06-6c92c16ad67d")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R5")
+					(reference "R4")
 					(unit 1)
 				)
 			)
@@ -23341,7 +23788,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "99df2151-59ce-5828-9d68-493fac55845d")
+		(uuid "4151b90d-a79a-569d-bcdc-7afdcc3fb376")
 	)
 	(global_label "+3V3"
 		(shape bidirectional)
@@ -23352,7 +23799,7 @@
 			)
 			(justify left)
 		)
-		(uuid "5fac01d4-2540-5351-854d-533f901e8412")
+		(uuid "9a1f8a22-a3ec-53cd-b8d4-c6738c859bb6")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 88.9 252.73 0)
 			(hide yes)
@@ -23373,9 +23820,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "cf721d4b-53f0-5ed0-bae6-7e9651f6e51c")
+		(uuid "dd1b9d81-754a-5952-80cd-7f041089e280")
 	)
-	(global_label "CH1_SCL"
+	(global_label "CH1_SDA"
 		(shape bidirectional)
 		(at 88.9 265.43 270)
 		(effects
@@ -23384,7 +23831,7 @@
 			)
 			(justify right)
 		)
-		(uuid "5ee3b13b-8bb6-52cb-9394-1677d5340fef")
+		(uuid "0cae327a-63f0-5eff-9e1d-fb12bfd25518")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 88.9 265.43 0)
 			(hide yes)
@@ -23407,8 +23854,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "38c540f1-fab8-55c9-bb81-f9d42b65d7bf")
-		(property "Reference" "R6"
+		(uuid "6dd5ef43-8a95-5a9b-b2a5-2ec8f12fcf11")
+		(property "Reference" "R5"
 			(at 131.064 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23475,15 +23922,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "3375c6a4-4b53-54d8-872b-bdc78f40a1ba")
+			(uuid "489bd1dc-d565-5d16-9266-ca6b9cc16109")
 		)
 		(pin "2"
-			(uuid "c046acdc-0180-5735-8023-03c55ac6a586")
+			(uuid "003f3314-0f2a-56cf-8783-6be4fdab0d7a")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R6")
+					(reference "R5")
 					(unit 1)
 				)
 			)
@@ -23497,7 +23944,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "39083e92-12f9-5d7b-90b6-6b71199fe298")
+		(uuid "99df2151-59ce-5828-9d68-493fac55845d")
 	)
 	(global_label "+3V3"
 		(shape bidirectional)
@@ -23508,7 +23955,7 @@
 			)
 			(justify left)
 		)
-		(uuid "202f451f-04ed-5c4d-91c5-0c6ae61b312f")
+		(uuid "5fac01d4-2540-5351-854d-533f901e8412")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 132.08 252.73 0)
 			(hide yes)
@@ -23529,9 +23976,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "1e5b81d0-4073-5f52-8e26-6ecf7e48377d")
+		(uuid "cf721d4b-53f0-5ed0-bae6-7e9651f6e51c")
 	)
-	(global_label "CH3_SDA"
+	(global_label "CH1_SCL"
 		(shape bidirectional)
 		(at 132.08 265.43 270)
 		(effects
@@ -23540,7 +23987,7 @@
 			)
 			(justify right)
 		)
-		(uuid "8c4da0d5-0b59-5d86-8c75-19528cfb2ff6")
+		(uuid "5ee3b13b-8bb6-52cb-9394-1677d5340fef")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 132.08 265.43 0)
 			(hide yes)
@@ -23563,8 +24010,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "a5d5935a-8e85-5ae1-9430-4821aefa07bf")
-		(property "Reference" "R7"
+		(uuid "38c540f1-fab8-55c9-bb81-f9d42b65d7bf")
+		(property "Reference" "R6"
 			(at 174.244 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23631,15 +24078,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "0ae590ad-49c8-5e37-9819-8049f9c55f43")
+			(uuid "3375c6a4-4b53-54d8-872b-bdc78f40a1ba")
 		)
 		(pin "2"
-			(uuid "e7645d95-84f7-5e87-8280-7e15921c6de5")
+			(uuid "c046acdc-0180-5735-8023-03c55ac6a586")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R7")
+					(reference "R6")
 					(unit 1)
 				)
 			)
@@ -23653,7 +24100,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "1559aa78-5857-598a-860f-916362fc1d1b")
+		(uuid "39083e92-12f9-5d7b-90b6-6b71199fe298")
 	)
 	(global_label "+3V3"
 		(shape bidirectional)
@@ -23664,7 +24111,7 @@
 			)
 			(justify left)
 		)
-		(uuid "9b059d2f-21b6-5056-a2e6-aab4a0f19097")
+		(uuid "202f451f-04ed-5c4d-91c5-0c6ae61b312f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 175.26 252.73 0)
 			(hide yes)
@@ -23685,9 +24132,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "100c3111-baa3-548e-bc11-038cd1da2941")
+		(uuid "1e5b81d0-4073-5f52-8e26-6ecf7e48377d")
 	)
-	(global_label "CH3_SCL"
+	(global_label "CH3_SDA"
 		(shape bidirectional)
 		(at 175.26 265.43 270)
 		(effects
@@ -23696,7 +24143,7 @@
 			)
 			(justify right)
 		)
-		(uuid "b5800f3d-61ed-57a8-afbe-66403fe5a0e0")
+		(uuid "8c4da0d5-0b59-5d86-8c75-19528cfb2ff6")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 175.26 265.43 0)
 			(hide yes)
@@ -23719,8 +24166,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "ff2442e8-590a-577f-ad95-e9a76a0d8dde")
-		(property "Reference" "R8"
+		(uuid "a5d5935a-8e85-5ae1-9430-4821aefa07bf")
+		(property "Reference" "R7"
 			(at 217.424 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23787,15 +24234,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "5b318631-374b-5228-a8dc-add3b7c3ca10")
+			(uuid "0ae590ad-49c8-5e37-9819-8049f9c55f43")
 		)
 		(pin "2"
-			(uuid "e7972264-61c6-5676-9b01-4c78882c9e59")
+			(uuid "e7645d95-84f7-5e87-8280-7e15921c6de5")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R8")
+					(reference "R7")
 					(unit 1)
 				)
 			)
@@ -23809,7 +24256,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "4afd316b-8859-5d15-aacd-3bed94aacf30")
+		(uuid "1559aa78-5857-598a-860f-916362fc1d1b")
 	)
 	(global_label "+3V3"
 		(shape bidirectional)
@@ -23820,7 +24267,7 @@
 			)
 			(justify left)
 		)
-		(uuid "41a79cd5-db5c-5772-918a-3123364fbecc")
+		(uuid "9b059d2f-21b6-5056-a2e6-aab4a0f19097")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 218.44 252.73 0)
 			(hide yes)
@@ -23841,9 +24288,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "3b41be8f-d000-503d-a9d1-363834d084a9")
+		(uuid "100c3111-baa3-548e-bc11-038cd1da2941")
 	)
-	(global_label "CH4_SDA"
+	(global_label "CH3_SCL"
 		(shape bidirectional)
 		(at 218.44 265.43 270)
 		(effects
@@ -23852,7 +24299,7 @@
 			)
 			(justify right)
 		)
-		(uuid "aed2d0a6-c38d-57f9-aeee-992d4e35db8b")
+		(uuid "b5800f3d-61ed-57a8-afbe-66403fe5a0e0")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 218.44 265.43 0)
 			(hide yes)
@@ -23875,8 +24322,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "8542b7a5-ba4a-590d-9d64-7635389c4fc3")
-		(property "Reference" "R9"
+		(uuid "ff2442e8-590a-577f-ad95-e9a76a0d8dde")
+		(property "Reference" "R8"
 			(at 258.064 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23943,15 +24390,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "ee2be34c-df3b-5433-a9b7-e5cbaf46f4cf")
+			(uuid "5b318631-374b-5228-a8dc-add3b7c3ca10")
 		)
 		(pin "2"
-			(uuid "47002cc9-ce94-5f8b-aa60-b0aa8332ceac")
+			(uuid "e7972264-61c6-5676-9b01-4c78882c9e59")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R9")
+					(reference "R8")
 					(unit 1)
 				)
 			)
@@ -23965,7 +24412,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "db63f05f-15b4-59a0-b137-99e269b318bd")
+		(uuid "4afd316b-8859-5d15-aacd-3bed94aacf30")
 	)
 	(global_label "+3V3"
 		(shape bidirectional)
@@ -23976,7 +24423,7 @@
 			)
 			(justify left)
 		)
-		(uuid "99b9d291-706b-5706-8d50-85772a1b3ccc")
+		(uuid "41a79cd5-db5c-5772-918a-3123364fbecc")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 259.08 252.73 0)
 			(hide yes)
@@ -23997,9 +24444,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "26e24f5c-4654-513f-a3aa-e99d45326a16")
+		(uuid "3b41be8f-d000-503d-a9d1-363834d084a9")
 	)
-	(global_label "CH4_SCL"
+	(global_label "CH4_SDA"
 		(shape bidirectional)
 		(at 259.08 265.43 270)
 		(effects
@@ -24008,7 +24455,7 @@
 			)
 			(justify right)
 		)
-		(uuid "323a31e8-32d6-5a9f-861c-e29d1454d5db")
+		(uuid "aed2d0a6-c38d-57f9-aeee-992d4e35db8b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 259.08 265.43 0)
 			(hide yes)
@@ -24031,8 +24478,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "2c2f5bdb-fc2d-5401-9524-4ce8dea41a5c")
-		(property "Reference" "R10"
+		(uuid "8542b7a5-ba4a-590d-9d64-7635389c4fc3")
+		(property "Reference" "R9"
 			(at 301.244 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24099,15 +24546,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "26611127-add5-5bf5-be01-9d40a8374376")
+			(uuid "ee2be34c-df3b-5433-a9b7-e5cbaf46f4cf")
 		)
 		(pin "2"
-			(uuid "2d4432ad-1516-5b79-801f-8b718d3a51c5")
+			(uuid "47002cc9-ce94-5f8b-aa60-b0aa8332ceac")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R10")
+					(reference "R9")
 					(unit 1)
 				)
 			)
@@ -24121,7 +24568,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "ca41fbb7-c1bc-5071-aa4e-f6ec264fecd2")
+		(uuid "db63f05f-15b4-59a0-b137-99e269b318bd")
 	)
 	(global_label "+3V3"
 		(shape bidirectional)
@@ -24132,7 +24579,7 @@
 			)
 			(justify left)
 		)
-		(uuid "b0e43d99-35f1-5bb7-9662-09b5f053bc12")
+		(uuid "99b9d291-706b-5706-8d50-85772a1b3ccc")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 302.26 252.73 0)
 			(hide yes)
@@ -24153,9 +24600,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "dade823f-c2fe-53df-b6bb-bd769b63a447")
+		(uuid "26e24f5c-4654-513f-a3aa-e99d45326a16")
 	)
-	(global_label "CH2_SDA"
+	(global_label "CH4_SCL"
 		(shape bidirectional)
 		(at 302.26 265.43 270)
 		(effects
@@ -24164,7 +24611,7 @@
 			)
 			(justify right)
 		)
-		(uuid "9cf706fc-c95e-5655-b715-be98a072ed2a")
+		(uuid "323a31e8-32d6-5a9f-861c-e29d1454d5db")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 302.26 265.43 0)
 			(hide yes)
@@ -24187,8 +24634,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "e0e6b455-7ba6-563c-a7cf-3b8614b63c5b")
-		(property "Reference" "R11"
+		(uuid "2c2f5bdb-fc2d-5401-9524-4ce8dea41a5c")
+		(property "Reference" "R10"
 			(at 344.424 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24255,15 +24702,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "1e6d5162-a8d6-5b9d-84e0-a18b848203a4")
+			(uuid "26611127-add5-5bf5-be01-9d40a8374376")
 		)
 		(pin "2"
-			(uuid "fa64c4ea-4b24-53e8-9f96-8b10306c9737")
+			(uuid "2d4432ad-1516-5b79-801f-8b718d3a51c5")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R11")
+					(reference "R10")
 					(unit 1)
 				)
 			)
@@ -24277,7 +24724,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "cef83b84-e088-5b52-ad2f-cb7521222d25")
+		(uuid "ca41fbb7-c1bc-5071-aa4e-f6ec264fecd2")
 	)
 	(global_label "+3V3"
 		(shape bidirectional)
@@ -24288,7 +24735,7 @@
 			)
 			(justify left)
 		)
-		(uuid "cd7f9239-9543-5d53-9642-e3d20cffcd0b")
+		(uuid "b0e43d99-35f1-5bb7-9662-09b5f053bc12")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 345.44 252.73 0)
 			(hide yes)
@@ -24309,9 +24756,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "afa80e68-9b8d-54b9-8643-f5fe4343088a")
+		(uuid "dade823f-c2fe-53df-b6bb-bd769b63a447")
 	)
-	(global_label "CH2_SCL"
+	(global_label "CH2_SDA"
 		(shape bidirectional)
 		(at 345.44 265.43 270)
 		(effects
@@ -24320,7 +24767,7 @@
 			)
 			(justify right)
 		)
-		(uuid "d70de819-afcd-51ee-ac4c-1409801ab6b6")
+		(uuid "9cf706fc-c95e-5655-b715-be98a072ed2a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 345.44 265.43 0)
 			(hide yes)
@@ -24343,8 +24790,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "f08f638e-9ef1-533b-a867-8efc01a613f2")
-		(property "Reference" "R12"
+		(uuid "e0e6b455-7ba6-563c-a7cf-3b8614b63c5b")
+		(property "Reference" "R11"
 			(at 387.604 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24411,15 +24858,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "6ba93201-6fcb-5c4f-96d5-e7b74c59224d")
+			(uuid "1e6d5162-a8d6-5b9d-84e0-a18b848203a4")
 		)
 		(pin "2"
-			(uuid "15120b81-cb23-53eb-a211-a51ca2fe3769")
+			(uuid "fa64c4ea-4b24-53e8-9f96-8b10306c9737")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R12")
+					(reference "R11")
 					(unit 1)
 				)
 			)
@@ -24433,7 +24880,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "38df7c76-db2c-5b39-bc22-8a6d362b6c94")
+		(uuid "cef83b84-e088-5b52-ad2f-cb7521222d25")
 	)
 	(global_label "+3V3"
 		(shape bidirectional)
@@ -24444,7 +24891,7 @@
 			)
 			(justify left)
 		)
-		(uuid "2d43b0be-9981-575b-9ceb-fa92569eddd6")
+		(uuid "cd7f9239-9543-5d53-9642-e3d20cffcd0b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 388.62 252.73 0)
 			(hide yes)
@@ -24465,9 +24912,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "f4c6b21f-b7d7-568b-ae44-0457c37d9c7d")
+		(uuid "afa80e68-9b8d-54b9-8643-f5fe4343088a")
 	)
-	(global_label "I2C_SDA"
+	(global_label "CH2_SCL"
 		(shape bidirectional)
 		(at 388.62 265.43 270)
 		(effects
@@ -24476,7 +24923,7 @@
 			)
 			(justify right)
 		)
-		(uuid "9e63bbdf-c7e3-5a6f-94af-b9670d2dae67")
+		(uuid "d70de819-afcd-51ee-ac4c-1409801ab6b6")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 388.62 265.43 0)
 			(hide yes)
@@ -24499,8 +24946,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "bf05d247-b811-57d4-b5ad-a6d120447f95")
-		(property "Reference" "R13"
+		(uuid "f08f638e-9ef1-533b-a867-8efc01a613f2")
+		(property "Reference" "R12"
 			(at 430.784 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24511,7 +24958,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "2.2k"
+		(property "Value" "10k"
 			(at 430.784 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24555,7 +25002,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17520"
+		(property "LCSC" "C17414"
 			(at 431.8 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -24567,15 +25014,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "2af112a9-acde-547f-9dac-5400c649da60")
+			(uuid "6ba93201-6fcb-5c4f-96d5-e7b74c59224d")
 		)
 		(pin "2"
-			(uuid "2c704cc4-4ccc-58e1-ae61-24d248368c27")
+			(uuid "15120b81-cb23-53eb-a211-a51ca2fe3769")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R13")
+					(reference "R12")
 					(unit 1)
 				)
 			)
@@ -24589,7 +25036,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "e249b390-7f18-5ffb-89f4-b26c4041ca2a")
+		(uuid "38df7c76-db2c-5b39-bc22-8a6d362b6c94")
 	)
 	(global_label "+3V3"
 		(shape bidirectional)
@@ -24600,7 +25047,7 @@
 			)
 			(justify left)
 		)
-		(uuid "6a1468d3-54cd-5387-8d87-49a4f8375cc4")
+		(uuid "2d43b0be-9981-575b-9ceb-fa92569eddd6")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 431.8 252.73 0)
 			(hide yes)
@@ -24621,9 +25068,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "b5a4d019-939e-59aa-8971-55c1d3b7177b")
+		(uuid "f4c6b21f-b7d7-568b-ae44-0457c37d9c7d")
 	)
-	(global_label "I2C_SCL"
+	(global_label "I2C_SDA"
 		(shape bidirectional)
 		(at 431.8 265.43 270)
 		(effects
@@ -24632,7 +25079,7 @@
 			)
 			(justify right)
 		)
-		(uuid "c0fe7994-511b-57e9-a502-fbcec1b5486f")
+		(uuid "9e63bbdf-c7e3-5a6f-94af-b9670d2dae67")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 431.8 265.43 0)
 			(hide yes)
@@ -24655,8 +25102,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "a4056629-e2c4-591b-bd6a-03b6d6c32933")
-		(property "Reference" "R14"
+		(uuid "bf05d247-b811-57d4-b5ad-a6d120447f95")
+		(property "Reference" "R13"
 			(at 471.424 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24667,7 +25114,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100k"
+		(property "Value" "10k"
 			(at 471.424 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24711,7 +25158,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C149504"
+		(property "LCSC" "C17414"
 			(at 472.44 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -24723,15 +25170,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "934c1085-80d3-5ada-8660-7d261d4a4d2d")
+			(uuid "2af112a9-acde-547f-9dac-5400c649da60")
 		)
 		(pin "2"
-			(uuid "a42350dc-dd95-5101-b592-81078bd431bf")
+			(uuid "2c704cc4-4ccc-58e1-ae61-24d248368c27")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R14")
+					(reference "R13")
 					(unit 1)
 				)
 			)
@@ -24745,9 +25192,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "6d414707-a12e-5646-b96a-9665d61e60ee")
+		(uuid "e249b390-7f18-5ffb-89f4-b26c4041ca2a")
 	)
-	(global_label "PACK_COMMON"
+	(global_label "+3V3"
 		(shape bidirectional)
 		(at 472.44 252.73 90)
 		(effects
@@ -24756,7 +25203,7 @@
 			)
 			(justify left)
 		)
-		(uuid "e9b2a226-3291-5d52-83f4-22f0af071ac3")
+		(uuid "6a1468d3-54cd-5387-8d87-49a4f8375cc4")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 472.44 252.73 0)
 			(hide yes)
@@ -24777,9 +25224,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "9184c600-c6bf-5d73-9b09-1ceaed504348")
+		(uuid "b5a4d019-939e-59aa-8971-55c1d3b7177b")
 	)
-	(global_label "PACK_GATE"
+	(global_label "I2C_SCL"
 		(shape bidirectional)
 		(at 472.44 265.43 270)
 		(effects
@@ -24788,7 +25235,7 @@
 			)
 			(justify right)
 		)
-		(uuid "b27865fe-031f-55f6-b3de-01579cdd4d97")
+		(uuid "c0fe7994-511b-57e9-a502-fbcec1b5486f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 472.44 265.43 0)
 			(hide yes)
@@ -24811,8 +25258,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "4fcca56b-6071-514a-adcc-5a43c5e3496f")
-		(property "Reference" "R15"
+		(uuid "a4056629-e2c4-591b-bd6a-03b6d6c32933")
+		(property "Reference" "R14"
 			(at 514.604 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24823,7 +25270,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "100k"
 			(at 514.604 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24867,7 +25314,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17414"
+		(property "LCSC" "C149504"
 			(at 515.62 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -24879,15 +25326,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "20f55576-dd3b-59b9-b94b-4a6cc51b114a")
+			(uuid "934c1085-80d3-5ada-8660-7d261d4a4d2d")
 		)
 		(pin "2"
-			(uuid "24c5fb75-1c72-5d72-9cad-f46788599b74")
+			(uuid "a42350dc-dd95-5101-b592-81078bd431bf")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R15")
+					(reference "R14")
 					(unit 1)
 				)
 			)
@@ -24901,9 +25348,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "28bda741-465f-538e-8fb1-631f7a0257e9")
+		(uuid "6d414707-a12e-5646-b96a-9665d61e60ee")
 	)
-	(global_label "PACK_GATE"
+	(global_label "PACK_COMMON"
 		(shape bidirectional)
 		(at 515.62 252.73 90)
 		(effects
@@ -24912,7 +25359,7 @@
 			)
 			(justify left)
 		)
-		(uuid "b0ec20d9-dba7-519c-b395-26c9ece7d9ed")
+		(uuid "e9b2a226-3291-5d52-83f4-22f0af071ac3")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 515.62 252.73 0)
 			(hide yes)
@@ -24933,9 +25380,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "3618a9b2-2719-5359-8790-501fc6482b31")
+		(uuid "9184c600-c6bf-5d73-9b09-1ceaed504348")
 	)
-	(global_label "PWR_SW"
+	(global_label "PACK_GATE"
 		(shape bidirectional)
 		(at 515.62 265.43 270)
 		(effects
@@ -24944,7 +25391,7 @@
 			)
 			(justify right)
 		)
-		(uuid "e115cf27-4a16-5163-a20f-94ba217462f8")
+		(uuid "b27865fe-031f-55f6-b3de-01579cdd4d97")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 515.62 265.43 0)
 			(hide yes)
@@ -24967,8 +25414,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "66335f90-d906-5de9-97e5-b3cd05150006")
-		(property "Reference" "R16"
+		(uuid "4fcca56b-6071-514a-adcc-5a43c5e3496f")
+		(property "Reference" "R15"
 			(at 557.784 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25035,15 +25482,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "b9fa96f2-8f10-506f-92c9-bf5bdd7da417")
+			(uuid "20f55576-dd3b-59b9-b94b-4a6cc51b114a")
 		)
 		(pin "2"
-			(uuid "b4f6f4ef-dcd6-5503-848b-37b8d08e3cfd")
+			(uuid "24c5fb75-1c72-5d72-9cad-f46788599b74")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R16")
+					(reference "R15")
 					(unit 1)
 				)
 			)
@@ -25057,9 +25504,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "41c0956c-cbdb-514e-94fc-fb886aeb5aa8")
+		(uuid "28bda741-465f-538e-8fb1-631f7a0257e9")
 	)
-	(global_label "PWR_HOLD"
+	(global_label "PACK_GATE"
 		(shape bidirectional)
 		(at 558.8 252.73 90)
 		(effects
@@ -25068,7 +25515,7 @@
 			)
 			(justify left)
 		)
-		(uuid "1f7684b0-7593-57d9-a9b8-705e0700fb5d")
+		(uuid "b0ec20d9-dba7-519c-b395-26c9ece7d9ed")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 558.8 252.73 0)
 			(hide yes)
@@ -25089,9 +25536,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "e70f83e8-1fd6-5dd1-b894-0b7d2df825b7")
+		(uuid "3618a9b2-2719-5359-8790-501fc6482b31")
 	)
-	(global_label "GND"
+	(global_label "PWR_SW"
 		(shape bidirectional)
 		(at 558.8 265.43 270)
 		(effects
@@ -25100,7 +25547,7 @@
 			)
 			(justify right)
 		)
-		(uuid "dea4efe1-a1d1-57ad-9c41-fcecf7ee5c00")
+		(uuid "e115cf27-4a16-5163-a20f-94ba217462f8")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 558.8 265.43 0)
 			(hide yes)
@@ -25123,8 +25570,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "ddd07803-0ae1-5047-916b-a416d67f4a5b")
-		(property "Reference" "R17"
+		(uuid "66335f90-d906-5de9-97e5-b3cd05150006")
+		(property "Reference" "R16"
 			(at 600.964 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25135,7 +25582,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100k"
+		(property "Value" "10k"
 			(at 600.964 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25179,7 +25626,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C149504"
+		(property "LCSC" "C17414"
 			(at 601.98 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -25191,15 +25638,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "0e6459e5-961a-5921-88c4-b653abc3a649")
+			(uuid "b9fa96f2-8f10-506f-92c9-bf5bdd7da417")
 		)
 		(pin "2"
-			(uuid "c8576f42-24de-5afb-a9c2-9e986831fb41")
+			(uuid "b4f6f4ef-dcd6-5503-848b-37b8d08e3cfd")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R17")
+					(reference "R16")
 					(unit 1)
 				)
 			)
@@ -25213,9 +25660,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "3793c441-7b59-5200-a958-c4df89f8f236")
+		(uuid "41c0956c-cbdb-514e-94fc-fb886aeb5aa8")
 	)
-	(global_label "VBAT"
+	(global_label "PWR_HOLD"
 		(shape bidirectional)
 		(at 601.98 252.73 90)
 		(effects
@@ -25224,7 +25671,7 @@
 			)
 			(justify left)
 		)
-		(uuid "5be25926-d8ee-5900-a712-3646c22288a1")
+		(uuid "1f7684b0-7593-57d9-a9b8-705e0700fb5d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 601.98 252.73 0)
 			(hide yes)
@@ -25245,9 +25692,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "54b9ce1d-4390-5348-b08b-1b7525368963")
+		(uuid "e70f83e8-1fd6-5dd1-b894-0b7d2df825b7")
 	)
-	(global_label "PACK_SENSE"
+	(global_label "GND"
 		(shape bidirectional)
 		(at 601.98 265.43 270)
 		(effects
@@ -25256,7 +25703,7 @@
 			)
 			(justify right)
 		)
-		(uuid "4e115b3f-9803-5e73-a0cb-2c766dcbf88f")
+		(uuid "dea4efe1-a1d1-57ad-9c41-fcecf7ee5c00")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 601.98 265.43 0)
 			(hide yes)
@@ -25279,8 +25726,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "ed1a9760-7e17-5a53-86ed-2ca49c02d711")
-		(property "Reference" "R18"
+		(uuid "ddd07803-0ae1-5047-916b-a416d67f4a5b")
+		(property "Reference" "R17"
 			(at 644.144 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25291,7 +25738,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "22k"
+		(property "Value" "100k"
 			(at 644.144 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25335,7 +25782,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17560"
+		(property "LCSC" "C149504"
 			(at 645.16 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -25347,15 +25794,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "3c441f32-3039-53f6-bf94-864455f79315")
+			(uuid "0e6459e5-961a-5921-88c4-b653abc3a649")
 		)
 		(pin "2"
-			(uuid "d5c25bb8-4ac5-513c-9795-cb7d51f59a71")
+			(uuid "c8576f42-24de-5afb-a9c2-9e986831fb41")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R18")
+					(reference "R17")
 					(unit 1)
 				)
 			)
@@ -25369,9 +25816,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "edbab1b3-2589-5d06-8862-267116d5265c")
+		(uuid "3793c441-7b59-5200-a958-c4df89f8f236")
 	)
-	(global_label "PACK_SENSE"
+	(global_label "VBAT"
 		(shape bidirectional)
 		(at 645.16 252.73 90)
 		(effects
@@ -25380,7 +25827,7 @@
 			)
 			(justify left)
 		)
-		(uuid "6065d591-6a08-5d77-a0bd-a0a6f134b5cd")
+		(uuid "5be25926-d8ee-5900-a712-3646c22288a1")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 645.16 252.73 0)
 			(hide yes)
@@ -25401,9 +25848,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "61d97a78-7819-53cc-b6da-40231fba9989")
+		(uuid "54b9ce1d-4390-5348-b08b-1b7525368963")
 	)
-	(global_label "GND"
+	(global_label "PACK_SENSE"
 		(shape bidirectional)
 		(at 645.16 265.43 270)
 		(effects
@@ -25412,7 +25859,7 @@
 			)
 			(justify right)
 		)
-		(uuid "403f4605-0efb-585a-9223-9bbfcb2cda5e")
+		(uuid "4e115b3f-9803-5e73-a0cb-2c766dcbf88f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 645.16 265.43 0)
 			(hide yes)
@@ -25435,8 +25882,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "577b0163-49d7-5fc9-8242-cdffa10300cd")
-		(property "Reference" "R19"
+		(uuid "ed1a9760-7e17-5a53-86ed-2ca49c02d711")
+		(property "Reference" "R18"
 			(at 684.784 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25447,7 +25894,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "820"
+		(property "Value" "22k"
 			(at 684.784 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25491,7 +25938,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17837"
+		(property "LCSC" "C17560"
 			(at 685.8 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -25503,15 +25950,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "eacea914-5699-5102-bd16-4836d0b92f80")
+			(uuid "3c441f32-3039-53f6-bf94-864455f79315")
 		)
 		(pin "2"
-			(uuid "175d8423-1d77-5ba8-a280-689091019fd5")
+			(uuid "d5c25bb8-4ac5-513c-9795-cb7d51f59a71")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R19")
+					(reference "R18")
 					(unit 1)
 				)
 			)
@@ -25525,9 +25972,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "ada62068-14d5-5ca6-b3ad-f180f359ed8c")
+		(uuid "edbab1b3-2589-5d06-8862-267116d5265c")
 	)
-	(global_label "CHG_ILIM"
+	(global_label "PACK_SENSE"
 		(shape bidirectional)
 		(at 685.8 252.73 90)
 		(effects
@@ -25536,7 +25983,7 @@
 			)
 			(justify left)
 		)
-		(uuid "b921b26d-b40d-5a72-b060-7686a163b6f6")
+		(uuid "6065d591-6a08-5d77-a0bd-a0a6f134b5cd")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 685.8 252.73 0)
 			(hide yes)
@@ -25557,7 +26004,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "df4c33b4-bf8b-54bf-a58c-b2b86e354683")
+		(uuid "61d97a78-7819-53cc-b6da-40231fba9989")
 	)
 	(global_label "GND"
 		(shape bidirectional)
@@ -25568,7 +26015,7 @@
 			)
 			(justify right)
 		)
-		(uuid "163d9894-b2e0-5c25-82d9-c805e9463ed4")
+		(uuid "403f4605-0efb-585a-9223-9bbfcb2cda5e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 685.8 265.43 0)
 			(hide yes)
@@ -25591,8 +26038,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "69ccf454-ac2a-5a1a-a90e-f09df006d3f6")
-		(property "Reference" "R20"
+		(uuid "577b0163-49d7-5fc9-8242-cdffa10300cd")
+		(property "Reference" "R19"
 			(at 727.964 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25603,7 +26050,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "300"
+		(property "Value" "820"
 			(at 727.964 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25647,7 +26094,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17617"
+		(property "LCSC" "C17837"
 			(at 728.98 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -25659,15 +26106,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "9239ea84-e0ce-5b93-8963-2f5deb24f0d2")
+			(uuid "eacea914-5699-5102-bd16-4836d0b92f80")
 		)
 		(pin "2"
-			(uuid "2688d528-f363-5e9f-9832-7f0fdd160184")
+			(uuid "175d8423-1d77-5ba8-a280-689091019fd5")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R20")
+					(reference "R19")
 					(unit 1)
 				)
 			)
@@ -25681,9 +26128,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "c2fa8e5e-73cc-5080-9171-14e2727df502")
+		(uuid "ada62068-14d5-5ca6-b3ad-f180f359ed8c")
 	)
-	(global_label "CHG_MIDSENSE"
+	(global_label "CHG_ILIM"
 		(shape bidirectional)
 		(at 728.98 252.73 90)
 		(effects
@@ -25692,7 +26139,7 @@
 			)
 			(justify left)
 		)
-		(uuid "453f088f-a084-5834-8384-743462349c0f")
+		(uuid "b921b26d-b40d-5a72-b060-7686a163b6f6")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 728.98 252.73 0)
 			(hide yes)
@@ -25713,9 +26160,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "987b9d77-49f7-5f19-995d-5b0ecbe749b3")
+		(uuid "df4c33b4-bf8b-54bf-a58c-b2b86e354683")
 	)
-	(global_label "CHG_MID"
+	(global_label "GND"
 		(shape bidirectional)
 		(at 728.98 265.43 270)
 		(effects
@@ -25724,7 +26171,7 @@
 			)
 			(justify right)
 		)
-		(uuid "04ceed48-f475-5824-bb4a-f566d780e516")
+		(uuid "163d9894-b2e0-5c25-82d9-c805e9463ed4")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 728.98 265.43 0)
 			(hide yes)
@@ -25747,8 +26194,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "ef22a780-900d-5769-9273-a4aa3711505c")
-		(property "Reference" "R21"
+		(uuid "69ccf454-ac2a-5a1a-a90e-f09df006d3f6")
+		(property "Reference" "R20"
 			(at 771.144 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25759,7 +26206,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "200"
+		(property "Value" "300"
 			(at 771.144 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25803,7 +26250,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17540"
+		(property "LCSC" "C17617"
 			(at 772.16 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -25815,15 +26262,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "92717fb9-00c4-5c9d-9427-ddaf6910e036")
+			(uuid "9239ea84-e0ce-5b93-8963-2f5deb24f0d2")
 		)
 		(pin "2"
-			(uuid "a9b1f96c-3148-55c9-9c68-c41f0ee177a0")
+			(uuid "2688d528-f363-5e9f-9832-7f0fdd160184")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R21")
+					(reference "R20")
 					(unit 1)
 				)
 			)
@@ -25837,9 +26284,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "c52875ed-ce20-5fc2-a44d-0659866cc974")
+		(uuid "c2fa8e5e-73cc-5080-9171-14e2727df502")
 	)
-	(global_label "CHG_CBSET"
+	(global_label "CHG_MIDSENSE"
 		(shape bidirectional)
 		(at 772.16 252.73 90)
 		(effects
@@ -25848,7 +26295,7 @@
 			)
 			(justify left)
 		)
-		(uuid "bf830d3b-c021-57c5-89b4-c061798b16c1")
+		(uuid "453f088f-a084-5834-8384-743462349c0f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 772.16 252.73 0)
 			(hide yes)
@@ -25869,7 +26316,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "bb814478-887f-510e-8d5b-338748468b8f")
+		(uuid "987b9d77-49f7-5f19-995d-5b0ecbe749b3")
 	)
 	(global_label "CHG_MID"
 		(shape bidirectional)
@@ -25880,7 +26327,7 @@
 			)
 			(justify right)
 		)
-		(uuid "5f72b353-6be6-53b3-8eaf-ade5dcc7d3d2")
+		(uuid "04ceed48-f475-5824-bb4a-f566d780e516")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 772.16 265.43 0)
 			(hide yes)
@@ -25903,8 +26350,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "97968145-43d1-5251-a2a7-48abdaca7b4f")
-		(property "Reference" "R22"
+		(uuid "ef22a780-900d-5769-9273-a4aa3711505c")
+		(property "Reference" "R21"
 			(at 44.704 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25971,15 +26418,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "6a138183-52de-5e3f-aa39-46be7cb182c7")
+			(uuid "92717fb9-00c4-5c9d-9427-ddaf6910e036")
 		)
 		(pin "2"
-			(uuid "cb7e7212-27ec-5092-9247-1f8a342cf70f")
+			(uuid "a9b1f96c-3148-55c9-9c68-c41f0ee177a0")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R22")
+					(reference "R21")
 					(unit 1)
 				)
 			)
@@ -25993,7 +26440,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "54ca8f6d-c87c-5168-9e03-07a428517c7d")
+		(uuid "c52875ed-ce20-5fc2-a44d-0659866cc974")
 	)
 	(global_label "CHG_CBSET"
 		(shape bidirectional)
@@ -26004,7 +26451,7 @@
 			)
 			(justify left)
 		)
-		(uuid "2f708799-caa7-50c8-bf64-5e71e11e8e0e")
+		(uuid "bf830d3b-c021-57c5-89b4-c061798b16c1")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 45.72 275.59 0)
 			(hide yes)
@@ -26025,7 +26472,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "e5ceb770-14f0-52b1-b6ed-860b1636b413")
+		(uuid "bb814478-887f-510e-8d5b-338748468b8f")
 	)
 	(global_label "CHG_MID"
 		(shape bidirectional)
@@ -26036,7 +26483,7 @@
 			)
 			(justify right)
 		)
-		(uuid "d6ab453b-9e92-50e8-b39e-0ac51e423b59")
+		(uuid "5f72b353-6be6-53b3-8eaf-ade5dcc7d3d2")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 45.72 288.29 0)
 			(hide yes)
@@ -26059,8 +26506,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "2c90510d-3814-5d7d-9843-94c47ff92fdb")
-		(property "Reference" "R23"
+		(uuid "97968145-43d1-5251-a2a7-48abdaca7b4f")
+		(property "Reference" "R22"
 			(at 87.884 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26127,15 +26574,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "d5dd0298-2b69-53b7-a38f-71025a768e62")
+			(uuid "6a138183-52de-5e3f-aa39-46be7cb182c7")
 		)
 		(pin "2"
-			(uuid "732024e8-aaae-58b0-8c0c-a06c3162d945")
+			(uuid "cb7e7212-27ec-5092-9247-1f8a342cf70f")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R23")
+					(reference "R22")
 					(unit 1)
 				)
 			)
@@ -26149,7 +26596,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "4c3344de-1e16-5886-958e-2f4f547101ac")
+		(uuid "54ca8f6d-c87c-5168-9e03-07a428517c7d")
 	)
 	(global_label "CHG_CBSET"
 		(shape bidirectional)
@@ -26160,7 +26607,7 @@
 			)
 			(justify left)
 		)
-		(uuid "b261c0d2-798a-5c92-98ee-c980f20e78ae")
+		(uuid "2f708799-caa7-50c8-bf64-5e71e11e8e0e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 88.9 275.59 0)
 			(hide yes)
@@ -26181,7 +26628,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "183d00e4-9e08-54c8-b9e0-cd263cf77d56")
+		(uuid "e5ceb770-14f0-52b1-b6ed-860b1636b413")
 	)
 	(global_label "CHG_MID"
 		(shape bidirectional)
@@ -26192,7 +26639,7 @@
 			)
 			(justify right)
 		)
-		(uuid "6ec12c84-6a4d-5723-8847-874aee2c09c9")
+		(uuid "d6ab453b-9e92-50e8-b39e-0ac51e423b59")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 88.9 288.29 0)
 			(hide yes)
@@ -26215,8 +26662,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "909e9d8b-b7be-5107-98e3-636d20a22b92")
-		(property "Reference" "R24"
+		(uuid "2c90510d-3814-5d7d-9843-94c47ff92fdb")
+		(property "Reference" "R23"
 			(at 131.064 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26283,15 +26730,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "1f42e4f9-f007-51c2-bd41-56e82e9a65c3")
+			(uuid "d5dd0298-2b69-53b7-a38f-71025a768e62")
 		)
 		(pin "2"
-			(uuid "b98b973f-e88f-55b6-a335-a039d718cb28")
+			(uuid "732024e8-aaae-58b0-8c0c-a06c3162d945")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R24")
+					(reference "R23")
 					(unit 1)
 				)
 			)
@@ -26305,7 +26752,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "9e0c81ee-009f-508f-b628-6a251c4664a1")
+		(uuid "4c3344de-1e16-5886-958e-2f4f547101ac")
 	)
 	(global_label "CHG_CBSET"
 		(shape bidirectional)
@@ -26316,7 +26763,7 @@
 			)
 			(justify left)
 		)
-		(uuid "f5ed4710-c4dc-5a23-98fc-54c5e3db10fc")
+		(uuid "b261c0d2-798a-5c92-98ee-c980f20e78ae")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 132.08 275.59 0)
 			(hide yes)
@@ -26337,7 +26784,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "c4462a2a-cf5f-554a-b195-fd2dc939eff7")
+		(uuid "183d00e4-9e08-54c8-b9e0-cd263cf77d56")
 	)
 	(global_label "CHG_MID"
 		(shape bidirectional)
@@ -26348,7 +26795,7 @@
 			)
 			(justify right)
 		)
-		(uuid "56b937a1-ac7e-57ad-bb83-b6655e726521")
+		(uuid "6ec12c84-6a4d-5723-8847-874aee2c09c9")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 132.08 288.29 0)
 			(hide yes)
@@ -26371,8 +26818,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "0a9daf22-483a-563a-b523-a47f6afcf445")
-		(property "Reference" "R25"
+		(uuid "909e9d8b-b7be-5107-98e3-636d20a22b92")
+		(property "Reference" "R24"
 			(at 174.244 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26383,7 +26830,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "5.23k"
+		(property "Value" "200"
 			(at 174.244 288.29 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26427,7 +26874,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17739"
+		(property "LCSC" "C17540"
 			(at 175.26 281.94 0)
 			(hide yes)
 			(show_name no)
@@ -26439,15 +26886,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "f287a1b0-c590-5c63-a484-18548e2f8106")
+			(uuid "1f42e4f9-f007-51c2-bd41-56e82e9a65c3")
 		)
 		(pin "2"
-			(uuid "06a9ea85-8e3d-5500-907b-a377323cce42")
+			(uuid "b98b973f-e88f-55b6-a335-a039d718cb28")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R25")
+					(reference "R24")
 					(unit 1)
 				)
 			)
@@ -26461,9 +26908,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "6af233c7-c53c-5393-9b70-7916b836cb3e")
+		(uuid "9e0c81ee-009f-508f-b628-6a251c4664a1")
 	)
-	(global_label "CHG_REGN"
+	(global_label "CHG_CBSET"
 		(shape bidirectional)
 		(at 175.26 275.59 90)
 		(effects
@@ -26472,7 +26919,7 @@
 			)
 			(justify left)
 		)
-		(uuid "be61acf6-8480-5027-91f5-129d6c2695df")
+		(uuid "f5ed4710-c4dc-5a23-98fc-54c5e3db10fc")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 175.26 275.59 0)
 			(hide yes)
@@ -26493,9 +26940,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "51b52bd2-01c4-548f-9134-48b2215cc713")
+		(uuid "c4462a2a-cf5f-554a-b195-fd2dc939eff7")
 	)
-	(global_label "CHG_TS"
+	(global_label "CHG_MID"
 		(shape bidirectional)
 		(at 175.26 288.29 270)
 		(effects
@@ -26504,7 +26951,7 @@
 			)
 			(justify right)
 		)
-		(uuid "3ebfff31-3c3a-5624-b729-0112c56459f8")
+		(uuid "56b937a1-ac7e-57ad-bb83-b6655e726521")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 175.26 288.29 0)
 			(hide yes)
@@ -26527,8 +26974,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "965e9bb3-adc9-5947-a7bb-f108ccde3d32")
-		(property "Reference" "R26"
+		(uuid "0a9daf22-483a-563a-b523-a47f6afcf445")
+		(property "Reference" "R25"
 			(at 217.424 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26539,7 +26986,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "30.1k"
+		(property "Value" "5.1k"
 			(at 217.424 288.29 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26583,7 +27030,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C21841"
+		(property "LCSC" "C27834"
 			(at 218.44 281.94 0)
 			(hide yes)
 			(show_name no)
@@ -26595,15 +27042,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "1ff5882a-c201-53b6-9a55-8543d2dcdf04")
+			(uuid "f287a1b0-c590-5c63-a484-18548e2f8106")
 		)
 		(pin "2"
-			(uuid "60de9034-0dd8-5004-8a63-7ddd09fcb5a7")
+			(uuid "06a9ea85-8e3d-5500-907b-a377323cce42")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R26")
+					(reference "R25")
 					(unit 1)
 				)
 			)
@@ -26617,9 +27064,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "5c5939fe-15b5-55e1-a240-5f5a48850f90")
+		(uuid "6af233c7-c53c-5393-9b70-7916b836cb3e")
 	)
-	(global_label "CHG_TS"
+	(global_label "CHG_REGN"
 		(shape bidirectional)
 		(at 218.44 275.59 90)
 		(effects
@@ -26628,7 +27075,7 @@
 			)
 			(justify left)
 		)
-		(uuid "15f95f35-dd5d-51f7-b536-f2072cadddbd")
+		(uuid "be61acf6-8480-5027-91f5-129d6c2695df")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 218.44 275.59 0)
 			(hide yes)
@@ -26649,9 +27096,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "61dff805-860b-5906-83df-cd7d3a3b3eb0")
+		(uuid "51b52bd2-01c4-548f-9134-48b2215cc713")
 	)
-	(global_label "GND"
+	(global_label "CHG_TS"
 		(shape bidirectional)
 		(at 218.44 288.29 270)
 		(effects
@@ -26660,7 +27107,7 @@
 			)
 			(justify right)
 		)
-		(uuid "8b7a1fc0-164f-5136-b189-fff58d93dd66")
+		(uuid "3ebfff31-3c3a-5624-b729-0112c56459f8")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 218.44 288.29 0)
 			(hide yes)
@@ -26683,8 +27130,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "d5a6a09b-76c7-5d58-9481-d4abfaa05c8e")
-		(property "Reference" "R27"
+		(uuid "965e9bb3-adc9-5947-a7bb-f108ccde3d32")
+		(property "Reference" "R26"
 			(at 258.064 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26695,7 +27142,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "22k"
 			(at 258.064 288.29 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26739,7 +27186,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17414"
+		(property "LCSC" "C17560"
 			(at 259.08 281.94 0)
 			(hide yes)
 			(show_name no)
@@ -26751,15 +27198,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "6031495f-ffe5-5472-a2ac-01f35092c53b")
+			(uuid "1ff5882a-c201-53b6-9a55-8543d2dcdf04")
 		)
 		(pin "2"
-			(uuid "4859e67a-f439-5964-bfe8-89d48b80a1d5")
+			(uuid "60de9034-0dd8-5004-8a63-7ddd09fcb5a7")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R27")
+					(reference "R26")
 					(unit 1)
 				)
 			)
@@ -26773,7 +27220,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "a436f141-681e-59eb-96ed-f78bb200aa6f")
+		(uuid "5c5939fe-15b5-55e1-a240-5f5a48850f90")
 	)
 	(global_label "CHG_TS"
 		(shape bidirectional)
@@ -26784,7 +27231,7 @@
 			)
 			(justify left)
 		)
-		(uuid "3cbfb9c2-dde6-5d08-9ed8-0a5c6f623431")
+		(uuid "15f95f35-dd5d-51f7-b536-f2072cadddbd")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 259.08 275.59 0)
 			(hide yes)
@@ -26805,7 +27252,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "2f6120e0-4ed9-520c-bffa-3a342486073e")
+		(uuid "61dff805-860b-5906-83df-cd7d3a3b3eb0")
 	)
 	(global_label "GND"
 		(shape bidirectional)
@@ -26816,7 +27263,7 @@
 			)
 			(justify right)
 		)
-		(uuid "fb55b39f-bd45-506f-8f05-41e27350dbf8")
+		(uuid "8b7a1fc0-164f-5136-b189-fff58d93dd66")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 259.08 288.29 0)
 			(hide yes)
@@ -26839,8 +27286,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "da761f86-345c-5f01-bfbb-003bf3b3cd76")
-		(property "Reference" "R28"
+		(uuid "d5a6a09b-76c7-5d58-9481-d4abfaa05c8e")
+		(property "Reference" "R27"
 			(at 301.244 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26907,15 +27354,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "b00ae129-939b-5a94-bb5b-1b843753bd95")
+			(uuid "6031495f-ffe5-5472-a2ac-01f35092c53b")
 		)
 		(pin "2"
-			(uuid "2d3e3fb4-a29f-5e02-aa15-3f8350cb61fd")
+			(uuid "4859e67a-f439-5964-bfe8-89d48b80a1d5")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R28")
+					(reference "R27")
 					(unit 1)
 				)
 			)
@@ -26929,9 +27376,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "8b2e5855-35bc-58e9-9084-8d943fef0482")
+		(uuid "a436f141-681e-59eb-96ed-f78bb200aa6f")
 	)
-	(global_label "CHG_REGN"
+	(global_label "CHG_TS"
 		(shape bidirectional)
 		(at 302.26 275.59 90)
 		(effects
@@ -26940,7 +27387,7 @@
 			)
 			(justify left)
 		)
-		(uuid "c8642a3a-ed0a-554f-992d-70227b960fff")
+		(uuid "3cbfb9c2-dde6-5d08-9ed8-0a5c6f623431")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 302.26 275.59 0)
 			(hide yes)
@@ -26961,9 +27408,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "197e755d-4313-569d-987e-8fbdfae81a9b")
+		(uuid "2f6120e0-4ed9-520c-bffa-3a342486073e")
 	)
-	(global_label "CHG_SDA"
+	(global_label "GND"
 		(shape bidirectional)
 		(at 302.26 288.29 270)
 		(effects
@@ -26972,7 +27419,7 @@
 			)
 			(justify right)
 		)
-		(uuid "905debee-3626-517e-a59a-660e07274875")
+		(uuid "fb55b39f-bd45-506f-8f05-41e27350dbf8")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 302.26 288.29 0)
 			(hide yes)
@@ -26995,8 +27442,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "37e05ebd-6df8-50c2-921a-658aefa7e02d")
-		(property "Reference" "R29"
+		(uuid "da761f86-345c-5f01-bfbb-003bf3b3cd76")
+		(property "Reference" "R28"
 			(at 344.424 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27063,15 +27510,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "881f2a56-e7be-5512-9338-bf1cb77aeb1c")
+			(uuid "b00ae129-939b-5a94-bb5b-1b843753bd95")
 		)
 		(pin "2"
-			(uuid "971ad4c0-4238-54b9-b02a-5b61678be6c4")
+			(uuid "2d3e3fb4-a29f-5e02-aa15-3f8350cb61fd")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R29")
+					(reference "R28")
 					(unit 1)
 				)
 			)
@@ -27085,7 +27532,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "7159ceb6-952a-5375-a299-9ee0579c9eb7")
+		(uuid "8b2e5855-35bc-58e9-9084-8d943fef0482")
 	)
 	(global_label "CHG_REGN"
 		(shape bidirectional)
@@ -27096,7 +27543,7 @@
 			)
 			(justify left)
 		)
-		(uuid "fab344e2-8190-51ed-a3b9-ff5d56b8949a")
+		(uuid "c8642a3a-ed0a-554f-992d-70227b960fff")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 345.44 275.59 0)
 			(hide yes)
@@ -27117,9 +27564,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "e63ca8c4-5ba3-5549-b697-e87f0379a0fd")
+		(uuid "197e755d-4313-569d-987e-8fbdfae81a9b")
 	)
-	(global_label "CHG_SCL"
+	(global_label "CHG_SDA"
 		(shape bidirectional)
 		(at 345.44 288.29 270)
 		(effects
@@ -27128,7 +27575,7 @@
 			)
 			(justify right)
 		)
-		(uuid "37f78445-45cc-5ed5-8c46-0d8421c5cbac")
+		(uuid "905debee-3626-517e-a59a-660e07274875")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 345.44 288.29 0)
 			(hide yes)
@@ -27151,8 +27598,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "8a71127b-2d53-59e2-b093-ee4d835d5420")
-		(property "Reference" "R30"
+		(uuid "37e05ebd-6df8-50c2-921a-658aefa7e02d")
+		(property "Reference" "R29"
 			(at 387.604 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27163,7 +27610,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "5.1k"
+		(property "Value" "10k"
 			(at 387.604 288.29 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27207,7 +27654,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C27834"
+		(property "LCSC" "C17414"
 			(at 388.62 281.94 0)
 			(hide yes)
 			(show_name no)
@@ -27219,15 +27666,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "9063ca9f-1b86-5683-b0e3-ef0d989143db")
+			(uuid "881f2a56-e7be-5512-9338-bf1cb77aeb1c")
 		)
 		(pin "2"
-			(uuid "9af2fc51-0653-5e88-b68f-ab0464f3c5c5")
+			(uuid "971ad4c0-4238-54b9-b02a-5b61678be6c4")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R30")
+					(reference "R29")
 					(unit 1)
 				)
 			)
@@ -27241,9 +27688,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "6cfcadd5-5a90-5227-ac24-a3331b2ad93d")
+		(uuid "7159ceb6-952a-5375-a299-9ee0579c9eb7")
 	)
-	(global_label "CHG_CC1"
+	(global_label "CHG_REGN"
 		(shape bidirectional)
 		(at 388.62 275.59 90)
 		(effects
@@ -27252,7 +27699,7 @@
 			)
 			(justify left)
 		)
-		(uuid "3a7509af-9845-5277-af7d-5528facbe845")
+		(uuid "fab344e2-8190-51ed-a3b9-ff5d56b8949a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 388.62 275.59 0)
 			(hide yes)
@@ -27273,9 +27720,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "362c565b-e0a8-5066-a89f-1fc0cd5e52d2")
+		(uuid "e63ca8c4-5ba3-5549-b697-e87f0379a0fd")
 	)
-	(global_label "GND"
+	(global_label "CHG_SCL"
 		(shape bidirectional)
 		(at 388.62 288.29 270)
 		(effects
@@ -27284,7 +27731,7 @@
 			)
 			(justify right)
 		)
-		(uuid "e0bc9df9-d627-52b3-a328-04806b25d88a")
+		(uuid "37f78445-45cc-5ed5-8c46-0d8421c5cbac")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 388.62 288.29 0)
 			(hide yes)
@@ -27307,8 +27754,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "6c21bf6d-e67e-5eda-9199-296c99824a4f")
-		(property "Reference" "R31"
+		(uuid "8a71127b-2d53-59e2-b093-ee4d835d5420")
+		(property "Reference" "R30"
 			(at 430.784 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27375,15 +27822,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "75a8abaf-4179-532c-a9a9-cf3600f0ef6f")
+			(uuid "9063ca9f-1b86-5683-b0e3-ef0d989143db")
 		)
 		(pin "2"
-			(uuid "2e4e20fa-308e-5bff-b59e-1df55305b55b")
+			(uuid "9af2fc51-0653-5e88-b68f-ab0464f3c5c5")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R31")
+					(reference "R30")
 					(unit 1)
 				)
 			)
@@ -27397,9 +27844,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "a2c32910-196f-5e6f-889c-8a6def9461c0")
+		(uuid "6cfcadd5-5a90-5227-ac24-a3331b2ad93d")
 	)
-	(global_label "CHG_CC2"
+	(global_label "CHG_CC1"
 		(shape bidirectional)
 		(at 431.8 275.59 90)
 		(effects
@@ -27408,7 +27855,7 @@
 			)
 			(justify left)
 		)
-		(uuid "255291d8-e38d-55ee-b828-76f8e230eaa7")
+		(uuid "3a7509af-9845-5277-af7d-5528facbe845")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 431.8 275.59 0)
 			(hide yes)
@@ -27429,7 +27876,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "d4e4da5c-ff19-5920-a338-748a27ce3e49")
+		(uuid "362c565b-e0a8-5066-a89f-1fc0cd5e52d2")
 	)
 	(global_label "GND"
 		(shape bidirectional)
@@ -27440,7 +27887,7 @@
 			)
 			(justify right)
 		)
-		(uuid "04ea03a7-8a27-5d44-bfde-f5ab7be2f5f2")
+		(uuid "e0bc9df9-d627-52b3-a328-04806b25d88a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 431.8 288.29 0)
 			(hide yes)
@@ -27463,8 +27910,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "4ac59a4c-7d2d-5113-9a0e-131d1a7f2c8b")
-		(property "Reference" "R32"
+		(uuid "6c21bf6d-e67e-5eda-9199-296c99824a4f")
+		(property "Reference" "R31"
 			(at 471.424 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27475,7 +27922,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "5.1k"
 			(at 471.424 288.29 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27519,7 +27966,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17414"
+		(property "LCSC" "C27834"
 			(at 472.44 281.94 0)
 			(hide yes)
 			(show_name no)
@@ -27531,15 +27978,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "d7d99d38-a4ae-58d8-829d-0827f8526fec")
+			(uuid "75a8abaf-4179-532c-a9a9-cf3600f0ef6f")
 		)
 		(pin "2"
-			(uuid "b96b3d7c-7470-5331-956d-937477e52088")
+			(uuid "2e4e20fa-308e-5bff-b59e-1df55305b55b")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R32")
+					(reference "R31")
 					(unit 1)
 				)
 			)
@@ -27553,9 +28000,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "00664cef-7104-5779-b551-901c7dac4709")
+		(uuid "a2c32910-196f-5e6f-889c-8a6def9461c0")
 	)
-	(global_label "+3V3"
+	(global_label "CHG_CC2"
 		(shape bidirectional)
 		(at 472.44 275.59 90)
 		(effects
@@ -27564,7 +28011,7 @@
 			)
 			(justify left)
 		)
-		(uuid "3d9e3d7b-bb97-5a11-b78e-13f3ed7fdcde")
+		(uuid "255291d8-e38d-55ee-b828-76f8e230eaa7")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 472.44 275.59 0)
 			(hide yes)
@@ -27585,9 +28032,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "49428421-8746-5cdd-8d26-0b213dbccbc0")
+		(uuid "d4e4da5c-ff19-5920-a338-748a27ce3e49")
 	)
-	(global_label "PWR_SENSE"
+	(global_label "GND"
 		(shape bidirectional)
 		(at 472.44 288.29 270)
 		(effects
@@ -27596,7 +28043,7 @@
 			)
 			(justify right)
 		)
-		(uuid "15e6a496-ce03-5a9f-8217-4746461fa0bd")
+		(uuid "04ea03a7-8a27-5d44-bfde-f5ab7be2f5f2")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 472.44 288.29 0)
 			(hide yes)
@@ -27619,8 +28066,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "de12b569-c2f1-5d62-9521-05f2e4b0552b")
-		(property "Reference" "R33"
+		(uuid "4ac59a4c-7d2d-5113-9a0e-131d1a7f2c8b")
+		(property "Reference" "R32"
 			(at 514.604 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27631,7 +28078,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1.5k"
+		(property "Value" "10k"
 			(at 514.604 288.29 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27675,7 +28122,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C4310"
+		(property "LCSC" "C17414"
 			(at 515.62 281.94 0)
 			(hide yes)
 			(show_name no)
@@ -27687,15 +28134,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "f2557f0a-dc68-5399-a90a-188bee364e89")
+			(uuid "d7d99d38-a4ae-58d8-829d-0827f8526fec")
 		)
 		(pin "2"
-			(uuid "e4cd2c64-8d38-55a7-973d-95263db983dc")
+			(uuid "b96b3d7c-7470-5331-956d-937477e52088")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R33")
+					(reference "R32")
 					(unit 1)
 				)
 			)
@@ -27709,9 +28156,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "097020f4-e605-585c-991b-8297181a6a3d")
+		(uuid "00664cef-7104-5779-b551-901c7dac4709")
 	)
-	(global_label "CHG_REGN"
+	(global_label "+3V3"
 		(shape bidirectional)
 		(at 515.62 275.59 90)
 		(effects
@@ -27720,7 +28167,7 @@
 			)
 			(justify left)
 		)
-		(uuid "ffb82941-4113-5074-bd7d-56ef620d5ee4")
+		(uuid "3d9e3d7b-bb97-5a11-b78e-13f3ed7fdcde")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 515.62 275.59 0)
 			(hide yes)
@@ -27741,9 +28188,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "aa9b96f8-96dc-521d-9b92-8abd93279dc6")
+		(uuid "49428421-8746-5cdd-8d26-0b213dbccbc0")
 	)
-	(global_label "CHG_STAT_LED"
+	(global_label "PWR_SENSE"
 		(shape bidirectional)
 		(at 515.62 288.29 270)
 		(effects
@@ -27752,7 +28199,7 @@
 			)
 			(justify right)
 		)
-		(uuid "c1468b11-d1ca-50a7-8c09-834241986713")
+		(uuid "15e6a496-ce03-5a9f-8217-4746461fa0bd")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 515.62 288.29 0)
 			(hide yes)
@@ -27775,8 +28222,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "a3ccc364-8180-5e7a-8b49-9f8a9599a77b")
-		(property "Reference" "R34"
+		(uuid "de12b569-c2f1-5d62-9521-05f2e4b0552b")
+		(property "Reference" "R33"
 			(at 557.784 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27787,7 +28234,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "2.2k"
+		(property "Value" "1.5k"
 			(at 557.784 288.29 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27831,7 +28278,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17520"
+		(property "LCSC" "C4310"
 			(at 558.8 281.94 0)
 			(hide yes)
 			(show_name no)
@@ -27843,15 +28290,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "90536a4c-dbc0-5250-9b93-95032b983a30")
+			(uuid "f2557f0a-dc68-5399-a90a-188bee364e89")
 		)
 		(pin "2"
-			(uuid "f3a5e842-0a50-5e8e-ad4e-0d87d5e07acb")
+			(uuid "e4cd2c64-8d38-55a7-973d-95263db983dc")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R34")
+					(reference "R33")
 					(unit 1)
 				)
 			)
@@ -27865,9 +28312,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "e9e5ac50-b3ee-55df-8598-1c1b462ae558")
+		(uuid "097020f4-e605-585c-991b-8297181a6a3d")
 	)
-	(global_label "+3V3"
+	(global_label "CHG_REGN"
 		(shape bidirectional)
 		(at 558.8 275.59 90)
 		(effects
@@ -27876,7 +28323,7 @@
 			)
 			(justify left)
 		)
-		(uuid "83a864a8-45de-58ca-9c1b-e0dc89749cd2")
+		(uuid "ffb82941-4113-5074-bd7d-56ef620d5ee4")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 558.8 275.59 0)
 			(hide yes)
@@ -27897,9 +28344,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "8397dffb-f80f-5703-b91f-3ac4abd5c98a")
+		(uuid "aa9b96f8-96dc-521d-9b92-8abd93279dc6")
 	)
-	(global_label "CH5_SDA"
+	(global_label "CHG_STAT_LED"
 		(shape bidirectional)
 		(at 558.8 288.29 270)
 		(effects
@@ -27908,7 +28355,7 @@
 			)
 			(justify right)
 		)
-		(uuid "28aa056a-a62a-5e4f-8eb4-bbacc099787a")
+		(uuid "c1468b11-d1ca-50a7-8c09-834241986713")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 558.8 288.29 0)
 			(hide yes)
@@ -27931,8 +28378,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "2414c5af-cc2b-5fc7-b100-be7d6ed514f2")
-		(property "Reference" "R35"
+		(uuid "a3ccc364-8180-5e7a-8b49-9f8a9599a77b")
+		(property "Reference" "R34"
 			(at 600.964 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27999,15 +28446,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "f57152de-5040-53c5-92f6-d050f611e70b")
+			(uuid "90536a4c-dbc0-5250-9b93-95032b983a30")
 		)
 		(pin "2"
-			(uuid "9765075f-0a30-52fd-9895-511cc0bb4233")
+			(uuid "f3a5e842-0a50-5e8e-ad4e-0d87d5e07acb")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R35")
+					(reference "R34")
 					(unit 1)
 				)
 			)
@@ -28021,7 +28468,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "13ed8115-8a34-583c-845f-3d788229b0ea")
+		(uuid "e9e5ac50-b3ee-55df-8598-1c1b462ae558")
 	)
 	(global_label "+3V3"
 		(shape bidirectional)
@@ -28032,7 +28479,7 @@
 			)
 			(justify left)
 		)
-		(uuid "7c72d245-7794-5a0c-b59d-a92772ea8d0e")
+		(uuid "83a864a8-45de-58ca-9c1b-e0dc89749cd2")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 601.98 275.59 0)
 			(hide yes)
@@ -28053,9 +28500,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "b41bd37d-66d1-5541-bb77-77e696784b8d")
+		(uuid "8397dffb-f80f-5703-b91f-3ac4abd5c98a")
 	)
-	(global_label "CH5_SCL"
+	(global_label "CH5_SDA"
 		(shape bidirectional)
 		(at 601.98 288.29 270)
 		(effects
@@ -28064,7 +28511,7 @@
 			)
 			(justify right)
 		)
-		(uuid "58376e2d-52e1-5649-8305-5f106417a610")
+		(uuid "28aa056a-a62a-5e4f-8eb4-bbacc099787a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 601.98 288.29 0)
 			(hide yes)
@@ -28087,8 +28534,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "7a96892f-bdc0-5dae-b3fd-71f4a7e6953a")
-		(property "Reference" "R36"
+		(uuid "2414c5af-cc2b-5fc7-b100-be7d6ed514f2")
+		(property "Reference" "R35"
 			(at 644.144 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -28155,15 +28602,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "a8c4132e-2d7e-5d0f-b1e2-4f87f7a09527")
+			(uuid "f57152de-5040-53c5-92f6-d050f611e70b")
 		)
 		(pin "2"
-			(uuid "c13b53bb-95cf-55aa-bf95-78c06604f335")
+			(uuid "9765075f-0a30-52fd-9895-511cc0bb4233")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R36")
+					(reference "R35")
 					(unit 1)
 				)
 			)
@@ -28177,7 +28624,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "06659d94-c959-5634-b2d8-ff4f33fd819f")
+		(uuid "13ed8115-8a34-583c-845f-3d788229b0ea")
 	)
 	(global_label "+3V3"
 		(shape bidirectional)
@@ -28188,7 +28635,7 @@
 			)
 			(justify left)
 		)
-		(uuid "94178688-3672-5035-a9c1-946d31d33a25")
+		(uuid "7c72d245-7794-5a0c-b59d-a92772ea8d0e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 645.16 275.59 0)
 			(hide yes)
@@ -28209,9 +28656,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "9be40cf5-dcd8-5fca-8988-8e7c787ac6ad")
+		(uuid "b41bd37d-66d1-5541-bb77-77e696784b8d")
 	)
-	(global_label "CH6_SDA"
+	(global_label "CH5_SCL"
 		(shape bidirectional)
 		(at 645.16 288.29 270)
 		(effects
@@ -28220,7 +28667,7 @@
 			)
 			(justify right)
 		)
-		(uuid "1427cdc8-9bdd-594e-86ee-f54b18910242")
+		(uuid "58376e2d-52e1-5649-8305-5f106417a610")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 645.16 288.29 0)
 			(hide yes)
@@ -28243,8 +28690,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "bed2a465-a86e-5a30-813b-7c33cb11fc2f")
-		(property "Reference" "R37"
+		(uuid "7a96892f-bdc0-5dae-b3fd-71f4a7e6953a")
+		(property "Reference" "R36"
 			(at 684.784 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -28311,15 +28758,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "01f29b38-5e4c-5ee4-b220-acc3879fcbc8")
+			(uuid "a8c4132e-2d7e-5d0f-b1e2-4f87f7a09527")
 		)
 		(pin "2"
-			(uuid "355fef98-f9a6-50bc-b03c-873bc4adfbc8")
+			(uuid "c13b53bb-95cf-55aa-bf95-78c06604f335")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R37")
+					(reference "R36")
 					(unit 1)
 				)
 			)
@@ -28333,7 +28780,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "225fdada-7f65-55b3-a62a-baadbeeb5ae1")
+		(uuid "06659d94-c959-5634-b2d8-ff4f33fd819f")
 	)
 	(global_label "+3V3"
 		(shape bidirectional)
@@ -28344,7 +28791,7 @@
 			)
 			(justify left)
 		)
-		(uuid "3841fec6-c799-5b03-9368-68fe963541a8")
+		(uuid "94178688-3672-5035-a9c1-946d31d33a25")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 685.8 275.59 0)
 			(hide yes)
@@ -28365,9 +28812,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "f98361e0-cbf8-519a-9177-efeb61bd6f42")
+		(uuid "9be40cf5-dcd8-5fca-8988-8e7c787ac6ad")
 	)
-	(global_label "CH6_SCL"
+	(global_label "CH6_SDA"
 		(shape bidirectional)
 		(at 685.8 288.29 270)
 		(effects
@@ -28376,7 +28823,7 @@
 			)
 			(justify right)
 		)
-		(uuid "65e2856f-93af-51ee-96ba-0a74efb20e1c")
+		(uuid "1427cdc8-9bdd-594e-86ee-f54b18910242")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 685.8 288.29 0)
 			(hide yes)
@@ -28399,8 +28846,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "3d1e4a56-6a63-5c89-af51-9cce5ca5b2b3")
-		(property "Reference" "R38"
+		(uuid "bed2a465-a86e-5a30-813b-7c33cb11fc2f")
+		(property "Reference" "R37"
 			(at 727.964 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -28411,7 +28858,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "47"
+		(property "Value" "2.2k"
 			(at 727.964 288.29 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -28455,7 +28902,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17714"
+		(property "LCSC" "C17520"
 			(at 728.98 281.94 0)
 			(hide yes)
 			(show_name no)
@@ -28467,15 +28914,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "aa4ccfb7-5e53-535f-bf25-d4b681c9dc3b")
+			(uuid "01f29b38-5e4c-5ee4-b220-acc3879fcbc8")
 		)
 		(pin "2"
-			(uuid "77448a32-076a-53e8-804d-6d45a4f1feed")
+			(uuid "355fef98-f9a6-50bc-b03c-873bc4adfbc8")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R38")
+					(reference "R37")
 					(unit 1)
 				)
 			)
@@ -28489,9 +28936,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "e37b9528-cbcc-5e1b-82e8-854ef8756385")
+		(uuid "225fdada-7f65-55b3-a62a-baadbeeb5ae1")
 	)
-	(global_label "HL_L_K"
+	(global_label "+3V3"
 		(shape bidirectional)
 		(at 728.98 275.59 90)
 		(effects
@@ -28500,7 +28947,7 @@
 			)
 			(justify left)
 		)
-		(uuid "a03e9fd8-291c-57b3-ac80-72e1e03488fb")
+		(uuid "3841fec6-c799-5b03-9368-68fe963541a8")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 728.98 275.59 0)
 			(hide yes)
@@ -28521,9 +28968,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "cdaad972-6396-591c-9027-935da7c39f93")
+		(uuid "f98361e0-cbf8-519a-9177-efeb61bd6f42")
 	)
-	(global_label "HL_L_SW"
+	(global_label "CH6_SCL"
 		(shape bidirectional)
 		(at 728.98 288.29 270)
 		(effects
@@ -28532,7 +28979,7 @@
 			)
 			(justify right)
 		)
-		(uuid "c027f90c-d1b5-5bb8-8d37-e8d0b1f5a59f")
+		(uuid "65e2856f-93af-51ee-96ba-0a74efb20e1c")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 728.98 288.29 0)
 			(hide yes)
@@ -28555,8 +29002,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "42e72a5b-f298-5666-90eb-f46925f67a3d")
-		(property "Reference" "R39"
+		(uuid "3d1e4a56-6a63-5c89-af51-9cce5ca5b2b3")
+		(property "Reference" "R38"
 			(at 771.144 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -28623,15 +29070,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "223a5527-273a-55aa-a97c-3ae442879c39")
+			(uuid "aa4ccfb7-5e53-535f-bf25-d4b681c9dc3b")
 		)
 		(pin "2"
-			(uuid "f7705d19-94e4-5765-bf4d-76bc42a85b5e")
+			(uuid "77448a32-076a-53e8-804d-6d45a4f1feed")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R39")
+					(reference "R38")
 					(unit 1)
 				)
 			)
@@ -28645,9 +29092,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "ce9552da-ad02-5f7b-90a1-cd89b623698a")
+		(uuid "e37b9528-cbcc-5e1b-82e8-854ef8756385")
 	)
-	(global_label "HL_R_K"
+	(global_label "HL_L_K"
 		(shape bidirectional)
 		(at 772.16 275.59 90)
 		(effects
@@ -28656,7 +29103,7 @@
 			)
 			(justify left)
 		)
-		(uuid "7a613f09-3da6-5398-ace5-c0d4eebd824f")
+		(uuid "a03e9fd8-291c-57b3-ac80-72e1e03488fb")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 772.16 275.59 0)
 			(hide yes)
@@ -28677,9 +29124,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "8b409013-388f-52d5-b7d8-7da6aa9b6811")
+		(uuid "cdaad972-6396-591c-9027-935da7c39f93")
 	)
-	(global_label "HL_R_SW"
+	(global_label "HL_L_SW"
 		(shape bidirectional)
 		(at 772.16 288.29 270)
 		(effects
@@ -28688,7 +29135,7 @@
 			)
 			(justify right)
 		)
-		(uuid "7c920444-c9a6-5567-9d0f-09596503c845")
+		(uuid "c027f90c-d1b5-5bb8-8d37-e8d0b1f5a59f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 772.16 288.29 0)
 			(hide yes)
@@ -28711,8 +29158,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "da618885-2ba8-5058-bb5c-415143bf7868")
-		(property "Reference" "R40"
+		(uuid "42e72a5b-f298-5666-90eb-f46925f67a3d")
+		(property "Reference" "R39"
 			(at 44.704 302.26 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -28723,7 +29170,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1k"
+		(property "Value" "47"
 			(at 44.704 313.69 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -28767,7 +29214,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17513"
+		(property "LCSC" "C17714"
 			(at 45.72 307.34 0)
 			(hide yes)
 			(show_name no)
@@ -28779,15 +29226,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "70723159-8064-5a40-8492-7b9009810145")
+			(uuid "223a5527-273a-55aa-a97c-3ae442879c39")
 		)
 		(pin "2"
-			(uuid "86fcf74d-a575-52fe-9bc4-678202292018")
+			(uuid "f7705d19-94e4-5765-bf4d-76bc42a85b5e")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R40")
+					(reference "R39")
 					(unit 1)
 				)
 			)
@@ -28801,9 +29248,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "f3a528f0-6a82-5ff5-99c9-a4f51837b53f")
+		(uuid "ce9552da-ad02-5f7b-90a1-cd89b623698a")
 	)
-	(global_label "HL_L_PWM"
+	(global_label "HL_R_K"
 		(shape bidirectional)
 		(at 45.72 300.99 90)
 		(effects
@@ -28812,7 +29259,7 @@
 			)
 			(justify left)
 		)
-		(uuid "d00ecefb-1bba-5c32-93d8-60eea03f701c")
+		(uuid "7a613f09-3da6-5398-ace5-c0d4eebd824f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 45.72 300.99 0)
 			(hide yes)
@@ -28833,9 +29280,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "16b16ca3-b206-5a57-bc3c-e3c20c0f45b9")
+		(uuid "8b409013-388f-52d5-b7d8-7da6aa9b6811")
 	)
-	(global_label "HL_L_BASE"
+	(global_label "HL_R_SW"
 		(shape bidirectional)
 		(at 45.72 313.69 270)
 		(effects
@@ -28844,7 +29291,7 @@
 			)
 			(justify right)
 		)
-		(uuid "329ecf65-76b3-5e57-83e0-363fd976d0fc")
+		(uuid "7c920444-c9a6-5567-9d0f-09596503c845")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 45.72 313.69 0)
 			(hide yes)
@@ -28867,8 +29314,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "e3f2eca6-f4d0-5af5-acc9-c811e96d11b1")
-		(property "Reference" "R41"
+		(uuid "da618885-2ba8-5058-bb5c-415143bf7868")
+		(property "Reference" "R40"
 			(at 87.884 302.26 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -28935,15 +29382,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "e560e65f-18a4-541e-84f1-62e80b9688e6")
+			(uuid "70723159-8064-5a40-8492-7b9009810145")
 		)
 		(pin "2"
-			(uuid "974333f5-746e-51a3-8ee8-cc278d6b7207")
+			(uuid "86fcf74d-a575-52fe-9bc4-678202292018")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R41")
+					(reference "R40")
 					(unit 1)
 				)
 			)
@@ -28957,9 +29404,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "b8c17248-8a11-524c-bd47-e3427a49f8a0")
+		(uuid "f3a528f0-6a82-5ff5-99c9-a4f51837b53f")
 	)
-	(global_label "HL_R_PWM"
+	(global_label "HL_L_PWM"
 		(shape bidirectional)
 		(at 88.9 300.99 90)
 		(effects
@@ -28968,7 +29415,7 @@
 			)
 			(justify left)
 		)
-		(uuid "b06fb3c5-9420-57f7-b642-41a157b13ba9")
+		(uuid "d00ecefb-1bba-5c32-93d8-60eea03f701c")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 88.9 300.99 0)
 			(hide yes)
@@ -28989,9 +29436,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "7049d616-23a9-5db5-a522-d881d13a2855")
+		(uuid "16b16ca3-b206-5a57-bc3c-e3c20c0f45b9")
 	)
-	(global_label "HL_R_BASE"
+	(global_label "HL_L_BASE"
 		(shape bidirectional)
 		(at 88.9 313.69 270)
 		(effects
@@ -29000,7 +29447,7 @@
 			)
 			(justify right)
 		)
-		(uuid "eadd71d5-867e-5f72-9a55-899d45b05bec")
+		(uuid "329ecf65-76b3-5e57-83e0-363fd976d0fc")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 88.9 313.69 0)
 			(hide yes)
@@ -29023,8 +29470,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "cab0ad75-b880-5a82-84ec-5776f8aece06")
-		(property "Reference" "R42"
+		(uuid "e3f2eca6-f4d0-5af5-acc9-c811e96d11b1")
+		(property "Reference" "R41"
 			(at 131.064 302.26 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29035,7 +29482,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "1k"
 			(at 131.064 313.69 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29079,7 +29526,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17414"
+		(property "LCSC" "C17513"
 			(at 132.08 307.34 0)
 			(hide yes)
 			(show_name no)
@@ -29091,15 +29538,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "6f010775-f317-5e04-8df0-5ab1031b69fc")
+			(uuid "e560e65f-18a4-541e-84f1-62e80b9688e6")
 		)
 		(pin "2"
-			(uuid "b270a0b6-03c7-5758-9529-c371c44dfcf9")
+			(uuid "974333f5-746e-51a3-8ee8-cc278d6b7207")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R42")
+					(reference "R41")
 					(unit 1)
 				)
 			)
@@ -29113,9 +29560,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "eb5c3522-f292-50c6-a0f1-3d78ae034524")
+		(uuid "b8c17248-8a11-524c-bd47-e3427a49f8a0")
 	)
-	(global_label "HL_L_BASE"
+	(global_label "HL_R_PWM"
 		(shape bidirectional)
 		(at 132.08 300.99 90)
 		(effects
@@ -29124,7 +29571,7 @@
 			)
 			(justify left)
 		)
-		(uuid "38f0c432-101d-5f67-ab21-8392ae71ca90")
+		(uuid "b06fb3c5-9420-57f7-b642-41a157b13ba9")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 132.08 300.99 0)
 			(hide yes)
@@ -29145,9 +29592,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "f1823704-2a96-50b7-8f9a-aba782300afb")
+		(uuid "7049d616-23a9-5db5-a522-d881d13a2855")
 	)
-	(global_label "GND"
+	(global_label "HL_R_BASE"
 		(shape bidirectional)
 		(at 132.08 313.69 270)
 		(effects
@@ -29156,7 +29603,7 @@
 			)
 			(justify right)
 		)
-		(uuid "ed0d412d-4b9e-5a57-bc2d-2f3d9a7af4b5")
+		(uuid "eadd71d5-867e-5f72-9a55-899d45b05bec")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 132.08 313.69 0)
 			(hide yes)
@@ -29179,8 +29626,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "09aa9b63-6228-5eb5-aa67-22f422376030")
-		(property "Reference" "R43"
+		(uuid "cab0ad75-b880-5a82-84ec-5776f8aece06")
+		(property "Reference" "R42"
 			(at 174.244 302.26 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29247,15 +29694,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "d7d1ac87-8182-527d-98ba-bb16f4d8ae78")
+			(uuid "6f010775-f317-5e04-8df0-5ab1031b69fc")
 		)
 		(pin "2"
-			(uuid "f3fd7f20-210a-56ae-9d17-8d052fc88ae5")
+			(uuid "b270a0b6-03c7-5758-9529-c371c44dfcf9")
 		)
 		(instances
 			(project "robocar-carrier"
 				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
-					(reference "R43")
+					(reference "R42")
 					(unit 1)
 				)
 			)
@@ -29269,9 +29716,9 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "e8438915-68e8-58cc-a33b-e26a60c73079")
+		(uuid "eb5c3522-f292-50c6-a0f1-3d78ae034524")
 	)
-	(global_label "HL_R_BASE"
+	(global_label "HL_L_BASE"
 		(shape bidirectional)
 		(at 175.26 300.99 90)
 		(effects
@@ -29280,7 +29727,7 @@
 			)
 			(justify left)
 		)
-		(uuid "51049798-6dc6-5ec2-aebe-76b75a8e7352")
+		(uuid "38f0c432-101d-5f67-ab21-8392ae71ca90")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 175.26 300.99 0)
 			(hide yes)
@@ -29301,7 +29748,7 @@
 			(width 0)
 			(type solid)
 		)
-		(uuid "5a389736-14dc-5bf4-88ec-6055ddd2e15c")
+		(uuid "f1823704-2a96-50b7-8f9a-aba782300afb")
 	)
 	(global_label "GND"
 		(shape bidirectional)
@@ -29312,7 +29759,7 @@
 			)
 			(justify right)
 		)
-		(uuid "2ce209eb-d77f-566d-bf93-c90ab83f6e7c")
+		(uuid "ed0d412d-4b9e-5a57-bc2d-2f3d9a7af4b5")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 175.26 313.69 0)
 			(hide yes)
@@ -29326,8 +29773,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Regulator_Linear:AP1117-15")
-		(at 223.52 307.34 0)
+		(lib_id "Device:R")
+		(at 218.44 307.34 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -29335,9 +29782,9 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "97197c00-2f7b-5c77-9df6-6b0fac087e27")
-		(property "Reference" "U2"
-			(at 215.9 304.165 0)
+		(uuid "09aa9b63-6228-5eb5-aa67-22f422376030")
+		(property "Reference" "R43"
+			(at 217.424 302.26 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -29347,8 +29794,8 @@
 				(justify left)
 			)
 		)
-		(property "Value" "AMS1117-3.3"
-			(at 215.9 317.5 0)
+		(property "Value" "10k"
+			(at 217.424 313.69 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -29358,8 +29805,8 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_TO_SOT_SMD:SOT-223-3_TabPin2"
-			(at 223.52 307.34 0)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 218.44 307.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29370,7 +29817,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 223.52 307.34 0)
+			(at 218.44 307.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29381,7 +29828,163 @@
 			)
 		)
 		(property "Description" ""
-			(at 223.52 307.34 0)
+			(at 218.44 307.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17414"
+			(at 218.44 307.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "d7d1ac87-8182-527d-98ba-bb16f4d8ae78")
+		)
+		(pin "2"
+			(uuid "f3fd7f20-210a-56ae-9d17-8d052fc88ae5")
+		)
+		(instances
+			(project "robocar-carrier"
+				(path "/681b4581-d311-5105-9cc7-1b74305d853c"
+					(reference "R43")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 218.44 303.53) (xy 218.44 300.99)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "e8438915-68e8-58cc-a33b-e26a60c73079")
+	)
+	(global_label "HL_R_BASE"
+		(shape bidirectional)
+		(at 218.44 300.99 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "51049798-6dc6-5ec2-aebe-76b75a8e7352")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 218.44 300.99 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 218.44 311.15) (xy 218.44 313.69)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "5a389736-14dc-5bf4-88ec-6055ddd2e15c")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 218.44 313.69 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "2ce209eb-d77f-566d-bf93-c90ab83f6e7c")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 218.44 313.69 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Regulator_Linear:AP1117-15")
+		(at 266.7 307.34 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "97197c00-2f7b-5c77-9df6-6b0fac087e27")
+		(property "Reference" "U2"
+			(at 259.08 304.165 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "AMS1117-3.3"
+			(at 259.08 317.5 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-223-3_TabPin2"
+			(at 266.7 307.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 266.7 307.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 266.7 307.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29392,7 +29995,7 @@
 			)
 		)
 		(property "LCSC" "C6186"
-			(at 223.52 307.34 0)
+			(at 266.7 307.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29422,7 +30025,7 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 314.96) (xy 223.52 317.5)
+			(xy 266.7 314.96) (xy 266.7 317.5)
 		)
 		(stroke
 			(width 0)
@@ -29432,7 +30035,7 @@
 	)
 	(global_label "GND"
 		(shape bidirectional)
-		(at 223.52 317.5 270)
+		(at 266.7 317.5 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -29441,7 +30044,7 @@
 		)
 		(uuid "8534c95b-ab20-5c97-8cdb-9951573dd61d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 223.52 317.5 0)
+			(at 266.7 317.5 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29454,7 +30057,7 @@
 	)
 	(wire
 		(pts
-			(xy 231.14 307.34) (xy 233.68 307.34)
+			(xy 274.32 307.34) (xy 276.86 307.34)
 		)
 		(stroke
 			(width 0)
@@ -29464,7 +30067,7 @@
 	)
 	(global_label "+3V3"
 		(shape bidirectional)
-		(at 233.68 307.34 0)
+		(at 276.86 307.34 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -29473,7 +30076,7 @@
 		)
 		(uuid "ab6caa52-f81e-58b2-a144-e2769d6793f3")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 233.68 307.34 0)
+			(at 276.86 307.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29486,7 +30089,7 @@
 	)
 	(wire
 		(pts
-			(xy 215.9 307.34) (xy 213.36 307.34)
+			(xy 259.08 307.34) (xy 256.54 307.34)
 		)
 		(stroke
 			(width 0)
@@ -29496,7 +30099,7 @@
 	)
 	(global_label "+5V"
 		(shape bidirectional)
-		(at 213.36 307.34 180)
+		(at 256.54 307.34 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -29505,7 +30108,7 @@
 		)
 		(uuid "688186d2-dae4-5da5-8816-8c91dede0596")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 213.36 307.34 0)
+			(at 256.54 307.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29518,7 +30121,7 @@
 	)
 	(symbol
 		(lib_id "Battery_Management:BQ25887RGE")
-		(at 281.94 325.12 0)
+		(at 325.12 325.12 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -29528,7 +30131,7 @@
 		(dnp no)
 		(uuid "3da433c6-b24d-5d26-ba99-ad157002dbd9")
 		(property "Reference" "U5"
-			(at 271.78 303.53 0)
+			(at 314.96 303.53 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -29539,7 +30142,7 @@
 			)
 		)
 		(property "Value" "BQ25887"
-			(at 271.78 350.52 0)
+			(at 314.96 350.52 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -29550,7 +30153,7 @@
 			)
 		)
 		(property "Footprint" "Package_DFN_QFN:Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm"
-			(at 281.94 325.12 0)
+			(at 325.12 325.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29561,7 +30164,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 281.94 325.12 0)
+			(at 325.12 325.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29572,7 +30175,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 281.94 325.12 0)
+			(at 325.12 325.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29583,7 +30186,7 @@
 			)
 		)
 		(property "LCSC" "C2761614"
-			(at 281.94 325.12 0)
+			(at 325.12 325.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29677,13 +30280,41 @@
 			)
 		)
 	)
-	(no_connect
-		(at 271.78 314.96)
-		(uuid "1d98065e-0c75-5bcf-9392-38a5dc694fb3")
+	(wire
+		(pts
+			(xy 314.96 314.96) (xy 312.42 314.96)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "570c79b3-d3eb-5e81-a5ae-00a5c7415986")
+	)
+	(global_label "CHG_PG"
+		(shape bidirectional)
+		(at 312.42 314.96 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "195eafae-416b-59b0-9ffb-1d2b563e06dc")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 312.42 314.96 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 	)
 	(wire
 		(pts
-			(xy 271.78 312.42) (xy 269.24 312.42)
+			(xy 314.96 312.42) (xy 312.42 312.42)
 		)
 		(stroke
 			(width 0)
@@ -29693,7 +30324,7 @@
 	)
 	(global_label "CHG_STAT"
 		(shape bidirectional)
-		(at 269.24 312.42 180)
+		(at 312.42 312.42 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -29702,7 +30333,7 @@
 		)
 		(uuid "e51870f7-1dd6-5e33-aa87-fdaaf24abd3f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 269.24 312.42 0)
+			(at 312.42 312.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29713,13 +30344,41 @@
 			)
 		)
 	)
-	(no_connect
-		(at 271.78 332.74)
-		(uuid "7a98dc35-3928-5767-a6c0-2f43217906a4")
+	(wire
+		(pts
+			(xy 314.96 332.74) (xy 312.42 332.74)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "f87fd19d-bf6c-5f7b-b4c0-36efd127aa72")
+	)
+	(global_label "CHG_CD"
+		(shape bidirectional)
+		(at 312.42 332.74 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "60232a75-7efd-5879-896c-24993dcea720")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 312.42 332.74 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 	)
 	(wire
 		(pts
-			(xy 271.78 322.58) (xy 269.24 322.58)
+			(xy 314.96 322.58) (xy 312.42 322.58)
 		)
 		(stroke
 			(width 0)
@@ -29729,7 +30388,7 @@
 	)
 	(global_label "CHG_SDA"
 		(shape bidirectional)
-		(at 269.24 322.58 180)
+		(at 312.42 322.58 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -29738,7 +30397,7 @@
 		)
 		(uuid "19fe38c4-35e2-5a4f-9702-6b202d4695e6")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 269.24 322.58 0)
+			(at 312.42 322.58 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29751,7 +30410,7 @@
 	)
 	(wire
 		(pts
-			(xy 271.78 320.04) (xy 269.24 320.04)
+			(xy 314.96 320.04) (xy 312.42 320.04)
 		)
 		(stroke
 			(width 0)
@@ -29761,7 +30420,7 @@
 	)
 	(global_label "CHG_SCL"
 		(shape bidirectional)
-		(at 269.24 320.04 180)
+		(at 312.42 320.04 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -29770,7 +30429,7 @@
 		)
 		(uuid "656a85d5-79cf-5534-b3d2-40f0afe9ce2c")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 269.24 320.04 0)
+			(at 312.42 320.04 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29782,12 +30441,12 @@
 		)
 	)
 	(no_connect
-		(at 271.78 327.66)
+		(at 314.96 327.66)
 		(uuid "af1e07ae-aa95-526d-a273-8a48fbf00993")
 	)
 	(wire
 		(pts
-			(xy 292.1 342.9) (xy 294.64 342.9)
+			(xy 335.28 342.9) (xy 337.82 342.9)
 		)
 		(stroke
 			(width 0)
@@ -29797,7 +30456,7 @@
 	)
 	(global_label "CHG_TS"
 		(shape bidirectional)
-		(at 294.64 342.9 0)
+		(at 337.82 342.9 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -29806,7 +30465,7 @@
 		)
 		(uuid "8658cf47-fe9a-5716-bb9f-b44dc5e73c4b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 294.64 342.9 0)
+			(at 337.82 342.9 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29819,7 +30478,7 @@
 	)
 	(wire
 		(pts
-			(xy 271.78 342.9) (xy 269.24 342.9)
+			(xy 314.96 342.9) (xy 312.42 342.9)
 		)
 		(stroke
 			(width 0)
@@ -29829,7 +30488,7 @@
 	)
 	(global_label "CHG_ILIM"
 		(shape bidirectional)
-		(at 269.24 342.9 180)
+		(at 312.42 342.9 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -29838,7 +30497,7 @@
 		)
 		(uuid "a3b93b45-71e1-5f07-b971-cc5f5ed9a207")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 269.24 342.9 0)
+			(at 312.42 342.9 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29851,7 +30510,7 @@
 	)
 	(wire
 		(pts
-			(xy 292.1 330.2) (xy 294.64 330.2)
+			(xy 335.28 330.2) (xy 337.82 330.2)
 		)
 		(stroke
 			(width 0)
@@ -29861,7 +30520,7 @@
 	)
 	(global_label "CHG_MIDSENSE"
 		(shape bidirectional)
-		(at 294.64 330.2 0)
+		(at 337.82 330.2 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -29870,7 +30529,7 @@
 		)
 		(uuid "cf0509fc-d1a5-5064-bc55-a463e8f805c7")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 294.64 330.2 0)
+			(at 337.82 330.2 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29883,7 +30542,7 @@
 	)
 	(wire
 		(pts
-			(xy 292.1 332.74) (xy 294.64 332.74)
+			(xy 335.28 332.74) (xy 337.82 332.74)
 		)
 		(stroke
 			(width 0)
@@ -29893,7 +30552,7 @@
 	)
 	(global_label "CHG_CBSET"
 		(shape bidirectional)
-		(at 294.64 332.74 0)
+		(at 337.82 332.74 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -29902,7 +30561,7 @@
 		)
 		(uuid "765071d0-188a-5abf-8499-cf7a0902ff42")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 294.64 332.74 0)
+			(at 337.82 332.74 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29915,7 +30574,7 @@
 	)
 	(wire
 		(pts
-			(xy 292.1 337.82) (xy 294.64 337.82)
+			(xy 335.28 337.82) (xy 337.82 337.82)
 		)
 		(stroke
 			(width 0)
@@ -29925,7 +30584,7 @@
 	)
 	(global_label "CHG_REGN"
 		(shape bidirectional)
-		(at 294.64 337.82 0)
+		(at 337.82 337.82 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -29934,7 +30593,7 @@
 		)
 		(uuid "08f52f65-f580-57a0-8e4e-0971e988d067")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 294.64 337.82 0)
+			(at 337.82 337.82 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29947,7 +30606,7 @@
 	)
 	(wire
 		(pts
-			(xy 292.1 317.5) (xy 294.64 317.5)
+			(xy 335.28 317.5) (xy 337.82 317.5)
 		)
 		(stroke
 			(width 0)
@@ -29957,7 +30616,7 @@
 	)
 	(global_label "CHG_BTST"
 		(shape bidirectional)
-		(at 294.64 317.5 0)
+		(at 337.82 317.5 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -29966,7 +30625,7 @@
 		)
 		(uuid "d228032e-2544-5a81-a077-6d306e4388ae")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 294.64 317.5 0)
+			(at 337.82 317.5 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29979,7 +30638,7 @@
 	)
 	(wire
 		(pts
-			(xy 292.1 325.12) (xy 294.64 325.12)
+			(xy 335.28 325.12) (xy 337.82 325.12)
 		)
 		(stroke
 			(width 0)
@@ -29989,7 +30648,7 @@
 	)
 	(global_label "CHG_BAT"
 		(shape bidirectional)
-		(at 294.64 325.12 0)
+		(at 337.82 325.12 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -29998,7 +30657,7 @@
 		)
 		(uuid "3d02b3d7-f1df-587d-af7c-b4eb5301e0e3")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 294.64 325.12 0)
+			(at 337.82 325.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -30011,7 +30670,7 @@
 	)
 	(wire
 		(pts
-			(xy 271.78 340.36) (xy 269.24 340.36)
+			(xy 314.96 340.36) (xy 312.42 340.36)
 		)
 		(stroke
 			(width 0)
@@ -30021,7 +30680,7 @@
 	)
 	(global_label "CHG_SNS"
 		(shape bidirectional)
-		(at 269.24 340.36 180)
+		(at 312.42 340.36 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -30030,7 +30689,7 @@
 		)
 		(uuid "45911fe9-4db7-54e0-9c66-b35358ba8e19")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 269.24 340.36 0)
+			(at 312.42 340.36 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -30043,7 +30702,7 @@
 	)
 	(wire
 		(pts
-			(xy 292.1 312.42) (xy 294.64 312.42)
+			(xy 335.28 312.42) (xy 337.82 312.42)
 		)
 		(stroke
 			(width 0)
@@ -30053,7 +30712,7 @@
 	)
 	(global_label "CHG_SW"
 		(shape bidirectional)
-		(at 294.64 312.42 0)
+		(at 337.82 312.42 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -30062,7 +30721,7 @@
 		)
 		(uuid "a58da647-0312-542b-b2c2-d997259132b1")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 294.64 312.42 0)
+			(at 337.82 312.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -30075,7 +30734,7 @@
 	)
 	(wire
 		(pts
-			(xy 281.94 347.98) (xy 281.94 350.52)
+			(xy 325.12 347.98) (xy 325.12 350.52)
 		)
 		(stroke
 			(width 0)
@@ -30085,7 +30744,7 @@
 	)
 	(global_label "GND"
 		(shape bidirectional)
-		(at 281.94 350.52 270)
+		(at 325.12 350.52 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -30094,7 +30753,7 @@
 		)
 		(uuid "033e1135-bfc4-5a4e-9b10-ff144a092cab")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 281.94 350.52 0)
+			(at 325.12 350.52 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -30107,7 +30766,7 @@
 	)
 	(wire
 		(pts
-			(xy 292.1 307.34) (xy 294.64 307.34)
+			(xy 335.28 307.34) (xy 337.82 307.34)
 		)
 		(stroke
 			(width 0)
@@ -30117,7 +30776,7 @@
 	)
 	(global_label "CHG_PMID"
 		(shape bidirectional)
-		(at 294.64 307.34 0)
+		(at 337.82 307.34 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -30126,7 +30785,7 @@
 		)
 		(uuid "d696f23c-3968-55b7-af45-3386980cc187")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 294.64 307.34 0)
+			(at 337.82 307.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -30139,7 +30798,7 @@
 	)
 	(wire
 		(pts
-			(xy 271.78 307.34) (xy 269.24 307.34)
+			(xy 314.96 307.34) (xy 312.42 307.34)
 		)
 		(stroke
 			(width 0)
@@ -30149,7 +30808,7 @@
 	)
 	(global_label "CHG_VBUS"
 		(shape bidirectional)
-		(at 269.24 307.34 180)
+		(at 312.42 307.34 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -30158,7 +30817,7 @@
 		)
 		(uuid "a8041bda-133e-57e2-ae66-599dbc6a9eb9")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 269.24 307.34 0)
+			(at 312.42 307.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -30171,7 +30830,7 @@
 	)
 	(wire
 		(pts
-			(xy 271.78 330.2) (xy 269.24 330.2)
+			(xy 314.96 330.2) (xy 312.42 330.2)
 		)
 		(stroke
 			(width 0)
@@ -30181,7 +30840,7 @@
 	)
 	(global_label "GND"
 		(shape bidirectional)
-		(at 269.24 330.2 180)
+		(at 312.42 330.2 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -30190,7 +30849,7 @@
 		)
 		(uuid "8cf9661f-fc88-5684-bd19-05021ff30203")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 269.24 330.2 0)
+			(at 312.42 330.2 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)

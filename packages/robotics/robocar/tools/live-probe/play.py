@@ -3,8 +3,9 @@
 The latency probe (`live_probe.py`) answers "how fast, in what format". This
 answers "is it fun": Teuvo watches through a camera, listens and talks back
 while a child plays (Lego, Moomin figures), and every session leaves a
-transcript to tune the game prompt against. No board is involved; tool calls
-(look, sound) are logged and answered as if the robot had done them.
+transcript to tune the game prompt against. Tool calls (look, sound, drive) are
+logged and answered as if the robot had done them; with `--robot` they go to the
+real one over MQTT (`robot.py`).
 
 Choices that are deliberate rather than incidental:
 
@@ -46,11 +47,12 @@ import sys
 import time
 import tomllib
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
 import live_probe as lp
+import robot
 
 INPUT_RATE = lp.INPUT_RATE  # 16 kHz mono s16le to the server
 OUTPUT_RATE = 24000  # documented, and measured on 2026-11-07 (README § Measured)
@@ -59,6 +61,8 @@ FRAME_INTERVAL_S = 1.0  # documented Live API video input limit
 DEFAULT_HEARTBEAT_S = 8.0
 DEFAULT_QUIET_S = 2.5  # since the child or Teuvo last made a sound
 DEFAULT_HANGOVER_MS = 400  # mic stays muted this long after Teuvo's audio ends
+CLIP_MUTE_S = 2.0  # a clip on the robot's own speaker, as heard by this mic
+ROBOT_TICK_S = 0.1
 DEFAULT_MAX_MINUTES = 10.0  # one connection lasts about 10 min (GoAway)
 
 SOUND_CLIPS_C = lp.TOOLS_DIR.parent / "main" / "sound_clips_core.c"
@@ -80,10 +84,12 @@ class Game:
     prompt: str
     heartbeat: str
     opening: str
+    drive: bool = False  # offer the `drive` tool: only a game played on the floor
+    heartbeat_s: float | None = None  # None: DEFAULT_HEARTBEAT_S
 
 
 def load_game(text: str, slug: str) -> Game:
-    """Parse a game TOML. Every field is required: an empty heartbeat would
+    """Parse a game TOML. The four texts are required: an empty heartbeat would
     send the model an empty turn, and an empty prompt plays the plain persona."""
     data = tomllib.loads(text)
     missing = [
@@ -97,6 +103,8 @@ def load_game(text: str, slug: str) -> Game:
         prompt=data["prompt"].strip(),
         heartbeat=data["heartbeat"].strip(),
         opening=data["opening"].strip(),
+        drive=bool(data.get("drive", False)),
+        heartbeat_s=data.get("heartbeat_s"),
     )
 
 
@@ -117,12 +125,55 @@ def sound_clip_names(source: str) -> list[str]:
 PLAY_REGISTER = (GAMES_DIR / "register.fi.txt").read_text(encoding="utf-8").strip()
 
 
-def play_instruction(persona: lp.Persona, game: Game) -> str:
-    return f"{persona.instruction}\n\n{PLAY_REGISTER}\n\nLeikki: {game.title}\n{game.prompt}"
+# Said only when Teuvo's body can move, since otherwise the picture and his eyes
+# are the same thing. Without it a turned head and an unchanged picture read as
+# a contradiction, and a webcam that sees the hiding child spoils the game.
+ROOM_CAMERA = (
+    "Kuva tulee huoneessa paikallaan olevasta kamerasta, ei sinun silmistäsi. "
+    "Se ei käänny, kun käännät päätäsi tai ajat, ja saatat näkyä kuvassa itse."
+)
+OWN_CAMERA = "Kuva tulee sinun mukanasi kulkevasta kamerasta. Kun ajat, näkymä muuttuu."
 
 
-def play_tools(clips: list[str]) -> list[Any]:
-    """The robot actions a play session may call. Both are NON_BLOCKING: the
+def play_instruction(
+    persona: lp.Persona, game: Game, robot_on: bool = False, own_camera: bool = False
+) -> str:
+    text = f"{persona.instruction}\n\n{PLAY_REGISTER}\n\nLeikki: {game.title}\n{game.prompt}"
+    if robot_on or game.drive:
+        text += f"\n\n{OWN_CAMERA if own_camera else ROOM_CAMERA}"
+    return text
+
+
+def drive_declaration() -> Any:
+    from google.genai import types
+
+    return types.FunctionDeclaration(
+        name="drive",
+        description=(
+            "Move Teuvo's wheels for a moment. Turns are on the spot, very roughly a "
+            "quarter turn per second. He stops by himself afterwards, and before "
+            "an obstacle or an edge."
+        ),
+        behavior=types.Behavior.NON_BLOCKING,
+        parameters=types.Schema(
+            type=types.Type.OBJECT,
+            properties={
+                "direction": types.Schema(
+                    type=types.Type.STRING, enum=list(robot.DRIVE_WORDS)
+                ),
+                "seconds": types.Schema(
+                    type=types.Type.NUMBER,
+                    minimum=robot.DRIVE_MIN_S,
+                    maximum=robot.DRIVE_MAX_S,
+                ),
+            },
+            required=["direction"],
+        ),
+    )
+
+
+def play_tools(clips: list[str], drive: bool = False) -> list[Any]:
+    """The robot actions a play session may call. All are NON_BLOCKING: the
     stub answers at once, and a real robot should not freeze the conversation
     while its head turns."""
     from google.genai import types
@@ -175,12 +226,53 @@ def play_tools(clips: list[str]) -> list[Any]:
                         required=["name"],
                     ),
                 ),
+                *([drive_declaration()] if drive else []),
             ]
         )
     ]
 
 
-def play_config(instruction: str, voice: str, clips: list[str]) -> Any:
+@dataclass(frozen=True)
+class SpeechDetection:
+    """The server's voice-activity detection (#1209). None leaves a setting to
+    the server, so a run without the options sends what it always has."""
+
+    start: str | None = None  # "low" or "high"
+    end: str | None = None
+    prefix_ms: int | None = None
+    silence_ms: int | None = None
+
+    def config(self) -> Any:
+        from google.genai import types
+
+        if self == SpeechDetection():
+            return None
+        return types.RealtimeInputConfig(
+            automatic_activity_detection=types.AutomaticActivityDetection(
+                start_of_speech_sensitivity=types.StartSensitivity(
+                    f"START_SENSITIVITY_{self.start.upper()}"
+                )
+                if self.start
+                else None,
+                end_of_speech_sensitivity=types.EndSensitivity(
+                    f"END_SENSITIVITY_{self.end.upper()}"
+                )
+                if self.end
+                else None,
+                prefix_padding_ms=self.prefix_ms,
+                silence_duration_ms=self.silence_ms,
+            )
+        )
+
+
+def play_config(
+    instruction: str,
+    voice: str,
+    clips: list[str],
+    drive: bool = False,
+    detection: SpeechDetection | None = None,
+    affective: bool = False,
+) -> Any:
     """Session config, built here so a test can construct it offline and catch
     an SDK signature change before a paid live run does."""
     from google.genai import types
@@ -193,12 +285,14 @@ def play_config(instruction: str, voice: str, clips: list[str]) -> Any:
             )
         ),
         system_instruction=instruction,
-        tools=play_tools(clips),
+        tools=play_tools(clips, drive),
+        realtime_input_config=(detection or SpeechDetection()).config(),
         proactivity=types.ProactivityConfig(proactive_audio=True),
-        # No enable_affective_dialog: the docs list it as supported on
-        # gemini-3.8-live, but on 2026-11-16 setting it closed the session with
-        # 1007 "invalid argument" on both v1beta and v1alpha (bisected against
-        # this config with every other field kept).
+        # Off unless asked for (--affective-dialog): the docs list it as
+        # supported on gemini-3.8-live, but on 2026-11-16 setting it closed the
+        # session with 1007 "invalid argument" on both v1beta and v1alpha
+        # (bisected against this config with every other field kept).
+        enable_affective_dialog=True if affective else None,
         context_window_compression=types.ContextWindowCompressionConfig(
             sliding_window=types.SlidingWindow()
         ),
@@ -223,6 +317,12 @@ def stub_tool_result(name: str, args: dict[str, Any], clips: list[str]) -> dict:
         if clip in clips:
             return {"ok": True, "played": clip}
         return {"ok": False, "error": f"unknown sound {clip!r}; one of {clips}"}
+    if name == "drive":
+        try:
+            _, seconds = robot.parse_drive(args)
+        except ValueError as err:
+            return {"ok": False, "error": str(err)}
+        return {"ok": True, "seconds": seconds}
     return {"ok": False, "error": f"unknown tool {name!r}"}
 
 
@@ -239,11 +339,16 @@ class HalfDuplexGate:
     hangover_s: float
     enabled: bool = True
     playing_until: float = 0.0
+    muted_until: float = 0.0
 
     def note_playback(self, now: float, queued_s: float) -> None:
         """Audio of `queued_s` seconds was queued at `now`, after what is queued."""
         start = max(now, self.playing_until)
         self.playing_until = start + queued_s
+
+    def mute(self, until: float) -> None:
+        """Another speaker (the robot's) makes a sound until then."""
+        self.muted_until = max(self.muted_until, until)
 
     def flush(self, now: float) -> None:
         """Playback was cut (interruption): the speaker is quiet from now."""
@@ -253,7 +358,8 @@ class HalfDuplexGate:
         return now < self.playing_until
 
     def mic_open(self, now: float) -> bool:
-        return not self.enabled or now >= self.playing_until + self.hangover_s
+        quiet_from = max(self.playing_until + self.hangover_s, self.muted_until)
+        return not self.enabled or now >= quiet_from
 
 
 def heartbeat_due(
@@ -374,14 +480,26 @@ def session_summary(events: list[LogEvent]) -> dict[str, Any]:
 # --------------------------------------------------------------------------
 
 
+def camera_input(device: str) -> list[str]:
+    """ffmpeg input arguments: a stream URL, else an AVFoundation index or name.
+
+    A URL is how a camera that rides on the robot gets in: robocar's firmware
+    serves no video, but a phone's IP-camera app or cam-webserver does."""
+    if "://" in device:
+        return ["-fflags", "nobuffer", "-i", device]
+    return [
+        "-f", "avfoundation", "-framerate", "30", "-pixel_format", "nv12",
+        "-i", f"{device}:none",
+    ]  # fmt: skip
+
+
 async def camera_frames(
     device: str, width: int, on_frame: Callable[[bytes], None], stop: asyncio.Event
 ) -> None:
-    """Grab 1 frame/s from an AVFoundation camera through ffmpeg (no OpenCV)."""
+    """Grab 1 frame/s from a camera through ffmpeg (no OpenCV)."""
     proc = await asyncio.create_subprocess_exec(
         "ffmpeg", "-hide_banner", "-loglevel", "error",
-        "-f", "avfoundation", "-framerate", "30", "-pixel_format", "nv12",
-        "-i", f"{device}:none",
+        *camera_input(device),
         "-vf", f"fps={1 / FRAME_INTERVAL_S},scale={width}:-2",
         "-c:v", "mjpeg", "-q:v", "5", "-f", "image2pipe", "-",
         stdout=asyncio.subprocess.PIPE,
@@ -437,10 +555,6 @@ class Speaker:
 
 
 async def run_play(args: argparse.Namespace, api_key: str, model: str) -> int:
-    import sounddevice as sd
-    from google import genai
-    from google.genai import types
-
     game_path: Path = args.game
     game = load_game(
         game_path.read_text(encoding="utf-8"), game_path.name.split(".")[0]
@@ -448,8 +562,77 @@ async def run_play(args: argparse.Namespace, api_key: str, model: str) -> int:
     persona = lp.extract_persona(lp.PERSONA_C.read_text(encoding="utf-8"))
     clips = sound_clip_names(SOUND_CLIPS_C.read_text(encoding="utf-8"))
     voice = args.voice or persona.voice
-    instruction = play_instruction(persona, game)
-    config = play_config(instruction, voice, clips)
+    own_camera = args.camera_on_robot
+    instruction = play_instruction(persona, game, args.robot, own_camera)
+    detection = SpeechDetection(
+        args.start_sensitivity, args.end_sensitivity, args.vad_prefix_ms, args.vad_silence_ms
+    )  # fmt: skip
+    config = play_config(
+        instruction, voice, clips, game.drive, detection, args.affective_dialog
+    )
+    heartbeat_s = args.heartbeat_s or game.heartbeat_s or DEFAULT_HEARTBEAT_S
+    if game.drive and not args.robot:
+        print(
+            "no --robot: driving is only logged, the picture will not follow",
+            file=sys.stderr,
+        )
+
+    link: robot.RobotLink | None = None
+    body: robot.RobotBody | None = None
+    if args.robot:
+        firmware = robot.read_firmware()
+        try:
+            link = robot.RobotLink(
+                os.environ,
+                firmware,
+                robot.restored_plan_requests(args.planner_requests, firmware),
+            )
+            await asyncio.to_thread(link.start)
+        except BaseException as err:
+            release_robot(link)
+            if isinstance(err, robot.RobotError):
+                print(f"robot: {err}", file=sys.stderr)
+                return 2
+            raise
+        body = robot.RobotBody(link.send, clips, firmware)
+    try:
+        return await play_session(
+            args, api_key, model, game, voice, clips, instruction, config,
+            heartbeat_s, detection, body,
+        )  # fmt: skip
+    finally:
+        release_robot(link)
+
+
+def release_robot(link: robot.RobotLink | None) -> None:
+    if link is None:
+        return
+    try:
+        link.close()
+    except robot.RobotError as err:
+        print(
+            f"robot: {err}; its planner and hands-free voice are still off, "
+            "reboot it to get them back",
+            file=sys.stderr,
+        )
+
+
+async def play_session(
+    args: argparse.Namespace,
+    api_key: str,
+    model: str,
+    game: Game,
+    voice: str,
+    clips: list[str],
+    instruction: str,
+    config: Any,
+    heartbeat_s: float,
+    detection: SpeechDetection,
+    body: robot.RobotBody | None,
+) -> int:
+    import sounddevice as sd
+    from google import genai
+    from google.genai import types
 
     stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
     out = args.out_root / f"{stamp}-{game.slug}"
@@ -510,7 +693,7 @@ async def run_play(args: argparse.Namespace, api_key: str, model: str) -> int:
                     now = time.monotonic()
                     if heartbeat_due(
                         now, state["last_hb"], state["last_sound"],
-                        gate.is_playing(now), args.heartbeat_s, args.quiet_s,
+                        gate.is_playing(now), heartbeat_s, args.quiet_s,
                     ):  # fmt: skip
                         state["last_hb"] = now
                         log.add(now, "heartbeat", n)
@@ -549,6 +732,8 @@ async def run_play(args: argparse.Namespace, api_key: str, model: str) -> int:
                             if sc.interrupted:
                                 speaker.flush()
                                 gate.flush(now)
+                                if body is not None:  # "seis!" stops the wheels too
+                                    body.stop()
                                 log.add(now, "interrupted")
                             if sc.turn_complete:
                                 log.add(now, "turn_complete")
@@ -556,7 +741,14 @@ async def run_play(args: argparse.Namespace, api_key: str, model: str) -> int:
                             responses = []
                             for call in msg.tool_call.function_calls or []:
                                 call_args = dict(call.args or {})
-                                result = stub_tool_result(call.name, call_args, clips)
+                                if body is None:
+                                    result = stub_tool_result(
+                                        call.name, call_args, clips
+                                    )
+                                else:
+                                    result = body.tool(call.name, call_args, now)
+                                    if call.name == "sound" and result["ok"]:
+                                        gate.mute(now + CLIP_MUTE_S)
                                 log.add(
                                     now,
                                     "tool_call",
@@ -593,6 +785,12 @@ async def run_play(args: argparse.Namespace, api_key: str, model: str) -> int:
                             stop.set()
                             return
 
+            async def move_robot() -> None:
+                while body is not None:
+                    body.tick(time.monotonic())
+                    await asyncio.sleep(ROBOT_TICK_S)
+                await stop.wait()  # finishing early would read as "session over"
+
             async def deadline() -> None:
                 nonlocal end_reason
                 await asyncio.sleep(args.max_minutes * 60)
@@ -616,6 +814,7 @@ async def run_play(args: argparse.Namespace, api_key: str, model: str) -> int:
                 for c in (
                     camera_frames(args.camera, args.frame_width, on_frame, stop),
                     send_mic(), send_frames(), receive(), deadline(), opening(),
+                    move_robot(),
                 )
             ]  # fmt: skip
             stopper = asyncio.create_task(stop.wait())
@@ -630,6 +829,8 @@ async def run_play(args: argparse.Namespace, api_key: str, model: str) -> int:
                 end_reason = "ctrl-c"
             finally:
                 stop.set()
+                if body is not None:
+                    body.stop()
                 for t in [*tasks, stopper]:
                     t.cancel()
                 await asyncio.gather(*tasks, stopper, return_exceptions=True)
@@ -650,6 +851,8 @@ async def run_play(args: argparse.Namespace, api_key: str, model: str) -> int:
         "model": model,
         "voice": voice,
         "game": game.slug,
+        "robot": body is not None,
+        "speech_detection": asdict(detection),
         **session_summary(log.events),
     }
     (out / "session.json").write_text(
@@ -691,16 +894,40 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--game", type=Path, default=GAMES_DIR / "building.fi.toml")
     p.add_argument("--model", help="Live model id; must appear in ListModels")
     p.add_argument("--voice", help="prebuilt voice (default: the persona's own)")
-    p.add_argument("--camera", default="0", help="AVFoundation video index or name")
+    p.add_argument(
+        "--camera",
+        default="0",
+        help="AVFoundation video index or name, or a stream URL",
+    )
     p.add_argument("--frame-width", type=int, default=768)
     p.add_argument("--mic", type=int, default=None, help="sounddevice input index")
     p.add_argument("--speaker", type=int, default=None, help="sounddevice output index")
-    p.add_argument("--heartbeat-s", type=float, default=DEFAULT_HEARTBEAT_S)
+    p.add_argument("--heartbeat-s", type=float, help="default: the game's, else 8")
     p.add_argument("--quiet-s", type=float, default=DEFAULT_QUIET_S)
     p.add_argument("--hangover-ms", type=int, default=DEFAULT_HANGOVER_MS)
     p.add_argument(
         "--barge-in", action="store_true", help="never mute the mic (headphones)"
     )
+    p.add_argument(
+        "--robot", action="store_true",
+        help="send tool calls to the real robot over MQTT (ROBOCAR_MQTT_URI, _USER, _PASSWORD)",
+    )  # fmt: skip
+    p.add_argument(
+        "--camera-on-robot", action="store_true",
+        help="the camera rides on Teuvo, so the picture moves with him",
+    )  # fmt: skip
+    p.add_argument(
+        "--planner-requests", type=int,
+        help="planner request ceiling to restore after --robot (default: the firmware's)",
+    )  # fmt: skip
+    p.add_argument("--start-sensitivity", choices=("low", "high"), help="server VAD")
+    p.add_argument("--end-sensitivity", choices=("low", "high"), help="server VAD")
+    p.add_argument("--vad-prefix-ms", type=int, help="server VAD prefix_padding_ms")
+    p.add_argument("--vad-silence-ms", type=int, help="server VAD silence_duration_ms")
+    p.add_argument(
+        "--affective-dialog", action="store_true",
+        help="re-check #1209: closed the session with 1007 on 2026-11-16",
+    )  # fmt: skip
     p.add_argument("--max-minutes", type=float, default=DEFAULT_MAX_MINUTES)
     p.add_argument("--list-devices", action="store_true")
     args = p.parse_args(argv)

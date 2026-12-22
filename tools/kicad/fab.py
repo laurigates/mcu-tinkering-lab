@@ -14,7 +14,8 @@ every file name `-dirty`), and the gerbers, drill files and CPL are plotted
 from a temporary copy of the board that carries `r<N> <sha7> <pcb8>` on
 F.SilkS at board.toml's `[fab] provenance_at`; `<N>` is `[fab] revision`, and
 the run refuses a board that `kicad.revision`'s order ledger says needs a
-higher one. The committed `.kicad_pcb` and its check
+higher one. board.toml is validated again first, since it can have been edited
+after the stamp. The committed `.kicad_pcb` and its check
 stamp are only read. `<sha7>` is the commit; `<pcb8>` the first 8 hex digits of
 the stamp's `board_sha256`. A dirty run's text is `r<N> <sha7>*<pcb8>`, the same
 width as a clean one's, so the DRC check below passes or fails alike. Per
@@ -48,7 +49,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from . import jlc, paths, provenance, revision, vendor
+from . import boardcheck, jlc, paths, provenance, revision, vendor
 from .errors import KicadError
 from .paths import REPO_ROOT
 
@@ -156,6 +157,8 @@ def fab(
 ) -> Path:
     """Write every fab output for one project; the output directory."""
     cfg = paths.load_board_config(project)
+    # order_notes and provenance read [silk], [outline] and [fab] as valid.
+    boardcheck.require_valid(project, cfg, repo_root)
     kicad_dir = paths.carrier_dir(project) / cfg.name
     pcb = kicad_dir / f"{cfg.name}.kicad_pcb"
     sch = kicad_dir / f"{cfg.name}.kicad_sch"

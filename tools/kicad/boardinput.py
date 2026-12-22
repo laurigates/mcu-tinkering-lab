@@ -68,6 +68,7 @@ SILK_DEFAULTS: dict[str, Any] = {
     "ref_positions": {},
     "ref_sizes": {},
     "rects": [],
+    "lines": [],
     "texts": [],
     "cut_lines": [],
     "module_outlines": [],

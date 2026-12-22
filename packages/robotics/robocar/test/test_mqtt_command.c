@@ -433,6 +433,10 @@ static void test_read_only_refuses_every_movement(void)
 static void test_read_only_refuses_state_changing_commands(void)
 {
     static const char *const lines[] = {
+        /* ota */
+        "ota check",
+        "ota dev http://192.0.2.1:8000/robocar.bin "
+        "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
         /* plan */
         "plan resume",
         "plan on",
@@ -561,7 +565,7 @@ static void test_read_only_allows_status_commands(void)
 {
     static const char *const lines[] = {
         "plan",  "trace",      "mic",  "cam",   "servo", "gpio",
-        "voice", "voice said", "idle", "cliff", "quest",
+        "voice", "voice said", "idle", "cliff", "quest", "oled",
     };
     recorder_t r;
     mqtt_command_ops_t ops = read_only_ops_for(&r);
@@ -598,8 +602,15 @@ static void test_credential_command_is_never_reachable(void)
 {
     /* `gemini` sets the API key (issue #845): a publisher must not read or
      * replace it any more than the broker credentials. */
-    static const char *const lines[] = {"mqtt",   "mqtt auth robocar secret", "mqtt auth clear",
-                                        "gemini", "gemini auth AIzaFAKEKEY",  "gemini auth clear"};
+    static const char *const lines[] = {"mqtt",
+                                        "mqtt auth robocar secret",
+                                        "mqtt auth clear",
+                                        "mqtt ota on",
+                                        "gemini",
+                                        "gemini auth AIzaFAKEKEY",
+                                        "gemini auth clear",
+                                        "wifi",
+                                        "wifi forget home"};
     recorder_t r;
     for (size_t i = 0; i < sizeof(lines) / sizeof(lines[0]); i++) {
         recorder_reset(&r);

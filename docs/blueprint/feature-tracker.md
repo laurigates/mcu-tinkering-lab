@@ -31,10 +31,10 @@
 | FR-023 | Stripboard mode for the perfboard generator | PRD-013 | planned | P3 | Strip router, pen-plotted track-cut map, breadboard preset |
 | FR-024 | Teuvo upgrade-request capture in the voice turn | PRD-014 | planned | P2 | __REQUEST__ sentinel + summary to teuvo/<id>/upgrade/request; desk off by default (#853) |
 | FR-025 | Order facts downlink and gated phrasing | PRD-014 | planned | P2 | Facts JSON with seq and concierge status LWT; model sees codes only; __ORDER__ templates; sentence filter; truncation fixes first (#853) |
-| FR-026 | Teuvo concierge service | PRD-014 | planned | P2 | packages/robocar/concierge: order state, fee table, phone gate, dispatch, order page (#854) |
+| FR-026 | Teuvo concierge service | PRD-014 | planned | P2 | packages/robotics/robocar/concierge: order state, fee table, phone gate, dispatch, order page (#854) |
 | FR-027 | Upgrade payment rail | PRD-014 | planned | P2 | Stripe sandbox, then per-order Payment Link; PAID only by Lauri or a verified webhook (#854) |
 | FR-028 | Gated planning workflow | PRD-014 | planned | P2 | teuvo-plan.yml: environment approval on main, OIDC federation, path-scoped Claude job + fixed PR job, draft PR (#855) |
-| FR-029 | Upgrade-plan template | PRD-014 | planned | P2 | packages/robocar/upgrades/<code>-<slug>/: parts, cost.csv, gate table, renders (#855) |
+| FR-029 | Upgrade-plan template | PRD-014 | planned | P2 | packages/robotics/robocar/upgrades/<code>-<slug>/: parts, cost.csv, gate table, renders (#855) |
 | FR-030 | Upgrade link hand-off | PRD-014 | planned | P3 | Printed per-robot QR sticker + spoken order code; OLED QR later |
 | FR-031 | Lead-time calibration | PRD-014 | planned | P3 | lead-times.csv of real order dates; quoted bands until then |
 | FR-032 | Persona overlay in NVS | PRD-015 | planned | P2 | Name (nom + gen), preset personality, voice; prompt-budget host test (#852) |

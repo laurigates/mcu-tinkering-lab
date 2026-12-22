@@ -120,6 +120,26 @@
 #define LOG_MIRROR_TASK_CORE 1
 
 // ========================================
+// Log over MQTT (ADR-046, issue #956)
+// ========================================
+// Every ESP_LOG line also goes to this topic, several to a message, once the
+// robot has broker credentials. See log_mqtt.h. 0 compiles it out. The lines
+// come from the UART0 mirror's hook, so LOG_MIRROR_UART0_ENABLED 0 stops both.
+#define LOG_MQTT_ENABLED 1
+#define LOG_MQTT_TOPIC MQTT_LOG_TOPIC_BASE "/console"
+// In PSRAM. Holds the boot log until WiFi and MQTT are up, and rides out a
+// short outage; past that, new lines are dropped and counted.
+#define LOG_MQTT_QUEUE_BYTES (32 * 1024)
+// esp-mqtt's default output buffer is 1024 bytes with the topic and header.
+#define LOG_MQTT_MESSAGE_MAX 960
+// A batch goes out when no line has come for this long, or when it is full.
+#define LOG_MQTT_FLUSH_MS 250
+#define LOG_MQTT_RETRY_MS 1000
+#define LOG_MQTT_TASK_STACK_SIZE 4096
+#define LOG_MQTT_TASK_PRIORITY 1
+#define LOG_MQTT_TASK_CORE 1
+
+// ========================================
 // Power manager (ADR-038, #1271): pack monitor and power button
 // ========================================
 // The task polls the pack divider and the button at this period. A press is
@@ -210,6 +230,13 @@
 #define OTA_TASK_PRIORITY 5
 #define OTA_HTTP_TIMEOUT_MS 30000
 #define OTA_MAX_RETRY_COUNT 3
+// Dev OTA (ADR-046, ota_dev.c). A LAN server answers at once or not at all.
+#define OTA_DEV_HTTP_TIMEOUT_MS 10000
+// Exists only on a dev image's trial boot, or on the boot after it rolled
+// back. Writes NVS and the OTA data, so its stack stays internal.
+#define OTA_DEV_TASK_STACK_SIZE 4096
+#define OTA_DEV_TASK_PRIORITY 2
+#define OTA_DEV_TASK_CORE 1
 
 // Network supervisor (issue #846): polls the link and starts/stops MQTT, OTA
 // and Improv on its edges. It only calls init/start/stop functions; the TLS

@@ -28,6 +28,24 @@ esp_err_t wifi_init(void);
  */
 esp_err_t wifi_connect(const char *ssid, const char *password);
 
+/** SSID of the last wifi_connect(), "" before the first. */
+const char *wifi_target_ssid(void);
+
+/**
+ * @brief Leave any network and scan all channels, without waiting.
+ *
+ * Reconnection is suspended until the next wifi_connect(). Poll
+ * wifi_scan_done(), then read the results with wifi_scan_next().
+ */
+esp_err_t wifi_scan_start(void);
+
+/** True once the scan started by wifi_scan_start() has finished. */
+bool wifi_scan_done(void);
+
+/** Take one access point off the results; false when none is left, which also
+ *  frees the driver's list. @p ssid holds 33 bytes. */
+bool wifi_scan_next(char *ssid, int8_t *rssi);
+
 /** True once the fast retries of the current wifi_connect() attempt are spent
  *  without a link. Cleared by the next wifi_connect() and by a link-up. */
 bool wifi_connect_failed(void);

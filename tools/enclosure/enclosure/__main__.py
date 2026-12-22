@@ -19,7 +19,7 @@ import sys
 import tomllib
 from pathlib import Path
 
-from build123d import Mesher, export_step, export_stl, import_step
+from build123d import Compound, Mesher, export_step, export_stl, import_step
 from kicad.paths import REPO_ROOT
 
 from . import assemble, board, case, thickness
@@ -51,7 +51,7 @@ def insertion(moving, fixed, stem: Path) -> dict:
         q = list(p.deepest)
         for _ in range(400):
             q[2] += assemble.PITCH
-            pts = col.clashing(tuple(q), "fine")
+            pts = col.clashing(tuple(q))
             if len(pts):
                 clash, jam = pts, list(q)
                 break
@@ -87,21 +87,20 @@ def generate(project: Path, check: bool = True) -> list[dict]:
     report = []
     for piece in pieces:
         f = case.Frame(piece, params)
-        region_box = case.piece_clip(f, [q.region for q in pieces])
         keep = case.keepout(f, board_step) if check else None
         tray = case.tray(f)
         base, lid = case.box(f)
         clash = {
-            "tray": case.interference(tray, keep, region_box),
-            "box-base": case.interference(base, keep, region_box),
-            "box-lid": case.interference(lid, keep, region_box),
+            "tray": case.interference(tray, keep),
+            "box-base": case.interference(base, keep),
+            "box-lid": case.interference(lid, keep),
         }
         fits = {}
         if keep is not None:
-            pcb = keep & region_box  # this piece's board, parts and overhangs
-            fits["tray"] = insertion(pcb, tray, out / f"{piece.name}-tray-board")
-            fits["box-base"] = insertion(pcb, base, out / f"{piece.name}-box-board")
-            fits["box-lid"] = insertion(lid, base + pcb, out / f"{piece.name}-box-lid")
+            fits["tray"] = insertion(keep, tray, out / f"{piece.name}-tray-board")
+            fits["box-base"] = insertion(keep, base, out / f"{piece.name}-box-board")
+            seated = Compound(children=[*base.solids(), *keep.solids()])
+            fits["box-lid"] = insertion(lid, seated, out / f"{piece.name}-box-lid")
         screws = {
             "tray": case.blocked_screws(f, tray),
             "box-base": case.blocked_screws(f, base),

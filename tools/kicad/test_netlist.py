@@ -1183,6 +1183,16 @@ class RobocarChargerTests(unittest.TestCase):
         self.assertEqual(set(self.nets["CHG_CC1"]), {("J20", "A5"), ("R30", "1")})
         self.assertEqual(set(self.nets["CHG_CC2"]), {("J20", "B5"), ("R31", "1")})
 
+    def test_pg_and_cd_reach_the_expander_and_its_mirror_header(self):
+        # #1315: PG (U5 1) on GPB1, CD (U5 3) on GPA7, which the MCP23017 only
+        # drives; A5 is the module's socket, J18 the header beside it.
+        self.assertEqual(self._net_of("U5", "1"), "CHG_PG")
+        self.assertEqual(self._net_of("U5", "3"), "CHG_CD")
+        for net in ("CHG_PG", "CHG_CD"):
+            self.assertEqual(
+                sorted(ref for ref, _ in self.nets[net]), ["A5", "J18", "U5"]
+            )
+
     def test_the_midpoint_is_the_only_balance_wire(self):
         mid = set(self.nets["CHG_MID"])
         self.assertIn(("J21", "2"), mid)
@@ -1200,6 +1210,51 @@ class RobocarChargerTests(unittest.TestCase):
         for pin in ("A1", "A12", "B1", "B12", "SH"):
             self.assertEqual(self._net_of("J20", pin), "GND")
         self.assertEqual(self._net_of("U5", "25"), "GND")
+
+
+class CarrierTopologyTests(unittest.TestCase):
+    """Nets the carriers share by decision, not by a common file."""
+
+    @staticmethod
+    def _nets(project: str) -> dict[str, set[tuple[str, str]]]:
+        nets = netlist.build(REPO_ROOT / "packages/robotics" / project, REPO_ROOT).nets
+        return {name: set(pins) for name, pins in nets.items()}
+
+    def test_the_usb_bat_jumper_is_the_diodes_only_feed(self):
+        # #1252, #1315: the 5V rail reaches D1's anode through JP1 alone, so an
+        # open JP1 leaves the XIAO's VBUS to USB.
+        for project, rail in (
+            ("balancebot", "BUCK_5V"),
+            ("robocar", "+5V"),
+            ("robocar/integrated", "+5V"),
+        ):
+            with self.subTest(project=project):
+                nets = self._nets(project)
+                self.assertEqual(nets["BAT_5V"], {("JP1", "2"), ("D1", "2")})
+                self.assertIn(("JP1", "1"), nets[rail])
+                self.assertIn(("D1", "1"), nets["XIAO_5V"])
+                self.assertFalse(nets["XIAO_5V"] & nets[rail])
+
+    def test_the_supply_test_header_keeps_rails_apart(self):
+        # #969: every other pin is GND.
+        for project, ref in (
+            ("balancebot", "J8"),
+            ("robocar", "J11"),
+            ("robocar/integrated", "J11"),
+        ):
+            with self.subTest(project=project):
+                gnd = self._nets(project)["GND"]
+                on_gnd = [(ref, str(n)) in gnd for n in range(1, 6)]
+                self.assertEqual(on_gnd, [False, True, False, True, False])
+
+    def test_the_integrated_pack_divider_crosses_the_ribbon(self):
+        # #1270: main board J1:9 to the divider, head J2:9 to the XIAO's D3.
+        nets = self._nets("robocar/integrated")
+        self.assertEqual(
+            nets["PACK_SENSE"], {("J1", "9"), ("R28", "2"), ("R29", "1"), ("C22", "1")}
+        )
+        self.assertIn(("J2", "9"), nets["HEAD_PACK_SENSE"])
+        self.assertIn(("R28", "1"), nets["VBAT"])
 
 
 if __name__ == "__main__":
