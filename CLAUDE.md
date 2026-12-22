@@ -221,6 +221,7 @@ when one of these paths is read.
 - `tools/mechanism/` — printed servo mechanisms in build123d, gated by a clash sweep (`just mechanism::check`). Workflow: the `printed-mechanism` skill
 - `tools/cadstd/` — shared printed-part dimensions: fasteners, fits per print process, `MIN_WALL`, the M3 grid (ADR-035)
 - `tools/labels/` — parts-drawer stickers, printed and kiss-cut headless (`just labels::build|print|cut`). Workflow: the `component-labels` skill
+- `tools/teuvo_plan/` — path guard, format check and pricing of Teuvo's upgrade plans, for `teuvo-plan.yml` (PRD-014)
 - `tools/kicad.just` — shared carrier recipes a project imports; layout lives in `hardware/carrier/board.toml`
 - `docs/reference/parts/` — the parts registry: one TOML per physical part a carrier mounts
 - `docs/reference/blocks/` — circuit blocks, used from `hardware.toml` by `[blocks.<id>]` (ADR-031)

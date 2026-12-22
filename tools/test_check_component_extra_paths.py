@@ -375,6 +375,7 @@ def test_the_real_exclude_paths_name_directories_inside_their_project() -> None:
         "robotics/robocar/integrated",
         "robotics/robocar/simulation",
         "robotics/robocar/twin",
+        "robotics/robocar/upgrades",
     ]
 
 
@@ -530,7 +531,7 @@ def test_real_release_please_excludes_match_the_matrix() -> None:
     assert release_findings(REAL_MATRIX, REAL_RELEASE_PACKAGES) == []
     # The comparison must have something to compare.
     robocar = REAL_RELEASE_PACKAGES["packages/robotics/robocar"]
-    assert len(robocar["exclude-paths"]) == 6
+    assert len(robocar["exclude-paths"]) == 7
 
 
 def test_the_real_release_check_fails_when_the_list_is_lost() -> None:

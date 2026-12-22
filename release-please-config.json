@@ -14,7 +14,8 @@
         "packages/robotics/robocar/head",
         "packages/robotics/robocar/integrated",
         "packages/robotics/robocar/simulation",
-        "packages/robotics/robocar/twin"
+        "packages/robotics/robocar/twin",
+        "packages/robotics/robocar/upgrades"
       ]
     },
     "packages/audio/audiobook-player": {

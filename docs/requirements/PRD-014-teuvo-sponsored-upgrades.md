@@ -195,6 +195,15 @@ code settled something this section leaves open:
 - The page asks nothing about the Payment Link's outcome: `?maksettu=1` on the
   redirect sets `PAYMENT_CLAIMED`, and only the re-fetched session sets `PAID`.
 
+- The order waits as `PAID` while its run waits for Lauri. `APPROVED` comes from
+  the run's review history and `PLANNING` from the first step of the Claude job.
+- A run that ends without a plan holds the order, whether it returns to `PAID`
+  or becomes `FAILED`, and so does a dispatch whose run never appears in 15
+  minutes. *Rerun* starts another. `PLAN_READY` needs both a successful run and
+  its open PR.
+- The monthly cap counts dispatches per calendar month, UTC. An App that is not
+  installed uses none.
+
 ## Features
 
 FR numbers continue in PRD-015 (FR-032–FR-036) and ADR-028 (FR-037–FR-043).
@@ -494,7 +503,8 @@ repo.
 - Checkout with `persist-credentials: false`, and permissions `contents: read`.
 - The request reaches the prompt through a file, as fenced, labelled untrusted
   data. It is never `${{ }}` inside `run:` or `prompt:`.
-- Allowed tools: `Read(./**)` and `Edit(packages/robotics/robocar/upgrades/**)`.
+- Tools: `--tools "Read,Grep,Glob,Edit,Write"`, so no other tool exists in the
+  run, with `Read(./**)` and `Edit(<the plan's directory>/**)` allowed.
   - `Read` rules also govern Grep and Glob, and `Edit` rules govern Write.
   - No tool is listed bare, because a bare name allows every path. A bare
     `Read` could read `/proc/self/environ`, which holds the Claude credential;
@@ -512,6 +522,19 @@ repo.
   outside `packages/robotics/robocar/upgrades/<code>-*/`. It uploads only that directory
   as an artifact.
 
+**As built (`teuvo-plan.yml`, `tools/teuvo_plan`, #855).**
+- A `preflight` job checks the inputs and that `teuvo-planning` has a required
+  reviewer, *prevent self-review* and `main` as its only branch. GitHub creates
+  a missing environment without protection when a job first names it, so a job
+  behind the gate cannot check the gate.
+- The workflow names the directory, `<code>-<slug of the request>`, and writes
+  the request into `REQUEST.txt` there. A plan with a changed `REQUEST.txt`, a
+  file or section the template does not name, or a file that is not a plain one
+  fails the run.
+- `--setting-sources user` keeps the repo's own `.claude/settings.json` out. It
+  allows shell commands and loads hooks, for Lauri's own sessions.
+- The path guard runs from the commit, not from the tree Claude could edit.
+
 **Job 2, fixed steps.** It never runs Claude.
 1. Download the artifact into a fresh checkout.
 2. Run gitleaks over the plan directory, and fail on any hit.
@@ -522,9 +545,8 @@ repo.
 
 Nothing Claude wrote under `.git/` or `tools/` ever runs with that token.
 
-`claude-code-review.yml` skips plan PRs, with a job-level
-`if: ${{ !startsWith(github.head_ref, 'teuvo/plan-') }}`. Otherwise each plan
-PR is reviewed on the subscription OAuth token.
+No workflow reviews a plan PR on the subscription OAuth token:
+`claude-code-review.yml`, which did, is gone.
 
 Estimated cost per run on an API key: $3–10 at Opus 5.5 rates, unmeasured.
 Phase 0 records the cost of every run, and the fee tiers (Open Questions) are
@@ -543,10 +565,9 @@ the firmware.
 - **`README.md`** has:
   1. the request, as approved;
   2. what changes;
-  3. the pins, mux channels and PCA9685 channels used, set against the spare
-     list in `pin_config.h`: D3, D7, TCA9548A ch5–7, PCA9685 ch14–15, and the 16
-     role-free MCP23017 pins on ch2 (GPA7/GPB7 output-only; the expander is
-     optional);
+  3. the pins, mux channels and PCA9685 channels used, checked against
+     `pin_config.h`, which says what is free. No XIAO pad is spare any more: D3
+     measures the pack voltage and D7 holds the power latch (ADR-038);
   4. the power budget, checked against `.claude/rules/power-stage-checklist.md`.
      Claude drafts it; Lauri signs it off, as a gate-table row, before
      `LAYOUT`;

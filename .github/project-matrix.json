@@ -11,7 +11,8 @@
       "robotics/robocar/head",
       "robotics/robocar/integrated",
       "robotics/robocar/simulation",
-      "robotics/robocar/twin"
+      "robotics/robocar/twin",
+      "robotics/robocar/upgrades"
     ],
     "extra_paths": [
       "components/improv-wifi",
