@@ -62,7 +62,7 @@ mcu-tinkering-lab/
 │   │   └── nfc-scavenger-hunt/     # NFC-based scavenger hunt game
 │   └── components/                 # Reusable ESP-IDF components
 │       ├── host-test/              # Shared headers for the component host suites
-│       ├── improv-wifi/            # Improv-WiFi BLE provisioning
+│       ├── improv-wifi/            # Improv Serial WiFi provisioning (over USB, not BLE)
 │       ├── ota-github/             # GitHub Releases OTA updater
 │       ├── log-udp/                # SoftAP + UDP broadcast log sink (SSID and password via Kconfig)
 │       ├── status-led/             # WS2812 status LED layer each project's status_led compiles beside its mode table

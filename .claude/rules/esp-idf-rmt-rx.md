@@ -2,6 +2,7 @@
 reviewed: 2026-10-19
 paths:
   - '**/*rmt*'
+wrong-claims: []
 ---
 # ESP-IDF v5.4 RMT RX: Three Hardware-Register Constraints (and a Fallback That Hides Them)
 

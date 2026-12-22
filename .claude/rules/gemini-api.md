@@ -6,6 +6,7 @@ paths:
   - '**/prompt_builder.*'
   - '**/*_backend.*'
   - '.claude/skills/gemini-tts-voice/**'
+wrong-claims: []
 ---
 # Gemini API: Model-ID / thinkingConfig / Token-Budget Drift, and Prompted TTS Style
 

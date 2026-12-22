@@ -16,6 +16,7 @@ paths:
   - '**/sdkconfig.defaults'
   - '**/idf_component.yml'
   - '**/dependencies.lock'
+wrong-claims: []
 ---
 
 # Important Paths: What Each Tool Checks
@@ -36,6 +37,7 @@ per path.
 - `docker-compose.yml` — ESP-IDF container service definition, built from the `Dockerfile` (a stripped copy of `espressif/idf:v5.5.6`; its build arguments choose the chips and features kept, and `tools/kconfig_symbols/test_dev_image.py` checks them against the projects). The ESP-IDF version is set in the `Dockerfile`, the compose image tag, and `IDF_VERSION` in `_ci-build-esp32.yml`, `build-firmware.yml` and `refresh-idf-locks.yml`; `tools/kconfig_symbols/test_kconfig_symbols.py` fails when they disagree
 - `tools/kconfig_symbols/` — checks every tracked `sdkconfig.defaults` without a build: each symbol must be defined by ESP-IDF (`idf-v<version>.txt`, extracted from the `espressif/idf` image by `just kconfig-symbols::idf`), the project's own Kconfig files, or its managed components (`components/<ns>__<name>@<version>.txt`, recorded from a build's `managed_components/` by `just kconfig-symbols::component`). ESP-IDF ignores an unknown symbol with only a build-log warning (#707). It also checks the assignments in fenced code blocks of tracked Markdown, against ESP-IDF, every recorded component and every tracked Kconfig file together (#1092). Runs as the `kconfig-symbols` pre-commit hook; a test fails when the ESP-IDF list disagrees with any of the ESP-IDF pins the `docker-compose.yml` entry above lists
 - `tools/check-md-links.py` — fails on a relative Markdown link whose target git does not track (#1147). Runs as the `check-md-links` pre-commit hook on every commit, since moving a target breaks a link without touching a `.md`, and in `test.yml`'s CI Config Hooks job, so a docs-only PR is checked. Each exclude in its `EXCLUDES` carries its reason
+- `tools/check-doc-facts.py` — fails when a project's README, WIRING.md or build guide states something the firmware contradicts, or leaves out a pin (#484). The wrong claims come from `wrong-claims:` in the frontmatter of `.claude/rules/*.md` (#488); every rule here carries the key, `[]` when no such doc could make the mistake. The script's docstring has the format. Runs as the `check-doc-facts` pre-commit hook and in CI Config Hooks
 - `tools/refresh-idf-locks.py` — the one update path for git-tracked `dependencies.lock` files (`just refresh-idf-locks`, and the monthly `refresh-idf-locks.yml`). Nothing else re-resolves a tracked lock while its `idf_component.yml` is unchanged; editing the manifest re-resolves on the next build. Procedure: [`.claude/rules/esp-idf-dependency-locks.md`](esp-idf-dependency-locks.md)
 - `packages/components/host-test/` — `unity_compat.h`, `esp_log.h` and `esp_err.h`, shared by every component host suite (`packages/<...>/components/<name>/test/Makefile`); `just components::test` builds and runs all of them (#1077)
 - `.clang-format` — C/C++ formatting rules

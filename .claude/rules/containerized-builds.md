@@ -14,6 +14,7 @@ paths:
   - 'tools/scaffold/**'
   - 'tools/esp32s3-*.sh'
   - 'tools/lib/otadata-predicate.sh'
+wrong-claims: []
 ---
 # Containerized ESP-IDF Builds
 

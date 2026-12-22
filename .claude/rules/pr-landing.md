@@ -1,5 +1,6 @@
 ---
 reviewed: 2026-11-14
+wrong-claims: []
 ---
 
 # How a PR Lands: Write Each Commit for the Component It Touches

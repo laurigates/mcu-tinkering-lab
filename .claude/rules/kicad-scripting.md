@@ -5,6 +5,7 @@ paths:
   - '**/*.kicad_*'
   - 'tools/kicad/**'
   - 'tools/kicad.just'
+wrong-claims: []
 ---
 # KiCad Carriers: Use the `carrier-pcb` Skill
 
