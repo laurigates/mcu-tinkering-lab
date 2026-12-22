@@ -106,6 +106,11 @@ carry the log.
 
 OTA is enabled (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y`) and configured to pull releases from `laurigates/mcu-tinkering-lab` GitHub. `version.txt` is the single source of truth (managed by release-please).
 
+A development build goes to an untethered robot with `just robocar::ota-dev`,
+and `just robocar::logs` follows its log over MQTT. Both need `mqtt auth`, and
+the first also `mqtt ota on`, set once over USB
+([Dev OTA](docs/firmware/wifi-and-ota.md#dev-ota-install-any-build-over-wifi)).
+
 ## Key files
 
 - `main/main.c` — FreeRTOS task setup and core affinity

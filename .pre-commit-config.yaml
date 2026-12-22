@@ -208,6 +208,13 @@ repos:
         files: '^tools/(serial-send\.py|test_serial_send\.py)$'
         pass_filenames: false
 
+      - id: robocar-ota-dev-tests
+        name: robocar ota-dev unit tests (follow a push, limits match the firmware)
+        entry: python3 -m unittest packages/robotics/robocar/tools/test_ota_dev.py
+        language: system
+        files: '^packages/robotics/robocar/(tools/(ota-dev|test_ota_dev)\.py|main/ota_dev_core\.h)$'
+        pass_filenames: false
+
       - id: jlc-blog-tests
         name: jlc-blog unit tests
         entry: python3 -m unittest tools/test_jlc_blog.py

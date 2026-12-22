@@ -58,6 +58,7 @@
 #include "improv_wifi.h"
 #include "led_controller.h"
 #include "log_mirror.h"
+#include "log_mqtt.h"
 #include "mdns.h"
 #include "mic_dump.h"
 #include "mic_pdm.h"
@@ -73,6 +74,7 @@
 #include "mqtt_command.h"
 #include "mqtt_logger.h"
 #include "oled_status.h"
+#include "ota_dev.h"
 #include "ota_manager.h"
 #include "pin_config.h"
 #include "plan_activity.h"
@@ -889,6 +891,18 @@ static void handle_mqtt_cmd(const char *buf)
         printf("         max 32/64 chars, no spaces; NVS wins over credentials.h)\n");
         printf("         mqtt broker <uri> | mqtt broker clear     (mqtt[s]:// or ws[s]://,\n");
         printf("         applied at next boot; NVS wins over the build default)\n");
+        printf("         mqtt ota on|off   (now %s: whether `ota dev` may replace the\n",
+               ota_dev_allowed() ? "on" : "off");
+        printf("         firmware; applied at once)\n");
+        return;
+    }
+    /* Here rather than under `ota`, because `mqtt` is serial-only: whoever has
+     * the broker password must not be able to switch this on (ADR-046). */
+    if (strcmp(op, "ota") == 0 && n == 2 && (strcmp(user, "on") == 0 || strcmp(user, "off") == 0)) {
+        const esp_err_t err = ota_dev_set_allowed(strcmp(user, "on") == 0);
+        printf("mqtt: %s\n", err != ESP_OK       ? "saving the setting FAILED"
+                             : ota_dev_allowed() ? "`ota dev` allowed"
+                                                 : "`ota dev` refused");
         return;
     }
     /* Issue #1312: a release carries only the compiled default broker. */
@@ -920,7 +934,7 @@ static void handle_mqtt_cmd(const char *buf)
         return;
     }
     printf("mqtt: usage: mqtt | mqtt auth <user> <pass> | mqtt auth clear | mqtt broker <uri> "
-           "| mqtt broker clear\n");
+           "| mqtt broker clear | mqtt ota on|off\n");
 }
 
 /**
@@ -1779,6 +1793,13 @@ void app_main(void)
     ESP_ERROR_CHECK(init_nvs());
     gemini_gate_init();
     init_mqtt_access();
+    const esp_err_t log_mqtt_ret = log_mqtt_start(s_mqtt_access == MQTT_COMMAND_ACCESS_FULL);
+    if (log_mqtt_ret != ESP_OK) {
+        ESP_LOGW(TAG, "log not forwarded to MQTT (%s)", esp_err_to_name(log_mqtt_ret));
+    }
+    /* This early so that a dev image that hangs in a later phase or never gets
+     * WiFi still reverts (ADR-046). */
+    ota_dev_init();
     /* Load the Gemini key once here, on one task, before the planner, TTS and
      * voice tasks can race the first load (issue #845). */
     ESP_LOGI(TAG, "Gemini key: %s (source %s)", get_gemini_api_key() ? "present" : "absent",

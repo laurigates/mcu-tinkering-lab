@@ -146,6 +146,30 @@ cmd line:
         XDG_CONFIG_HOME="$cfg" mosquitto_pub -h "$host" -p "$port" -q 1 -t robocar/commands -m "$1"; \
         echo "sent: $1"' _ "$1"
 
+# Follow the robot's log over MQTT, without a cable: `just robocar::logs`, or
+# `just robocar::logs | grep planner`. Starts with whatever the robot sends
+# next; the lines from before a (re)connect wait on the robot and come first.
+# Needs broker credentials on the robot (`mqtt auth`); same broker and login as
+# `cmd`. See ADR-046.
+[group: "device"]
+logs:
+    @"{{with_secrets}}" ROBOCAR_MQTT_URI ROBOCAR_MQTT_USER ROBOCAR_MQTT_PASSWORD -- bash -c '\
+        set -euo pipefail; \
+        hostport="${ROBOCAR_MQTT_URI#mqtt://}"; host="${hostport%%:*}"; port="${hostport##*:}"; \
+        [ "$port" != "$hostport" ] || port=1883; \
+        cfg=$(mktemp -d); trap "rm -rf -- $cfg" EXIT; \
+        printf -- "-u %s\n-P %s\n" "$ROBOCAR_MQTT_USER" "$ROBOCAR_MQTT_PASSWORD" > "$cfg/mosquitto_sub"; \
+        XDG_CONFIG_HOME="$cfg" mosquitto_sub -h "$host" -p "$port" -N -t robocar/logs/console'
+
+# Build this checkout and install it over WiFi, whatever its version, then
+# wait until the robot has confirmed it or gone back to the build before
+# (ADR-046). Once per robot, over USB: `just robocar::console "mqtt ota on"`.
+# This machine serves the image, so the robot has to be able to reach it.
+[group: "device"]
+ota-dev: build
+    "{{with_secrets}}" ROBOCAR_MQTT_URI ROBOCAR_MQTT_USER ROBOCAR_MQTT_PASSWORD -- \
+        python3 tools/ota-dev.py build/{{bin_name}}.bin
+
 # Send console lines over USB and print the replies:
 # `just robocar::console "gemini" "power"`. Reaches the serial-only commands
 # (`mqtt`, `gemini`, `power`) that `cmd` cannot. Opening the port may reset the

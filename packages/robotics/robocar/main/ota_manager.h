@@ -13,6 +13,7 @@
 #include <stddef.h>
 
 #include "esp_err.h"
+#include "ota_dev_core.h"
 
 /**
  * Where the pre-install sequence is. A newer version is not installed at
@@ -105,6 +106,16 @@ esp_err_t ota_manager_confirm_valid(void);
  * @return ESP_OK if postponed, ESP_ERR_INVALID_STATE when no window is open
  */
 esp_err_t ota_manager_postpone(void);
+
+/**
+ * @brief Queue a dev install for the OTA task (`ota dev`, ADR-046).
+ *
+ * Skips the version check, the announcement and the postpone window: whoever
+ * sends it is standing by. The wheels are held still for the install.
+ *
+ * @return NULL when queued, else a stable token saying why not
+ */
+const char *ota_manager_install_dev(const ota_dev_request_t *req);
 
 /** The pre-install sequence's current phase. Safe from any task. */
 ota_phase_t ota_manager_phase(void);

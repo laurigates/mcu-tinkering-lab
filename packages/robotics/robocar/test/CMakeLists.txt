@@ -1282,3 +1282,21 @@ add_executable(test_ambient_listener_core
 )
 target_link_libraries(test_ambient_listener_core PRIVATE Threads::Threads m)
 add_test(NAME ambient_listener_core COMMAND test_ambient_listener_core)
+
+# -----------------------------------------------------------------------------
+# Dev OTA and logs over MQTT (ADR-046, issue #956)
+#
+# ota_dev_core.c: the `ota dev <url> <sha256>` line and the trial a pushed
+# image has to pass. log_mqtt_core.c: packing log lines into messages.
+# -----------------------------------------------------------------------------
+add_executable(test_ota_dev_core
+    "${MAIN_SRC_DIR}/ota_dev_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_ota_dev_core.c"
+)
+add_test(NAME ota_dev_core COMMAND test_ota_dev_core)
+
+add_executable(test_log_mqtt_core
+    "${MAIN_SRC_DIR}/log_mqtt_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_log_mqtt_core.c"
+)
+add_test(NAME log_mqtt_core COMMAND test_log_mqtt_core)

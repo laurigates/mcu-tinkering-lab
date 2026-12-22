@@ -93,6 +93,22 @@ The manifest buffer is 4096 bytes. Firmware up to 0.2.17 holds 2048 and cannot p
 
 **Unverified on device.** Nothing here has taken a real OTA update on a board — that needs hardware and the published manifest's binary to actually flash and boot, which is bench work.
 
+### Dev OTA: install any build over WiFi
+
+`ota dev <url> <sha256>` replaces the running build whatever its version ([ADR-046](../../../../../docs/decisions/ADR-046-robocar-dev-ota-and-mqtt-logs.md), #956). `just robocar::ota-dev` does the whole loop: build, serve the image from this machine, publish the command, and follow `robocar/ota/status` until the robot has confirmed the build or gone back.
+
+```bash
+just robocar::console "mqtt ota on"   # once per robot, over USB; needs `mqtt auth` too
+just robocar::ota-dev
+```
+
+- **The download** (`ota_dev.c`) runs on the OTA task over plain HTTP, hashes the file while writing it, and selects the slot only on a match. The wheels are held from before the first write through the reboot. There is no announcement or postpone window.
+- **The trial.** The new image is confirmed after `OTA_DEV_TRIAL_STABLE_MS` (60 s) with MQTT connected, and reverts by itself at `OTA_DEV_TRIAL_DEADLINE_MS` (5 min). A reset before it is confirmed also reverts. `ota_dev_init()` runs right after NVS init, because an image with broken WiFi never links up. The release path's stability timer is not started for an image on trial.
+- **Status** on `OTA_MQTT_STATUS_TOPIC`, each with the first 16 digits of the file's hash as `sha`: `downloading`, `rebooting`, `failed` with a `reason`, then `confirmed`, or `rolled_back` from the image it went back to. `running_image_unconfirmed` means the last push is still on trial; wait and push again.
+- **While a dev image runs, the automatic release check is off**, or the next release would replace it 15 s after a boot. `ota check` still installs a newer release. A dev image that rolled back does not count as a rolled-back version.
+
+`test_ota_dev_core.c` pins the command and the trial, `tools/test_ota_dev.py` the workstation side. **Not yet on a board.**
+
 Partition layout is OTA-capable (see `partitions.csv`) with app rollback enabled.
 
 
@@ -101,6 +117,7 @@ Partition layout is OTA-capable (see `partitions.csv`) with app rollback enabled
 - Don't commit `main/credentials.h` — it's gitignored; use the `.example` as template
 - Don't hand-edit `version.txt` — release-please owns it
 - Don't let a matching or differing build SHA start an OTA install, and don't drop `-c safe.directory=*` from the `CMakeLists.txt` git lookup. Only a strictly newer version installs (the SHA qualifies an equal version and refuses a manifest without one), and without the safe-directory flag every CI binary embeds `unknown` while still building green — see the OTA section
+- Don't start the dev trial (`ota_dev_init()`) on link-up, or confirm a dev image without MQTT: an image that runs but cannot be reached would stay for good. Don't allow `ota dev` from anything reachable over MQTT; the switch is `mqtt ota on`, serial only (ADR-046)
 - Don't call `improv_wifi_send_*()` without a writer set, and don't install the usb_serial_jtag driver to send Improv replies. The component's default is UART0, whose TX here carries the log mirror to J15, not the console; driver mode makes console reads block, which stops `command_task`'s 1 Hz Improv announcement. `improv_console_write()` is the transport — see WiFi provisioning
 - Don't add a console byte to the line buffer, or log it, when `improv_wifi_process_byte()` returned true for it: an Improv packet can carry the Wi-Fi password. `console_line_feed()` does this; keep `command_task` building lines through it, passing it `s_improv_session` and the byte's read time rather than calling the parser itself, and change the armed state only by bumping `s_improv_session`, so every edge is seen and a packet in flight across it is finished (#1087). Keep `CONSOLE_LINE_BURST_GAP_MS` above command_task's EOF sleep (`main.c` asserts twice `TASK_DELAY_SHORT_MS`)
 - Don't move MQTT client creation (`create_mqtt_client()`) after `start_network_supervisor()`, and don't make `mqtt_logger_init()` start the client: a subscription made before `mqtt_logger_init()` is refused (#1054). For the same reason the supervisor handles `start_mqtt` before `start_ota`: `start_mqtt_service()` retries a boot-time creation that failed, before `ota_manager_init()` subscribes (#1126). Check `mqtt_logger_subscribe()`'s return
