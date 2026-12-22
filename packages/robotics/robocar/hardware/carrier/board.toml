@@ -80,11 +80,13 @@ H4 = [96.0, 96.0, 0]
 # beside the old head column, about 22 mm further right; confirm it reaches
 # from here. J1 is a 2x8 since ADR-038, 2 mm longer toward +x, so D1 and J15
 # moved 2.2 mm right.
-J7 = [11.0, 4.0, 0]       # RCWL-1601 front
-J8 = [25.0, 4.0, 0]       # RCWL-1601 rear
+J7 = [11.0, 3.90, 0]       # RCWL-1601 front
+J8 = [25.0, 3.90, 0]       # RCWL-1601 rear
 J1 = [37.5, 6.0, 90]      # ribbon, main end
 # D1 between J1 and J15: the XIAO's 5V through a Schottky (pre-fab review BL-2).
 D1 = [54.6, 4.0, 90]
+# The USB / BAT jumper in D1's feed (#1315), in the open space above J21.
+JP1 = [67.6, 38.6, 0]
 J15 = [57.7, 2.3, 0]      # UART0 TX tap: GND, TX; the ROM boot log, 115200 baud
 # The MCP23017's decoupling (WIRING.md's C6) beside the CJMCU-2317's VCC pin.
 C6 = [38.6, 8.6, 0]
@@ -114,11 +116,11 @@ R6 = [22.0, 32.45, 90]
 R7 = [24.9, 32.45, 90]
 R8 = [27.8, 32.45, 90]
 R9 = [30.7, 32.45, 90]
-R10 = [34.4, 33.3, 0]     # ch2 SDA
-R11 = [38.4, 33.3, 0]     # ch2 SCL
+R10 = [34.4, 33.67, 0]     # ch2 SDA
+R11 = [38.4, 33.67, 0]     # ch2 SCL
 # Test headers right of the mux, clear of the clone's outline (x 32.55).
-J11 = [34.7, 11.0, 0]     # supply: 3V3, 5V, GND, VBAT; VBAT's only neighbour is GND
-J12 = [34.7, 22.5, 0]     # I2C SDA/SCL and MUX_RST, main side of the ribbon
+J11 = [34.7, 9.58, 0]     # supply: 3V3, GND, 5V, GND, VBAT; each rail's only neighbours are GND (#969)
+J12 = [34.7, 23.3, 0]     # I2C SDA/SCL and MUX_RST, main side of the ribbon
 # The MCP23017 module (CJMCU-2317) in sockets under all 30 holes, turned 180
 # degrees: its single column (I2C and supply) faces the mux and its GPIO double
 # column faces the right edge. The mirror header J18 copies that double column
@@ -160,12 +162,12 @@ R1 = [25.5, 95.5, 0]      # buzzer series resistor
 # R14 and R15 sit north of the FETs: beside the rear edge, between the FETs
 # and the fixed tracks, Freerouting could not get PWR_SW or PACK_GATE out.
 J3 = [82.0, 86.3, 180]    # XT30 pack in, mating face to the rear edge
-Q1 = [73.5, 96.5, 0]      # pack-side P-FET, drain on PACK_IN, source pin 1 at the top
-Q2 = [67.5, 96.5, 180]    # load-side P-FET, drain on PACK_SWD, gate at the top
-F1 = [61.0, 96.5, 180]    # PTC fuse after Q2: PACK_SWD to VBAT
+Q1 = [74.1, 96.5, 0]      # pack-side P-FET, drain on PACK_IN, source pin 1 at the top
+Q2 = [68.1, 96.5, 180]    # load-side P-FET, drain on PACK_SWD, gate at the top
+F1 = [61.18, 96.75, 180]  # PTC fuse after Q2: PACK_SWD to VBAT; a 2920 (#906), its courtyard between J4's, Q2's and R15's
 J4 = [53.9, 94.4, 180]    # LM2596 lead, JST VH 4, IN+ at the right
-R14 = [70.5, 92.8, 180]   # gate pull-up to PACK_COMMON (FETs off): Q1 source to Q2 gate
-R15 = [66.5, 92.8, 180]   # gate (east pad) to PWR_SW (west pad)
+R14 = [71.1, 92.8, 180]   # gate pull-up to PACK_COMMON (FETs off): Q1 source to Q2 gate
+R15 = [67.1, 92.8, 180]   # gate (east pad) to PWR_SW (west pad)
 
 # The soft latch (block soft-latch): the power button's lead J19, its two
 # diodes (D2 into PWR_SW, D3 into the expander's PWR_SENSE) and Q3, which holds
@@ -276,22 +278,27 @@ hidden_refs = ["H1", "H2", "H3", "H4", "R38", "R39", "R40", "R41", "R42", "R43",
 # TCA9548A socket's silkscreen, the clone's VIN, and the references of the
 # 2.9 mm pull-up row behind it. Those stay at 0.8 mm,
 # boardcheck's floor; build_board.py gives every stroke 0.16 mm or more.
-ref_sizes = { J24 = 0.8, J25 = 0.8, R34 = 0.8, R35 = 0.8, R36 = 0.8, R37 = 0.8, Q4 = 0.8, Q5 = 0.8, J7 = 0.8, J8 = 0.8, C5 = 0.8, R12 = 0.8, R13 = 0.8, R2 = 0.8, R3 = 0.8, R4 = 0.8, R5 = 0.8, R6 = 0.8, R7 = 0.8, R8 = 0.8, R9 = 0.8, R10 = 1.0, R11 = 1.0, R21 = 0.8, R22 = 0.8, R23 = 0.8, R24 = 0.8, R25 = 0.8, R26 = 0.8, R27 = 0.8, R28 = 0.8, R29 = 0.8, R30 = 0.8, R31 = 0.8, C10 = 0.8, C11 = 0.8, C12 = 0.8, C13 = 0.8, C14 = 0.8, C15 = 0.8, C16 = 0.8, C17 = 0.8, C19 = 0.8, R14 = 0.8, R15 = 0.8, R16 = 0.8, R17 = 0.8, R18 = 0.8, C9 = 0.8, D2 = 0.8, D3 = 0.8, Q3 = 0.8, U5 = 0.8, L1 = 0.8}
+ref_sizes = { J24 = 0.8, J25 = 0.8, J22 = 0.8, C6 = 0.8, J23 = 0.8, JP1 = 0.8, R34 = 0.8, R35 = 0.8, R36 = 0.8, R37 = 0.8, Q4 = 0.8, Q5 = 0.8, J7 = 0.8, J8 = 0.8, C5 = 0.8, R12 = 0.8, R13 = 0.8, R2 = 0.8, R3 = 0.8, R4 = 0.8, R5 = 0.8, R6 = 0.8, R7 = 0.8, R8 = 0.8, R9 = 0.8, R10 = 1.0, R11 = 1.0, R21 = 0.8, R22 = 0.8, R23 = 0.8, R24 = 0.8, R25 = 0.8, R26 = 0.8, R27 = 0.8, R28 = 0.8, R29 = 0.8, R30 = 0.8, R31 = 0.8, C10 = 0.8, C11 = 0.8, C12 = 0.8, C13 = 0.8, C14 = 0.8, C15 = 0.8, C16 = 0.8, C17 = 0.8, C19 = 0.8, R14 = 0.8, R15 = 0.8, R16 = 0.8, R17 = 0.8, R18 = 0.8, C9 = 0.8, D2 = 0.8, D3 = 0.8, Q3 = 0.8, U5 = 0.8, L1 = 0.8}
 # Off the board edge and out from under neighbours.
-ref_positions = { J24 = [79.75, 9.0], J25 = [88.25, 9.0], R34 = [85.0, 15.4], R35 = [88.2, 15.4], R36 = [85.0, 24.4], R37 = [88.2, 24.4], Q4 = [73.3, 34.2], Q5 = [86.3, 34.2], A2 = [40.0, 46.3], A3 = [16.0, 18.0], A5 = [51.8, 38.6], C4 = [1.6, 54.7], C1 = [35.5, 75.1], C2 = [35.5, 65.2], C6 = [35.0, 8.6], C7 = [45.6, 61.0], D1 = [54.6, 7.4], J4 = [37.5, 96.5], J5 = [3.5, 79.9], J6 = [3.5, 60.9], J7 = [6.3, 8.5], J8 = [21.75, 8.5], J9 = [41.0, 87.0], J12 = [30.0, 23.0], J18 = [65.7, 36.6], C3 = [62.6, 86.55], C8 = [49.2, 78.5], J1 = [43.5, 1.5], J11 = [30.0, 14.0], J14 = [44.0, 83.9], J15 = [57.7, 7.4], C5 = [1.7, 35.33], R12 = [4.6, 35.33], R13 = [7.5, 35.33], R2 = [10.4, 35.33], R3 = [13.3, 35.33], R4 = [16.2, 35.33], R5 = [19.1, 35.33], R6 = [22.0, 35.33], R7 = [24.9, 35.33], R8 = [27.8, 35.33], R9 = [30.7, 35.33], R10 = [34.4, 35.5], R11 = [38.4, 35.5], D2 = [76.6, 74.0], D3 = [84.3, 77.0], Q3 = [83.3, 80.5], R16 = [72.6, 80.5], R14 = [73.9, 91.9], R15 = [63.6, 92.8], R17 = [64.6, 2.5], R18 = [64.6, 5.0], C9 = [74.6, 3.75], BZ1 = [16.2, 95.9], C10 = [77.0, 51.2], C13 = [88.9, 50.2], C14 = [93.2, 64.4], C15 = [96.6, 63.9], C16 = [84.95, 63.6], C17 = [89.7, 61.0], C19 = [94.6, 56.8], L1 = [92.0, 52.4], U5 = [77.8, 53.5], R30 = [91.4, 38.2], R31 = [91.4, 36.0], F2 = [89.8, 80.8], D4 = [86.6, 68.9], C20 = [95.5, 91.0] }
+ref_positions = { J24 = [77.3, 10.0], J25 = [85.6, 10.0], J22 = [70.8, 9.95], J23 = [71.0, 19.1], JP1 = [67.6, 40.7], R34 = [85.0, 15.4], R35 = [88.2, 15.4], R36 = [85.0, 24.4], R37 = [88.2, 24.4], Q4 = [73.3, 34.2], Q5 = [86.3, 34.2], A2 = [40.0, 46.3], A3 = [16.0, 18.0], A5 = [51.8, 38.6], C4 = [1.6, 54.7], C1 = [35.5, 75.1], C2 = [35.5, 65.2], C6 = [40.3, 10.5], C7 = [45.6, 61.0], D1 = [54.6, 7.4], J4 = [37.5, 96.5], J5 = [3.5, 79.9], J6 = [3.5, 60.9], J7 = [6.3, 8.5], J8 = [21.75, 8.5], J9 = [41.0, 87.0], J12 = [30.0, 23.0], J18 = [65.7, 36.6], C3 = [62.6, 86.55], C8 = [49.2, 78.5], J1 = [43.5, 1.5], J11 = [30.0, 14.0], J14 = [44.0, 83.9], J15 = [57.7, 7.4], C5 = [1.7, 35.33], R12 = [4.6, 35.33], R13 = [7.5, 35.33], R2 = [10.4, 35.33], R3 = [13.3, 35.33], R4 = [16.2, 35.33], R5 = [19.1, 35.33], R6 = [22.0, 35.33], R7 = [24.9, 35.33], R8 = [27.8, 35.33], R9 = [30.7, 35.33], R10 = [34.4, 36.0], R11 = [38.4, 36.0], D2 = [76.6, 74.0], D3 = [84.3, 77.0], Q3 = [83.3, 80.5], R16 = [72.6, 80.5], R14 = [74.5, 91.9], R15 = [64.0, 92.6], F1 = [60.6, 92.6], R17 = [64.6, 2.5], R18 = [64.6, 5.0], C9 = [74.6, 3.75], BZ1 = [16.2, 95.9], C10 = [77.0, 51.2], C13 = [88.9, 50.2], C14 = [93.2, 64.4], C15 = [96.6, 63.9], C16 = [84.95, 63.6], C17 = [89.7, 61.0], C19 = [94.6, 56.8], L1 = [92.0, 52.4], U5 = [77.8, 53.5], R30 = [91.4, 38.2], R31 = [91.4, 36.0], F2 = [89.8, 80.8], D4 = [86.6, 68.9], C20 = [95.5, 91.0] }
 texts = [
     { text = "robocar", at = [22.0, 43.6], size = 1.0 },
     { text = "carrier", at = [22.0, 45.4], size = 1.0 },
     { text = "FRONT ^", at = [22.0, 47.6], size = 1.2 },
     # Test header net names, one beside each pin (2.54 mm pitch).
-    { text = "+3V3", at = [38.3, 11.0], size = 1.0 },
-    { text = "+5V", at = [38.3, 13.54], size = 1.0 },
-    { text = "GND", at = [38.3, 16.08], size = 1.0 },
-    { text = "VBAT", at = [38.3, 18.62], size = 1.0 },
-    { text = "GND", at = [38.3, 22.5], size = 1.0 },
-    { text = "SDA", at = [38.3, 25.04], size = 1.0 },
-    { text = "SCL", at = [38.3, 27.58], size = 1.0 },
-    { text = "RST", at = [38.3, 30.12], size = 1.0 },
+    # 3V3 is 0.8 mm below its pin, clear of C6 and its reference.
+    { text = "3V3", at = [37.75, 10.4], size = 0.8 },
+    { text = "GND", at = [38.3, 12.12], size = 1.0 },
+    { text = "+5V", at = [38.3, 14.66], size = 1.0 },
+    { text = "GND", at = [38.3, 17.2], size = 1.0 },
+    { text = "VBAT", at = [38.3, 19.74], size = 1.0 },
+    { text = "GND", at = [38.3, 23.3], size = 1.0 },
+    { text = "SDA", at = [38.3, 25.84], size = 1.0 },
+    { text = "SCL", at = [38.3, 28.38], size = 1.0 },
+    { text = "RST", at = [38.3, 30.92], size = 1.0 },
+    # JP1's two positions (#1315), beside it.
+    { text = "USB: OPEN", at = [74.2, 36.5], size = 0.8 },
+    { text = "BAT: CLOSE", at = [74.2, 37.8], size = 0.8 },
     { text = "GND", at = [61.0, 2.3], size = 1.0 },
     { text = "U0TX", at = [61.4, 4.84], size = 1.0 },
     { text = "GND", at = [44.0, 85.6], size = 1.0 },
@@ -380,6 +387,37 @@ texts = [
     { text = "V", at = [34.1, 87.0], size = 1.0 },
     { text = "C", at = [36.6, 87.0], size = 1.0 },
     { text = "D", at = [39.1, 87.0], size = 1.0 },
+    # The r2 leads and the rest (#1315): J5, J6 dc-motor-jst-xh2 1, 2; J19
+    # either way round; J21 balance-jst-xh3, only MID wired; J22, J23
+    # vl53l4cd-i2c-cable GND, VIN, SCL, SDA (as J9); J24, J25 led-jst-xh2
+    # anode, cathode.
+    { text = "MOTOR R", at = [3.4, 59.4], size = 0.8 },
+    { text = "1", at = [8.2, 67.1], size = 0.8 },
+    { text = "2", at = [8.2, 64.6], size = 0.8 },
+    { text = "MOTOR L", at = [3.4, 81.4], size = 0.8 },
+    { text = "1", at = [8.2, 76.1], size = 0.8 },
+    { text = "2", at = [8.2, 73.6], size = 0.8 },
+    { text = "POWER", at = [94.7, 70.9], size = 1.0 },
+    { text = "BALANCE", at = [74.5, 39.2], size = 1.0 },
+    { text = "NC", at = [72.0, 48.4], size = 0.8 },
+    { text = "MID", at = [74.5, 48.4], size = 0.8 },
+    { text = "NC", at = [77.0, 48.4], size = 0.8 },
+    { text = "TOF L", at = [74.0, 9.95], size = 0.8 },
+    { text = "G", at = [72.5, 17.75], size = 0.8 },
+    { text = "V", at = [75.0, 17.75], size = 0.8 },
+    { text = "C", at = [77.5, 17.75], size = 0.8 },
+    { text = "D", at = [80.0, 17.75], size = 0.8 },
+    { text = "TOF R", at = [74.2, 19.1], size = 0.8 },
+    { text = "G", at = [72.5, 26.75], size = 0.8 },
+    { text = "V", at = [75.0, 26.75], size = 0.8 },
+    { text = "C", at = [77.5, 26.75], size = 0.8 },
+    { text = "D", at = [80.0, 26.75], size = 0.8 },
+    { text = "LAMP L", at = [81.0, 10.0], size = 0.8 },
+    { text = "+", at = [78.5, 8.6], size = 0.8 },
+    { text = "-", at = [81.0, 8.6], size = 0.8 },
+    { text = "LAMP R", at = [89.4, 10.0], size = 0.8 },
+    { text = "+", at = [87.0, 8.6], size = 0.8 },
+    { text = "-", at = [89.5, 8.6], size = 0.8 },
     { text = "I+", at = [53.9, 88.4], size = 1.0 },
     { text = "I-", at = [49.94, 88.4], size = 1.0 },
     { text = "O+", at = [45.98, 88.4], size = 1.0 },
@@ -491,56 +529,56 @@ name = "pack input, Q1 drain to J3 +"
 net = "PACK_IN"
 layer = "F.Cu"
 width_mm = 2.0
-points = [[73.96, 96.5], [76.5, 96.5], [76.5, 90.0], [87.0, 90.0], [87.0, 86.3]]
+points = [[74.56, 96.5], [76.5, 96.5], [76.5, 90.0], [87.0, 90.0], [87.0, 86.3]]
 
 [[tracks]]
 name = "Q1 source, pin 1 to 2"
 net = "PACK_COMMON"
 layer = "F.Cu"
 width_mm = 0.4
-points = [[72.0, 95.53], [72.0, 96.18]]
+points = [[72.6, 95.53], [72.6, 96.18]]
 
 [[tracks]]
 name = "Q1 source, pin 3 to 2"
 net = "PACK_COMMON"
 layer = "F.Cu"
 width_mm = 0.4
-points = [[72.0, 96.82], [72.0, 96.18]]
+points = [[72.6, 96.82], [72.6, 96.18]]
 
 [[tracks]]
 name = "Q1 source to Q2 source"
 net = "PACK_COMMON"
 layer = "F.Cu"
 width_mm = 1.0
-points = [[72.0, 96.18], [69.0, 96.82]]
+points = [[72.6, 96.18], [69.6, 96.82]]
 
 [[tracks]]
 name = "Q2 source, pin 3 to 2"
 net = "PACK_COMMON"
 layer = "F.Cu"
 width_mm = 0.4
-points = [[69.0, 96.18], [69.0, 96.82]]
+points = [[69.6, 96.18], [69.6, 96.82]]
 
 [[tracks]]
 name = "Q2 source, pin 1 to 2"
 net = "PACK_COMMON"
 layer = "F.Cu"
 width_mm = 0.4
-points = [[69.0, 97.47], [69.0, 96.82]]
+points = [[69.6, 97.47], [69.6, 96.82]]
 
 [[tracks]]
 name = "R14 to Q1 source pin 1"
 net = "PACK_COMMON"
 layer = "F.Cu"
 width_mm = 0.3
-points = [[71.5, 92.8], [72.0, 95.53]]
+points = [[72.1, 92.8], [72.6, 95.53]]
 
 [[tracks]]
 name = "PACK_GATE, Q2 gate to R14"
 net = "PACK_GATE"
 layer = "F.Cu"
 width_mm = 0.3
-points = [[69.0, 95.53], [69.5, 92.8]]
+points = [[69.6, 95.525], [70.1, 92.8]]
 
 # R14's gate pad then starts a track too, so the PACK_GATE pad Freerouting
 # joins to Q1's gate is R15's, open to the north and south. The track stops at
@@ -553,21 +591,21 @@ name = "PACK_GATE, R14 to R15"
 net = "PACK_GATE"
 layer = "F.Cu"
 width_mm = 0.3
-points = [[69.5, 92.8], [68.0, 92.8]]
+points = [[70.1, 92.8], [68.6, 92.8]]
 
 [[tracks]]
 name = "Q2 drain to F1"
 net = "PACK_SWD"
 layer = "F.Cu"
 width_mm = 2.0
-points = [[66.6, 96.5], [63.22, 96.5]]
+points = [[67.2, 96.5], [64.65, 96.5]]
 
 [[tracks]]
 name = "VBAT, F1 to J4 IN+"
 net = "VBAT"
 layer = "F.Cu"
 width_mm = 2.0
-points = [[58.78, 96.5], [53.9, 94.4]]
+points = [[57.71, 96.5], [53.9, 94.4]]
 
 # The charger's power nodes (#1280 pre-fab review, after SLUSD89B §11.1).
 # U5's pins are 0.25 mm wide at 0.5 mm, and Freerouting lands a net on a pin
@@ -715,6 +753,125 @@ net = "CHG_BTST"
 layer = "F.Cu"
 width_mm = 0.25
 points = [[88.85, 56.6], [89.6, 56.75]]
+
+# The charger's I2C pull-ups (no host): pins 4 and 5 west to a via each, down on
+# B.Cu west of the power stage, up below R28 and R29. PG and CD now leave past
+# them (#1315), and Freerouting left SCL unrouted in one route of three.
+[[tracks]]
+name = "U5 SDA to its via"
+net = "CHG_SDA"
+layer = "F.Cu"
+width_mm = 0.2
+points = [[80.04, 56.25], [79.2, 56.25], [78.1, 57.3]]
+
+[[tracks]]
+name = "SDA under the resistor rows"
+net = "CHG_SDA"
+layer = "B.Cu"
+width_mm = 0.2
+points = [[78.1, 57.3], [78.1, 68.3], [80.3, 68.3]]
+
+[[tracks]]
+name = "SDA via to R28"
+net = "CHG_SDA"
+layer = "F.Cu"
+width_mm = 0.2
+points = [[80.3, 68.3], [80.3, 67.0]]
+
+[[tracks]]
+name = "U5 SCL to its via"
+net = "CHG_SCL"
+layer = "F.Cu"
+width_mm = 0.2
+points = [[80.04, 56.75], [79.3, 56.75], [79.0, 57.4]]
+
+[[tracks]]
+name = "SCL under the resistor rows"
+net = "CHG_SCL"
+layer = "B.Cu"
+width_mm = 0.2
+points = [[79.0, 57.4], [79.0, 67.5], [82.4, 67.5], [82.4, 68.3]]
+
+[[tracks]]
+name = "SCL via to R29"
+net = "CHG_SCL"
+layer = "F.Cu"
+width_mm = 0.2
+points = [[82.4, 68.3], [82.4, 67.0]]
+
+[[vias]]
+name = "SDA at U5"
+net = "CHG_SDA"
+at = [78.1, 57.3]
+via_um = [600, 300]
+
+[[vias]]
+name = "SDA at R28"
+net = "CHG_SDA"
+at = [80.3, 68.3]
+via_um = [600, 300]
+
+[[vias]]
+name = "SCL at U5"
+net = "CHG_SCL"
+at = [79.0, 57.4]
+via_um = [600, 300]
+
+[[vias]]
+name = "SCL at R29"
+net = "CHG_SCL"
+at = [82.4, 68.3]
+via_um = [600, 300]
+
+# Q1's gate, at the far corner from Q2's, joined to it under the pair: the common
+# source tie walls it off on F.Cu, and two routes of five left it unrouted.
+[[tracks]]
+name = "PACK_GATE, Q1 gate to its via"
+net = "PACK_GATE"
+layer = "F.Cu"
+width_mm = 0.3
+points = [[72.6, 97.475], [71.1, 97.75]]
+
+[[tracks]]
+name = "PACK_GATE under the pair"
+net = "PACK_GATE"
+layer = "B.Cu"
+width_mm = 0.3
+points = [[71.1, 97.75], [70.9, 94.6]]
+
+[[tracks]]
+name = "PACK_GATE, its via to Q2 gate"
+net = "PACK_GATE"
+layer = "F.Cu"
+width_mm = 0.3
+points = [[70.9, 94.6], [69.6, 95.525]]
+
+[[vias]]
+name = "PACK_GATE at Q1"
+net = "PACK_GATE"
+at = [71.1, 97.75]
+via_um = [600, 300]
+
+[[vias]]
+name = "PACK_GATE at Q2"
+net = "PACK_GATE"
+at = [70.9, 94.6]
+via_um = [600, 300]
+
+# C4's GND via, laid down before routing: a required fanout pad between the
+# board's edge and A2, it lost its room to a routed track in one route of three.
+[[tracks]]
+name = "C4 GND to its via"
+net = "GND"
+layer = "F.Cu"
+width_mm = 0.4
+points = [[1.6, 50.26], [1.6, 48.9]]
+
+[[vias]]
+name = "C4 GND"
+net = "GND"
+at = [1.6, 48.9]
+via_um = [600, 300]
 
 [[vias]]
 name = "BTST at U5"
@@ -1071,7 +1228,7 @@ via_um = [600, 300]
 # rails' load.
 [[net_classes]]
 name = "logic_power"
-nets = ["+3V3", "XIAO_5V"]
+nets = ["+3V3", "BAT_5V", "XIAO_5V"]
 track_um = 500
 clearance_um = 250
 via_um = [600, 300]

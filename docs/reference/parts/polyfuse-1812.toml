@@ -6,9 +6,11 @@ symbol = "Device:Polyfuse"
 footprint = "Fuse:Fuse_1812_4532Metric_Pad1.30x3.40mm_HandSolder"
 
 [stock]
-# The inventory has no fuse category.
+# The inventory has no fuse category. A PTC sold only as "3 A 24 V" says
+# neither hold nor trip, so it is reported as "rating unknown" (#1315).
 category = "other"
 package = "1812"
+needs = ["voltage", "hold_current", "trip_current"]
 
 [pins]
 "1" = 1

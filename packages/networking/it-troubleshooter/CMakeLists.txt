@@ -17,7 +17,8 @@ if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/main/credentials.h")
 "#define CLAUDE_MODEL \"\"\n")
 endif()
 
-set(EXTRA_COMPONENT_DIRS "components")
+# "components" holds this project's own; the WiFi station setup is shared.
+set(EXTRA_COMPONENT_DIRS "components" "${CMAKE_CURRENT_LIST_DIR}/../../components/wifi-sta")
 
 # Read version from release-please managed version.txt
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/version.txt")

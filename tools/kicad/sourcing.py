@@ -14,22 +14,31 @@ The two are separate facts: an LCSC number says JLCPCB can place the part, not
 that anyone sells it loose. A part with neither fails. A part with only an
 LCSC number is listed, because a board that is hand-assembled must leave it on
 the PCBA BOM or order it from LCSC. A part outside the BOM (mounting holes,
-fiducials) needs nothing. For a socketed module, `buy` names what is soldered
-to the board, the headers, not the module fitted later.
+fiducials) needs nothing. For a socketed module, `buy` names what is soldered to
+the board, the headers, not the module fitted later.
+
+A source may carry a `quote` (`hardware.quote`: price, currency, date). One
+older than QUOTE_MAX_AGE_DAYS is a warning, not a failure: time alone must not
+turn CI red on a tree nobody changed (#902).
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 from hardware import CARRIER, HardwareError, join
+from hardware.quote import Quote
 
 from . import netlist, paths, registry
 from .errors import KicadError
 from .paths import REPO_ROOT
+
+# The one place to change how long a price is trusted.
+QUOTE_MAX_AGE_DAYS = 90
 
 
 @dataclass(frozen=True)
@@ -39,6 +48,8 @@ class Row:
     in_bom: bool
     lcsc: str  # "" when JLCPCB cannot place it
     buy: str  # "" when no hand-assembly source is recorded
+    quote: Quote | None = None
+    quoted: str = ""  # the source `quote` prices
 
 
 @dataclass(frozen=True)
@@ -55,8 +66,29 @@ def classify(rows: list[Row]) -> Report:
     )
 
 
+def stale_quotes(
+    rows: list[Row], today: datetime.date, max_age: int = QUOTE_MAX_AGE_DAYS
+) -> list[str]:
+    """A line per BOM part whose quote is more than `max_age` days old."""
+    out = []
+    for r in rows:
+        if not r.in_bom or r.quote is None:
+            continue
+        age = (today - r.quote.date).days
+        if age > max_age:
+            out.append(
+                f"{r.ref}  {r.value}  {r.quoted}: {r.quote.price:g} "
+                f"{r.quote.currency} quoted {r.quote.date}, {age} days ago"
+            )
+    return out
+
+
 def rows(project: Path, repo_root: Path = REPO_ROOT) -> list[Row]:
-    """One row per carrier component, `buy` from the instance, else its entry."""
+    """One row per carrier component, `buy` from the instance, else its entry.
+
+    The quote comes from the instance if it names a source of its own, so an
+    entry's price is never shown for another part's source.
+    """
     try:
         model = join(netlist.side_and_join(project)[1], repo_root, view=CARRIER)
     except HardwareError as e:
@@ -64,10 +96,20 @@ def rows(project: Path, repo_root: Path = REPO_ROOT) -> list[Row]:
     out = []
     for c in netlist.build(project, repo_root).comps:
         instance = model.parts.get(c.part_key)
-        buy = (instance.buy if instance else "") or registry.load(
-            c.registry, repo_root
-        ).buy
-        out.append(Row(c.ref, c.value, c.in_bom, c.lcsc, buy))
+        entry = registry.load(c.registry, repo_root)
+        buy = (instance.buy if instance else "") or entry.buy
+        priced = instance if instance and (instance.buy or instance.lcsc) else entry
+        out.append(
+            Row(
+                c.ref,
+                c.value,
+                c.in_bom,
+                c.lcsc,
+                buy,
+                priced.quote,
+                priced.buy or priced.lcsc,
+            )
+        )
     return out
 
 
@@ -91,9 +133,12 @@ def main(argv: list[str] | None = None, repo_root: Path = REPO_ROOT) -> int:
     failed = False
     try:
         for project in paths.select_projects(args.projects, args.allow_none, repo_root):
-            report = classify(rows(project, repo_root))
+            found = rows(project, repo_root)
+            report = classify(found)
             print(f"{project}:")
             print(render(report))
+            for line in stale_quotes(found, datetime.date.today()):
+                print(f"  WARN: quote older than {QUOTE_MAX_AGE_DAYS} days: {line}")
             failed = failed or bool(report.unsourced)
     except KicadError as e:
         print(f"FAIL: {e}")

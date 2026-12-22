@@ -505,7 +505,11 @@ esp_err_t thinkpack_mesh_init(const thinkpack_mesh_config_t *config)
 
     /* ---- Network stack ---- */
     ESP_ERROR_CHECK(esp_netif_init());
-    ESP_ERROR_CHECK(esp_event_loop_create_default());
+    /* A box that sets up WiFi itself (brainbox) already has the loop. */
+    ret = esp_event_loop_create_default();
+    if (ret != ESP_ERR_INVALID_STATE) {
+        ESP_ERROR_CHECK(ret);
+    }
 
     wifi_init_config_t wifi_cfg = WIFI_INIT_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_wifi_init(&wifi_cfg));

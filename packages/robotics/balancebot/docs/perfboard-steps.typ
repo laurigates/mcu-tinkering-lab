@@ -43,6 +43,7 @@
   "J3", "GY-521 MPU6050", "I7",
   "J4", "Motor left", "B24",
   "J5", "Motor right", "N24",
+  "JP1", "1x2 header and shunt", "P20",
   "Q1", "TO-220 P-FET (G D S)", "F18",
   "R1", "10k", "H11",
   "R2", "100k", "I13",
@@ -69,7 +70,7 @@
   check, "PFET_GATE", "D2.2 (F15)", "Q1.1 (F18), R4.1 (J20)")
   ])
 #pagebreak()
-#heading(level: 1, "Step 2 · Power (wires 5–34)")
+#heading(level: 1, "Step 2 · Power (wires 5–35)")
 #grid(columns: (auto, 1fr), gutter: 12pt,
   panel(2, 772, 50, 330, 452),
   [
@@ -103,37 +104,39 @@
   check, "30", "GND", "20 AWG", "splice (L8)", "J3.7 (O7)", "4",
   check, "31", "GND", "20 AWG", "splice (L8)", "J3.2 (J7)", "3",
   check, "32", "GND", "20 AWG", "J3.2 (J7)", "U1.13 (G2)", "8",
-  check, "33", "BUCK_5V", "26–30 AWG", "D1.2 (L23)", "J2.3 (H22)", "6",
-  check, "34", "XIAO_5V", "26–30 AWG", "D1.1 (K23)", "U1.14 (G1)", "26")
+  check, "33", "BUCK_5V", "26–30 AWG", "J2.3 (H22)", "JP1.1 (P20)", "10",
+  check, "34", "BAT_5V", "26–30 AWG", "D1.2 (L23)", "JP1.2 (P21)", "6",
+  check, "35", "XIAO_5V", "26–30 AWG", "D1.1 (K23)", "U1.14 (G1)", "26")
 #v(6pt)
 == Continuity after this step
 #rows((auto, auto, auto, 1fr,), ("", "Net", "Probe on", "Must beep to",),
   check, "VBAT", "A1.8 (B17)", "A2.8 (L17), C1.1 (C20), C2.1 (L20), D2.1 (F16), J2.1 (F22), Q1.3 (F20), R2.1 (I13)",
   check, "GND", "A1.1 (B10)", "A1.12 (G14), A1.7 (B16), A2.1 (L10), A2.12 (Q14), A2.7 (L16), C1.2 (D20), C2.2 (M20), C3.2 (J17), J1.2 (I24), J2.2 (G22), J2.4 (I22), J3.2 (J7), J3.7 (O7), R3.2 (J15), R4.2 (J19), U1.13 (G2)",
-  check, "BUCK_5V", "D1.2 (L23)", "J2.3 (H22)",
+  check, "BUCK_5V", "J2.3 (H22)", "JP1.1 (P20)",
+  check, "BAT_5V", "D1.2 (L23)", "JP1.2 (P21)",
   check, "XIAO_5V", "D1.1 (K23)", "U1.14 (G1)")
   ])
 #pagebreak()
-#heading(level: 1, "Step 3 · Logic power (wires 35–48)")
+#heading(level: 1, "Step 3 · Logic power (wires 36–49)")
 #grid(columns: (auto, 1fr), gutter: 12pt,
   panel(3, 20, 562, 330, 452),
   [
 #text(9pt, "3V3 straps and the shared nENABLE.")
 #rows((auto, auto, auto, auto, auto, auto, 1fr,), ("", "#", "Net", "Gauge", "From", "To", "Holes",),
-  check, "35", "+3V3", "26–30 AWG", "A1.10 (G16)", "A1.11 (G15)", "1",
-  check, "36", "+3V3", "26–30 AWG", "A1.11 (G15)", "A1.13 (G13)", "3",
-  check, "37", "+3V3", "26–30 AWG", "A1.13 (G13)", "A1.14 (G12)", "1",
-  check, "38", "+3V3", "26–30 AWG", "A1.14 (G12)", "R1.1 (H11)", "2",
-  check, "39", "+3V3", "26–30 AWG", "R1.1 (H11)", "splice (H9)", "2",
-  check, "40", "+3V3", "26–30 AWG", "splice (H9)", "J3.1 (I7)", "3",
-  check, "41", "+3V3", "26–30 AWG", "J3.1 (I7)", "U1.12 (G3)", "6",
-  check, "42", "+3V3", "26–30 AWG", "splice (H9)", "A2.14 (Q12)", "12",
-  check, "43", "+3V3", "26–30 AWG", "A2.14 (Q12)", "A2.13 (Q13)", "1",
-  check, "44", "+3V3", "26–30 AWG", "A2.13 (Q13)", "A2.11 (Q15)", "3",
-  check, "45", "+3V3", "26–30 AWG", "A2.11 (Q15)", "A2.10 (Q16)", "1",
-  check, "46", "NENABLE", "26–30 AWG", "A1.9 (G17)", "R1.2 (I11)", "8",
-  check, "47", "NENABLE", "26–30 AWG", "R1.2 (I11)", "U1.8 (G7)", "6",
-  check, "48", "NENABLE", "26–30 AWG", "A1.9 (G17)", "A2.9 (Q17)", "11")
+  check, "36", "+3V3", "26–30 AWG", "A1.10 (G16)", "A1.11 (G15)", "1",
+  check, "37", "+3V3", "26–30 AWG", "A1.11 (G15)", "A1.13 (G13)", "3",
+  check, "38", "+3V3", "26–30 AWG", "A1.13 (G13)", "A1.14 (G12)", "1",
+  check, "39", "+3V3", "26–30 AWG", "A1.14 (G12)", "R1.1 (H11)", "2",
+  check, "40", "+3V3", "26–30 AWG", "R1.1 (H11)", "splice (H9)", "2",
+  check, "41", "+3V3", "26–30 AWG", "splice (H9)", "J3.1 (I7)", "3",
+  check, "42", "+3V3", "26–30 AWG", "J3.1 (I7)", "U1.12 (G3)", "6",
+  check, "43", "+3V3", "26–30 AWG", "splice (H9)", "A2.14 (Q12)", "12",
+  check, "44", "+3V3", "26–30 AWG", "A2.14 (Q12)", "A2.13 (Q13)", "1",
+  check, "45", "+3V3", "26–30 AWG", "A2.13 (Q13)", "A2.11 (Q15)", "3",
+  check, "46", "+3V3", "26–30 AWG", "A2.11 (Q15)", "A2.10 (Q16)", "1",
+  check, "47", "NENABLE", "26–30 AWG", "A1.9 (G17)", "R1.2 (I11)", "8",
+  check, "48", "NENABLE", "26–30 AWG", "R1.2 (I11)", "U1.8 (G7)", "6",
+  check, "49", "NENABLE", "26–30 AWG", "A1.9 (G17)", "A2.9 (Q17)", "11")
 #v(6pt)
 == Continuity after this step
 #rows((auto, auto, auto, 1fr,), ("", "Net", "Probe on", "Must beep to",),
@@ -141,20 +144,20 @@
   check, "NENABLE", "A1.9 (G17)", "A2.9 (Q17), R1.2 (I11), U1.8 (G7)")
   ])
 #pagebreak()
-#heading(level: 1, "Step 4 · Motor coils (wires 49–56)")
+#heading(level: 1, "Step 4 · Motor coils (wires 50–57)")
 #grid(columns: (auto, 1fr), gutter: 12pt,
   panel(4, 396, 562, 330, 452),
   [
 #text(9pt, "Driver outputs to the motor headers.")
 #rows((auto, auto, auto, auto, auto, auto, 1fr,), ("", "#", "Net", "Gauge", "From", "To", "Holes",),
-  check, "49", "MOTL_A1", "20 AWG", "A1.4 (B13)", "J4.1 (B24)", "12",
-  check, "50", "MOTL_A2", "20 AWG", "A1.3 (B12)", "J4.2 (C24)", "15",
-  check, "51", "MOTL_B1", "20 AWG", "A1.5 (B14)", "J4.3 (D24)", "12",
-  check, "52", "MOTL_B2", "20 AWG", "A1.6 (B15)", "J4.4 (E24)", "12",
-  check, "53", "MOTR_A1", "20 AWG", "A2.4 (L13)", "J5.1 (N24)", "13",
-  check, "54", "MOTR_A2", "20 AWG", "A2.3 (L12)", "J5.2 (O24)", "15",
-  check, "55", "MOTR_B1", "20 AWG", "A2.5 (L14)", "J5.3 (P24)", "14",
-  check, "56", "MOTR_B2", "20 AWG", "A2.6 (L15)", "J5.4 (Q24)", "14")
+  check, "50", "MOTL_A1", "20 AWG", "A1.4 (B13)", "J4.1 (B24)", "12",
+  check, "51", "MOTL_A2", "20 AWG", "A1.3 (B12)", "J4.2 (C24)", "15",
+  check, "52", "MOTL_B1", "20 AWG", "A1.5 (B14)", "J4.3 (D24)", "12",
+  check, "53", "MOTL_B2", "20 AWG", "A1.6 (B15)", "J4.4 (E24)", "12",
+  check, "54", "MOTR_A1", "20 AWG", "A2.4 (L13)", "J5.1 (N24)", "13",
+  check, "55", "MOTR_A2", "20 AWG", "A2.3 (L12)", "J5.2 (O24)", "15",
+  check, "56", "MOTR_B1", "20 AWG", "A2.5 (L14)", "J5.3 (P24)", "15",
+  check, "57", "MOTR_B2", "20 AWG", "A2.6 (L15)", "J5.4 (Q24)", "15")
 #v(6pt)
 == Continuity after this step
 #rows((auto, auto, auto, 1fr,), ("", "Net", "Probe on", "Must beep to",),
@@ -168,22 +171,22 @@
   check, "MOTR_B2", "A2.6 (L15)", "J5.4 (Q24)")
   ])
 #pagebreak()
-#heading(level: 1, "Step 5 · Signals (wires 57–66)")
+#heading(level: 1, "Step 5 · Signals (wires 58–67)")
 #grid(columns: (auto, 1fr), gutter: 12pt,
   panel(5, 772, 562, 330, 452),
   [
 #text(9pt, "XIAO to drivers, IMU and the pack divider.")
 #rows((auto, auto, auto, auto, auto, auto, 1fr,), ("", "#", "Net", "Gauge", "From", "To", "Holes",),
-  check, "57", "STEP_L", "26–30 AWG", "A1.15 (G11)", "U1.9 (G6)", "6",
-  check, "58", "DIR_L", "26–30 AWG", "A1.16 (G10)", "U1.10 (G5)", "6",
-  check, "59", "STEP_R", "26–30 AWG", "A2.15 (Q11)", "U1.11 (G4)", "18",
-  check, "60", "DIR_R", "26–30 AWG", "A2.16 (Q10)", "U1.7 (A7)", "19",
-  check, "61", "IMU_SDA", "26–30 AWG", "J3.4 (L7)", "U1.5 (A5)", "13",
-  check, "62", "IMU_SCL", "26–30 AWG", "J3.3 (K7)", "U1.6 (A6)", "11",
-  check, "63", "IMU_INT", "26–30 AWG", "J3.8 (P7)", "U1.4 (A4)", "18",
-  check, "64", "PACK_SENSE", "26–30 AWG", "C3.1 (I17)", "R3.1 (I15)", "2",
-  check, "65", "PACK_SENSE", "26–30 AWG", "R3.1 (I15)", "R2.2 (J13)", "3",
-  check, "66", "PACK_SENSE", "26–30 AWG", "R2.2 (J13)", "U1.1 (A1)", "21")
+  check, "58", "STEP_L", "26–30 AWG", "A1.15 (G11)", "U1.9 (G6)", "6",
+  check, "59", "DIR_L", "26–30 AWG", "A1.16 (G10)", "U1.10 (G5)", "6",
+  check, "60", "STEP_R", "26–30 AWG", "A2.15 (Q11)", "U1.11 (G4)", "18",
+  check, "61", "DIR_R", "26–30 AWG", "A2.16 (Q10)", "U1.7 (A7)", "19",
+  check, "62", "IMU_SDA", "26–30 AWG", "J3.4 (L7)", "U1.5 (A5)", "13",
+  check, "63", "IMU_SCL", "26–30 AWG", "J3.3 (K7)", "U1.6 (A6)", "11",
+  check, "64", "IMU_INT", "26–30 AWG", "J3.8 (P7)", "U1.4 (A4)", "18",
+  check, "65", "PACK_SENSE", "26–30 AWG", "C3.1 (I17)", "R3.1 (I15)", "2",
+  check, "66", "PACK_SENSE", "26–30 AWG", "R3.1 (I15)", "R2.2 (J13)", "3",
+  check, "67", "PACK_SENSE", "26–30 AWG", "R2.2 (J13)", "U1.1 (A1)", "21")
 #v(6pt)
 == Continuity after this step
 #rows((auto, auto, auto, 1fr,), ("", "Net", "Probe on", "Must beep to",),

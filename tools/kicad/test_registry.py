@@ -211,9 +211,11 @@ class CommittedRegistryTests(unittest.TestCase):
         idc = registry.load("idc-2x07-xiao-cable")
         self.assertEqual(idc.pins["5V"], ("1", "14"))
         self.assertEqual(idc.pins["GND"], ("2", "13"))
-        self.assertEqual(idc.no_connect, ("NC",))
+        self.assertEqual(idc.no_connect, ())
         # Reversal-safe: a plug rotated 180 degrees takes pin n to 15 - n, and
-        # each such pair is one supply, two XIAO outputs, I2C, or TX and NC.
+        # each such pair is one supply, two XIAO outputs, I2C, or TX and the
+        # one XIAO input (D3): TX then drives the pack divider's 18 kOhm and
+        # 100 nF, and D3 reads the open UART tap.
         by_pin = {n: name for name, nums in idc.pins.items() for n in nums}
         outputs = {"D0", "D1", "D2", "D8", "D9", "D10"}
         for n in range(1, 8):
@@ -223,7 +225,7 @@ class CommittedRegistryTests(unittest.TestCase):
                     len(pair) == 1
                     or pair <= outputs
                     or pair == {"D4", "D5"}
-                    or pair == {"D6", "NC"},
+                    or pair == {"D6", "D3"},
                     pair,
                 )
         self.assertEqual(idc.lcsc, "")
@@ -258,7 +260,7 @@ class CommittedRegistryTests(unittest.TestCase):
         # Every XIAO pad the 2x7 cable carries is still carried.
         old = registry.load("idc-2x07-xiao-cable")
         self.assertLessEqual(set(old.pins), set(idc.pins))
-        self.assertEqual(set(idc.pins) - set(old.pins), {"D3", "D7"})
+        self.assertEqual(set(idc.pins) - set(old.pins), {"D7", "NC"})
 
     def test_every_entry_says_where_its_pin_order_came_from(self):
         for spec in registry.load_all():

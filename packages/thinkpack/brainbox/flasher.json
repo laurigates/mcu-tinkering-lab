@@ -1,0 +1,12 @@
+{
+  "name": "ThinkPack Brainbox",
+  "description": "LLM mesh coordinator for the ThinkPack boxes: joins WiFi, finds an Ollama server over mDNS and directs the other boxes over ESP-NOW",
+  "chipFamily": "ESP32-S3",
+  "board": "ESP32-S3 WROOM N8R8 (8 MB PSRAM)",
+  "appBinaryName": "thinkpack-brainbox.bin",
+  "otaAssetName": "thinkpack-brainbox.bin",
+  "otaNotifyTopic": "thinkpack-brainbox/ota/notify",
+  "category": "thinkpack",
+  "flashMode": "uart",
+  "improv": true
+}

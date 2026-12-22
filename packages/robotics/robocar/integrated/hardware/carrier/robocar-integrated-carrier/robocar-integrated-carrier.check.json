@@ -1,6 +1,6 @@
 {
- "board_sha256": "7d3d2303fc9b6b0b2b5a67a313b91c4a1e2f0622d1fef4dc2e75aa86e7035642",
- "kicad_cli_version": "10.0.8",
+ "board_sha256": "cc8c3f0d2caf901c6b21409d767a80e63f2640ff033ad55901cd9188851a4911",
+ "kicad_cli_version": "10.0.6",
  "netlist": {
   "components": {
    "BZ1": {
@@ -108,6 +108,13 @@
     "lib_id": "Device:C",
     "value": "10uF 25V"
    },
+   "C22": {
+    "footprint": "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
+    "in_bom": true,
+    "lcsc": "C49678",
+    "lib_id": "Device:C",
+    "value": "100nF"
+   },
    "C3": {
     "footprint": "Capacitor_Tantalum_SMD:CP_EIA-3528-21_Kemet-B_HandSolder",
     "in_bom": true,
@@ -172,11 +179,11 @@
     "value": "3A hold 16V"
    },
    "FB1": {
-    "footprint": "Inductor_SMD:L_0805_2012Metric_Pad1.05x1.20mm_HandSolder",
+    "footprint": "Inductor_SMD:L_0603_1608Metric_Pad1.05x0.95mm_HandSolder",
     "in_bom": true,
-    "lcsc": "C85840",
+    "lcsc": "C14709",
     "lib_id": "Device:FerriteBead",
-    "value": "220R@100MHz 2A"
+    "value": "120R@100MHz 2A"
    },
    "FID1": {
     "footprint": "Fiducial:Fiducial_1mm_Mask2mm",
@@ -277,11 +284,11 @@
     "value": "IDC 2x7 head cable"
    },
    "J11": {
-    "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
+    "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
     "in_bom": true,
     "lcsc": "",
-    "lib_id": "Connector_Generic:Conn_01x04",
-    "value": "Test: 3V3 5V GND VBAT"
+    "lib_id": "Connector_Generic:Conn_01x05",
+    "value": "Test: 3V3 G 5V G VBAT"
    },
    "J12": {
     "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
@@ -415,6 +422,13 @@
     "lcsc": "",
     "lib_id": "Connector_Generic:Conn_01x04",
     "value": "SSD1306 0.91in"
+   },
+   "JP1": {
+    "footprint": "Jumper:SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm",
+    "in_bom": false,
+    "lcsc": "",
+    "lib_id": "Jumper:SolderJumper_2_Open",
+    "value": "BAT feed"
    },
    "L1": {
     "footprint": "Inductor_SMD:L_Bourns_SRN6045TA",
@@ -569,6 +583,20 @@
     "lcsc": "C17414",
     "lib_id": "Device:R",
     "value": "10k"
+   },
+   "R28": {
+    "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+    "in_bom": true,
+    "lcsc": "C149504",
+    "lib_id": "Device:R",
+    "value": "100k"
+   },
+   "R29": {
+    "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+    "in_bom": true,
+    "lcsc": "C17560",
+    "lib_id": "Device:R",
+    "value": "22k"
    },
    "R3": {
     "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
@@ -851,16 +879,12 @@
      "1"
     ],
     [
-     "D1",
-     "2"
-    ],
-    [
      "FB1",
      "1"
     ],
     [
      "J11",
-     "2"
+     "3"
     ],
     [
      "J20",
@@ -869,6 +893,10 @@
     [
      "J21",
      "2"
+    ],
+    [
+     "JP1",
+     "1"
     ],
     [
      "L1",
@@ -943,6 +971,16 @@
     [
      "U8",
      "8"
+    ]
+   ],
+   "BAT_5V": [
+    [
+     "D1",
+     "2"
+    ],
+    [
+     "JP1",
+     "2"
     ]
    ],
    "BIN1": [
@@ -1423,6 +1461,10 @@
      "2"
     ],
     [
+     "C22",
+     "2"
+    ],
+    [
      "J1",
      "13"
     ],
@@ -1448,7 +1490,11 @@
     ],
     [
      "J11",
-     "3"
+     "2"
+    ],
+    [
+     "J11",
+     "4"
     ],
     [
      "J12",
@@ -1496,6 +1542,10 @@
     ],
     [
      "R27",
+     "2"
+    ],
+    [
+     "R29",
      "2"
     ],
     [
@@ -1699,6 +1749,16 @@
      "3"
     ]
    ],
+   "HEAD2_PACK_SENSE": [
+    [
+     "J16",
+     "9"
+    ],
+    [
+     "U3",
+     "4"
+    ]
+   ],
    "HEAD2_PIEZO": [
     [
      "J16",
@@ -1817,6 +1877,16 @@
      "3"
     ]
    ],
+   "HEAD3_PACK_SENSE": [
+    [
+     "J17",
+     "9"
+    ],
+    [
+     "U4",
+     "4"
+    ]
+   ],
    "HEAD3_PIEZO": [
     [
      "J17",
@@ -1933,6 +2003,16 @@
     [
      "U1",
      "3"
+    ]
+   ],
+   "HEAD_PACK_SENSE": [
+    [
+     "J2",
+     "9"
+    ],
+    [
+     "U1",
+     "4"
     ]
    ],
    "HEAD_PIEZO": [
@@ -2207,6 +2287,24 @@
      "3"
     ]
    ],
+   "PACK_SENSE": [
+    [
+     "C22",
+     "1"
+    ],
+    [
+     "J1",
+     "9"
+    ],
+    [
+     "R28",
+     "2"
+    ],
+    [
+     "R29",
+     "1"
+    ]
+   ],
    "PFET_GATE": [
     [
      "Q1",
@@ -2410,10 +2508,14 @@
     ],
     [
      "J11",
-     "4"
+     "5"
     ],
     [
      "R25",
+     "1"
+    ],
+    [
+     "R28",
      "1"
     ],
     [
@@ -2437,29 +2539,9 @@
    ]
   },
   "unconnected": {
-   "unconnected-(J1-Pin_9-Pad9)": [
-    "J1",
-    "9"
-   ],
-   "unconnected-(J16-Pin_9-Pad9)": [
-    "J16",
-    "9"
-   ],
-   "unconnected-(J17-Pin_9-Pad9)": [
-    "J17",
-    "9"
-   ],
-   "unconnected-(J2-Pin_9-Pad9)": [
-    "J2",
-    "9"
-   ],
    "unconnected-(U1-3V3_OUT-Pad12)": [
     "U1",
     "12"
-   ],
-   "unconnected-(U1-D3-Pad4)": [
-    "U1",
-    "4"
    ],
    "unconnected-(U1-D7-Pad8)": [
     "U1",
@@ -2469,10 +2551,6 @@
     "U3",
     "12"
    ],
-   "unconnected-(U3-D3-Pad4)": [
-    "U3",
-    "4"
-   ],
    "unconnected-(U3-D7-Pad8)": [
     "U3",
     "8"
@@ -2480,10 +2558,6 @@
    "unconnected-(U4-3V3_OUT-Pad12)": [
     "U4",
     "12"
-   ],
-   "unconnected-(U4-D3-Pad4)": [
-    "U4",
-    "4"
    ],
    "unconnected-(U4-D7-Pad8)": [
     "U4",
@@ -2547,5 +2621,5 @@
    ]
   }
  },
- "schematic_sha256": "e307af69fafae99c0856583852e5399776cfd6587affd0b3cd1be8add8f92828"
+ "schematic_sha256": "b067477358d6b4e0b1e14d23599235364275db920b1b0c8b1126039dce425f03"
 }

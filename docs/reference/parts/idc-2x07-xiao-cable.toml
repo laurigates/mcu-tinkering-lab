@@ -18,26 +18,27 @@
 # harmless: the pairs (n, 15 - n) are
 #   (1, 14)  5V    / 5V        (2, 13)  GND   / GND
 #   (3, 12)  BCLK  / LRC       (4, 11)  STBY  / MUX_RST
-#   (5, 10)  SCL   / SDA       (6, 9)   U0TX  / NC
+#   (5, 10)  SCL   / SDA       (6, 9)   U0TX  / PACK_SENSE
 #   (7, 8)   DIN   / PIEZO
 # so the supplies land on themselves, every other signal except I2C is a XIAO
 # output driving a main-board input and swaps with another such pair, I2C
-# swaps with itself, and UART0 TX lands on the unconnected pin 9. A reversed
-# plug does not work, and damages nothing. The earlier order put 5 V on XIAO
+# swaps with itself, and UART0 TX lands on the pack divider's mid-point: 3.3 V
+# into 18 kOhm and 100 nF, a load an output pin drives, while D3 (an input) lands
+# on J15's open test pin. A reversed plug does not work, and damages nothing. The earlier order put 5 V on XIAO
 # GPIOs when reversed. Two GND conductors instead of four: the head (XIAO and
 # camera) draws well under 1 A.
 #
 # Pin 6 carries D6 (UART0 TX, GPIO43) to the main board's J15 test header,
 # where the ROM bootloader's boot log can be read at 115200 baud with no
-# firmware change. Pin 9 is unconnected at both ends.
+# firmware change. Pin 9 carries D3 (GPIO4, ADC1_CH3), the pack divider's
+# mid-point, since #1270; it was unconnected before.
 [part]
 name = "IDC 2x7 cable, XIAO ESP32-S3 head to main board"
-source = "KiCad 10.0.6 library PinHeader_2x07_P2.00mm_Vertical (odd pins in one row, even in the other, pad 1 square) for a 2.0 mm 2x7 IDC plug on 1.0 mm-pitch ribbon; pin order: this repo's reversal-safe cable convention (Lauri, 2026-10-16; #750): pin n and pin 15 - n carry the same supply, or two XIAO outputs, or SDA and SCL, or TX and NC; pad names from docs/reference/boards/xiao-esp32s3.md, signals from packages/robotics/robocar/main/pin_config.h"
+source = "KiCad 10.0.6 library PinHeader_2x07_P2.00mm_Vertical (odd pins in one row, even in the other, pad 1 square) for a 2.0 mm 2x7 IDC plug on 1.0 mm-pitch ribbon; pin order: this repo's reversal-safe cable convention (Lauri, 2026-10-16; #750): pin n and pin 15 - n carry the same supply, or two XIAO outputs, or SDA and SCL, or TX and the pack divider; pad names from docs/reference/boards/xiao-esp32s3.md, signals from packages/robotics/robocar/main/pin_config.h"
 symbol = "Connector_Generic:Conn_02x07_Odd_Even"
 footprint = "Connector_PinHeader_2.00mm:PinHeader_2x07_P2.00mm_Vertical"
 value = "IDC 2x7 head cable"
 buy = "aliexpress:1005004439103901"  # 2.0 mm 2x20 male header, cut to 2x7
-no_connect = ["NC"]
 
 # XIAO pad -> IDC pin; the comment is the robocar signal on that pad.
 [pins]
@@ -49,7 +50,7 @@ D5 = 5   # I2C SCL
 D6 = 6   # UART0 TX
 D10 = 7  # I2S DIN
 D1 = 8   # piezo
-NC = 9   # no connection at either end
+D3 = 9   # pack divider, ADC1_CH3 (an input)
 D4 = 10  # I2C SDA
 D2 = 11  # TCA9548A RST (MUX_RST)
 D9 = 12  # I2S LRC

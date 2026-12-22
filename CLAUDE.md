@@ -65,6 +65,7 @@ mcu-tinkering-lab/
 │       ├── improv-wifi/            # Improv Serial WiFi provisioning (over USB, not BLE)
 │       ├── ota-github/             # GitHub Releases OTA updater
 │       ├── log-udp/                # SoftAP + UDP broadcast log sink (SSID and password via Kconfig)
+│       ├── wifi-sta/               # WiFi station setup and reconnect, shared by the STA projects
 │       ├── status-led/             # WS2812 status LED layer each project's status_led compiles beside its mode table
 │       └── thinkpack-*/            # ThinkPack shared components (audio, mesh, nfc, power, …)
 ├── .github/workflows/              # CI/CD pipelines

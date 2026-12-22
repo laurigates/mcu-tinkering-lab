@@ -109,7 +109,8 @@ Consequences the planner must express:
   listing, plus variant, pack size, unit price, currency, quote date, VAT
   included or not, shipping rule, lead time, parcel group (Choice warehouse,
   store id, JLCPCB order), tariff code (6-digit HS) and origin country. Mark a
-  tariff code as **declared** (from an invoice) or **guessed**
+  tariff code as **declared** (from an invoice) or **guessed**. Unit price,
+  currency and quote date are in place as `quote` (`tools/hardware/quote.py`)
 - **FR-046** Calculate delivered cost per parcel with R1–R10, each rule as a
   separate, tested function with its evidence in the docstring
 - **FR-047** Plan: assign needs to sources and group them into parcels to
@@ -138,6 +139,36 @@ Consequences the planner must express:
 - **FR-052** Rules carry a validity window (R1's 2026-07-01 to 2028-07-01, the
   25.5 % VAT rate, Tulli's announced handling fee) and the tool warns when a
   plan's date falls outside one
+
+## Roadmap: from cost rules to per-unit pricing
+
+Order of work, from the draft in #896. Each phase is useful without the next
+one, and none is started until someone needs its answer. Phases 3 and 4 need 1
+and 2; phase 5 needs all of them. The two overlaps with
+[PRD-014](PRD-014-teuvo-sponsored-upgrades.md) are settled here as a proposal.
+
+| Phase | Delivers | Requirements | Done when | Waits for |
+|---|---|---|---|---|
+| 1. Data and rules | `[[consumables]]`, tariff code and origin per part, dated quotes, order fixtures, R1–R10 as tested functions | FR-044, FR-045, FR-046, FR-050, FR-052 | The held-out checkout (15 lines, €138.55) is predicted within €1 | The checkout probe's CSV, which only exists on Lauri's machine (#897) |
+| 2. Planner | Parcels, JLCPCB assembly against hand assembly, the plan CSV | FR-047, FR-049, FR-051 | One command prices a real cart, and the checkout total is within €1 | Phase 1 |
+| 3. PRD-014's costs | An upgrade's `cost.csv` written by the planner | PRD-014 FR-029 | An upgrade plan needs no hand-made cost row except Lauri's hours | Phase 2, and PRD-014 having a plan to price |
+| 4. Cost per robot | Parts, delivery and labour for one robot | FR-048 | A robot's cost is printed with its measured and its estimated parts apart | One timed build (#901) |
+| 5. Batches of 20 | Parcels over €150, loose LCSC parts, printed cases | none yet | A batch plan's total matches a real order, to a margin set then | Open question 2 (#899), and duty rates over €150 |
+
+Already in place: every BOM part's source (`kicad.sourcing`), and a dated price
+beside it (`quote`, with a warning once it is 90 days old). No part has a quote
+recorded yet.
+
+**Proposed for the overlaps with PRD-014:**
+
+- `cost.csv` stays PRD-014's file and format. The planner writes it, so the
+  rules live only here.
+- `lead-times.csv` stays PRD-014's file, because it records orders. FR-045's
+  lead time is read from it instead of being typed in per source.
+
+**Batches stay in this PRD.** They need two more rules, not another tool. If
+[PRD-015](PRD-015-teuvo-for-other-owners.md) route C is chosen, its selling
+price starts from phase 4's figure, and phase 5 becomes worth doing.
 
 ## Open questions
 

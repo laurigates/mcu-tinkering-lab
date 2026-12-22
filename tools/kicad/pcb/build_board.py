@@ -112,24 +112,31 @@ def rect(board, origin, x1, y1, x2, y2, layer, width):
 MODULE_OUTLINE_WIDTH = 0.15
 
 
+def silk_layer(side):
+    """board.toml's side of a [silk] line or text: "back", or the front."""
+    return pcbnew.B_SilkS if side == "back" else pcbnew.F_SilkS
+
+
 def silk_segment(board, origin, line, width=MODULE_OUTLINE_WIDTH):
-    """One straight F.SilkS line, [x0, y0, x1, y1] relative to the origin."""
+    """One straight silkscreen line, [x0, y0, x1, y1] relative to the origin,
+    on F.SilkS, or on B.SilkS with a fifth item "back"."""
     x0, y0 = origin
-    ax, ay, bx, by = line
+    ax, ay, bx, by = line[:4]
     shape = pcbnew.PCB_SHAPE(board)
     shape.SetShape(pcbnew.SHAPE_T_SEGMENT)
     shape.SetStart(pcbnew.VECTOR2I(mm(x0 + ax), mm(y0 + ay)))
     shape.SetEnd(pcbnew.VECTOR2I(mm(x0 + bx), mm(y0 + by)))
-    shape.SetLayer(pcbnew.F_SilkS)
+    shape.SetLayer(silk_layer("back" if line[4:] == ["back"] else None))
     shape.SetWidth(mm(width))
     board.Add(shape)
 
 
-def silk_text(board, origin, text, x, y, size=1.0):
+def silk_text(board, origin, text, x, y, size=1.0, side=None):
     t = pcbnew.PCB_TEXT(board)
     t.SetText(text)
     t.SetPosition(pcbnew.VECTOR2I(mm(origin[0] + x), mm(origin[1] + y)))
-    t.SetLayer(pcbnew.F_SilkS)
+    t.SetLayer(silk_layer(side))
+    t.SetMirrored(side == "back")
     t.SetTextSize(pcbnew.VECTOR2I(mm(size), mm(size)))
     # JLCPCB's silkscreen minimums are ~1.0 mm height and ~0.15 mm stroke.
     t.SetTextThickness(mm(max(0.16, size * 0.15)))
@@ -542,13 +549,13 @@ def build(spec):
             rect(board, origin, x1, y1, x2, y2, pcbnew.Edge_Cuts, 0.1)
         for x1, y1, x2, y2 in spec["silk"]["rects"]:
             rect(board, origin, x1, y1, x2, y2, pcbnew.F_SilkS, 0.15)
-        for line in spec["silk"].get("outline_lines", []):
+        for line in silk_lines_of(spec):
             silk_segment(board, origin, line)
         footprints = place(board, spec)
         assign_nets(board, spec, footprints)
         for text in spec["silk"]["texts"]:
             x, y = text["at"]
-            silk_text(board, origin, text["text"], x, y, text["size"])
+            silk_text(board, origin, text["text"], x, y, text["size"], text.get("side"))
         if panel:
             for tab in panel["tabs"]:
                 mouse_bite_tab(board, origin, tab, panel["hole_mm"])
@@ -571,7 +578,7 @@ def build(spec):
 def move_texts(board, spec):
     """Each board.toml [silk] texts entry's position on a loaded board.
 
-    A text is found by its content on F.SilkS; content used more than once
+    A text is found by its content on its side; content used more than once
     ("GND") is left where it is, as nothing says which copy moved. An entry
     the board does not have yet, by content and position, is added. Returns
     how many texts were added.
@@ -580,15 +587,17 @@ def move_texts(board, spec):
     wanted = {}
     sizes = {}
     for t in spec["silk"]["texts"]:
-        wanted.setdefault(t["text"], []).append(t["at"])
-        sizes[(t["text"], tuple(t["at"]))] = t["size"]
+        key = (t["text"], t.get("side"))
+        wanted.setdefault(key, []).append(t["at"])
+        sizes[(key, tuple(t["at"]))] = t["size"]
     found = {}
     for d in board.GetDrawings():
-        if d.GetClass() == "PCB_TEXT" and d.GetLayer() == pcbnew.F_SilkS:
-            found.setdefault(d.GetText(), []).append(d)
+        if d.GetClass() == "PCB_TEXT":
+            found.setdefault((d.GetText(), d.GetLayer()), []).append(d)
     added = 0
-    for text, ats in wanted.items():
-        items = found.get(text, [])
+    for key, ats in wanted.items():
+        text, side = key
+        items = found.get((text, silk_layer(side)), [])
         if len(ats) == 1 and len(items) == 1:
             x, y = ats[0]
             items[0].SetPosition(pcbnew.VECTOR2I(mm(origin[0] + x), mm(origin[1] + y)))
@@ -600,7 +609,7 @@ def move_texts(board, spec):
                 abs(px - here[0]) <= SAME_NM and abs(py - here[1]) <= SAME_NM
                 for px, py in placed
             ):
-                silk_text(board, origin, text, x, y, sizes[(text, (x, y))])
+                silk_text(board, origin, text, x, y, sizes[(key, (x, y))], side)
                 added += 1
     return added
 
@@ -609,28 +618,37 @@ def move_texts(board, spec):
 SAME_NM = 5
 
 
+def silk_lines_of(spec):
+    """The module outlines' segments and board.toml's own [silk] lines."""
+    return [*spec["silk"].get("outline_lines", []), *spec["silk"].get("lines", [])]
+
+
 def add_outline_lines(board, spec):
-    """Each [silk] module outline segment the board's F.SilkS lacks; returns how many."""
+    """Each silkscreen line the board lacks on its side; returns how many."""
     origin = spec["origin"]
     have = []
     for d in board.GetDrawings():
         if (
             d.GetClass() == "PCB_SHAPE"
-            and d.GetLayer() == pcbnew.F_SilkS
+            and d.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS)
             and d.GetShape() == pcbnew.SHAPE_T_SEGMENT
         ):
-            a, b = d.GetStart(), d.GetEnd()
-            have += [(a.x, a.y, b.x, b.y), (b.x, b.y, a.x, a.y)]
+            a, b, on = d.GetStart(), d.GetEnd(), d.GetLayer()
+            have += [(on, a.x, a.y, b.x, b.y), (on, b.x, b.y, a.x, a.y)]
     added = 0
-    for line in spec["silk"].get("outline_lines", []):
-        ax, ay, bx, by = line
+    for line in silk_lines_of(spec):
+        ax, ay, bx, by = line[:4]
+        on = silk_layer("back" if line[4:] == ["back"] else None)
         want = (
             mm(origin[0] + ax),
             mm(origin[1] + ay),
             mm(origin[0] + bx),
             mm(origin[1] + by),
         )
-        if not any(all(abs(u - v) <= SAME_NM for u, v in zip(want, h)) for h in have):
+        if not any(
+            h[0] == on and all(abs(u - v) <= SAME_NM for u, v in zip(want, h[1:]))
+            for h in have
+        ):
             silk_segment(board, origin, line)
             added += 1
     return added
@@ -651,7 +669,7 @@ def resilk(spec):
     by_ref = {fp.GetReference(): fp for fp in board.GetFootprints()}
     texts = move_texts(board, spec)
     lines = add_outline_lines(board, spec)
-    print(f"added {texts} silkscreen texts and {lines} module outline segments")
+    print(f"added {texts} silkscreen texts and {lines} silkscreen lines")
     n = 0
     for comp in spec["components"]:
         fp = by_ref[comp["ref"]]

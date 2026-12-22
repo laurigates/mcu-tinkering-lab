@@ -184,6 +184,41 @@ class DriftGuardFixture(unittest.TestCase):
         )
         self.assertEqual(self.messages(), [])
 
+    # ---- rule 3: CONFIG_ symbols -----------------------------------------
+
+    def shim_sdkconfig(self) -> None:
+        self.write("test/include/sdkconfig.h", "#define CONFIG_KNOWN 1\n")
+
+    def test_config_symbol_the_shim_defines_passes(self) -> None:
+        self.shim_sdkconfig()
+        self.append(
+            "main/gate_core.c", '#include "sdkconfig.h"\nint x = CONFIG_KNOWN;\n'
+        )
+        self.assertEqual(self.messages(), [])
+
+    def test_config_symbol_missing_from_the_shim_fails(self) -> None:
+        # In an #ifdef the compiler would say nothing and take the other branch.
+        self.shim_sdkconfig()
+        for line in ("#ifdef CONFIG_NEW\n#endif\n", "int y = CONFIG_NEW;\n"):
+            with self.subTest(line=line):
+                self.write("main/gate_core.c", '#include "sdkconfig.h"\n' + line)
+                msgs = self.messages()
+                self.assertEqual(len(msgs), 1, msgs)
+                self.assertIn("main/gate_core.c:2", msgs[0])
+                self.assertIn("CONFIG_NEW", msgs[0])
+
+    def test_config_symbol_in_an_elif_is_read(self) -> None:
+        self.write("main/gate_core.c", "#if 0\n#elif defined(CONFIG_NEW)\n#endif\n")
+        self.assertEqual(len(self.messages()), 1)
+
+    def test_config_symbol_in_a_comment_or_device_branch_is_not_read(self) -> None:
+        self.append(
+            "main/gate_core.c",
+            "/* CONFIG_A\n   CONFIG_B */ // CONFIG_C\n"
+            "#ifndef WIDGET_HOST_TEST\nint z = CONFIG_D;\n#endif\n",
+        )
+        self.assertEqual(self.messages(), [])
+
     # ---- rule 2: orphan cores ------------------------------------------
 
     def test_orphan_core_fails(self) -> None:

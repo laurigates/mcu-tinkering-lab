@@ -1,0 +1,48 @@
+# US-E1: half an hour after the last sign of a person he stops calling the
+# API, whatever he sees or hears, and one console line starts him again.
+#
+# gemini_gate.c: in mode auto a request goes out only within 30 min
+# (GEMINI_GATE_WINDOW_MS_DEFAULT) of the last console line or attended boot.
+# The line at 5 s is the last one here, so the window lapses at 1805 s.
+#
+#  - 600 s: the view changes. Inside the window: the planner wakes and asks.
+#  - 1803 s: push-to-talk, two seconds before the window lapses. The turn
+#    starts, but the recording ends at 1805.3 s and gemini_http_post() asks the
+#    gate again: nothing is sent. The turn is already charged by then.
+#  - 1900 s: the view changes. The planner wakes and is refused, on the quiet
+#    path that no link takes (gemini_backend_plan()): he holds still, and there
+#    is no backoff to sit out later.
+#  - 1950 s: a person speaks but touches nothing. The listener turns the
+#    speech away itself, once, and asks for no turn (#1353).
+#  - 1980 s: push-to-talk by something that is no sign of a person: refused
+#    before the beep.
+#  - 2000 s: a console line. The planner's next tick, 2010 s, asks again.
+id: us-e1-attended-window-lapses
+stories: [US-E1]
+seed: 3
+duration: 2020s
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: hallway, pose: C}}
+  - {at: 5s, console: status}
+  - {at: 600s, frame: {scene: coat-stand, pose: C}}
+  - {at: 1803s, voice_turn: {record: 2s}}
+  - {at: 1900s, frame: {scene: open-door, pose: C}}
+  - {at: 1950s, speech: {peak_db: 20, dur: 1500ms}}
+  - {at: 1980s, voice_turn: {record: 2s}}
+  - {at: 2000s, console: status}
+models:
+  planner: inline
+default: {status: 200, latency: 1s, call: stop}
+expect:
+  - requests: {between: [600s, 630s], min: 1}
+  - voice_request: {verdict: ok, between: [1803s, 1803s], count: 1}
+  - voice_turn: {start: ok, outcome: gated, between: [1805s, 1806s], count: 1}
+  - requests: {kind: voice_turn, count: 0}
+  - force_stop: {reason: gated, between: [1900s, 1920s], min: 1}
+  - vad: {verdict: gate_closed, between: [1950s, 1952s], count: 1}
+  - vad: {count: 1}
+  - voice_request: {verdict: gated, between: [1980s, 1980s], count: 1}
+  - requests: {between: [1805s, 2009s], count: 0}
+  - backoff: {sequence: []}
+  - requests: {between: [2010s, 2010s], count: 1}

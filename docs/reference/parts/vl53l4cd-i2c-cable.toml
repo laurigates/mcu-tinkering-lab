@@ -1,15 +1,22 @@
 # Adafruit VL53L4CD time-of-flight breakout (#5396), on a JST-XH 4-pin lead to
 # the first four pins of its 0.1 in header.
+#
+# The carrier end follows the OLED lead (ssd1306-091-cable: GND, supply, SCL,
+# SDA), not the breakout's header, which starts VIN, GND. Both leads use the
+# same connector, and with the header's order an OLED lead in a ToF socket, or
+# the reverse, put 3V3 on GND (#1315). The lead therefore crosses its first
+# two wires at the breakout end: carrier 1 (GND) to JP2.2, carrier 2 (VIN) to
+# JP2.1; 3 and 4 run straight.
 [part]
 name = "VL53L4CD ToF breakout (Adafruit 5396) on JST-XH 4"
-source = "pin order follows the breakout's header JP2.1-4 (VIN, GND, SCL, SDA), docs/reference/boards/adafruit-vl53l4cd.md, read from Adafruit's Eagle board file at de475b8a; not yet checked on a fitted board (that page's checklist), on a straight cable"
+source = "carrier pin order GND, VIN, SCL, SDA is this repo's, as ssd1306-091-cable (#1315); the breakout's header is JP2.1-4 = VIN, GND, SCL, SDA, docs/reference/boards/adafruit-vl53l4cd.md, read from Adafruit's Eagle board file at de475b8a; not yet checked on a fitted board (that page's checklist); wires 1 and 2 cross in the lead"
 symbol = "Connector_Generic:Conn_01x04"
 footprint = "Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical"
 buy = "aliexpress:1005009919435223"  # JST-XH set: header, housing, crimps
 
 [pins]
-VIN = 1
-GND = 2
+GND = 1
+VIN = 2
 SCL = 3
 SDA = 4
 
