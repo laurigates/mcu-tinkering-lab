@@ -1,0 +1,44 @@
+[project]
+name = "teuvo-concierge"
+version = "0.1.0"
+description = "Order desk for Teuvo's sponsored upgrades (PRD-014): requests, order state, phone gate, Stripe, facts over MQTT"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx==0.29.0",
+    "jinja2==3.1.6",
+    "paho-mqtt==2.2.0",
+    "starlette==1.11.2",
+    "stripe==17.2.0",
+    # The slim container image has no system zoneinfo.
+    "tzdata==2026.3",
+    "uvicorn==0.58.0",
+]
+
+[project.scripts]
+teuvo-concierge = "teuvo_concierge.cli:main"
+
+[build-system]
+requires = ["uv_build==0.13.14"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    # The version the simulation pins, for the same reason (issue #515).
+    "ty==0.0.115",
+]
+
+[tool.ruff]
+extend = "../../../../ruff.toml"
+target-version = "py312"
+
+[tool.ruff.lint.isort]
+known-first-party = ["teuvo_concierge"]
+
+[tool.ty.src]
+include = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "--strict-markers --strict-config"
+testpaths = ["tests"]

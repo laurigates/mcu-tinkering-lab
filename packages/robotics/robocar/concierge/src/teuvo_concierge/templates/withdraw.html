@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Peruuta tilaus {{ order.code }}{% endblock %}
+{% block main %}
+<h1>Peruuta tilaus {{ order.code }}</h1>
+<p>{{ order.text }}</p>
+<form method="post">
+{% if name %}
+<p>Peruutan tilauksen {{ order.code }}. Ilmoittaja: {{ name }}.</p>
+<p>Vahvistus lähetetään sähköpostiin, jonka annoit maksaessasi.</p>
+<input type="hidden" name="nimi" value="{{ name }}">
+<input type="hidden" name="vahvista" value="1">
+<button>Vahvista peruutus</button>
+{% else %}
+<label for="nimi">Nimesi</label>
+<input id="nimi" name="nimi" required maxlength="100" autocomplete="name">
+<button>Jatka</button>
+{% endif %}
+</form>
+{% endblock %}
