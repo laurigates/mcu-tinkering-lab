@@ -10,6 +10,7 @@
         "robocar-head",
         "robocar-twin",
         "robocar-bringup",
+        "robocar-concierge",
         "robocar-simulation",
         "robocar-sim",
         "simulation",

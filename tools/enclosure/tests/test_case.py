@@ -171,9 +171,8 @@ def test_the_box_grows_when_no_tab_position_clears_the_parts():
     top, _ = case.lid_tabs(f)
     assert top >= f.z_top + 10.0 + 0.5 + case.TAB_DROP - 1e-6
     keep = case.keepout(f, None)
-    whole = Pos(-10, -10, -10) * Box(200, 200, 200, align=A)
     _, lid = case.box(f)
-    assert case.interference(lid, keep, whole) == 0.0
+    assert case.interference(lid, keep) == 0.0
 
 
 def test_tabs_keep_off_cable_windows():
@@ -235,8 +234,7 @@ def test_interference_detects_a_part_through_the_wall():
     )
     f = frame(piece(parts=[outside]))
     keep = case.keepout(f, None)
-    whole = Pos(-10, -10, -10) * Box(200, 200, 200, align=A)
-    assert case.interference(case.tray(f), keep, whole) > 1.0
+    assert case.interference(case.tray(f), keep) > 1.0
 
 
 def test_no_interference_for_a_part_inside():
@@ -259,10 +257,9 @@ def test_no_interference_for_a_part_inside():
         ),
         None,
     )
-    whole = Pos(-10, -10, -10) * Box(200, 200, 200, align=A)
     base, lid = case.box(f)
-    assert case.interference(base, keep, whole) == 0.0
-    assert case.interference(lid, keep, whole) == 0.0
+    assert case.interference(base, keep) == 0.0
+    assert case.interference(lid, keep) == 0.0
 
 
 def test_unknown_case_key_is_refused():
@@ -353,12 +350,101 @@ def test_windows_below_the_board_do_not_push_the_tabs_away():
     assert {t.side for t in case.lid_tabs(f)[1]} == {"north", "south"}
 
 
-def test_the_clip_keeps_an_overhang_and_drops_the_other_pieces():
-    f = frame(piece())
-    clip = case.piece_clip(f, [f.piece.region, Rect(60, 0, 90, 40)])
-    x, y = f.xy(30, -3.0)  # 3 mm past the north edge: through a window
-    assert clip.is_inside(Vector(x, y, f.z_top + 1))
-    x, y = f.xy(61.0, 20)  # just inside the neighbouring piece
-    assert not clip.is_inside(Vector(x, y, f.z_top + 1))
-    x, y = f.xy(59.0, 20)  # still this piece
-    assert clip.is_inside(Vector(x, y, f.z_top + 1))
+def board_step(f, *boxes):
+    """A panel STEP as KiCad exports it: the bare PCB, then a model per (x, y,
+    w, h, height) in board millimetres; the board's bottom face at z 0."""
+    from build123d import Compound
+
+    def block(x, y, w, h, z, height, label):
+        b = Pos(x, -y - h, z) * Box(w, h, height, align=A)
+        b.label = label
+        return b
+
+    t = f.piece.thickness
+    pcb = block(0, 0, 100, 60, 0, t, "panel_PCB")
+    models = [block(*b[:4], t, b[4], f"M{i}") for i, b in enumerate(boxes)]
+    return Compound(children=[pcb, *models])
+
+
+def test_a_panelized_board_is_cut_to_its_piece():
+    """#979: the panel's other piece (east) and its scrap (south, in no piece's
+    region) stayed on the board, and read as a clash with the walls there."""
+    u1 = Part("U1", "fp", "top", Rect(20, 10, 40, 30), above=5.0, height_source="STEP")
+    for region in (Rect(0, 0, 60, 40), Rect(60, 0, 90, 40)):
+        x = region.x0
+        mine = Part("U2", "fp", "top", Rect(x + 5, 5, x + 9, 9), above=5.0)
+        p = piece(parts=[mine] if x else [mine, u1], holes=[])
+        p.region = region
+        f = frame(p)
+        keep = case.keepout(f, board_step(f, (20, 10, 20, 20, 5), (65, 5, 4, 4, 5)))
+        bb = keep.bounding_box()
+        assert (
+            pytest.approx(f.off) == bb.min.X
+            and pytest.approx(f.off + region.width) == bb.max.X
+        )
+        assert (
+            pytest.approx(f.off) == bb.min.Y
+            and pytest.approx(f.off + region.height) == bb.max.Y
+        )
+        base, _ = case.box(f)
+        assert case.interference(base, keep) == 0.0
+        assert case.interference(case.tray(f), keep) == 0.0
+
+
+def test_a_model_overhanging_the_board_edge_stays_whole():
+    jack = Part("J1", "fp", "top", Rect(20, -4, 32, 6), above=8.0, height_source="STEP")
+    f = frame(piece(parts=[jack], holes=[]))
+    keep = case.keepout(f, board_step(f, (20, -4, 12, 10, 8)))
+    assert keep.is_inside(Vector(*f.xy(26, -3), f.z_top + 1))
+    assert case.interference(case.tray(f), keep) > 1.0  # it has no opening
+
+
+def test_a_stand_in_is_the_body_not_the_courtyard():
+    usb = Part(
+        "J20",
+        "fp",
+        "top",
+        Rect(53, 15, 61, 25),
+        above=3.2,
+        height_source="enclosure.toml: test",
+        body=Rect(53, 15.5, 60.4, 24.5),
+    )
+    f = frame(piece(parts=[usb], holes=[]))
+    assert case.interference(case.tray(f), case.keepout(f)) == 0.0
+
+
+def test_an_opening_can_name_its_wall():
+    # Nearest the north wall, but the lead leaves east.
+    j = Part("J1", "fp", "top", Rect(40, 8, 48, 14), above=5.0, height_source="t")
+    p = piece(parts=[j], openings=["J1"], holes=[])
+    p.sides = {"J1": "east"}
+    f = frame(p)
+    tray = case.tray(f)
+    x, y = f.xy(44, 11)
+    assert not tray.is_inside(Vector(f.length - 1, y, f.z_top + 1))
+    assert tray.is_inside(Vector(x, f.width - 1, f.z_top + 1))
+    assert all(t.side in ("north", "south") for t in case.lid_tabs(f)[1])
+
+
+def test_a_window_can_reach_below_the_board():
+    # A USB-C plug's overmould is thicker than the receptacle is high.
+    j = Part("J1", "fp", "top", Rect(52, 15, 60, 25), above=3.2, height_source="t")
+    j.window_below = 2.5
+    f = frame(piece(parts=[j], openings=["J1"], holes=[]))
+    for body in (case.tray(f), case.box(f)[0]):
+        _, y = f.xy(0, 20)
+        assert not body.is_inside(Vector(f.length - 1, y, f.z_top - 2.4))
+        assert body.is_inside(Vector(f.length - 1, y, f.z_top - 2.6))
+
+
+def test_no_thin_post_between_two_windows():
+    from enclosure import thickness
+
+    # 2.2 mm between the courtyards: 0.2 mm between the windows.
+    j1 = Part("J1", "fp", "top", Rect(50, 8, 59, 16), above=5.0, height_source="t")
+    j2 = Part("J2", "fp", "top", Rect(50, 18.2, 59, 26), above=7.0, height_source="t")
+    f = frame(piece(parts=[j1, j2], openings=["J1", "J2"], holes=[]))
+    for body in (case.tray(f), case.box(f)[0]):
+        _, y = f.xy(0, 17.1)
+        assert not body.is_inside(Vector(f.length - 1, y, f.z_top + 1))
+        assert thickness.thinnest(body).mm >= case.MIN_WALL - 0.05

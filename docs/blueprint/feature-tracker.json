@@ -220,7 +220,7 @@
       "prd": "PRD-014",
       "status": "planned",
       "priority": "P2",
-      "notes": "packages/robocar/concierge: order state, fee table, phone gate, dispatch, order page (#854)"
+      "notes": "packages/robotics/robocar/concierge: order state, fee table, phone gate, dispatch, order page (#854)"
     },
     {
       "id": "FR-027",
@@ -244,7 +244,7 @@
       "prd": "PRD-014",
       "status": "planned",
       "priority": "P2",
-      "notes": "packages/robocar/upgrades/<code>-<slug>/: parts, cost.csv, gate table, renders (#855)"
+      "notes": "packages/robotics/robocar/upgrades/<code>-<slug>/: parts, cost.csv, gate table, renders (#855)"
     },
     {
       "id": "FR-030",

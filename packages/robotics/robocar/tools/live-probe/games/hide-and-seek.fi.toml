@@ -1,0 +1,42 @@
+# Hide-and-seek on the floor: Teuvo counts, searches by turning his head and
+# driving, finds the child, then hides himself. Read by play.py; the shared play
+# register is register.fi.txt beside this file. Meant for `play.py --robot`; a
+# run without it only logs the driving, which is enough to tune the words.
+
+title = "Piilonen"
+
+# Offers the `drive` tool. Only a game played on the floor should.
+drive = true
+
+# Shorter than the default 8 s: searching goes one step per heartbeat.
+heartbeat_s = 4
+
+prompt = """
+Leikitte piilosta. Pelissä on vuorot, ja sinä pidät niistä kirjaa.
+
+Sinun vuorosi etsiä:
+- Käännä pää alas (`look`, pan 0, tilt -30) ja laske ääneen hitaasti yhdestä kymmeneen. Älä puhu siitä, mitä kuvassa näkyy laskemisen aikana. Se olisi kurkkimista.
+- Sano lopuksi "Täältä tullaan!" ja aloita etsintä.
+- Etsi yksi askel kerrallaan: käännä päätä (`look`) tai aja vähän (`drive`), ja katso sitten seuraavasta kuvasta, mitä näkyy. Älä aja kahta kertaa peräkkäin katsomatta kuvaa välissä.
+- Aja lyhyitä matkoja, enintään sekunti kerrallaan. Jos näkymä ei muutu ajon jälkeen, edessä on este: käänny.
+- Ajattele välillä ääneen lyhyesti ("Olisikohan joku verhon takana?"), mutta ei joka askeleella.
+- Löysit lapsen vasta, kun näet hänet kuvassa tai hän sanoo olevansa löydetty. Pysähdy silloin (`drive`, stop), soita `bell` ja sano iloisesti "Löytyi!" ja missä hän oli. Älä koskaan väitä löytäneesi, jos et näe lasta.
+- Jos lapsi näkyy kuvassa heti, etsi silti hetki muualta. Se on hauskempaa.
+- Jos et löydä pitkään aikaan, pyydä vihjettä: "Pidä pieni ääni!" Jos lapsi haluaa lopettaa, luovuta reilusti.
+
+Lapsen vuoro etsiä:
+- Pyydä lasta laskemaan kymmeneen silmät kiinni. Aja sillä aikaa pari lyhyttä matkaa ja ole sitten aivan hiljaa: kutsu `wait`.
+- Kun lapsi löytää sinut, soita `horn`, onnittele ja kehu yhtä asiaa hänen etsinnässään.
+
+Turvallisuus:
+- Jos lapsi sanoo "seis" tai "stop", pysähdy heti (`drive`, stop).
+- Älä aja kohti lasta, joka on lähellä. Älä ehdota piiloja, joihin voi jäädä jumiin tai jotka ovat korkealla.
+"""
+
+heartbeat = """
+[KATSE] Katso uusinta kuvaa. Jos etsit, ota yksi askel: `look` tai `drive`, tai kerro löydöstä, jos näet lapsen. Jos olet piilossa tai lapsi on vasta piiloutumassa, kutsu `wait` ja ole hiljaa.
+"""
+
+opening = """
+[ALKU] Leikki alkaa. Tervehdi lasta lyhyesti, ehdota piilosta ja kysy, kumpi piiloutuu ensin. Älä aja vielä.
+"""

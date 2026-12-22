@@ -172,6 +172,29 @@ exits: EXPIRED, WITHDRAWN, REFUNDED, FAILED
   `carrier-check`, `carrier-review`, `carrier-fab`, then the JLCONE quote and
   cart (`jlcpcb-order` skill).
 
+**As built in Phase 0 (`packages/robotics/robocar/concierge`, #854).** Where the
+code settled something this section leaves open:
+
+- A request is not an order. It waits as `PENDING`, and the code is assigned
+  when Lauri approves the text, so an unapproved request never reaches the
+  facts. Editing the text makes a new version, and only the version shown last
+  can be approved.
+- `PLAN_READY` → `DONE` is Lauri's move. Without it an order that bought only a
+  plan would stay open while `BUILD_QUOTED` is off.
+- A quote whose payment was claimed does not expire, because the money may be
+  real. Lauri ends it.
+- The payer can withdraw on the page up to `PLANNING`. A withdrawal after
+  `PLAN_READY` is recorded and receipted, and Lauri decides it, since the right
+  may have ended (KSL 6:16).
+- *Mark refunded* on a `WITHDRAWN` or `EXPIRED` order records the date and
+  leaves the state.
+- A payment that arrives for an order past its unpaid states is not used.
+  Lauri is told to refund it.
+- The projection also carries the approved text, because the quote has to say
+  what is sold.
+- The page asks nothing about the Payment Link's outcome: `?maksettu=1` on the
+  redirect sets `PAYMENT_CLAIMED`, and only the re-fetched session sets `PAID`.
+
 ## Features
 
 FR numbers continue in PRD-015 (FR-032–FR-036) and ADR-028 (FR-037–FR-043).
@@ -310,12 +333,14 @@ firmware validates the document against a fixed schema.
 
 ### FR-026: Concierge service
 
-New Python 3.12 + uv project `packages/robocar/concierge/`, using SQLite,
+New Python 3.12 + uv project `packages/robotics/robocar/concierge/`, using SQLite,
 ruff and ty. It runs on Lauri's home server. Its jobs:
 
 - **Requests.** It deduplicates on `req_id` and assigns a 4-character
   Crockford base32 code. It prices from Lauri's fee table (fixed tiers by
   category) and expires quotes after 14 days.
+- **Categories.** `software`, `sensor`, `motion`, `light`, `sound`, `body` and
+  `other`. The device's splitter (FR-024) accepts the same names.
 - **Order state.** It owns the order state machine, the two-writer rule and
   the consent and confirmation rules above.
 - **Lauri's phone gate.** In every phase, before anything is published or
@@ -469,7 +494,7 @@ repo.
 - Checkout with `persist-credentials: false`, and permissions `contents: read`.
 - The request reaches the prompt through a file, as fenced, labelled untrusted
   data. It is never `${{ }}` inside `run:` or `prompt:`.
-- Allowed tools: `Read(./**)` and `Edit(packages/robocar/upgrades/**)`.
+- Allowed tools: `Read(./**)` and `Edit(packages/robotics/robocar/upgrades/**)`.
   - `Read` rules also govern Grep and Glob, and `Edit` rules govern Write.
   - No tool is listed bare, because a bare name allows every path. A bare
     `Read` could read `/proc/self/environ`, which holds the Claude credential;
@@ -484,7 +509,7 @@ repo.
 - After Claude, a fixed step runs
   `git add -A && git diff --cached --name-only "$BASE_SHA"`, which catches
   commits, staged files and untracked files. It fails the job on any path
-  outside `packages/robocar/upgrades/<code>-*/`. It uploads only that directory
+  outside `packages/robotics/robocar/upgrades/<code>-*/`. It uploads only that directory
   as an artifact.
 
 **Job 2, fixed steps.** It never runs Claude.
@@ -508,10 +533,12 @@ free on a public repo.
 
 ### FR-029: Upgrade-plan template
 
-Each plan is a directory `packages/robocar/upgrades/<code>-<slug>/`, outside
-the release-please package `packages/robotics/robocar`. A plan merged there
-would add an entry to the pending robocar release PR, and so to the
-next firmware release.
+Each plan is a directory `packages/robotics/robocar/upgrades/<code>-<slug>/`.
+`upgrades/` and `concierge/` sit inside the robocar project, as its other
+subprojects do, and are in its `exclude-paths` (`release-please-config.json`)
+and `exclude_paths` (`.github/project-matrix.json`). Without those, a plan
+merged there would add an entry to the pending robocar release PR and rebuild
+the firmware.
 
 - **`README.md`** has:
   1. the request, as approved;
@@ -613,7 +640,7 @@ A `README.md` at the upgrades root holds the template.
 ### FR-031: Lead-time calibration
 
 No order-placed to delivered date exists anywhere in the repo.
-`packages/robocar/upgrades/lead-times.csv` records each real order: supplier,
+`packages/robotics/robocar/upgrades/lead-times.csv` records each real order: supplier,
 service, ordered, shipped and delivered dates, so ETAs become measurements.
 Until enough rows exist, the concierge uses quoted bands:
 
@@ -689,7 +716,7 @@ Phase 0 demo by hand) and the Phase 0 issue that carries it.
   MQTT buffer, and the persona and buffer budgets
 - [ ] *(demo, all three)* Phase 0 demo: a spoken request leads to Lauri
   approving the text, a template quote with the right fee, a sandbox payment,
-  Lauri's run approval, a draft PR under `packages/robocar/upgrades/`, and
+  Lauri's run approval, a draft PR under `packages/robotics/robocar/upgrades/`, and
   Teuvo saying the plan is ready. No step is faked on the device side; the
   confirmation e-mail is checked by hand, since sandboxes send none (FR-027)
 - [ ] *(CI, #855)* A run whose Claude job writes, commits or stages a path
@@ -747,11 +774,12 @@ Phase 0 demo by hand) and the Phase 0 issue that carries it.
   server, but there is a monthly cost and personal data and secrets move to a
   third party. Either way: where the encrypted backup (FR-026) lives, what
   hosting costs, and what uptime a payer can expect.
-- **Phone gate.** Which channel carries the text approval and *mark paid*:
-  ntfy, Telegram, or Home Assistant actionable notifications? The run approval
-  stays in GitHub Mobile. Also the fallback while the channel is down, such as
-  a CLI on the concierge host for the same actions, and whether an unanswered
-  text approval expires the request or waits.
+- **Phone gate.** The service assumes Telegram, because it takes edits by reply
+  and needs no inbound port. Request texts then pass through Telegram's
+  servers. Home Assistant actionable notifications are the alternative, behind
+  the same adapter; ntfy cannot take an edited text. The run approval stays in
+  GitHub Mobile. `teuvo-concierge ctl` runs the same actions on the host while
+  the channel is down. An unanswered text approval waits.
 - **When Lauri is away.** Every gate is Lauri. Options:
   - a deputy for some gates (text approval, *mark paid*), which widens who
     sees request text and payer data;

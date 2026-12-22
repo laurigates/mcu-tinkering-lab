@@ -18,7 +18,7 @@ openings = ["J1", "J3", "J5", "J6", "J7", "J8", "J9", "J19", "J20", "J22"]
 [heights]
 J3 = { above = 8.0, source = "estimate: AMASS XT30PW-M horizontal body" }
 F1 = { above = 2.0, source = "estimate: 1812 PTC, BSMD1812 body under 2 mm" }
-JP1 = { above = 0.5, outline = [-1.15, -0.75, 1.15, 0.75], source = "estimate: solder across the two pads" }
+JP1 = { above = 0.5, outline = [44.75, 14.55, 47.05, 16.05], source = "estimate: solder across the two pads" }
 U8 = { above = 0.8, source = "estimate: MAX98357A TQFN-16 3 x 3 x 0.75 mm package" }
 FID1 = { above = 0.0, source = "fiducial: copper only" }
 FID2 = { above = 0.0, source = "fiducial: copper only" }

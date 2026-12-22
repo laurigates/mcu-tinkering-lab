@@ -15,11 +15,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from build123d import Align, Box, Cylinder, Part, Pos, Rot
+from build123d import Align, Box, Compound, Cylinder, Part, Pos, Rot
 from cadstd import M2, M3, fit
 from cadstd import MIN_WALL as _MIN_WALL
 
-from .board import EnclosureError, Piece, Rect
+from .board import EnclosureError, Piece, Rect, model_owner, split_step
 from .board import Part as BoardPart
 
 A = (Align.MIN, Align.MIN, Align.MIN)
@@ -200,55 +200,62 @@ def _tabs(f: Frame, body: Part) -> Part:
     return body
 
 
-def _side(r: Rect, c: Rect) -> str:
-    """The piece edge a part's courtyard is nearest to."""
-    d = {
-        "west": c.x0 - r.x0,
-        "east": r.x1 - c.x1,
-        "north": c.y0 - r.y0,
-        "south": r.y1 - c.y1,
-    }
-    return min(d, key=lambda k: d[k])
+@dataclass(frozen=True)
+class Window:
+    """A cable window: its wall, its span along that wall and its height range,
+    all in case coordinates."""
+
+    side: str
+    lo: float
+    hi: float
+    z0: float
+    z1: float
 
 
-def _openings(f: Frame, body: Part, wall_top: float, closed: bool) -> Part:
+def windows(f: Frame, wall_top: float, closed: bool) -> list[Window]:
     """A window through the wall beside each opening part: above the board for a
     top-side part, below it for a back-side one.
 
     `closed` windows end 1 mm above the connector and its mated plug, keeping
     at least MIN_WALL of wall above them (the box); open ones run out through
-    the wall top (the tray's low walls).
+    the wall top (the tray's low walls). Two windows on one wall with less than
+    MIN_WALL between them are joined: the post would be too thin to print.
     """
-    p, r = f.p, f.piece.region
+    m = f.p.opening_margin
     by_ref = {q.ref: q for q in f.piece.parts}
+    out = []
     for ref in f.piece.openings:
         part = by_ref[ref]
-        c = part.courtyard
-        side = _side(r, c)
-        m = p.opening_margin
+        x, y, w, h = f.rect(part.courtyard)
+        side = f.piece.side_of(part)
+        lo, hi = (y, y + h) if side in ("west", "east") else (x, x + w)
         if part.side == "top":
-            z_from = f.z_top - 0.5
-            z_to = wall_top + 1
+            z0, z1 = f.z_top - part.window_below, wall_top + 1
             if closed:
-                z_to = min(f.z_top + f.above(part) + 1.0, wall_top - MIN_WALL)
+                z1 = min(f.z_top + f.above(part) + 1.0, wall_top - MIN_WALL)
         else:
-            z_from, z_to = p.floor, f.z_board + 0.5
-        h = z_to - z_from
-        depth = f.off + 2  # through the wall and the gap
-        if side in ("west", "east"):
-            x0, _ = f.xy(r.x0 if side == "west" else r.x1, 0)
-            x = x0 - depth if side == "west" else x0 - 1
-            _, y_lo = f.xy(0, c.y1)
-            body -= Pos(x, y_lo - m, z_from) * Box(
-                depth + 1, c.height + 2 * m, h, align=A
-            )
+            z0, z1 = f.p.floor, f.z_board + 0.5
+        out.append(Window(side, lo - m, hi + m, z0, z1))
+    joins = []
+    for a in out:
+        for b in out:
+            z0, z1 = max(a.z0, b.z0), min(a.z1, b.z1)
+            if a.side == b.side and 0 <= b.lo - a.hi < MIN_WALL and z0 < z1:
+                joins.append(Window(a.side, a.hi - 0.1, b.lo + 0.1, z0, z1))
+    return out + joins
+
+
+def _openings(f: Frame, body: Part, wall_top: float, closed: bool) -> Part:
+    """Cut `windows` through the walls, and through the gap to the board."""
+    depth = f.off + 3
+    for w in windows(f, wall_top, closed):
+        span, h = w.hi - w.lo, w.z1 - w.z0
+        if w.side in ("west", "east"):
+            x = -2 if w.side == "west" else f.length + 2 - depth
+            body -= Pos(x, w.lo, w.z0) * Box(depth, span, h, align=A)
         else:
-            _, y0 = f.xy(0, r.y0 if side == "north" else r.y1)
-            y = y0 - 1 if side == "north" else y0 - depth
-            x_lo, _ = f.xy(c.x0, 0)
-            body -= Pos(x_lo - m, y, z_from) * Box(
-                c.width + 2 * m, depth + 1, h, align=A
-            )
+            y = -2 if w.side == "south" else f.width + 2 - depth
+            body -= Pos(w.lo, y, w.z0) * Box(span, depth, h, align=A)
     return body
 
 
@@ -275,12 +282,12 @@ def _side_pairs(f: Frame) -> list[tuple[str, str]]:
 def _window_spans(f: Frame, side: str) -> list[tuple[float, float]]:
     """Board-coordinate spans along `side` taken by its cable windows above the
     board (a back-side part's window runs below the board, far under a tab)."""
-    r, m = f.piece.region, f.p.opening_margin
+    m = f.p.opening_margin
     by_ref = {q.ref: q for q in f.piece.parts}
     out = []
     for ref in f.piece.openings:
         c = by_ref[ref].courtyard
-        if by_ref[ref].side == "top" and _side(r, c) == side:
+        if by_ref[ref].side == "top" and f.piece.side_of(by_ref[ref]) == side:
             lo, hi = (c.x0, c.x1) if side in ("north", "south") else (c.y0, c.y1)
             out.append((lo - m, hi + m))
     return out
@@ -458,53 +465,46 @@ def box(f: Frame) -> tuple[Part, Part]:
     return base, lid
 
 
-def keepout(f: Frame, board_step: Part | None) -> Part | None:
-    """Everything the case must not touch: the board and its STEP models moved
-    into case coordinates, plus a stand-in box for each part with no model."""
+def keepout(f: Frame, board_step=None) -> Compound | None:
+    """Everything the case must not touch, in case coordinates: this piece's
+    share of the board STEP, plus a stand-in box for each part with no model.
+
+    The bare PCB is cut to the piece's region: on a panel the rest is sawn off
+    before the board goes in, whether another piece has it or it is scrap. The
+    models of this piece's parts stay whole, so a connector overhanging the
+    board edge through a window counts. The solids are not fused, and overlap
+    where a stand-in covers a socket's model.
+    """
     r = f.piece.region
-    solids: list[Part] = []
+    solids = []
     if board_step is not None:
         # The STEP puts the board's top-left corner at (0, 0) with y up and
         # the board's bottom face at z 0.
-        moved = Pos(f.off - r.x0, f.off + r.y1, f.z_board) * board_step
-        solids.append(moved)
+        pcb, models = split_step(board_step)
+        piece = Pos(r.x0, -r.y1, -50) * Box(r.width, r.height, 100, align=A)
+        mine = [m for m in models if model_owner(m, f.piece.parts)]
+        move = Pos(f.off - r.x0, f.off + r.y1, f.z_board)
+        solids += [move * s for m in (pcb & piece, *mine) for s in m.solids()]
     for q in f.piece.parts:
         if q.side != "top" or not q.height_source.startswith("enclosure.toml"):
             continue
-        x, y, w, h = f.rect(q.courtyard)
+        # The body, where the footprint draws one: a courtyard's margin can
+        # stick out past the board edge where the part itself does not.
+        x, y, w, h = f.rect(q.body or q.courtyard)
         solids.append(Pos(x, y, f.z_top) * Box(w, h, q.above or 0.01, align=A))
-    if not solids:
-        return None
-    out = solids[0]
-    for s in solids[1:]:
-        out += s
-    return out
+    return Compound(children=solids) if solids else None
 
 
-def piece_clip(f: Frame, others: list[Rect]) -> Part:
-    """The volume whose share of the board belongs to this piece: its footprint
-    grown out past the walls, so a connector overhanging the board edge
-    through a window counts, less the footprints of the board's other pieces
-    (sawn off before the board goes in)."""
-    reach = f.off + 10.0
-    r = f.piece.region
-    out = Pos(f.off - reach, f.off - reach, -50) * Box(
-        r.width + 2 * reach, r.height + 2 * reach, 200, align=A
-    )
-    for o in others:
-        if o == r:
-            continue
-        x, y, w, h = f.rect(o)
-        out -= Pos(x, y, -60) * Box(w, h, 220, align=A)
-    return out
-
-
-def interference(case: Part, keep: Part | None, region_box: Part) -> float:
-    """mm³ of case material inside the keep-out, within this piece's footprint."""
+def interference(case: Part, keep: Compound | None) -> float:
+    """mm³ of case material inside the keep-out (a stand-in's overlap with a
+    model under it counts twice)."""
     if keep is None:
         return 0.0
-    clash = case & (keep & region_box)
-    return sum(s.volume for s in clash.solids()) if clash else 0.0
+    total = 0.0
+    for solid in keep.solids():
+        clash = case & solid
+        total += sum(s.volume for s in clash.solids()) if clash else 0.0
+    return total
 
 
 def blocked_screws(f: Frame, body: Part) -> list[str]:

@@ -3,7 +3,7 @@
  * @brief Continuous PDM capture feeding the ambient speech gate.
  *
  * See ambient_listener.h for why this is a task rather than an inline call in the
- * planner, and why the loop deliberately contains no delay.
+ * planner.
  */
 
 #include "ambient_listener.h"
@@ -28,7 +28,7 @@
 #include "voice_preroll.h"
 #include "voice_turn.h"
 
-/* A frame can be up to MIC_PDM_BACKLOG_MS old when it is read (mic_pdm.h), so
+/* A frame's stamp can trail its sound by MIC_PDM_BACKLOG_MS (mic_pdm.h), so
  * every hangover that keeps the robot's own noise out of the gate must outlast
  * it, or a frame of that noise reaches the gate after the hangover ends. */
 _Static_assert(AMBIENT_PLAYBACK_HANGOVER_MS_DEFAULT > MIC_PDM_BACKLOG_MS,
@@ -73,6 +73,14 @@ static inline uint32_t now_ms(void)
     return (uint32_t)(esp_timer_get_time() / 1000);
 }
 
+/** The robot's own noise sources, for the capture task's stamps. */
+static void probe_noise(mic_stamp_t *stamp)
+{
+    stamp->playing = audio_player_is_active();
+    stamp->cue = voice_turn_cue_active();
+    stamp->servo_ms = servo_last_move_ms();
+}
+
 static esp_err_t request_vad(void *ctx)
 {
     (void)ctx;
@@ -86,6 +94,12 @@ static void ambient_listener_task(void *arg)
              AMBIENT_FRAME_SAMPLES, AMBIENT_LISTENER_TASK_CORE);
 
     for (;;) {
+        /* The mic lock is free here. After a stall the ring hands over frame
+         * after frame without blocking, so this tick is what lets a waiting
+         * voice turn take the lock, and what leaves IDLE1 a slot. The ring
+         * absorbs it. */
+        vTaskDelay(1);
+
         /* Skipping a frame because a voice turn owns the mic is expected traffic,
          * not a fault — hence LOGD and no counter of its own. */
         if (mic_pdm_lock(LISTENER_LOCK_TIMEOUT_MS) != ESP_OK) {
@@ -93,25 +107,25 @@ static void ambient_listener_task(void *arg)
             continue;
         }
 
-        /* The start cue is sampled on both sides of the read: it lasts 320 ms
-         * against a 64 ms frame, so a cue overlapping this frame is active at one
-         * end of it or the other. */
-        const bool cue_before = voice_turn_cue_active();
         size_t got = 0;
-        const esp_err_t err =
-            mic_pdm_read(s_frame, AMBIENT_FRAME_SAMPLES, &got, LISTENER_READ_TIMEOUT_MS);
-        const bool cue = cue_before || voice_turn_cue_active();
+        mic_stamp_t stamp;
+        const esp_err_t err = mic_pdm_read_stamped(s_frame, AMBIENT_FRAME_SAMPLES, &got, &stamp,
+                                                   LISTENER_READ_TIMEOUT_MS);
+        const bool read_ok = err == ESP_OK && got != 0;
 
-        /* Offered to the pre-roll while the lock is still held, so a voice
-         * turn that takes the lock next finds the ring complete and the DMA's
-         * next samples directly after its last one. */
-        const uint32_t t = now_ms();
+        /* The frame's own time and noise, not the present's: it may have waited
+         * in the ring (mic_pdm.h). A failed read has neither.
+         *
+         * Offered to the pre-roll while the lock is still held, so a voice
+         * turn that takes the lock next finds the pre-roll complete and the next
+         * samples directly after its last one. */
+        const uint32_t t = read_ok ? stamp.end_ms : now_ms();
         const ambient_listener_frame_in_t in = {
             .now_ms = t,
-            .read_ok = (err == ESP_OK && got != 0),
-            .playback_active = audio_player_is_active(),
-            .cue_active = cue,
-            .servo_last_move_ms = servo_last_move_ms(),
+            .read_ok = read_ok,
+            .playback_active = read_ok ? stamp.playing : audio_player_is_active(),
+            .cue_active = read_ok ? stamp.cue : voice_turn_cue_active(),
+            .servo_last_move_ms = read_ok ? stamp.servo_ms : servo_last_move_ms(),
         };
         const ambient_listener_verdict_t verdict =
             ambient_listener_core_screen(&s_core, &in, s_frame, got, &s_preroll);
@@ -119,10 +133,7 @@ static void ambient_listener_task(void *arg)
 
         if (verdict == AMBIENT_LISTENER_READ_FAILED) {
             ESP_LOGW(TAG, "mic read failed: %s (%u samples)", esp_err_to_name(err), (unsigned)got);
-            vTaskDelay(pdMS_TO_TICKS(100)); /* only place a delay belongs: a broken
-                                             * read returns instantly, so without
-                                             * this the loop would spin at full tilt
-                                             * on a dead microphone. */
+            vTaskDelay(pdMS_TO_TICKS(100));
             continue;
         }
         if (verdict != AMBIENT_LISTENER_TO_GATE) {
@@ -152,6 +163,7 @@ static void ambient_listener_task(void *arg)
             .speech = heard.speech,
             .vad_enabled = heard.speech && voice_turn_get_vad(),
             .voice_busy = heard.speech && voice_turn_is_busy(),
+            /* Now, not the frame's: a turn cannot start over a reply. */
             .playback_active = heard.speech && audio_player_is_active(),
             .in_conversation = heard.speech && voice_turn_in_conversation(),
             .gate_open = heard.speech && gemini_gate_is_open(),
@@ -184,6 +196,7 @@ esp_err_t ambient_listener_start(void)
     }
 
     speech_trigger_init();
+    mic_pdm_set_probe(probe_noise);
 
     /* Non-fatal like everything else on this path: without the ring a
      * hands-free turn simply starts at the cue, as it did before issue #616. */
