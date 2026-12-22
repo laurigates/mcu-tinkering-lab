@@ -18,6 +18,11 @@ without KiCad. The design and its reasons are
 several traps below are version-specific: after a KiCad upgrade, re-run
 `just kicad::vendor-check` and the "gate can fail" checks before trusting them.
 
+**Before choosing a connector, a protection stage or a spare pin's use**, read
+the design standard, [docs/reference/carrier-standard.md](../../../docs/reference/carrier-standard.md).
+`just kicad::standard` checks the parts of it a machine can read; exceptions are
+listed in `tools/kicad/carrier-standard.toml`.
+
 **Consumers in this repo:**
 
 - `tools/kicad/`: the package (module map in its `__init__.py`), its tests,
@@ -69,7 +74,14 @@ several traps below are version-specific: after a KiCad upgrade, re-run
    Never edit the schematic in KiCad: `schematic --check` fails on any edit.
 3. `just <p>::carrier-check` (KiCad 10.0.6): ERC, DRC with schematic parity,
    netlist parity with the join, the board check, then the check stamp.
-4. If the board check fails, the board is stale: `just <p>::carrier-board`
+4. Before Freerouting starts, `route_board.py` checks the placed board
+   (`pcb/precheck.py`, #1286). It stops on a `[[tracks]]` or `[[vias]]` entry
+   closer to another net's pad, track or via than KiCad's clearance, and names
+   the entry and the pad. It warns, and carries on, about a pad that no track of
+   its net class can leave: "walled in before routing". Read those warnings
+   first when a route leaves connections open (traps 28 and 58). A `.kicad_dru`
+   rule that asks for more clearance is still DRC's to catch.
+   If the board check fails, the board is stale: `just <p>::carrier-board`
    re-places and re-routes it from scratch. Re-run `carrier-check` and commit
    that board with its stamp. `just <p>::carrier-board-checked` does both in a
    loop and stops at the first run that passes every gate (Freerouting does not
@@ -148,7 +160,10 @@ is `buck_ic`. Re-expressing an existing stage as a block must leave
   NRND or obsolete (`.claude/rules/part-sourcing.md`). Record it as `buy`
   (`aliexpress:<id>`, `lcsc:C<n>`, `owned:<what>`) on the entry, or on the
   instance for a value-specific part; `lcsc` alone means only JLCPCB supplies
-  it. `just kicad::sourcing` fails on a BOM part with neither.
+  it. A price goes beside it as
+  `quote = { price = 1.26, currency = "EUR", date = 2026-10-31 }`, and
+  `kicad.sourcing` warns when it is over 90 days old. `just kicad::sourcing` fails
+  on a BOM part with neither `buy` nor `lcsc`.
 - `source` is mandatory: where the pin order came from (vendor board file,
   KiCad library, or memory plus the issue tracking its check). A recalled pin
   order reads exactly like a checked one.
