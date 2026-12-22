@@ -33,7 +33,7 @@ Pin-order rules for a new entry:
 
 - **No two supplies side by side on a test header.** Put GND between them, so a
   slipping probe shorts a rail to ground and never to another rail.
-  `testpoint-power-1x4` has 3V3 beside 5V and is not for new boards (#969).
+  `testpoint-power-1x5` does (#969).
 - **On a header that carries 5V or the pack, only GND sits beside the supply**,
   so a lead put on one pin over cannot reach a GPIO.
 - **One pin order per connector type and function.** Two leads that fit the same
@@ -133,5 +133,4 @@ A board that breaks a checked rule needs an entry in
 `tools/kicad/carrier-standard.toml` with the reason. An entry that excuses
 nothing also fails, so the change that fixes the board removes it.
 
-Current exceptions: J11 on both robocar carriers (#969), and D3 and D7 on the
-integrated carrier's head boards.
+Current exception: D7 on the integrated carrier's head boards.

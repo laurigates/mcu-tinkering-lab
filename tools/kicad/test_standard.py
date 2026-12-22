@@ -147,9 +147,9 @@ class CarrierTests(unittest.TestCase):
 
     def test_it_fails_without_the_exceptions(self):
         with mock.patch.object(standard, "load_exceptions", return_value=[]):
-            code, out = self.run_main(["packages/robotics/robocar"])
+            code, out = self.run_main(["packages/robotics/robocar/integrated"])
         self.assertEqual(code, 1)
-        self.assertIn("J11", out)
+        self.assertIn("pad D7", out)
 
     def test_an_exception_for_no_project_fails(self):
         stray = Allowance(TEST_HEADER, "packages/gone", ("J1",), "why")
