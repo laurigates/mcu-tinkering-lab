@@ -143,6 +143,7 @@ jobs:
         check-ota-consumer-agreement-tests
         post-edit-lint-hook
         dev-tools
+        teuvo-plan-tests
     steps:
       - uses: actions/checkout@v7.0.1
 

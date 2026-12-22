@@ -145,6 +145,15 @@ repos:
         files: '^tools/labels/'
         pass_filenames: false
 
+      # The workflow test compares with the concierge, security-secrets.yml and
+      # the plan template, so those are in the pattern too.
+      - id: teuvo-plan-tests
+        name: tools/teuvo_plan unit tests (path guard, plan format, pricing, workflow limits)
+        entry: uv run --no-project --with pyyaml==6.0.3 python -m unittest discover -s tools/teuvo_plan -t tools
+        language: system
+        files: '^(tools/teuvo_plan/|tools/kicad/lcsc\.py$|\.github/workflows/(teuvo-plan|security-secrets)\.yml$|packages/robotics/robocar/upgrades/README\.md$|packages/robotics/robocar/concierge/src/teuvo_concierge/domain\.py$)'
+        pass_filenames: false
+
       - id: scaffold-tests
         name: tools/scaffold unit tests (new project drops the template's release identity)
         entry: python3 -m unittest discover -s tools/scaffold
