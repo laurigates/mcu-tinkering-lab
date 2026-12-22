@@ -125,8 +125,8 @@ void self_report_collect(robocar_status_t *out)
     out->live_mode = live_session_mode();
     live_session_stats(&out->live_sessions, &out->live_failures, NULL, NULL);
 
-    const char *ssid = get_wifi_ssid();
-    strlcpy(out->ssid, (ssid != NULL) ? ssid : "", sizeof(out->ssid));
+    /* The network in use, which need not be the newest known one (#848). */
+    strlcpy(out->ssid, wifi_target_ssid(), sizeof(out->ssid));
 
     const esp_app_desc_t *desc = esp_app_get_description();
     strlcpy(out->version, (desc != NULL) ? desc->version : "?", sizeof(out->version));

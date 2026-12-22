@@ -98,6 +98,7 @@
 #include "voice_persona.h"
 #include "voice_turn.h"
 #include "wall_clock.h"
+#include "wifi_join.h"
 #include "wifi_manager.h"
 
 static const char *TAG = "robocar";
@@ -615,11 +616,16 @@ static void handle_periph_cmd(const char *buf)
 static char s_improv_ssid[33];
 static char s_improv_pass[65];
 static bool s_improv_pending;
+/* The supervisor has started joining the network above. Its task only. */
+static bool s_improv_joining;
 
 /* Non-blocking since issue #846: the callback runs on command_task, inside
  * the console byte loop, and used to block it for the whole connect attempt.
- * It now starts the attempt and returns; net_supervisor_task() saves the
- * credentials on GOT_IP or reports failure once the fast retries are spent. */
+ * It now hands the credentials over and returns; net_supervisor_task() joins,
+ * saves them on GOT_IP or reports failure once the fast retries are spent. The
+ * join happens there because that task also scans and joins the known networks
+ * (wifi_join.h), and two tasks doing so could prove one network's credentials
+ * with another one's link. */
 static void on_improv_credentials(const char *ssid, const char *password)
 {
     ESP_LOGI(TAG, "Improv: credentials received for SSID '%s'", ssid ? ssid : "");
@@ -637,10 +643,6 @@ static void on_improv_credentials(const char *ssid, const char *password)
 
     strlcpy(s_improv_ssid, ssid, sizeof(s_improv_ssid));
     strlcpy(s_improv_pass, password ? password : "", sizeof(s_improv_pass));
-    if (wifi_connect(s_improv_ssid, s_improv_pass) != ESP_OK) {
-        improv_wifi_fail_provisioning(IMPROV_ERROR_UNABLE_CONNECT);
-        return;
-    }
     __atomic_store_n(&s_improv_pending, true, __ATOMIC_RELEASE);
 }
 
@@ -856,6 +858,37 @@ static void mqtt_command_received(const char *line)
     if (result != MQTT_COMMAND_OK) {
         ESP_LOGW(TAG, "MQTT command %s: %s", mqtt_command_result_reason(result), line);
     }
+}
+
+/** `wifi` lists the known networks, `wifi forget <ssid>` removes one. The
+ *  passwords are never printed. The SSID is the rest of the line, since it may
+ *  hold spaces. */
+static void handle_wifi_cmd(const char *buf)
+{
+    static const char k_forget[] = "wifi forget ";
+    if (strncmp(buf, k_forget, sizeof(k_forget) - 1) == 0) {
+        const char *ssid = buf + sizeof(k_forget) - 1;
+        if (credentials_nvs_forget_wifi(ssid)) {
+            wifi_join_request_reload();
+            printf("wifi: forgot '%s'\n", ssid);
+        } else {
+            printf("wifi: '%s' is not stored in NVS, or NVS failed\n", ssid);
+        }
+        return;
+    }
+    if (strcmp(buf, "wifi") != 0) {
+        printf("wifi: usage: wifi | wifi forget <ssid>\n");
+        return;
+    }
+    wifi_networks_t known;
+    credentials_wifi_networks(&known);
+    printf("wifi: %s '%s', %u known (max %d)\n", wifi_is_connected() ? "connected to" : "not on",
+           wifi_target_ssid(), (unsigned)known.count, WIFI_NETWORKS_MAX);
+    for (size_t i = 0; i < known.count; i++) {
+        printf("  %u: '%s'%s\n", (unsigned)(i + 1), known.net[i].ssid,
+               known.net[i].password[0] ? "" : " (open)");
+    }
+    printf("  usage: wifi forget <ssid>   (a new network is added with Improv)\n");
 }
 
 /**
@@ -1178,6 +1211,10 @@ static void command_task(void *pvParameters)
             } else if (is_gemini_cmd) {
                 /* Serial-only, like `mqtt`: the key is a credential. */
                 handle_gemini_cmd(buf);
+            } else if (strncmp(buf, "wifi", 4) == 0) {
+                /* Serial-only, like `mqtt`: forgetting a network over that
+                 * network could leave the robot unreachable. */
+                handle_wifi_cmd(buf);
             } else if (strncmp(buf, "flags", 5) == 0) {
                 /* Serial-only, like `mqtt`: the URL decides what the robot is
                  * told to do. */
@@ -1307,13 +1344,12 @@ static esp_err_t init_network(void)
     /* Start joining and move on: the console, the executor and the reflex come
      * up while WiFi is still connecting (issue #846). The network supervisor
      * starts MQTT, OTA and Improv from the link's edges. */
-    credentials_t creds = {0};
-    load_credentials(&creds);
-    s_have_wifi_credentials = creds.credentials_loaded && creds.wifi_ssid[0] != '\0';
+    s_have_wifi_credentials = wifi_join_start();
     if (wifi_init() != ESP_OK) {
         ESP_LOGE(TAG, "WiFi init failed — continuing offline");
-    } else if (s_have_wifi_credentials) {
-        wifi_connect(creds.wifi_ssid, creds.wifi_password);
+    } else {
+        /* The first step starts the scan or the join; the supervisor goes on. */
+        wifi_join_poll();
     }
 
     /* The parser is always installed; the supervisor arms it (feeds bytes and
@@ -1531,14 +1567,21 @@ static void start_mqtt_service(void)
 }
 #endif
 
-/** Improv credentials waiting on the link: save them on GOT_IP, or report
- *  failure once the fast retries are spent and go back to the stored network. */
-static void settle_improv_attempt(bool link_up, net_supervisor_t *sup)
+/** Improv credentials: join, then save them on GOT_IP, or report failure once
+ *  the fast retries are spent and go back to the known networks.
+ *  @return true while an attempt owns the radio. */
+static bool settle_improv_attempt(net_supervisor_t *sup)
 {
     if (!__atomic_load_n(&s_improv_pending, __ATOMIC_ACQUIRE)) {
-        return;
+        return false;
     }
-    if (link_up) {
+    if (!s_improv_joining) {
+        s_improv_joining = true;
+        /* An error also sets wifi_connect_failed(), handled at the next step. */
+        (void)wifi_connect(s_improv_ssid, s_improv_pass);
+        return true;
+    }
+    if (wifi_is_connected()) {
         /* Persist only after the credentials are proven to work, so a typo
          * cannot overwrite a known-good stored network. */
         if (!credentials_nvs_save_wifi(s_improv_ssid, s_improv_pass)) {
@@ -1551,16 +1594,17 @@ static void settle_improv_attempt(bool link_up, net_supervisor_t *sup)
             improv_wifi_send_provisioned_result(NULL);
             ESP_LOGI(TAG, "Improv: provisioning complete");
         }
-        __atomic_store_n(&s_improv_pending, false, __ATOMIC_RELEASE);
+        wifi_join_adopt_link();
     } else if (wifi_connect_failed()) {
         ESP_LOGW(TAG, "Improv: could not join '%s'", s_improv_ssid);
         improv_wifi_fail_provisioning(IMPROV_ERROR_UNABLE_CONNECT);
-        __atomic_store_n(&s_improv_pending, false, __ATOMIC_RELEASE);
-        credentials_t creds = {0};
-        if (load_credentials(&creds) && creds.wifi_ssid[0] != '\0') {
-            wifi_connect(creds.wifi_ssid, creds.wifi_password);
-        }
+        (void)wifi_join_start();
+    } else {
+        return true;
     }
+    s_improv_joining = false;
+    __atomic_store_n(&s_improv_pending, false, __ATOMIC_RELEASE);
+    return false;
 }
 
 /**
@@ -1580,9 +1624,10 @@ static void net_supervisor_task(void *arg)
 
     for (;;) {
         const uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000);
+        if (!settle_improv_attempt(&sup)) {
+            wifi_join_poll();
+        }
         const bool link_up = wifi_is_connected();
-
-        settle_improv_attempt(link_up, &sup);
         if (link_up) {
             wall_clock_start(); /* once per boot; quest timestamps (ADR-039) */
         }

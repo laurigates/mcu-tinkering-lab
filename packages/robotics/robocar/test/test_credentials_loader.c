@@ -704,6 +704,104 @@ static void test_wifi_nvs_reasons(void)
     expect_wifi_nvs_reason("open_failed");
 }
 
+/* ---- known WiFi networks (issue #848) ------------------------------------ */
+
+static void check_networks(const char *const *want, size_t count)
+{
+    wifi_networks_t list;
+    credentials_wifi_networks(&list);
+    CHECK(list.count == count, "%zu network(s), expected %zu", list.count, count);
+    for (size_t i = 0; i < count && i < list.count; i++) {
+        CHECK_STR(list.net[i].ssid, want[i]);
+    }
+    CHECK(nvs_shim_open_handles() == 0, "%d NVS handle(s) left open", nvs_shim_open_handles());
+}
+
+#define CHECK_NETWORKS(...)                             \
+    do {                                                \
+        const char *const _w[] = {__VA_ARGS__};         \
+        check_networks(_w, sizeof(_w) / sizeof(_w[0])); \
+    } while (0)
+
+/* A board provisioned before #848 has the pair and nothing else. */
+static void test_a_single_stored_network_is_kept_when_another_is_added(void)
+{
+    nvs_shim_put(WIFI_NS, "ssid", "home");
+    nvs_shim_put(WIFI_NS, "password", "home-pass");
+    CHECK_NETWORKS("home", "fixture-ssid");
+
+    CHECK(credentials_nvs_save_wifi("work", "work-pass"), "save failed");
+    CHECK_NETWORKS("work", "home", "fixture-ssid");
+    /* Older firmware reads these two and joins the newest network. */
+    CHECK_STR(nvs_shim_get(WIFI_NS, "ssid"), "work");
+    CHECK_STR(nvs_shim_get(WIFI_NS, "password"), "work-pass");
+
+    wifi_networks_t list;
+    credentials_wifi_networks(&list);
+    CHECK_STR(list.net[1].password, "home-pass");
+}
+
+static void test_no_stored_network_leaves_the_compiled_in_one(void)
+{
+    CHECK_NETWORKS("fixture-ssid");
+}
+
+static void test_a_new_password_replaces_the_old_one(void)
+{
+    CHECK(credentials_nvs_save_wifi("home", "old"), "save failed");
+    CHECK(credentials_nvs_save_wifi("work", "w"), "save failed");
+    CHECK(credentials_nvs_save_wifi("home", "new"), "save failed");
+    CHECK_NETWORKS("home", "work", "fixture-ssid");
+    CHECK_STR(nvs_shim_get(WIFI_NS, "password"), "new");
+}
+
+static void test_a_full_list_drops_the_oldest_stored_network(void)
+{
+    char ssid[] = "n0";
+    for (int i = 0; i <= WIFI_NETWORKS_MAX; i++) {
+        ssid[1] = (char)('0' + i);
+        CHECK(credentials_nvs_save_wifi(ssid, "p"), "save failed");
+    }
+    CHECK_NETWORKS("n5", "n4", "n3", "n2", "n1");
+}
+
+static void test_an_unusable_network_is_not_saved(void)
+{
+    char ssid[MAX_SSID_LENGTH + 1];
+    memset(ssid, 's', sizeof(ssid) - 1);
+    ssid[sizeof(ssid) - 1] = '\0';
+    CHECK(!credentials_nvs_save_wifi(ssid, "p"), "33-character SSID accepted");
+    CHECK(!credentials_nvs_save_wifi("", "p"), "empty SSID accepted");
+    CHECK(!credentials_nvs_save_wifi("home", NULL), "NULL password accepted");
+    CHECK(nvs_shim_write_count() == 0, "a refused save wrote to NVS");
+    /* 32 characters is a valid SSID, which used to save and then not load. */
+    ssid[MAX_SSID_LENGTH - 1] = '\0';
+    CHECK(credentials_nvs_save_wifi(ssid, "p"), "32-character SSID refused");
+    CHECK_NETWORKS(ssid, "fixture-ssid");
+}
+
+static void test_forget_a_network(void)
+{
+    credentials_nvs_save_wifi("a", "1");
+    credentials_nvs_save_wifi("b", "2");
+    credentials_nvs_save_wifi("c", "3");
+    CHECK(credentials_nvs_forget_wifi("b"), "forget failed");
+    CHECK_NETWORKS("c", "a", "fixture-ssid");
+    CHECK(credentials_nvs_forget_wifi("c"), "forget of the newest failed");
+    CHECK_NETWORKS("a", "fixture-ssid");
+    CHECK_STR(nvs_shim_get(WIFI_NS, "password"), "1");
+    CHECK(!credentials_nvs_forget_wifi("fixture-ssid"), "forgot a compiled-in network");
+    CHECK(credentials_nvs_forget_wifi("a"), "forget of the last failed");
+    CHECK_NETWORKS("fixture-ssid");
+}
+
+static void test_a_malformed_list_keeps_the_newest_network(void)
+{
+    credentials_nvs_save_wifi("home", "p");
+    nvs_shim_put(WIFI_NS, "others", "garbage");
+    CHECK_NETWORKS("home", "fixture-ssid");
+}
+
 int main(void)
 {
     struct {
@@ -761,6 +859,17 @@ int main(void)
          test_broker_clear_falls_back_and_keeps_the_rest},
         {"mqtt_auth_clear_keeps_the_broker", test_mqtt_auth_clear_keeps_the_broker},
         {"wifi_nvs_reasons", test_wifi_nvs_reasons},
+        {"a_single_stored_network_is_kept_when_another_is_added",
+         test_a_single_stored_network_is_kept_when_another_is_added},
+        {"no_stored_network_leaves_the_compiled_in_one",
+         test_no_stored_network_leaves_the_compiled_in_one},
+        {"a_new_password_replaces_the_old_one", test_a_new_password_replaces_the_old_one},
+        {"a_full_list_drops_the_oldest_stored_network",
+         test_a_full_list_drops_the_oldest_stored_network},
+        {"an_unusable_network_is_not_saved", test_an_unusable_network_is_not_saved},
+        {"forget_a_network", test_forget_a_network},
+        {"a_malformed_list_keeps_the_newest_network",
+         test_a_malformed_list_keeps_the_newest_network},
     };
 #ifdef CREDENTIALS_FIXTURE_NO_MQTT
     printf("credentials.h fixture: no broker credentials (CMake stub shape)\n");

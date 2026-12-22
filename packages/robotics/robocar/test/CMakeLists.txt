@@ -1148,6 +1148,7 @@ foreach(_variant credentials_loader credentials_loader_no_mqtt)
     add_executable(test_${_variant}
         "${CREDENTIALS_LOADER_COPY_DIR}/credentials_loader.c"
         "${MAIN_SRC_DIR}/gemini_key_state.c"
+        "${MAIN_SRC_DIR}/wifi_networks_core.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/nvs_shim.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/test_credentials_loader.c"
     )
@@ -1186,6 +1187,20 @@ add_executable(test_net_supervisor_core
     "${CMAKE_CURRENT_SOURCE_DIR}/test_net_supervisor_core.c"
 )
 add_test(NAME net_supervisor_core COMMAND test_net_supervisor_core)
+
+# -----------------------------------------------------------------------------
+# wifi_networks_core (issue #848 — several known networks, best one joined)
+#
+# Pure C with an injected clock. Pins the list (newest first, bounded, one
+# entry per SSID), its stored form at the widest values, and the search: no
+# scan with one network, strongest first with several, unseen ones last,
+# rounds that back off to a ceiling and never stop.
+# -----------------------------------------------------------------------------
+add_executable(test_wifi_networks_core
+    "${MAIN_SRC_DIR}/wifi_networks_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_wifi_networks_core.c"
+)
+add_test(NAME wifi_networks_core COMMAND test_wifi_networks_core)
 
 # -----------------------------------------------------------------------------
 # mqtt_logger client lifecycle (issue #1054 — OTA notify subscription dropped)

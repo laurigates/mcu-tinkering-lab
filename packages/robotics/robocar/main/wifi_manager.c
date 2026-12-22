@@ -20,6 +20,7 @@ static const char *TAG = "wifi_manager";
 
 #define WIFI_CONNECTED_BIT BIT0
 #define WIFI_FAIL_BIT BIT1
+#define WIFI_SCAN_DONE_BIT BIT2
 #define WIFI_MAXIMUM_RETRY 5
 
 /* Delay between the first WIFI_MAXIMUM_RETRY attempts. Retrying straight from
@@ -37,10 +38,27 @@ static int s_retry_num = 0;
 static uint32_t s_backoff_ms = 0;
 static esp_timer_handle_t s_reconnect_timer;
 static bool s_started; /**< esp_wifi_start() has succeeded once. */
+/* Set from wifi_scan_start() to the next wifi_connect(): the event handler
+ * must not associate, because the driver refuses to scan while it connects. */
+static volatile bool s_scan_mode;
+static volatile bool s_scan_running;
+static char s_target_ssid[33];
+
+static esp_err_t begin_scan(void)
+{
+    const esp_err_t err = esp_wifi_scan_start(NULL, false);
+    if (err == ESP_OK) {
+        s_scan_running = true;
+    }
+    return err;
+}
 
 static void reconnect_timer_cb(void *arg)
 {
     (void)arg;
+    if (s_scan_mode) {
+        return; /* fired just before wifi_scan_start() stopped it */
+    }
     ESP_LOGI(TAG, "Reconnect timer fired — retrying association");
     esp_err_t err = esp_wifi_connect();
     if (err != ESP_OK) {
@@ -68,7 +86,15 @@ static void event_handler(void *arg, esp_event_base_t event_base, int32_t event_
                           void *event_data)
 {
     if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_START) {
-        esp_wifi_connect();
+        if (!s_scan_mode) {
+            esp_wifi_connect();
+        }
+    } else if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_SCAN_DONE) {
+        /* Only a scan wifi_scan_start() asked for counts. */
+        if (s_scan_running) {
+            s_scan_running = false;
+            xEventGroupSetBits(s_wifi_event_group, WIFI_SCAN_DONE_BIT);
+        }
     } else if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_DISCONNECTED) {
         wifi_event_sta_disconnected_t *disconnected = (wifi_event_sta_disconnected_t *)event_data;
         /* Drop the connected bit first: wifi_is_connected() feeds self_report's
@@ -82,7 +108,12 @@ static void event_handler(void *arg, esp_event_base_t event_base, int32_t event_
                  : disconnected->reason == WIFI_REASON_HANDSHAKE_TIMEOUT ? "Handshake timeout"
                                                                          : "Other");
 
-        if (s_retry_num < WIFI_MAXIMUM_RETRY) {
+        if (s_scan_mode) {
+            /* The network just left was in the way of the scan. */
+            if (!s_scan_running && !wifi_scan_done()) {
+                (void)begin_scan();
+            }
+        } else if (s_retry_num < WIFI_MAXIMUM_RETRY) {
             s_retry_num++;
             ESP_LOGI(TAG, "Retry %d/%d to connect to the AP", s_retry_num, WIFI_MAXIMUM_RETRY);
             schedule_reconnect(WIFI_FAST_RETRY_DELAY_MS);
@@ -208,19 +239,26 @@ esp_err_t wifi_connect(const char *ssid, const char *password)
     }
     ESP_LOGI(TAG, "Connecting to WiFi SSID: %s", ssid);
 
+    /* A threshold above OPEN makes the driver skip an open network. */
+    const bool open = !password || password[0] == '\0';
     wifi_config_t wifi_config = {
         .sta =
             {
-                .threshold.authmode = WIFI_AUTH_WPA_WPA2_PSK,
+                .threshold.authmode = open ? WIFI_AUTH_OPEN : WIFI_AUTH_WPA_WPA2_PSK,
                 .pmf_cfg = {.capable = true, .required = false},
                 .scan_method = WIFI_FAST_SCAN,
                 .sort_method = WIFI_CONNECT_AP_BY_SIGNAL,
             },
     };
 
-    strncpy((char *)wifi_config.sta.ssid, ssid, sizeof(wifi_config.sta.ssid) - 1);
-    strncpy((char *)wifi_config.sta.password, password ? password : "",
-            sizeof(wifi_config.sta.password) - 1);
+    /* The driver's fields hold 32 and 64 bytes and need no terminator when
+     * full, so the longest SSID and a 64-digit PSK are copied whole. */
+    memcpy(wifi_config.sta.ssid, ssid, strnlen(ssid, sizeof(wifi_config.sta.ssid)));
+    if (!open) {
+        memcpy(wifi_config.sta.password, password,
+               strnlen(password, sizeof(wifi_config.sta.password)));
+    }
+    strlcpy(s_target_ssid, ssid, sizeof(s_target_ssid));
 
     /* Start from a clean slate, so wifi_connect_failed() describes this
      * attempt and not one latched by the previous network. */
@@ -230,6 +268,11 @@ esp_err_t wifi_connect(const char *ssid, const char *password)
     if (s_reconnect_timer) {
         esp_timer_stop(s_reconnect_timer);
     }
+    if (s_scan_running) {
+        s_scan_running = false; /* timed out: joining matters more */
+        esp_wifi_scan_stop();
+    }
+    s_scan_mode = false;
 
     /* Logged, not ESP_ERROR_CHECKed: this also runs from the Improv path,
      * where an abort would reboot a board a person is provisioning. */
@@ -263,6 +306,64 @@ esp_err_t wifi_connect(const char *ssid, const char *password)
         return err;
     }
     return ESP_OK;
+}
+
+const char *wifi_target_ssid(void)
+{
+    return s_target_ssid;
+}
+
+esp_err_t wifi_scan_start(void)
+{
+    if (!s_wifi_event_group) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    s_scan_mode = true;
+    s_scan_running = false;
+    if (s_reconnect_timer) {
+        esp_timer_stop(s_reconnect_timer);
+    }
+    xEventGroupClearBits(s_wifi_event_group,
+                         WIFI_CONNECTED_BIT | WIFI_FAIL_BIT | WIFI_SCAN_DONE_BIT);
+
+    esp_err_t err = ESP_OK;
+    if (s_started) {
+        esp_wifi_disconnect();
+    } else {
+        err = esp_wifi_set_mode(WIFI_MODE_STA);
+        if (err == ESP_OK) {
+            err = esp_wifi_start();
+            s_started = (err == ESP_OK);
+        }
+    }
+    if (err == ESP_OK) {
+        err = begin_scan();
+        if (err == ESP_ERR_WIFI_STATE) {
+            /* Still leaving the old network: the disconnect event starts it. */
+            return ESP_OK;
+        }
+    }
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "WiFi scan not started (%s)", esp_err_to_name(err));
+    }
+    return err;
+}
+
+bool wifi_scan_done(void)
+{
+    return s_wifi_event_group && (xEventGroupGetBits(s_wifi_event_group) & WIFI_SCAN_DONE_BIT) != 0;
+}
+
+bool wifi_scan_next(char *ssid, int8_t *rssi)
+{
+    wifi_ap_record_t ap;
+    if (esp_wifi_scan_get_ap_record(&ap) != ESP_OK) {
+        esp_wifi_clear_ap_list();
+        return false;
+    }
+    strlcpy(ssid, (const char *)ap.ssid, sizeof(ap.ssid));
+    *rssi = ap.rssi;
+    return true;
 }
 
 bool wifi_connect_failed(void)

@@ -88,6 +88,8 @@ idf_component_register(
         "improv_console.c"
         "wifi_manager.c"
         "net_supervisor_core.c"
+        "wifi_networks_core.c"
+        "wifi_join.c"
         "mqtt_logger.c"
         "mqtt_command.c"
         "console_cmd_core.c"

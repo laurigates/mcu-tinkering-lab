@@ -61,7 +61,7 @@ Each subsystem's design notes, measurements and the reasoning behind the rules b
 | [cliff-sensors.md](docs/firmware/cliff-sensors.md) | Front and rear floor sensors on the MCP23017, the cliff reflex (brake, back off, refuse motion toward an edge), wiring, `cliff on\|off`, bench checks |
 | [power.md](docs/firmware/power.md) | The carrier's soft latch (HOLD at boot), the pack divider, the low-pack cutoff and long-press shutdown, the `power monitor on|off` NVS setting, the pack voltage on the OLED, MQTT and GlitchTip |
 | [feature-flags.md](docs/firmware/feature-flags.md) | Remote flags over OFREP from flagd (`ofrep-client`), the flag table, where a value comes from (server, NVS cache, Kconfig default), `flags`, running flagd |
-| [wifi-and-ota.md](docs/firmware/wifi-and-ota.md) | Improv Serial provisioning over USB-Serial-JTAG, the network supervisor (nothing waits on WiFi), where the Gemini key comes from, OTA manifest polling, the build-SHA install decision, dev OTA (`just robocar::ota-dev`) |
+| [wifi-and-ota.md](docs/firmware/wifi-and-ota.md) | Improv Serial provisioning over USB-Serial-JTAG, the network supervisor (nothing waits on WiFi), the known networks and which one is joined, where the Gemini key comes from, OTA manifest polling, the build-SHA install decision, dev OTA (`just robocar::ota-dev`) |
 
 ## Build & flash
 
@@ -214,6 +214,7 @@ One line per rule. Each group's doc has the full reasoning and the tests that ho
 - The release OTA installs only a strictly newer version; the build SHA only qualifies an equal version or refuses. Keep `-c safe.directory=*` in the `CMakeLists.txt` git lookup.
 - `ota dev` (`ota_dev.c`, ADR-046) installs any build whose SHA-256 matches, only after the serial-only `mqtt ota on`; the image is confirmed only once MQTT is up and reverts by itself otherwise.
 - Before a release install the robot announces, keeps a postpone window, parks (`ota_park.c`) and holds still (`reactive_controller_set_hold()`); a failed install releases the hold. Keep the manifest's `notes` under the old 2048-byte manifest buffer (`changelog-notes.py --max-bytes`).
+- The robot knows up to five WiFi networks (`wifi_networks_core.c`). Only the network supervisor task scans or joins, through `wifi_join.c`; nothing else calls `wifi_connect()` or `wifi_scan_start()`. The `wifi` command is serial-only.
 - Set the Improv writer (`improv_console_write()`) before any `improv_wifi_send_*()` call; Improv replies go through the VFS console, without the usb_serial_jtag driver.
 - Console lines are built by `console_line_feed()`, which keeps every byte `improv_wifi_process_byte()` claims out of the line: a credentials packet holds the Wi-Fi password, and lines are logged.
 - Improv is armed and disarmed only by bumping `s_improv_session` (odd while armed), which `console_line_feed()` reads per byte, with the read time, to finish a packet in flight across an edge and to drop the rest of a packet's burst (#1087).
