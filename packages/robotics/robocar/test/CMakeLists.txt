@@ -691,6 +691,15 @@ add_executable(test_mic_ring_core
 )
 add_test(NAME mic_ring_core COMMAND test_mic_ring_core)
 
+# -----------------------------------------------------------------------------
+# core_load_core (issue #1346: what starves IDLE1)
+# -----------------------------------------------------------------------------
+add_executable(test_core_load_core
+    "${MAIN_SRC_DIR}/core_load_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_core_load_core.c"
+)
+add_test(NAME core_load_core COMMAND test_core_load_core)
+
 add_executable(test_voice_endpoint
     "${MAIN_SRC_DIR}/voice_endpoint.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/test_voice_endpoint.c"
