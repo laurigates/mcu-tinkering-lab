@@ -7,6 +7,7 @@ paths:
   - '**/partitions.csv'
   - 'tools/generate-flasher-manifests.sh'
   - 'tools/check-app-partition-fit.sh'
+wrong-claims: []
 ---
 # The Release Pipeline Reported Success for Months While Publishing Nothing
 

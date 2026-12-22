@@ -1,6 +1,7 @@
 ---
 paths:
   - '**/*'
+wrong-claims: []
 ---
 # Issue Hygiene: File Fewer Issues Than You Close
 

@@ -6,6 +6,7 @@ paths:
   - 'tools/enclosure/**'
   - '**/design.py'
   - 'packages/**/hardware/pan-tilt/**'
+wrong-claims: []
 ---
 
 # Printed Mechanisms: Use the `printed-mechanism` Skill

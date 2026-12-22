@@ -1,5 +1,6 @@
 ---
 reviewed: 2026-10-31
+wrong-claims: []
 ---
 
 # Lint Python Through pre-commit, Not Bare `ruff`

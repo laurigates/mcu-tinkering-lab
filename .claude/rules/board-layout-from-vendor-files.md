@@ -10,6 +10,7 @@ paths:
   - 'packages/**/hardware/**'
   - 'tools/kicad/**'
   - 'docs/decisions/ADR-021-*'
+wrong-claims: []
 ---
 # A Breakout's Physical Pin Order Comes From the Vendor's Board File
 
