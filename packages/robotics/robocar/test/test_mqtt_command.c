@@ -293,6 +293,7 @@ static void test_dispatch_routes_console_commands_to_console_callback_only(void)
         "listen 5",     "mic dump 10",    "cam gainceiling 4", "servo pan 20",
         "led 255 0 0",  "sound beep",     "gpio mode 3 out",   "idle gaze off",
         "ota postpone", "ota check",      "report test",       "quest open find the red ball",
+        "memory list",
     };
     for (size_t i = 0; i < sizeof(lines) / sizeof(lines[0]); i++) {
         recorder_reset(&r);
@@ -474,6 +475,15 @@ static void test_read_only_refuses_state_changing_commands(void)
         "quest drop 1",
         "quest clear yes",
         "quest show 1",
+        /* memory: every form, the bare word included, since the facts are about
+         * people (ADR-047) */
+        "memory",
+        "memory list",
+        "memory add person Aino likes the horn",
+        "memory forget 1",
+        "memory clear yes",
+        "memory off",
+        "memory on",
         /* motors */
         "motors",
         "motors standby on",

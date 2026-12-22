@@ -42,6 +42,7 @@ typedef enum {
     CONSOLE_CMD_QUEST,
     CONSOLE_CMD_PERIPH, /**< `sound`, `servo` and `led`. */
     CONSOLE_CMD_TOYS,   /**< `toys [off|greet|banter]` (issue #1380). */
+    CONSOLE_CMD_MEMORY, /**< What people told Teuvo (ADR-047). */
     CONSOLE_CMD_COUNT,
 } console_cmd_t;
 
@@ -53,6 +54,14 @@ size_t console_cmd_prefix_count(void);
 
 /** The @p i-th prefix, or NULL past the end. */
 const char *console_cmd_prefix_at(size_t i);
+
+/**
+ * @p line as it may be logged. A `memory` line can carry a fact about a person,
+ * and log lines reach the UART mirror and the GlitchTip breadcrumbs, so it comes
+ * back redacted (ADR-047 §7), leading spaces and other case included. Any other
+ * line comes back as it is; `mqtt` and `gemini` are redacted by command_task().
+ */
+const char *console_cmd_log_text(const char *line);
 
 #ifdef __cplusplus
 }

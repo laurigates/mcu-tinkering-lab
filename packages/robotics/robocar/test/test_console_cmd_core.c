@@ -54,6 +54,7 @@ static void test_each_prefix_reaches_its_command(void)
         {"report", CONSOLE_CMD_REPORT}, {"quest", CONSOLE_CMD_QUEST},
         {"sound", CONSOLE_CMD_PERIPH},  {"servo", CONSOLE_CMD_PERIPH},
         {"led", CONSOLE_CMD_PERIPH},    {"toys", CONSOLE_CMD_TOYS},
+        {"memory", CONSOLE_CMD_MEMORY},
     };
     for (size_t i = 0; i < sizeof(k_cases) / sizeof(k_cases[0]); i++) {
         ASSERT(console_cmd_lookup(k_cases[i].line) == k_cases[i].cmd);
@@ -121,6 +122,27 @@ static void test_every_command_has_a_prefix(void)
     }
 }
 
+/* A fact told by hand never reaches a log line, mistyped forms included; every
+ * other line is logged as it is (ADR-047 §7). */
+static void test_a_memory_line_is_logged_redacted(void)
+{
+    static const char *const private_lines[] = {
+        "memory add person Aino likes the horn",
+        "  memory add person Aino",
+        "\tMemory add person Aino",
+        "MEMORY ad Aino",
+        "memoryadd Aino",
+    };
+    for (size_t i = 0; i < sizeof(private_lines) / sizeof(private_lines[0]); i++) {
+        ASSERT(strcmp(console_cmd_log_text(private_lines[i]), "memory ... (redacted)") == 0);
+    }
+    static const char *const plain_lines[] = {"plan", "", " quest note 1 memory", "mem", "F"};
+    for (size_t i = 0; i < sizeof(plain_lines) / sizeof(plain_lines[0]); i++) {
+        ASSERT(console_cmd_log_text(plain_lines[i]) == plain_lines[i]);
+    }
+    ASSERT(strcmp(console_cmd_log_text(NULL), "") == 0);
+}
+
 int main(void)
 {
     printf("=== console_cmd_core host tests ===\n\n");
@@ -129,6 +151,7 @@ int main(void)
     test_run("unknown_lines_are_none", test_unknown_lines_are_none);
     test_run("no_prefix_shadows_another", test_no_prefix_shadows_another);
     test_run("every_command_has_a_prefix", test_every_command_has_a_prefix);
+    test_run("a_memory_line_is_logged_redacted", test_a_memory_line_is_logged_redacted);
     printf("\n=== %d tests passed ===\n", test_count);
     return 0;
 }

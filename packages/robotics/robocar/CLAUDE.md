@@ -56,6 +56,7 @@ Each subsystem's design notes, measurements and the reasoning behind the rules b
 | [head-aiming.md](docs/firmware/head-aiming.md) | How the executor satisfies `track` with the head, the wheels or both; head leases |
 | [activity-trace.md](docs/firmware/activity-trace.md) | LED colour meanings, `trace` counters, the I2C bus counter |
 | [planner.md](docs/firmware/planner.md) | Planner tools, dormancy ladder (`plan_activity`), spend fuse (`plan_budget`), planner notes to GlitchTip (`note_gate`), reading the planner log |
+| [memory.md](docs/firmware/memory.md) | What people told Teuvo (ADR-047): the fact store, its caps and expiry, the `memory` command, what is not built yet |
 | [camera-and-log.md](docs/firmware/camera-and-log.md) | Frame stats and `snap` dumps, the UART0 log mirror on J15, why the sensor is an OV3660 |
 | [voice.md](docs/firmware/voice.md) | TTS streaming and preroll, personas and dialogue pools, speech gates (scene, ambient audio, budget), voice FX, sound clips (`[horn]`, the `sound` tool, the reflex horn), push-to-talk and VAD voice turns, voice budget, memory peak |
 | [cliff-sensors.md](docs/firmware/cliff-sensors.md) | Front and rear floor sensors on the MCP23017, the cliff reflex (brake, back off, refuse motion toward an edge), wiring, `cliff on\|off`, bench checks |
@@ -143,6 +144,7 @@ One line per rule. Each group's doc has the full reasoning and the tests that ho
 - A second AI backend is a newly designed abstraction; the removed `claude_*`/`ollama_*` code stays removed.
 - Per-cycle decision logic goes in `planner_cycle_core.c`, not `planner_task.c`, so the behaviour twin (`packages/robotics/robocar/twin`, ADR-030) runs it.
 - The quest log's records, caps and file format live in `quest_log_core.c`; `quest_store.c` rewrites the file whole through `log.new` and a rename (ADR-039).
+- Told facts live in `memory_core.c` and `memory_store.c` (ADR-047, [memory.md](docs/firmware/memory.md#dont)). Their text never reaches a log line: log ids, and log a console line through `console_cmd_log_text()`.
 - `log_discovery` and `quest_done` are declared only when `quest_prompt_build()` offers them, and `quest_prompt_apply()` takes a reply only for the quest that is still active (ADR-039 §3).
 - Every Gemini request asks `gemini_gate_check()` (attended window, `gemini_gate_core.c`): `gemini_http_post()` and the Live connect do; a new endpoint goes through one of them. A console line and an authenticated MQTT command call `gemini_gate_note_presence()` beside `plan_activity_wake()`.
 - Planner tool declarations are rows of `k_tools` in `gemini_tools_core.c`, each with its gate; `build_tools()` maps the request's offers to the gate mask.

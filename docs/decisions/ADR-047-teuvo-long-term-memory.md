@@ -1,6 +1,6 @@
 # ADR-047: Teuvo's Long-Term Memory: a Small Fact Store on the Robot, Archived Over MQTT
 
-**Status**: proposed (storage mix decided by Lauri, 2026-11-20, #955; what is
+**Status**: accepted, step 1 built (storage mix decided by Lauri, 2026-11-20, #955; what is
 remembered about people, 2026-12-22)
 **Date**: 2026-12-22
 **Confidence**: 5/10 (design only. The caps and expiry times are guesses, and
@@ -136,8 +136,8 @@ The Live model writes, through `remember(about, text)`. The firmware decides:
 - The tool is declared only when memory is on and its store is mounted.
 - At most 3 facts are stored per session.
 - A session with no input transcript stores nothing.
-- A near-repeat of a stored fact (the Sørensen–Dice check `dialogue_style.c`
-  uses) refreshes `last_told_at` and adds nothing.
+- A repeat of a stored fact (the same words, by the Sørensen–Dice check
+  `dialogue_style.c` uses) refreshes `last_told_at` and adds nothing.
 - The tool result carries the stored text, and the instruction is to say it
   back in a few words. The person hears a mishearing at once and can correct
   it. Device code cannot check a fact against speech it only has as a
@@ -250,7 +250,7 @@ those to debug level is a step below.
 Each step is one PR. An item becomes an issue when someone starts it
 (`.claude/rules/issue-hygiene.md`, rule 4).
 
-- [ ] 1. `memory_core.c` with host tests: caps, near-repeat refresh, expiry,
+- [x] 1. `memory_core.c` with host tests: caps, near-repeat refresh, expiry,
       eviction, tombstones, a file cut at every byte. The store, and the
       `memory` commands without `restore`. No model involvement.
 - [ ] 2. The memory clause in the Live setup and the old voice turn.
@@ -262,6 +262,35 @@ Each step is one PR. An item becomes an issue when someone starts it
       summaries.
 
 Bench lines for steps 2–4 go on #1292 with their PRs.
+
+## Step 1 as built (2026-12-22)
+
+What the text above left open or had differently:
+
+- **A repeat means the same words, not nearly the same.** §4 said near-repeat.
+  At the 70 % used for quest notes, "The plant is called Ville" counts as a
+  repeat of "The plant is called Pekka", so the correction would be dropped and
+  the wrong name refreshed. The threshold is 100 %, and the repeat takes the new
+  wording. A reworded fact therefore takes a second slot, and a corrected one
+  leaves the old fact beside it. Step 3's tool instruction should tell the model
+  to `forget` the fact it corrects.
+- **Eviction goes by order, not by time.** Facts are kept in the order they were
+  last told, so the cap works before the clock has synced.
+- **A fact told before the sync is dated at the sync**, so it can expire.
+- **A tombstone is left only for a fact marked archived.** Nothing marks one
+  until step 4, so none are written yet. Archived facts plus tombstones are held
+  to 48, so a deletion always has room for its tombstone.
+- **Ids are never restarted**, `memory clear yes` included.
+- **For step 4:** the robot keeps no record of an evicted fact, whose message
+  stays on the broker. `memory clear yes` has to clear those too, for example by
+  clearing every id below `next_id`.
+- **Console lines are redacted in the log.** §7 covered the store's own lines,
+  but a typed `memory add` was echoed as `Serial cmd:` or `Received command:`,
+  and those lines reach GlitchTip too.
+- **MQTT accepts ASCII only**, up to 63 bytes, so facts with ä or ö are added on
+  serial. The serial line holds 126 bytes.
+- **`memory off` changes nothing yet** besides the status line, since the tool,
+  the clause and publishing are later steps.
 
 ## Open questions
 
