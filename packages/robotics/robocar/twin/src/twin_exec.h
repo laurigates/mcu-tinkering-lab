@@ -40,6 +40,8 @@ typedef struct {
     int tilt_deg;
     const char *mode; /**< reactive_head_mode_name() of telemetry.head_mode. */
     bool settled;     /**< telemetry.head_settled.                           */
+    bool head_moved;  /**< This tick commanded a servo to another angle.     */
+    bool horn;        /**< A reflex stopped a drive and asked for the horn.  */
 } twin_exec_report_t;
 
 /**

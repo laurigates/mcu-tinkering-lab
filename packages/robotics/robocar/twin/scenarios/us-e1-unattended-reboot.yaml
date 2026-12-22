@@ -1,0 +1,42 @@
+# US-E1: a reboot nobody caused does not buy him another half hour of
+# requests, and the owner's `gemini` lines decide from there.
+#
+# `attended_boot: false` boots after a panic, which gemini_gate_init() does not
+# count as a sign of a person: the window starts closed.
+#
+#  - 20 s: a door slams, and the 30 s tick wakes and is refused. An attended
+#    boot would have asked.
+#  - 40 s: `gemini window 1`. A console line is a sign of a person, so the 45 s
+#    tick asks. The window is now one minute, from 40 s.
+#  - 110 s: the view changes, past the minute: the 120 s tick is refused.
+#  - 125 s: `gemini gate on`: always open. 135 s asks, and so does 210 s after
+#    the view changes at 200 s, though the minute is long over.
+#  - 215 s: `gemini gate off`: never. The line wakes the planner and the 225 s
+#    tick is refused, a person at the console or not.
+id: us-e1-unattended-reboot
+stories: [US-E1]
+seed: 3
+duration: 230s
+config: {attended_boot: false}
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: hallway, pose: C}}
+  - {at: 20s, sound: {peak_db: 25, dur: 200ms}}
+  - {at: 40s, console: gemini window 1}
+  - {at: 110s, frame: {scene: coat-stand, pose: C}}
+  - {at: 125s, console: gemini gate on}
+  - {at: 200s, frame: {scene: open-door, pose: C}}
+  - {at: 215s, console: gemini gate off}
+models:
+  planner: inline
+default: {status: 200, latency: 1s, call: stop}
+expect:
+  - requests: {between: [0s, 44s], count: 0}
+  - force_stop: {reason: gated, between: [30s, 30s], count: 1}
+  - requests: {between: [45s, 45s], count: 1}
+  - requests: {between: [100s, 134s], count: 0}
+  - force_stop: {reason: gated, between: [120s, 120s], count: 1}
+  - requests: {between: [135s, 135s], count: 1}
+  - requests: {between: [210s, 210s], count: 1}
+  - requests: {between: [225s, 230s], count: 0}
+  - force_stop: {reason: gated, between: [225s, 225s], count: 1}

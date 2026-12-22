@@ -32,11 +32,18 @@ UTTERANCE_SOURCES = ("planner", "voice_turn")
 # toy_verdict_name() in main/toy_greet_core.c, plus the twin's person_spoke.
 TOY_VERDICTS = ("greet", "banter", "recent", "invalid", "not_offered", "person_spoke")
 TOY_MODES = ("off", "greet", "banter")
-SUPPRESS_REASONS = ("repeat", "person_spoke")
+SUPPRESS_REASONS = ("repeat", "person_spoke", "queue_full")
 ANNOUNCE_WHAT = ("dormant", "budget", "waking")
 NOTE_TRIGGERS = ("reflex", "cliff", "blind", "track_stuck", "repeats", "reflect")
 NOTE_KIND_NAMES = ("difficulty", "behaviour", "suggestion")
-FORCE_STOP_REASONS = ("camera", "dormant", "budget", "no_link", "backend_error")
+FORCE_STOP_REASONS = (
+    "camera",
+    "dormant",
+    "budget",
+    "no_link",
+    "gated",
+    "backend_error",
+)
 GOAL_KINDS = ("stop", "drive", "track", "rotate", "none")
 CYCLE_POSES = ("C", "L", "R", "F", "-")  # scene_pose_letter() in main/scene_change.c
 WHEEL_DRIVES = ("forward", "reverse", "coast", "brake")  # twin_exec.c decode_wheel()
@@ -66,6 +73,7 @@ VOICE_OUTCOMES = (
     "dropped",
     "unusable",
     "http_error",
+    "gated",
     "refused",
     "no_key",
     "record_failed",
@@ -75,6 +83,11 @@ VOICE_OUTCOMES = (
 VOICE_ENDS = ("silence", "max", "-")
 # ambient_listener_core_vad() verdicts the twin traces (idle and cooldown are not).
 VAD_VERDICTS = ("triggered", "rationed", "failed", "gate_closed")
+# playback: what the TTS task took (twin_main.c tts_name()), and SOUND_CLIP_NAMES
+# in main/sound_clips_core.c, "-" for none.
+PLAYBACK_SOURCES = ("line", "reflex")
+PLAYBACK_TTS = ("ok", "no_words", "no_key", "no_link", "gated")
+PLAYBACK_CLIPS = ("horn", "aoogah", "bell", "boing", "-")
 
 _WINDOW = {"between", "within", "after"}
 _COUNTS = {"count", "min", "max"}
@@ -149,7 +162,15 @@ def _select(
         for k, v in match.items():
             if v is None:
                 continue
-            if k == "text_contains":
+            if k in ("prompt_contains", "prompt_lacks"):
+                # A request without a body has no prompt: neither filter holds.
+                prompt = r.get("prompt")
+                wanted = [v] if isinstance(v, str) else v
+                ok = ok and isinstance(prompt, str)
+                ok = ok and all(
+                    (s in prompt) == (k == "prompt_contains") for s in wanted
+                )
+            elif k == "text_contains":
                 ok = ok and v.lower() in str(r.get("text", "")).lower()
             elif k in r:
                 ok = ok and r[k] == v
@@ -494,6 +515,9 @@ _VOICE_TURN_NUMERIC = {
     "rec_start_ms",
     "rec_end_ms",
 }
+_PLAYBACK_NUMERIC = {"speech_ms", "start_ms", "end_ms"}
+# Arguments that take a number or [lo, hi], by assertion.
+_NUMERIC_ARGS = {"voice_turn": _VOICE_TURN_NUMERIC, "playback": _PLAYBACK_NUMERIC}
 
 
 @dataclass(frozen=True)
@@ -584,6 +608,16 @@ REGISTRY: dict[str, _Spec] = {
         _counted("vad", ("verdict",), 1),
         {"verdict": VAD_VERDICTS},
     ),
+    # What the TTS task took from the speech queue or the reflex, and when it was
+    # on the speaker (`start_ms`, `end_ms`; -1 when nothing played).
+    "playback": _Spec(
+        _WINDOW | _COUNTS | {"source", "tts", "clip", *_PLAYBACK_NUMERIC},
+        set(),
+        _counted_numeric(
+            "playback", ("source", "tts", "clip"), tuple(sorted(_PLAYBACK_NUMERIC))
+        ),
+        {"source": PLAYBACK_SOURCES, "tts": PLAYBACK_TTS, "clip": PLAYBACK_CLIPS},
+    ),
     "announce": _Spec(
         _WINDOW | _COUNTS | {"what"},
         {"what"},
@@ -635,11 +669,13 @@ REGISTRY: dict[str, _Spec] = {
     # `toy` is the mode greet_toy was declared under: off when it was not.
     # `kind` is plan or voice_turn; a voice_turn request's descriptor carries
     # `vad` and `history` (voice_history_count() when the body was built).
+    # `prompt_contains` / `prompt_lacks` take a string or a list, matched exactly
+    # against the text the request body carries.
     "model_request": _Spec(
         _WINDOW
         | _COUNTS
         | {"kind", "gate", "speak_allowed", "scene", "pose", "note", "toy", "vad"}
-        | {"history"},
+        | {"history", "prompt_contains", "prompt_lacks"},
         set(),
         _counted(
             "model_request",
@@ -653,6 +689,8 @@ REGISTRY: dict[str, _Spec] = {
                 "toy",
                 "vad",
                 "history",
+                "prompt_contains",
+                "prompt_lacks",
             ),
             1,
         ),
@@ -788,20 +826,36 @@ def validate_expectation(scenario: Scenario, item: object, where: str) -> None:
         raise ScenarioError(f"{scenario.path}: {w}.exact: expected true/false")
     if "tolerance" in args:
         scenario.resolve_time(args["tolerance"], where=f"{w}.tolerance")
-    if name == "voice_turn":
-        for k in _VOICE_TURN_NUMERIC & set(args):
-            v = args[k]
-            ok = _is_number(v) or (
-                isinstance(v, list)
-                and len(v) == 2
-                and all(_is_number(x) for x in v)
-                and v[0] <= v[1]
+    for k in _NUMERIC_ARGS.get(name, set()) & set(args):
+        v = args[k]
+        ok = _is_number(v) or (
+            isinstance(v, list)
+            and len(v) == 2
+            and all(_is_number(x) for x in v)
+            and v[0] <= v[1]
+        )
+        if not ok:
+            raise ScenarioError(
+                f"{scenario.path}: {w}.{k}: expected a number or [lo, hi] "
+                f"with lo <= hi, got {v!r}"
             )
-            if not ok:
-                raise ScenarioError(
-                    f"{scenario.path}: {w}.{k}: expected a number or [lo, hi] "
-                    f"with lo <= hi, got {v!r}"
-                )
+    for k in {"prompt_contains", "prompt_lacks"} & set(args):
+        v = args[k]
+        strings = [v] if isinstance(v, str) else v
+        if (
+            not isinstance(strings, list)
+            or not strings
+            or not all(isinstance(s, str) and s for s in strings)
+        ):
+            raise ScenarioError(
+                f"{scenario.path}: {w}.{k}: expected a non-empty string or a list of "
+                f"them, got {v!r}"
+            )
+        if scenario.plant is None and args.get("kind") != "voice_turn":
+            raise ScenarioError(
+                f"{scenario.path}: {w}.{k}: a planner request has a prompt only with "
+                "plant: physics; a scripted frame's request carries no body"
+            )
     if name in _STATE_ASSERTIONS:
         kind = _STATE_ASSERTIONS[name]
         if kind.t == "pose" and scenario.plant is None:

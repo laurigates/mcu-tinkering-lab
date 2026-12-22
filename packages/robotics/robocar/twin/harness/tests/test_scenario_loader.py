@@ -45,7 +45,7 @@ def test_every_kind_and_repeat(write_scenario):
     body = """\
 seed: 1
 duration: 30s
-config: {planner_period_ms: 5000, plan_budget_max_requests: 3, cliff: true}
+config: {planner_period_ms: 5000, plan_budget_max_requests: 3, cliff: true, attended_boot: false}
 world:
   - {at: 0s, link: {wifi: true, key: false}}
   - {at: 1s, range: 80}
@@ -69,6 +69,7 @@ expect: [{requests: {max: 9}}]
     assert lines[0]["planner_period_ms"] == 5000
     assert lines[0]["plan_budget_max_requests"] == 3
     assert lines[0]["cliff"] is True and "head" not in lines[0]
+    assert lines[0]["attended_boot"] is False
     assert [e.to_protocol() for e in s.world if e.kind in ("range", "range_fail")] == [
         {"t": "range", "at_ms": 1000, "cm": 80, "sensor": "front"},
         {"t": "range", "at_ms": 1500, "cm": 40, "sensor": "front"},

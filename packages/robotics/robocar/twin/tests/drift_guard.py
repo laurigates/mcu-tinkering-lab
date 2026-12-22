@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Drift guard for the firmware sources the behaviour twin compiles (issue #981).
 
-Two rules, both read from the CMake files rather than a list kept here:
+Three rules, all read from the CMake files rather than a list kept here:
 
 1. No ESP-IDF or FreeRTOS include in a main/ file the twin compiles. The files
    checked are every main/ source in twin/CMakeLists.txt's add_executable(
@@ -14,16 +14,16 @@ Two rules, both read from the CMake files rather than a list kept here:
    target_include_directories in order. One is allowed when it
 
    - resolves to a file in those directories (a test/include shim such as
-     esp_err.h, esp_log.h or driver/gpio.h; main/; twin/src) and is not a
-     FreeRTOS header, or
+     esp_err.h, esp_log.h or driver/gpio.h; a twin/src/shims one such as
+     sdkconfig.h; main/; twin/src) and is not a FreeRTOS header, or
    - is a C library or POSIX header, or cJSON.
 
    FreeRTOS headers (freertos/*, FreeRTOS.h) fail even though test/include
    shims some of them for the task-bearing host tests: the twin runs on a
    virtual clock, and a task, queue, semaphore or tick count in its decision
    path is exactly the drift this guards against. Anything else that resolves
-   nowhere (esp_http_client.h, an esp_* or driver/ header without a shim,
-   sdkconfig.h) exists only in ESP-IDF and fails.
+   nowhere (esp_http_client.h, an esp_* or driver/ header without a shim)
+   exists only in ESP-IDF and fails.
 
    Only the branches the twin's compiler takes are read: a small evaluator
    handles #if/#ifdef/#ifndef/#elif/#else/#endif with the macros of the twin's
@@ -36,6 +36,11 @@ Two rules, both read from the CMake files rather than a list kept here:
 2. Every main/*_core.c is built by the twin or by a suite in
    test/CMakeLists.txt (a `${MAIN_SRC_DIR}/<name>_core.c` source). A core
    nothing compiles on the host is a core nothing tests.
+
+3. Every CONFIG_ symbol those main/ files read, in the branches the twin's
+   compiler takes, is defined in the twin's sdkconfig.h shim. In C an undefined
+   one stops the build, but in an #if or #ifdef it reads as "off" and the twin
+   would run a configuration the robot does not.
 
 Run from anywhere: python3 drift_guard.py [--robocar-dir DIR]. Exit 1 on any
 violation, each printed on its own line.
@@ -267,20 +272,43 @@ def _eval_condition(expr: str, macros: dict[str, str]) -> bool | None:
         return None
 
 
-def active_includes(
-    path: Path, definitions: dict[str, str]
-) -> list[tuple[int, str, str]]:
-    """(line, delimiter, name) for each #include in a branch the compiler takes."""
+_CONFIG_SYMBOL = re.compile(r"\bCONFIG_\w+")
+
+
+def _strip_c_comments(text: str) -> str:
+    """Blank out comments, keeping the line numbers."""
+    text = re.sub(
+        r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.DOTALL
+    )
+    return re.sub(r"//[^\n]*", "", text)
+
+
+@dataclass
+class ActiveCode:
+    """What the compiler reads of one file: its includes and CONFIG_ symbols."""
+
+    includes: list[tuple[int, str, str]] = field(default_factory=list)
+    """(line, delimiter, name) for each #include."""
+    config_symbols: list[tuple[int, str]] = field(default_factory=list)
+    """(line, name) for each CONFIG_ symbol, conditions included."""
+
+
+def active_code(path: Path, definitions: dict[str, str]) -> ActiveCode:
+    """The includes and CONFIG_ symbols in the branches the compiler takes."""
     macros = dict(definitions)
     # Each frame: (this branch active, some branch of the group already taken,
     # parent active). An unreadable condition makes its branch active and leaves
     # "taken" false, so every later branch is read too.
     stack: list[tuple[bool, bool, bool]] = []
     active = True
-    found = []
-    lines = path.read_text(errors="replace").splitlines()
+    code = ActiveCode()
+    lines = _strip_c_comments(path.read_text(errors="replace")).splitlines()
     for lineno, line in enumerate(lines, 1):
         m = _DIRECTIVE.match(line)
+        # An #elif belongs to the group's parent, not to the branch before it.
+        reads = stack[-1][2] if m and m.group(1) == "elif" and stack else active
+        if reads:
+            code.config_symbols += [(lineno, s) for s in _CONFIG_SYMBOL.findall(line)]
         if not m:
             continue
         directive, rest = m.group(1), m.group(2)
@@ -321,12 +349,12 @@ def active_includes(
         elif directive == "include":
             inc = _INCLUDE.match(line)
             if inc:
-                found.append((lineno, inc.group(1), inc.group(2)))
-    return found
+                code.includes.append((lineno, inc.group(1), inc.group(2)))
+    return code
 
 
 # --------------------------------------------------------------------------
-# The two rules
+# The rules
 # --------------------------------------------------------------------------
 
 
@@ -347,6 +375,12 @@ def check_twin_includes(robocar_dir: Path) -> list[Violation]:
     main_dir = (robocar_dir / "main").resolve()
     followed_dirs = (main_dir, (robocar_dir / "twin" / "src").resolve())
 
+    # sdkconfig.h as the twin resolves it; none, and every symbol is undefined.
+    shim = _resolve("sdkconfig.h", "<", twin_cmake.path, include_dirs)
+    config = set(definitions)
+    if shim is not None:
+        config |= set(re.findall(r"^#define (CONFIG_\w+)", shim.read_text(), re.M))
+
     violations: list[Violation] = []
     seen: set[Path] = set()
     queue = [p.resolve() for p in sources]
@@ -361,7 +395,18 @@ def check_twin_includes(robocar_dir: Path) -> list[Violation]:
             )
             continue
         checked = path.is_relative_to(main_dir)
-        for lineno, delim, name in active_includes(path, definitions):
+        code = active_code(path, definitions)
+        for lineno, symbol in code.config_symbols if checked else []:
+            if symbol not in config:
+                violations.append(
+                    Violation(
+                        path,
+                        lineno,
+                        f"reads {symbol}, which the twin's sdkconfig.h does not define; "
+                        "add it to twin/src/shims/sdkconfig.h with its Kconfig default",
+                    )
+                )
+        for lineno, delim, name in code.includes:
             resolved = _resolve(name, delim, path, include_dirs)
             if resolved is not None and any(
                 resolved.is_relative_to(d) for d in followed_dirs
@@ -385,8 +430,8 @@ def check_twin_includes(robocar_dir: Path) -> list[Violation]:
                         path,
                         lineno,
                         f"includes <{name}>, which resolves only in ESP-IDF (no shim in "
-                        "test/include, not in main/, not a C library header); the twin "
-                        "cannot compile it",
+                        "test/include or twin/src/shims, not in main/, not a C library "
+                        "header); the twin cannot compile it",
                     )
                 )
     return violations

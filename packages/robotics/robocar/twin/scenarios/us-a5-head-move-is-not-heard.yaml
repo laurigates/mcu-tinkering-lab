@@ -1,0 +1,30 @@
+# US-A5: the whine of his own head turning is not a sound in the room.
+#
+# He is dormant from boot and only a sound can wake the planner here (see
+# us-a5-start-cue-is-not-heard). With `head: true` the idle gaze moves the head
+# every 3 to 8 s (idle_gaze.c), 20 ticks at the longest, and each move puts
+# servo noise 15 dB over the room into the frames it overlaps
+# (TWIN_SERVO_PEAK_DB, an estimate). The listener drops those frames and the
+# 300 ms after the last move (ambient_head_quiet(),
+# AMBIENT_SERVO_HANGOVER_MS_DEFAULT). Over 90 s of gazing it asks for nothing.
+#
+# The control: 6 s of noise from 92 s, no louder than the servos. It outlasts
+# any move, so some of it lands between moves whatever the seed, and the 105 s
+# tick requests.
+id: us-a5-head-move-is-not-heard
+stories: [US-A5, US-C1]
+seed: 9
+duration: 110s
+config: {head: true}
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: hallway}}
+  - {at: 92s, sound: {peak_db: 15, dur: 6s}}
+models:
+  planner: inline
+default: {status: 200, latency: 1s, call: stop}
+expect:
+  # The head did move, many times.
+  - head: {settled: false, between: [1s, 90s], min: 50}
+  - requests: {between: [0s, 104s], count: 0}
+  - requests: {between: [105s, 105s], count: 1}
