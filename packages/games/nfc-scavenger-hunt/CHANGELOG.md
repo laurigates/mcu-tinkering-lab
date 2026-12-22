@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.10](https://github.com/laurigates/mcu-tinkering-lab/compare/nfc-scavenger-hunt-v0.1.9...nfc-scavenger-hunt-v0.1.10) (2026-12-22)
+
+
+### Bug Fixes
+
+* **nfc-scavenger-hunt:** keep reconnecting to WiFi, on the shared wifi-sta ([222aaf0](https://github.com/laurigates/mcu-tinkering-lab/commit/222aaf0e845527bd9abc175a08c4d9ec6402c110)), closes [#1081](https://github.com/laurigates/mcu-tinkering-lab/issues/1081)
+
 ## [0.1.9](https://github.com/laurigates/mcu-tinkering-lab/compare/nfc-scavenger-hunt-v0.1.8...nfc-scavenger-hunt-v0.1.9) (2026-11-28)
 
 

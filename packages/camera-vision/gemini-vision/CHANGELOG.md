@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/laurigates/mcu-tinkering-lab/compare/gemini-vision-v0.1.2...gemini-vision-v0.1.3) (2026-12-22)
+
+
+### Bug Fixes
+
+* **gemini-vision:** keep reconnecting to WiFi, on the shared wifi-sta ([3f940d0](https://github.com/laurigates/mcu-tinkering-lab/commit/3f940d0fa71562181f0555a76f6f5d398f329621)), closes [#1081](https://github.com/laurigates/mcu-tinkering-lab/issues/1081)
+
 ## [0.1.2](https://github.com/laurigates/mcu-tinkering-lab/compare/gemini-vision-v0.1.1...gemini-vision-v0.1.2) (2026-12-03)
 
 
