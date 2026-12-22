@@ -67,6 +67,13 @@ several traps below are version-specific: after a KiCad upgrade, re-run
    registry entry.
 2. `just <p>::carrier-schematic` writes the `.kicad_sch` and library tables.
    Never edit the schematic in KiCad: `schematic --check` fails on any edit.
+   Its layout is `kicad.layout`'s, from board.toml's `[[schematic.groups]]`
+   (`title`, `parts` as references or `[blocks.<id>]` ids, optional `width` in
+   mm). Add a new part to a group: an unlisted one lands in an "Other parts"
+   frame and fails `test_layout`. Order matters: the first part not yet drawn
+   starts the next piece, so list the connector or IC a row should start at
+   before its resistors. Render it with
+   `kicad-cli sch export pdf -o out.pdf <name>.kicad_sch` and look at it.
 3. `just <p>::carrier-check` (KiCad 10.0.6): ERC, DRC with schematic parity,
    netlist parity with the join, the board check, then the check stamp.
 4. If the board check fails, the board is stale: `just <p>::carrier-board`

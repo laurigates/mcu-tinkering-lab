@@ -24,7 +24,7 @@ and fails on a mismatch, a file the manifest does not list, a listed file that i
 a derived (`extends`) symbol, or any difference between the vendored set and
 the referenced set: what the parts registry (docs/reference/parts/) names,
 the `[swaps.REF]` footprints of every git-tracked perfboard.toml, plus the
-schematic writer's power flag. The project library tables point KiCad at these same
+schematic writer's power symbols. The project library tables point KiCad at these same
 files, so a hand edit here would agree with everything generated from it;
 the manifest is what catches it.
 
@@ -98,8 +98,8 @@ SOCKETS_TREE = Subtree(
 )
 SUBTREES = (STOCK_TREE, SEEED_TREE, SOCKETS_TREE)
 
-# The schematic writer's power flag: referenced by no registry entry.
-WRITER_SYMBOLS = frozenset({"power:PWR_FLAG"})
+# The schematic writer's own symbols: referenced by no registry entry.
+WRITER_SYMBOLS = frozenset({"power:GND", "power:PWR_FLAG", "power:VCC"})
 
 
 @dataclass(frozen=True)

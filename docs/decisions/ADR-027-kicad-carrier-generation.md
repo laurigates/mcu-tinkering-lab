@@ -42,8 +42,9 @@ carrier against it without KiCad installed.
    the footprint's silkscreen or a pinned convention; an unproved one fails.
 3. **An in-repo schematic writer**, `tools/kicad/schematic.py`: stdlib only,
    deterministic (UUIDs are uuid5 of the carrier directory and the item), and
-   byte-identical across Python 3.11, 3.13 and 3.14. Connections are global
-   labels on pin stubs; no-connects and power flags are written explicitly.
+   byte-identical across Python 3.11, 3.13 and 3.14. Connections are wires
+   inside a group of parts and global labels or power symbols between groups;
+   no-connects and power flags are written explicitly.
 4. **KiCad-free CI** (`carrier-check.yml`): the `tools/kicad` unit tests, the
    vendored library's hashes, regenerate-and-diff of the schematic and library
    tables, a board parity check (`kicad.boardcheck`: footprints, values, LCSC
@@ -126,7 +127,10 @@ no KiCad.
 ## Consequences
 
 - The generated `.kicad_sch` is not hand-editable: `schematic --check` fails on
-  any edit. Changes go into `hardware.toml` or the parts registry.
+  any edit. Changes go into `hardware.toml` or the parts registry, and the
+  layout into board.toml's `[[schematic.groups]]`. Until #1285 every part stood
+  on a grid with labelled stubs; `kicad.layout` now frames the parts by
+  function, wires them inside a frame and leaves labels between frames.
 - The committed routed board stays valid. KiCad 10.0.6 matches footprints to
   symbols by reference, not UUID, so DRC with schematic parity reports 0 / 0 /
   0 against the generated schematic without re-routing. The board's footprint
@@ -181,6 +185,7 @@ Module map (`tools/kicad`; the package docstring has the full list):
 | Module | Does |
 |---|---|
 | `registry`, `netlist` | parts registry; the carrier netlist from the join's carrier view |
+| `layout` | where the schematic's parts, wires and labels go: board.toml `[[schematic.groups]]`, and the check that the drawing is the netlist |
 | `schematic`, `libtables` | the `.kicad_sch` and library tables; `--check` |
 | `parity`, `check` | local, kicad-cli: netlist parity; every local gate, then the stamp |
 | `boardcheck`, `stamp` | KiCad-free board parity and stamp verification (CI) |

@@ -22,6 +22,8 @@ Modules, one responsibility each:
                 registry; KiCad's no-connect net names
 - `parity`      CLI (local, kicad-cli): the committed schematic's netlist
                 against the join's
+- `layout`      where the schematic's parts, wires and labels go, by the groups
+                of board.toml's `[schematic]` table
 - `schematic`   CLI: the carrier `.kicad_sch` and library tables, written from
                 the netlist; `--check` fails when they are stale
 - `libtables`   the project sym-lib-table / fp-lib-table, every nickname

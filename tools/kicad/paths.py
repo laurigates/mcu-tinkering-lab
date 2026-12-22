@@ -33,6 +33,7 @@ CARRIER_MARKER = f"hardware/carrier/{BOARD_TOML}"
 BOARD_TABLES = frozenset(
     {
         "project",
+        "schematic",
         "outline",
         "imu",
         "placement",
