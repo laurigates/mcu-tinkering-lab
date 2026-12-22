@@ -122,7 +122,7 @@ def _number(value: Any) -> float | None:
 def parse_drive(args: Mapping[str, Any]) -> tuple[str, float]:
     """`(movement word, seconds)`; ValueError with a text the model can act on."""
     direction = args.get("direction")
-    if direction not in DRIVE_WORDS:
+    if not isinstance(direction, str) or direction not in DRIVE_WORDS:
         raise ValueError(
             f"unknown direction {direction!r}; one of {', '.join(DRIVE_WORDS)}"
         )
@@ -243,6 +243,11 @@ def takeover_lines() -> list[str]:
     return ["voice vad off", "voice live stop", "plan requests 1"]
 
 
+def restored_plan_requests(asked: int | None, firmware: Firmware) -> int:
+    """The ceiling to put back. An explicit 0 is kept: it means no ceiling."""
+    return firmware.plan_requests if asked is None else asked
+
+
 def release_lines(plan_requests: int) -> list[str]:
     return [
         "stop",
@@ -260,9 +265,13 @@ def release_lines(plan_requests: int) -> list[str]:
 def broker_address(uri: str) -> tuple[str, int]:
     """Host and port of `ROBOCAR_MQTT_URI`, in the form `just robocar::cmd` takes."""
     parts = urlsplit(uri if "://" in uri else f"mqtt://{uri}")
-    if parts.scheme != "mqtt" or not parts.hostname:
+    try:
+        port = parts.port or 1883
+    except ValueError:  # not a number, or out of range
+        port = None
+    if parts.scheme != "mqtt" or not parts.hostname or port is None:
         raise RobotError("ROBOCAR_MQTT_URI must look like mqtt://<host>[:<port>]")
-    return parts.hostname, parts.port or 1883
+    return parts.hostname, port
 
 
 class RobotLink:

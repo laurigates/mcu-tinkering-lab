@@ -110,6 +110,7 @@ def test_drive_time_is_bounded(body, asked, driven):
     [
         {},
         {"direction": "F"},
+        {"direction": ["forward"]},
         {"direction": "forward\nplan resume"},
         {"direction": "forward", "seconds": "2"},
         {"direction": "forward", "seconds": float("nan")},
@@ -165,6 +166,11 @@ def test_look_is_renewed_before_the_head_lease_ends(body, wire):
     assert wire.take() == ["servo pan 0", "servo tilt -30"]
 
 
+def test_a_sound_name_of_the_wrong_type_is_refused(body, wire):
+    assert body.tool("sound", {"name": ["bell"]}, 0.0)["ok"] is False
+    assert wire.lines == []
+
+
 def test_look_needs_both_numbers(body, wire):
     assert body.tool("look", {"pan_deg": 10}, 0.0)["ok"] is False
     assert wire.lines == []
@@ -216,6 +222,18 @@ def test_broker_address(uri, address):
 def test_broker_address_refuses_other_schemes():
     with pytest.raises(robot.RobotError, match="mqtt://"):
         robot.broker_address("mqtts://broker.lan")
+
+
+@pytest.mark.parametrize("uri", ["mqtt://b:notaport", "mqtt://b:99999"])
+def test_broker_address_refuses_a_bad_port(uri):
+    with pytest.raises(robot.RobotError, match="mqtt://"):
+        robot.broker_address(uri)
+
+
+@pytest.mark.parametrize(("asked", "restored"), [(None, 500), (0, 0), (300, 300)])
+def test_restored_ceiling_keeps_an_explicit_zero(asked, restored):
+    # `plan requests 0` means no ceiling in the firmware.
+    assert robot.restored_plan_requests(asked, FW) == restored
 
 
 def test_link_names_the_missing_settings():

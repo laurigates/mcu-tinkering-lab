@@ -583,7 +583,9 @@ async def run_play(args: argparse.Namespace, api_key: str, model: str) -> int:
         firmware = robot.read_firmware()
         try:
             link = robot.RobotLink(
-                os.environ, firmware, args.planner_requests or firmware.plan_requests
+                os.environ,
+                firmware,
+                robot.restored_plan_requests(args.planner_requests, firmware),
             )
             await asyncio.to_thread(link.start)
         except BaseException as err:
