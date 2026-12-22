@@ -69,9 +69,9 @@ static void status_task(void *pvParam)
 
         /* Update WiFi status. */
         if (wifi_manager_is_connected()) {
-            wifi_info_t info = {0};
-            if (wifi_manager_get_info(&info) == ESP_OK) {
-                display_manager_set_wifi_status(true, info.ip_address);
+            char ip[16];
+            if (wifi_manager_get_ip(ip, sizeof(ip)) == ESP_OK) {
+                display_manager_set_wifi_status(true, ip);
             } else {
                 display_manager_set_wifi_status(true, "");
             }
@@ -132,13 +132,6 @@ void app_main(void)
         }
     }
 
-    /* Empty strings → wifi_manager loads credentials from NVS / credentials.h. */
-    esp_err_t wifi_ret = wifi_manager_connect("", "");
-    if (wifi_ret != ESP_OK) {
-        ESP_LOGW(TAG, "WiFi connect returned %s — continuing (Improv may provision later)",
-                 esp_err_to_name(wifi_ret));
-    }
-
     /* mDNS hostname: every WiFi STA project must publish a brainbox.local
      * record (per .claude/rules/mdns-hostname.md). ollama_discovery may also
      * call mdns_init() later for SRV lookups; the second init is a no-op. */
@@ -162,6 +155,14 @@ void app_main(void)
     strncpy(mesh_cfg.name, "brainbox", THINKPACK_BOX_NAME_LEN - 1);
 
     ESP_ERROR_CHECK(thinkpack_mesh_init(&mesh_cfg));
+
+    /* Join WiFi only now: the mesh has just set its channel, which the driver
+     * refuses while a join is in progress. An empty SSID (nothing in env or
+     * credentials.h) falls back to what Improv stored in NVS. */
+    esp_err_t wifi_ret = wifi_manager_connect(get_wifi_ssid(), get_wifi_password());
+    if (wifi_ret != ESP_OK) {
+        ESP_LOGW(TAG, "WiFi connect returned %s — continuing offline", esp_err_to_name(wifi_ret));
+    }
 
     /* group_mode must be initialised before setting the callback so that
      * the worker task is ready to receive triggers from the event handler. */
