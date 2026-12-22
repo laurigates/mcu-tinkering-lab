@@ -30,8 +30,8 @@ void voice_preroll_reset(voice_preroll_t *rb)
     rb->count = 0u;
 }
 
-/** Append @p n samples (or zeros when @p pcm is NULL), keeping the newest cap. */
-static void append(voice_preroll_t *rb, const int16_t *pcm, size_t n)
+/** Append @p n samples (or @p fill when @p pcm is NULL), keeping the newest cap. */
+static void append(voice_preroll_t *rb, const int16_t *pcm, int16_t fill, size_t n)
 {
     /* Only the last cap samples of an oversized frame can survive, so skip the
      * rest rather than writing them only to overwrite them. */
@@ -51,7 +51,9 @@ static void append(voice_preroll_t *rb, const int16_t *pcm, size_t n)
         if (pcm != NULL) {
             memcpy(&rb->buf[rb->head], &pcm[done], run * sizeof(int16_t));
         } else {
-            memset(&rb->buf[rb->head], 0, run * sizeof(int16_t));
+            for (size_t i = 0; i < run; ++i) {
+                rb->buf[rb->head + i] = fill;
+            }
         }
         rb->head = (rb->head + run) % rb->cap;
         done += run;
@@ -79,13 +81,20 @@ void voice_preroll_offer(voice_preroll_t *rb, const int16_t *pcm, size_t n, bool
         return;
     }
     if (cue_active) {
-        append(rb, NULL, n); /* the beep becomes silence of the same length */
+        /* The beep becomes silence of the same length, at the frame's own mean:
+         * zeros would be a step against the mic's DC offset, and that step
+         * would set the clip's peak and gain (audio_clip_silence()). */
+        int64_t sum = 0;
+        for (size_t i = 0; pcm != NULL && i < n; ++i) {
+            sum += pcm[i];
+        }
+        append(rb, NULL, (int16_t)(sum / (int64_t)n), n);
         return;
     }
     if (pcm == NULL) {
         return;
     }
-    append(rb, pcm, n);
+    append(rb, pcm, 0, n);
 }
 
 size_t voice_preroll_count(const voice_preroll_t *rb)

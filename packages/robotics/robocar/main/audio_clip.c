@@ -168,3 +168,18 @@ void audio_clip_normalise(int16_t *pcm, size_t samples, audio_clip_stats_t *out_
         *out_stats = st;
     }
 }
+
+void audio_clip_silence(int16_t *pcm, size_t n)
+{
+    if (!pcm || n == 0u) {
+        return;
+    }
+    int64_t sum = 0;
+    for (size_t i = 0; i < n; ++i) {
+        sum += pcm[i];
+    }
+    const int16_t mean = (int16_t)(sum / (int64_t)n);
+    for (size_t i = 0; i < n; ++i) {
+        pcm[i] = mean;
+    }
+}
