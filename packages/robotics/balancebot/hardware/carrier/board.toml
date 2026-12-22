@@ -45,13 +45,14 @@ J5 = [85.0, 36.0, 90]    # right motor
 # the footprint itself, so rotation 0 seats it component side up, X arrow
 # toward FWD. Pads land where the 1x8 socket's did at 90 degrees.
 J3 = [36.11, 47.0, 0]
-J1 = [22.5, 55.5, 180]   # battery, JST-XH 2: BAT+ on pad 1 (right, toward F1)
-F1 = [29.5, 55.5, 0]     # 3 A hold PTC, pack input
+J1 = [21.0, 55.5, 180]   # battery, JST-XH 2: BAT+ on pad 1 (right, toward F1)
+F1 = [28.75, 55.5, 0]    # 3 A hold PTC, pack input: 2920, its courtyard between J1's and Q1's
 Q1 = [38.0, 55.5, 180]   # reverse-polarity P-MOSFET: tab (drain) toward F1, S/D/G pins east
 R4 = [45.0, 59.0, 0]     # Q1 gate to GND, below D2
 D2 = [44.0, 55.5, 270]   # Q1 gate-source zener: cathode (pad 1) north on VBAT, anode south to R4
 J2 = [60.0, 56.0, 0]     # LM2596 module
 D1 = [71.0, 50.0, 0]     # B5819W, buck -> XIAO 5V
+JP1 = [76.4, 50.0, 180]  # USB / BAT jumper: the buck's side (pad 1) toward J8, D1's side west
 C1 = [9.75, 44.0, 0]     # VMOT bulk, left driver
 C2 = [77.75, 14.0, 0]    # VMOT bulk, right driver
 R1 = [31.5, 31.0, 90]    # nENABLE pull-up, beside A1's EN pin
@@ -85,7 +86,7 @@ J9 = [52.0, 56.5, 90]    # ground post
 # information (the holes are self-evident; J1 is labelled by the +/- texts below).
 hidden_refs = ["H1", "H2", "H3", "H4", "J1", "J9"]
 # Moved off the library default where it lands on a neighbour's silkscreen.
-ref_positions = { J3 = [56.6, 50.0], J4 = [5.0, 19.8], J2 = [72.5, 57.0], R4 = [48.6, 59.0], R5 = [30.4, 9.6], R6 = [30.4, 12.2], R7 = [18.6, 26.6], R8 = [71.4, 36.8], J7 = [68.0, 45.0] }
+ref_positions = { J3 = [56.6, 50.0], J4 = [5.0, 19.8], J2 = [72.5, 57.0], R4 = [48.6, 59.0], R5 = [30.4, 9.6], R6 = [30.4, 12.2], R7 = [18.6, 26.6], R8 = [71.4, 36.8], J7 = [68.0, 45.0], D1 = [71.0, 48.1], JP1 = [76.4, 48.1] }
 # Seeed's reference text is below KiCad's minimum silkscreen height.
 ref_sizes = { U1 = 1.0 }
 # The GY-521's outline on F.SilkS, drawn from J3's footprint (its F.Fab), so
@@ -105,8 +106,8 @@ texts = [
     { text = "GY-521: X arrow to FWD", at = [45.0, 30.0], size = 1.0, for = "J3" },
     { text = "VCC", at = [32.6, 47.0], size = 1.0, for = "J3" },
     { text = "INT", at = [53.89, 49.7], size = 1.0, for = "J3" },
-    { text = "+", at = [22.5, 59.6], size = 1.2 },
-    { text = "-", at = [20.0, 59.6], size = 1.2 },
+    { text = "+", at = [21.0, 59.6], size = 1.2 },
+    { text = "-", at = [18.5, 59.6], size = 1.2 },
     # A Pololu-format driver fits its socket turned 180 degrees (two 1x8 rows
     # 12.7 mm apart): mark the VMOT, EN and DIR ends to match the module's own
     # pin labels (pre-order review S1).
@@ -139,7 +140,7 @@ texts = [
     # rev3: the board revision beside the title, the divider's range by J1,
     # and each new header's pins by its pads.
     { text = "rev3 2026-11", at = [30.5, 60.8], size = 1.0 },
-    { text = "3S (4S max)", at = [12.8, 59.6], size = 1.0 },
+    { text = "3S (4S max)", at = [12.2, 59.6], size = 1.0 },
     { text = "5V", at = [16.0, 10.2], size = 1.0 },
     { text = "G", at = [18.54, 10.2], size = 1.0 },
     { text = "TX", at = [21.08, 10.2], size = 1.0 },
@@ -156,6 +157,18 @@ texts = [
     { text = "G", at = [83.7, 49.46], size = 1.0 },
     { text = "VBAT", at = [84.7, 52.0], size = 1.0 },
     { text = "GND", at = [53.27, 58.6], size = 1.0 },
+    # JP1's two positions (#1252), above it.
+    { text = "USB: OPEN", at = [74.9, 44.8], size = 1.0 },
+    { text = "BAT: CLOSE", at = [74.9, 46.4], size = 1.0 },
+    # Plugging a stepper with VMOT live kills DRV8825s (#1254): by J4, by J5.
+    { text = "POWER OFF", at = [6.0, 13.0], size = 1.0 },
+    { text = "BEFORE", at = [6.0, 14.6], size = 1.0 },
+    { text = "PLUGGING", at = [6.0, 16.2], size = 1.0 },
+    { text = "MOTORS", at = [6.0, 17.8], size = 1.0 },
+    { text = "POWER OFF", at = [84.6, 18.6], size = 1.0 },
+    { text = "BEFORE", at = [84.6, 20.2], size = 1.0 },
+    { text = "PLUGGING", at = [84.6, 21.8], size = 1.0 },
+    { text = "MOTORS", at = [84.6, 23.4], size = 1.0 },
 ]
 
 # Fixed tracks: build_board.py lays them down locked; route_board.py walls
@@ -168,14 +181,14 @@ name = "pack input"
 net = "PACK_IN"
 layer = "F.Cu"
 width_mm = 1.5
-points = [[22.5, 55.5], [27.275, 55.5]]
+points = [[21.0, 55.5], [25.275, 55.5]]
 
 [[tracks]]
 name = "F1 to Q1's drain"
 net = "PACK_FUSED"
 layer = "F.Cu"
 width_mm = 1.5
-points = [[31.725, 55.5], [34.85, 55.5]]
+points = [[32.225, 55.5], [34.85, 55.5]]
 
 # Q1's drain tab to its drain pin, under the package between G and S: both
 # are pad 2, and with the track above walling the tab in, Freerouting left
@@ -316,7 +329,7 @@ via_um = [1000, 500]
 
 [[net_classes]]
 name = "logic_power"
-nets = ["+3V3", "BUCK_5V", "XIAO_5V", "EXP_5V"]
+nets = ["+3V3", "BUCK_5V", "BAT_5V", "XIAO_5V", "EXP_5V"]
 track_um = 500
 clearance_um = 250
 via_um = [800, 400]

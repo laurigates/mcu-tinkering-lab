@@ -76,10 +76,14 @@ Both sensors answer only at 0x29. Each sits alone on its own TCA9548A channel:
 The carrier gains two 4-pin JST-XH connectors in the style of J7/J8 (the
 rangefinder leads), from carrier revision r2:
 
-- **Pin order follows the breakout's header** (VIN, GND, SCL, SDA: Adafruit's
-  board file, `JP2.1`–`JP2.4`), so a straight lead from the JST-XH housing to
-  the breakout's 0.1 in header crosses nothing. This is the same rule the
-  RCWL-1601 lead follows (`rcwl-1601-i2c-cable.toml`).
+- **Pin order is GND, VIN, SCL, SDA**, as the OLED lead's
+  (`ssd1306-091-cable.toml`), so swapping the two leads cannot reverse a supply
+  (changed 2026-12-22, #1315).
+  The breakout's header is VIN, GND, SCL, SDA (Adafruit's board file,
+  `JP2.1`–`JP2.4`), so wires 1 and 2 of the lead cross at the breakout end; a
+  straight lead reverses the sensor's supply
+  (`docs/reference/parts/vl53l4cd-i2c-cable.toml`). Before that change the
+  connectors followed the breakout's header.
 - **VIN is the carrier's 3V3**, from the main board's LDO, not 5V. The
   breakout's host-side 10 kΩ pull-ups go to VIN, so a 5V VIN would pull mux
   channels 5 and 6 above the 3.3 V the carrier's own pull-ups and the TCA9548A

@@ -36,6 +36,7 @@ ROTATIONS = REPO_ROOT / "docs/reference/jlcpcb-rotations.toml"
 ROTATION_KEYS = frozenset(
     {"footprint", "rotation", "pads", "lcsc_footprint", "max_err_mm", "checked"}
 )
+NOT_CHECKED = "not checked"  # `checked` of an entry made without LCSC access
 _LCSC = re.compile(r"C[0-9]+")
 
 
@@ -45,6 +46,8 @@ class Rotation:
     rotation: int  # degrees counter-clockwise, added to KiCad's
     # the KiCad pad numbers the offset was matched on; None: every pad
     pads: tuple[str, ...] | None = None
+    # False for an entry whose `checked` is NOT_CHECKED: the offset is a guess
+    checked: bool = True
 
 
 def load_rotations(path: Path = ROTATIONS) -> dict[str, Rotation]:
@@ -74,7 +77,10 @@ def load_rotations(path: Path = ROTATIONS) -> dict[str, Rotation]:
         ):
             raise KicadError(f"{where}: pads must be a non-empty list of pad numbers")
         table[lcsc] = Rotation(
-            footprint, rotation, None if pads is None else tuple(pads)
+            footprint,
+            rotation,
+            None if pads is None else tuple(pads),
+            entry.get("checked") != NOT_CHECKED,
         )
     return table
 
@@ -96,6 +102,12 @@ def _offsets(bom: list[dict], rotations: dict[str, Rotation]) -> dict[str, int]:
             raise KicadError(
                 f"{what}: JLCPCB rotation checked for {entry.footprint}, "
                 f"placed with {r['Footprint']}"
+            )
+        if not entry.checked:
+            raise KicadError(
+                f"{what}: its JLCPCB rotation is marked {NOT_CHECKED!r}: run "
+                f"`python3 -m kicad.lcsc_rotation {r['LCSC']} {r['Footprint']}` "
+                f"and complete its entry in {ROTATIONS.relative_to(REPO_ROOT)}"
             )
         offsets.update((ref, entry.rotation) for ref in refs)
     return offsets

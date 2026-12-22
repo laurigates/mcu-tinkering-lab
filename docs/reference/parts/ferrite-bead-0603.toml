@@ -1,0 +1,10 @@
+# Ferrite bead, 0603. Value per instance.
+[part]
+name = "Ferrite bead, 0603"
+source = "KiCad 10.0.6 library"
+symbol = "Device:FerriteBead"
+footprint = "Inductor_SMD:L_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+
+[pins]
+"1" = 1
+"2" = 2

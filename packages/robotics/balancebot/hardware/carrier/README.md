@@ -19,6 +19,8 @@ This is **rev3** (2026-11), printed "rev3 2026-11" beside the board's title.
 It adds the expansion header J6 with its 5V diode D3 and series resistors R5
 and R6, the drivers' VIO links R7 and R8, the I2C tap J7, the supply test header J8 and the
 ground post J9, and changes R3 from 27 kΩ to 22 kΩ so D0 can read a 4S pack.
+In December 2026, before any order, it also got the USB / BAT jumper JP1, a 2920 fuse in
+place of the 1812 (#906), and the motor warning beside J4 and J5 (#1254).
 
 Since 2026-11-09 J3 is the generated `Breakout_Sockets:GY521_Socket`, whose
 F.Fab outline puts the module in front of the header. Its pads are where the
@@ -67,7 +69,7 @@ Everything below describes rev3.
 | A1, A2 | Pololu-format DRV8825 carriers, in 1×8 female headers | Left / right stepper |
 | J3 | GY-521 (MPU6050), in a 1×8 female header | Lies flat, component side up, in front of the header (toward FWD); the header is on its rear edge |
 | J1 | JST-XH 2-pin (B2B-XH-A) | 3S pack (through its BMS); BAT+ on pad 1 (the square pad, right), marked "+" below it |
-| F1 | 3 A hold PTC, 1812 (BSMD1812-300-24V) | Pack input: limits a short on VBAT |
+| F1 | 3 A hold PTC, 2920 (BSMD2920-300-24V) | Pack input: limits a short on VBAT |
 | Q1 | ZXMP4A16G P-MOSFET, SOT-223 | Reverse-polarity switch: drain (tab) to F1, source to VBAT |
 | R4 | 10 kΩ, 0805 | Q1's gate to GND |
 | D2 | BZT52C15 15 V zener, SOD-123 | Q1's gate to source: cathode to VBAT, anode to the gate |
@@ -75,13 +77,14 @@ Everything below describes rev3.
 | J4, J5 | JST-XH 4-pin | Motor coils A1, A2, B1, B2 |
 | C1, C2 | 100 µF 35 V SMD electrolytic, 6.3 × 7.7 mm | VMOT bulk at each driver |
 | R1 | 10 kΩ, 0805 | nENABLE pull-up to 3V3 (motors off until firmware drives it low) |
-| D1 | B5819W (SMD 1N5819), SOD-123 | LM2596 output → XIAO 5V pad, so USB cannot back-feed the buck |
+| D1 | B5819W (SMD 1N5819), SOD-123 | LM2596 output, through JP1 → XIAO 5V pad, so USB cannot back-feed the buck |
+| JP1 | Solder jumper, open as delivered | In D1's feed: open for USB work, bridged to run from the pack (below) |
 | R2, R3, C3 | 100 kΩ, 22 kΩ, 100 nF, 0805 | Pack voltage divider into D0 (GPIO26, ADC0); C3 sits at the pin |
 | J6 | 1×4 male header | Expansion: 5V (XIAO 5V through D3), GND, D2, D1 (front left) |
 | D3 | B5819W, SOD-123 | XIAO 5V → J6's 5V pin, so nothing on the expansion cable can back-feed the board |
 | R5, R6 | 1 kΩ, 0805 | In series with D1 and D2 at the XIAO's pins, to J6 |
 | R7, R8 | 0805 pads, left open | VIO links: each driver socket's pin 2 to 3V3, between its pin rows |
-| J7 | 1×4 male header | I2C tap on the IMU bus, Qwiic order: GND, 3V3, SDA, SCL |
+| J7 | 1×4 male header | I2C tap on the IMU bus, Qwiic order: GND, 3V3, SDA, SCL; also the IMU's test points |
 | J8 | 1×5 male header | Supply test points: 3V3, GND, 5V (the buck's output), GND, VBAT |
 | J9 | 1×2 male header, both pins GND | Ground post for a scope probe's clip |
 | H1–H4 | M3 | Mounting holes on a 82 × 54 mm rectangle |
@@ -142,12 +145,33 @@ silkscreen. Pin 1 is the square pad.
 - **J7** sits on the MPU6050's bus, which core 1 owns (I2C1, 400 kHz); it
   adds no pull-ups (the GY-521 has its own). A Qwiic device plugged in shares
   the bus, so its address must not be 0x68, and firmware may reach it only
-  from core 1 (the project's CLAUDE.md).
+  from core 1 (the project's CLAUDE.md). It is also where to meter the IMU
+  ([#1253](https://github.com/laurigates/mcu-tinkering-lab/issues/1253)): SDA, SCL and the GY-521's 3V3 with GND
+  beside them, next to J3. No separate test pads were added.
 - **J8** brings out the rails for a meter, each with only GND beside it (3V3,
   GND, 5V, GND, VBAT), so a slipped probe can short a rail only to GND,
   through the probe, never to another rail. VBAT is on the end pin, and the
   VBAT trunk passes through it (pin 5). 5V is BUCK_5V, the LM2596's output
   before D1.
+
+### USB / BAT jumper (JP1)
+
+With the pack connected, the buck holds the XIAO's 5V pad, which is its USB-C
+VBUS, at about 4.9 V through D1. A USB-C host that finds VBUS already present
+does not enumerate the board ([#1230](https://github.com/laurigates/mcu-tinkering-lab/issues/1230)).
+JP1 breaks that feed, so the pack and USB can be connected in either order
+([#1252](https://github.com/laurigates/mcu-tinkering-lab/issues/1252)).
+
+| JP1 | USB | Pack |
+|---|---|---|
+| Open (as delivered, "USB: OPEN") | Enumerates with the pack connected | Powers the motors and the buck, not the XIAO: it needs USB |
+| Bridged ("BAT: CLOSE") | Connect USB before the pack, as before | Powers everything: the robot runs untethered |
+
+With JP1 open, don't leave the pack connected without USB: R2 (100 kΩ) still
+feeds the unpowered XIAO's D0 from VBAT, about 0.1 mA.
+
+Bridge it with a drop of solder across the two pads and clear it with wick. J8's
+5V pin is on the buck's side, so the buck can be metered either way.
 
 ### VIO links (R7, R8)
 
@@ -204,9 +228,10 @@ The values below are from the datasheets, not measured on this board.
   current is a little higher. In an overshoot it
   holds |VGS| at 15.6 V or less at 25 °C, about 16.9 V at 125 °C. A 12 V
   zener (11.4–12.7 V) would conduct on a full 3S pack.
-- **F1** is a 3 A hold, 6 A trip PTC (BSMD1812-300-24V, BHFUSE datasheet;
-  Ihold falls to 2.55 A at 40 °C). It is the 24 V part of the family the
-  integrated robocar carrier uses at 16 V: 16 V leaves 3.4 V over a full 3S
+- **F1** is a 3 A hold, 5 A trip PTC in 2920 (BSMD2920-300-24V, BHFUSE
+  datasheet; Ihold falls to 2.52 A at 40 °C). The 2920 pads also take Bourns
+  MF-LSMF300/24X-2 and Littelfuse SMDC300F/24-2; in 1812 this rating comes only
+  from Chinese makers (#906). A 16 V part leaves 3.4 V over a full 3S
   pack, 24 V leaves 11.4 V for a hot-plug overshoot into 200 µF of bulk
   capacitance. An undamped plug-in rings to twice the pack, 25.2 V; the bulk
   capacitors' ESR (600 mΩ each at 100 kHz, KNSCHA RVE) damps it fully for
@@ -244,7 +269,7 @@ on the routed board (`just balancebot::carrier-measure path VBAT Q1:3 A2:8`),
 the path from Q1's source pad to A2's VMOT pad is 129.4 mm of 1.5 mm F.Cu
 track, with no via and no VBAT copper on B.Cu. GND is poured on both layers,
 with a via beside each SMD ground pad and stitching vias on a 5 mm grid
-wherever both layers' pour holds one (92 GND vias). `carrier-measure plane`
+wherever both layers' pour holds one (104 GND vias). `carrier-measure plane`
 finds one GND plane component, and `carrier-measure cuts GND J1:2` no via
 whose loss would disconnect a ground pad. The pour stays 3.5 mm from each M3
 hole's centre.
@@ -291,6 +316,8 @@ the Gerbers, or open the board in KiCad):
    OUT+, OUT−). Meter the LM2596 lead's four wires against those labels
    before the first plug-in: OUT+ on IN+ puts the pack on the buck's output.
 5. **The motor leads.** J4 and J5 are labelled A1, A2, B1, B2 by their pads.
+   Beside each the board says "POWER OFF BEFORE PLUGGING MOTORS": opening a
+   coil under current can destroy its DRV8825.
 
 ## Assembly notes
 
@@ -302,7 +329,7 @@ so JLCPCB assembly remains possible:
   `balancebot-carrier-r<N>-cpl-jlc-<sha7>.csv` with only the fourteen SMD parts that carry an LCSC number;
   the VIO link pads R7 and R8 have none and stay empty. Upload them with the
   Gerber zip (Economic PCBA, top side). Everything else is hand-soldered
-  afterwards. C1/C2 (C2836437), D2 (C2104), F1 (C7500481) and Q1 (C141324)
+  afterwards. C1/C2 (C2836437), D2 (C2104), F1 (C2977527) and Q1 (C141324)
   are JLC Extended parts (a feeder fee each); the rest, including R3 (22 kΩ,
   C17560), R5/R6 (1 kΩ, C17513) and D3 (D1's B5819W, C8598), are Basic.
   JLC's rotation convention differs from KiCad's for some packages, so check
@@ -314,15 +341,30 @@ so JLCPCB assembly remains possible:
   100 µF ≥ 25 V 6.3 mm SMD electrolytic fit; D2 needs a 15 V zener in
   SOD-123 (BZT52C15 or MMSZ5245B), cathode bar toward the VBAT track. Solder Q1's tab (its drain)
   as well as its three pins.
+  Parts from the 2026-10-31 TME order, checked against the designed ones (#907):
+
+  | Ref | Designed | Stand-in | Verdict |
+  |---|---|---|---|
+  | D1 | B5819W | Diodes 1N5819HW-7-F | Accepted: 40 V, 1 A, Vf ≤ 0.45 V at 1 A, SOD-123 |
+  | D2 | BZT52C15 (JSCJ) | Diotec BZT52C15, SOD-123F | Accepted: VZ 13.8–15.6 V, 500 mW. Inspect both solder joints, since the flat-lead package is not drawn for these pads |
+  | C1, C2 | C2836437 (KNSCHA RVE) | Nichicon UWT1V101MCL1GS | Hand-built board only: same size and voltage, but 84 mA ripple (120 Hz), 1000 h and no stated ESR. Check that they stay cool while driving |
+  | Q1 | ZXMP4A16G | ZXMP4A16GTA | The designed part |
+
+  Do not substitute R3 (22 kΩ) or R5/R6 (1 kΩ) from an assortment by nearest
+  value: buy those values. R3 sets the pack reading, and firmware's `pack_r_kohm`
+  has to match it. At R5 and R6 a 10 kΩ would let the RP2350's input leakage
+  (erratum E9) hold a pin off its level.
   AliExpress does not sell Q1 or F1 as designed (2026-10-30). The ZXMP3A16G
+  (owned)
   fits Q1's footprint with the same pin-out (G, D, S, tab drain; Diodes
   DS33575 Rev. 6): VDSS −30 V against −40 V, VGS ±20 V, RDS(on) ≤ 45 mΩ at
-  −10 V and ≤ 70 mΩ at −4.5 V, against 60 and 100 mΩ. AliExpress's 1812
-  "3 A 24 V" PTCs state no hold or trip current, so measure one before
-  fitting it, or buy BSMD1812-300-24V (C7500481) from LCSC. Leaving Q1 and F1
+  −10 V and ≤ 70 mΩ at −4.5 V, against 60 and 100 mΩ. Its 30 V is for a
+  hand-built 3S board only: a 4S hot-plug ring can pass it. F1's 2920 is sold by
+  LCSC (C2977527) and, as the Bourns and Littelfuse parts, by the large
+  distributors. Leaving Q1 and F1
   on the PCBA BOM avoids both (`.claude/rules/part-sourcing.md`).
   R3 (22 kΩ, C17560) and R5/R6 (1 kΩ, C17513) have an LCSC number and no
-  other recorded source, so `kicad.sourcing` lists them with Q1 and F1 as
+  other recorded source, so `kicad.sourcing` lists them with F1 as
   parts JLCPCB must place: keep them on the PCBA BOM, or add them to an LCSC
   parts order in the same cart.
 
@@ -425,7 +467,7 @@ detected size and layer count.
    | Outer copper | 1 oz (the track widths assume it) |
    | Mark on PCB / order number | JLCPCB prints one by default; remove it for a fee, or leave it |
 
-   Check the outline, the four M3 holes, the "+"/"−" beside J1, and the
+   Check the outline, the four M3 holes, the "+"/"−" beside J1, JP1's two labels, and the
    `r<N> <sha7> <pcb8>` text below J3's pins (it must match the zip's name) in the
    Gerber preview.
 
@@ -455,6 +497,6 @@ detected size and layer count.
 7. **Check out.** Choose shipping and pay.
 
 Minimums on this board, for the fab's capability check (measured on the
-routed board): 0.225 mm track (three necked NENABLE and two IMU_SCL segments), 0.6/0.3 mm
+routed board): 0.225 mm track (three necked NENABLE segments and one PACK_SENSE), 0.6/0.3 mm
 via (0.15 mm annular ring), 0.32 mm annular ring on through-hole pads, 1.0 mm
 silkscreen text and 0.15 mm silkscreen lines.

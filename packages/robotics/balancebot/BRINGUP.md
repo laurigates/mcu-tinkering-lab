@@ -19,7 +19,11 @@ reads:
 - **5.0–5.3 V** on the carrier PCB, where D1 drops about 0.3 V on the way to
   the 5V pad ([`hardware/carrier/README.md`](hardware/carrier/README.md)).
 
-Only then connect the 5 V feed to the XIAO.
+Only then connect the 5 V feed to the XIAO. On the rev 3 carrier that means
+bridging the solder jumper JP1, which is open as delivered: until then the pack
+powers the motors and the buck but not the XIAO, and the board looks dead
+without USB. Don't leave the pack connected with JP1 open and no USB: R2 then
+feeds the unpowered XIAO's D0 from VBAT.
 
 **Plug USB in before connecting the pack.** The XIAO's 5V pin is its USB-C
 VBUS, so with the pack on, the buck's output is already on VBUS when the

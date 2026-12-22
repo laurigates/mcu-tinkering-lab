@@ -1,6 +1,6 @@
 {
- "board_sha256": "bfb7ccad7fdd8a6920bdd74c1ca65d3d2444ba5e5685fc7f38915d5a8239e39b",
- "kicad_cli_version": "10.0.8",
+ "board_sha256": "4b68321640c7d49e7dc9e6c3057d216839d62a6862e74676dfc10895e7bda132",
+ "kicad_cli_version": "10.0.6",
  "netlist": {
   "components": {
    "A1": {
@@ -214,9 +214,9 @@
     "value": "red"
    },
    "F1": {
-    "footprint": "Fuse:Fuse_1812_4532Metric_Pad1.30x3.40mm_HandSolder",
+    "footprint": "Fuse:Fuse_2920_7451Metric_Pad2.10x5.45mm_HandSolder",
     "in_bom": true,
-    "lcsc": "C47263807",
+    "lcsc": "C910845",
     "lib_id": "Device:Polyfuse",
     "value": "4A hold 16V"
    },
@@ -263,11 +263,11 @@
     "value": "IDC 2x8 head cable"
    },
    "J11": {
-    "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
+    "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
     "in_bom": true,
     "lcsc": "",
-    "lib_id": "Connector_Generic:Conn_01x04",
-    "value": "Test: 3V3 5V GND VBAT"
+    "lib_id": "Connector_Generic:Conn_01x05",
+    "value": "Test: 3V3 G 5V G VBAT"
    },
    "J12": {
     "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
@@ -402,6 +402,13 @@
     "lib_id": "Connector_Generic:Conn_01x04",
     "value": "SSD1306 0.91in"
    },
+   "JP1": {
+    "footprint": "Jumper:SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm",
+    "in_bom": false,
+    "lcsc": "",
+    "lib_id": "Jumper:SolderJumper_2_Open",
+    "value": "BAT feed"
+   },
    "L1": {
     "footprint": "Inductor_SMD:L_1008_2520Metric",
     "in_bom": true,
@@ -468,16 +475,16 @@
    "R12": {
     "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
     "in_bom": true,
-    "lcsc": "C17520",
+    "lcsc": "C17414",
     "lib_id": "Device:R",
-    "value": "2.2k"
+    "value": "10k"
    },
    "R13": {
     "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
     "in_bom": true,
-    "lcsc": "C17520",
+    "lcsc": "C17414",
     "lib_id": "Device:R",
-    "value": "2.2k"
+    "value": "10k"
    },
    "R14": {
     "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
@@ -566,16 +573,16 @@
    "R25": {
     "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
     "in_bom": true,
-    "lcsc": "C17739",
+    "lcsc": "C27834",
     "lib_id": "Device:R",
-    "value": "5.23k"
+    "value": "5.1k"
    },
    "R26": {
     "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
     "in_bom": true,
-    "lcsc": "C21841",
+    "lcsc": "C17560",
     "lib_id": "Device:R",
-    "value": "30.1k"
+    "value": "22k"
    },
    "R27": {
     "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
@@ -824,11 +831,11 @@
     ],
     [
      "J22",
-     "1"
+     "2"
     ],
     [
      "J23",
-     "1"
+     "2"
     ],
     [
      "R2",
@@ -937,16 +944,12 @@
      "1"
     ],
     [
-     "D1",
-     "2"
-    ],
-    [
      "J4",
      "3"
     ],
     [
      "J11",
-     "2"
+     "3"
     ],
     [
      "J24",
@@ -954,6 +957,10 @@
     ],
     [
      "J25",
+     "1"
+    ],
+    [
+     "JP1",
      "1"
     ],
     [
@@ -979,6 +986,16 @@
     [
      "A2",
      "8"
+    ]
+   ],
+   "BAT_5V": [
+    [
+     "D1",
+     "2"
+    ],
+    [
+     "JP1",
+     "2"
     ]
    ],
    "BIN1": [
@@ -1275,6 +1292,20 @@
      "1"
     ]
    ],
+   "CHG_CD": [
+    [
+     "A5",
+     "10"
+    ],
+    [
+     "J18",
+     "19"
+    ],
+    [
+     "U5",
+     "3"
+    ]
+   ],
    "CHG_ILIM": [
     [
      "R19",
@@ -1319,6 +1350,20 @@
     [
      "U5",
      "9"
+    ]
+   ],
+   "CHG_PG": [
+    [
+     "A5",
+     "14"
+    ],
+    [
+     "J18",
+     "8"
+    ],
+    [
+     "U5",
+     "1"
     ]
    ],
    "CHG_PMID": [
@@ -1561,26 +1606,6 @@
     [
      "J18",
      "17"
-    ]
-   ],
-   "EXP_GPA7": [
-    [
-     "A5",
-     "10"
-    ],
-    [
-     "J18",
-     "19"
-    ]
-   ],
-   "EXP_GPB1": [
-    [
-     "A5",
-     "14"
-    ],
-    [
-     "J18",
-     "8"
     ]
    ],
    "EXP_GPB2": [
@@ -1826,7 +1851,11 @@
     ],
     [
      "J11",
-     "3"
+     "2"
+    ],
+    [
+     "J11",
+     "4"
     ],
     [
      "J12",
@@ -1882,11 +1911,11 @@
     ],
     [
      "J22",
-     "2"
+     "1"
     ],
     [
      "J23",
-     "2"
+     "1"
     ],
     [
      "Q3",
@@ -2386,7 +2415,7 @@
     ],
     [
      "J11",
-     "4"
+     "5"
     ],
     [
      "R17",
@@ -2477,19 +2506,11 @@
     "J21",
     "3"
    ],
-   "unconnected-(U5-CD-Pad3)": [
-    "U5",
-    "3"
-   ],
    "unconnected-(U5-~{INT}-Pad6)": [
     "U5",
     "6"
-   ],
-   "unconnected-(U5-~{PG}-Pad1)": [
-    "U5",
-    "1"
    ]
   }
  },
- "schematic_sha256": "b4514c5a11a9d9b3f3b42ba3528d7952349124b669f459a04e68f4d151b67040"
+ "schematic_sha256": "e5884020a4473ab8aa1ed92948c1ba1876a409bb5a5d068b7b90a7a1cc34d7e0"
 }

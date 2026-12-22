@@ -622,8 +622,6 @@ pins = [
     "GPA4",
     "GPA5",
     "GPA6",
-    "GPA7",
-    "GPB1",
     "GPB2",
     "GPB3",
     "GPB4",
@@ -633,13 +631,32 @@ pins = [
 ]
 net = "EXP_{pin}"
 
+# The charger's PG and CD on the expander's last two free useful pins, and on
+# the mirror header with the rest (#1315), so firmware sees a charge cable and
+# can pause a charge. GPB1 reads PG (low: a good 5 V input), with the MCP23017's
+# own 100 kOhm pull-up (GPPU) to 3V3; PG is open drain. GPA7 is an output only
+# (DS20001952D p. 11), which suits CD: high pauses the charge and hides PG.
+# The MCP23017 leaves GPA7 floating until it is configured, and CD's internal
+# pull-down keeps charging on, as it does with the robot off.
+[[rails]]
+name = "CHG_PG"
+build = "carrier"
+from = "charger.PG"
+to = ["expander.GPB1", "exp_header.GPB1"]
+
+[[rails]]
+name = "CHG_CD"
+build = "carrier"
+from = "expander.GPA7"
+to = ["charger.CD", "exp_header.GPA7"]
+
 # Main-board test headers (Lauri, 2026-10-16): through-hole pin headers for
 # meter probes, a logic analyser and scope ground clips.
 [parts.tp_power]
 name = "Supply test header"
 kind = "test-header"
 build = "carrier"
-part = "testpoint-power-1x4"
+part = "testpoint-power-1x5"
 ref = "J11"
 
 [parts.tp_i2c]
@@ -687,7 +704,7 @@ build = "carrier"
 #
 # - Voltage. DMP3018SFV is a 30 V part with +-25 V VGSS; a charged 2S pack is
 #   8.4 V and an undamped hot-plug ring to twice that, 16.8 V, is inside both.
-#   F1 is 16 V (BSMD1812), above the pack. The block has no gate clamp and is
+#   F1 is 16 V (BSMD2920), above the pack. The block has no gate clamp and is
 #   2S only (the block's own limit); the balancebot's 3S/4S variant is #1273.
 # - Gate drive. VGS = -0.91 x COMMON (block comment). The pack's BMS cuts off
 #   at a cell voltage this repo does not record, and the firmware cutoff sits
@@ -703,15 +720,17 @@ build = "carrier"
 #
 # F1 stays the 4 A hold part of #810 where the block's own fuse is 3 A. A short
 # on VBAT (the 1 mm track to the LM2596 lead, the test header J11) otherwise
-# has the pack's full fault current behind it. BSMD1812-400-16V (BHFUSE
-# BSMD1812 datasheet, Revision 2025): 4 A hold and 8 A trip at 25 C (Itrip is
+# has the pack's full fault current behind it. BSMD2920-400-16V (BHFUSE
+# BSMD2920 datasheet, Revision 2025): 4 A hold and 8 A trip at 25 C (Itrip is
 # the current it is guaranteed to trip at), 16 V maximum, above the 8.4 V of a
-# charged 2S pack (the 6 V and 12 V parts are not). Its Thermal Derating Chart
-# gives 3.48 A hold at 40 C and 3.16 A at 50 C, against 2.4-3.1 A into the
-# LM2596 at full load (5 V at 3 A out of a 7.4-6.3 V pack). The -300 the block
-# carries derates to 2.55 A at 40 C and 2.28 A at 50 C, under that load (pre-fab
-# review SF-4). C47263807, Extended, 15,582 in stock (JLCPCB parts search,
-# 2026-10-21). The pack's own 2S BMS ends a short sooner. The fuse now sits after
+# charged 2S pack, Imax 40 A, 0.008 ohm minimum and 0.040 ohm R1max. Its
+# derating chart gives 3.36 A hold at 40 C, 3.01 A at 50 C and 2.65 A at 60 C,
+# against 2.4-3.1 A into the LM2596 at full load (5 V at 3 A out of a 7.4-6.3 V
+# pack): enough at 40 C, at the edge at 50 C. The 1812 part it replaces (#906)
+# held slightly more (3.48 A, 3.16 A) but came only from Chinese makers in that
+# size; the 2920 pads also take Bourns MF-LSMF400/16X-2. The -300 the block
+# carries derates under that load (pre-fab review SF-4). C910845, 2,465 in stock
+# (LCSC product page, 2026-12-22). The pack's own 2S BMS ends a short sooner. The fuse now sits after
 # the FETs, so a fault between XT30 and the FETs (the PACK_IN track from J3 to
 # Q1's drain, 23 mm, and the FET pads) has no fuse in front of it; the BMS
 # covers that. The charger's branch off PACK_IN has its own fuse, F2.
@@ -726,7 +745,7 @@ block = "pack-input-pfet-switched"
 net_prefix = "PACK"
 build = "carrier"
 refs = { fet_rp = "Q1", fet_sw = "Q2", gate_pu = "R14", gate = "R15", fuse = "F1" }
-parts.fuse = { name = "4 A hold PTC fuse, pack input", value = "4A hold 16V", lcsc = "C47263807" }
+parts.fuse = { name = "4 A hold PTC fuse, pack input", value = "4A hold 16V", lcsc = "C910845" }
 
 # The soft latch on the switch's SW port: one button on, HOLD (D7) held high by
 # firmware, firmware off. SENSE goes to the MCP23017's GPB0, not to a native
@@ -904,6 +923,13 @@ block = "bq25887-2s-usb-charger"
 net_prefix = "CHG"
 build = "carrier"
 refs = { ic = "U5", l = "L1", cvbus = "C10", cpmid1 = "C11", cpmid2 = "C12", csns1 = "C13", csns2 = "C14", csns3 = "C15", cbat1 = "C16", cbat2 = "C17", cregn = "C18", cboot = "C19", rilim = "R19", rmid = "R20", rcb1 = "R21", rcb2 = "R22", rcb3 = "R23", rcb4 = "R24", rt1 = "R25", rt2 = "R26", rts = "R27", sda_pu = "R28", scl_pu = "R29", rd1 = "R30", rd2 = "R31", rstat = "R33", dstat = "D4" }
+# The TS divider from values already on this board, both Basic (#1315): 5.1 kOhm
+# over 22 kOhm in parallel with R27's 10 kOhm (6.88 kOhm) puts TS at 57.4 % of
+# REGN, inside the "normal" window between VT3 (44.75 %) and VT2 (68.25 %) and
+# nearer its middle (56.5 %) than the block's 59 %. Only right with no NTC: a
+# board that fits a 103AT keeps the block's 5.23k and 30.1k.
+parts.rt1 = { name = "5.1 kΩ TS divider, top", value = "5.1k", lcsc = "C27834" }
+parts.rt2 = { name = "22 kΩ TS divider, bottom", value = "22k", lcsc = "C17560" }
 
 # The charge-only USB-C port. Its data and sideband pins are open (the part's
 # no_connect list); the shield goes to GND with the receptacle's own GND pins.
@@ -1246,29 +1272,34 @@ ref = "R37"
 value = "2.2k"
 lcsc = "C17520"
 
-# Pull-ups on the upstream bus, beside the TCA9548A (pre-fab review N-4). The
-# breakout's own are 10 kOhm, and the bus runs from the XIAO through 10-15 cm
-# of ribbon, J1 and about 55-78 mm of track: with them alone the 30-70 % rise
-# time at 400 kHz can exceed Fast-mode's 300 ns (see the channel pull-ups
-# above). 2.2 kOhm in parallel with 10 kOhm is 1.8 kOhm, 1.8 mA at 0.4 V, within
-# the 3 mA a Fast-mode device sinks. Fitted: the repo has no DNP convention.
+# Pull-ups on the upstream bus, beside the TCA9548A (pre-fab review N-4), 10
+# kOhm since 2026-12 (#1315), 2.2 kOhm before. The mux joins the upstream bus to
+# whichever channel is open, so the two sets of pull-ups are then in parallel:
+# 2.2k with the breakout's 10k (1.8k) and a channel's 1.8-2.2k gave 0.90-0.99
+# kOhm, 2.9-3.2 mA at 0.4 V and more with VDD high, at or past the 3 mA a device
+# must sink. 10k with 10k is 5 kOhm upstream, 1.3-1.5 kOhm with a channel open:
+# 1.9-2.2 mA. Every transfer to a device has a channel open, so the rise time is
+# the parallel value's. With no channel open only the mux itself is addressed,
+# at 5 kOhm: 0.8473 x 5k x C is under the 1000 ns of Standard-mode up to about
+# 235 pF, and the firmware runs the bus at 100 kHz. Fitted: the repo has no DNP
+# convention.
 [parts.pull_up_sda]
-name = "2.2 kΩ pull-up, upstream I2C SDA"
+name = "10 kΩ pull-up, upstream I2C SDA"
 kind = "resistor"
 build = "carrier"
 part = "r0805"
 ref = "R12"
-value = "2.2k"
-lcsc = "C17520"
+value = "10k"
+lcsc = "C17414"
 
 [parts.pull_up_scl]
-name = "2.2 kΩ pull-up, upstream I2C SCL"
+name = "10 kΩ pull-up, upstream I2C SCL"
 kind = "resistor"
 build = "carrier"
 part = "r0805"
 ref = "R13"
-value = "2.2k"
-lcsc = "C17520"
+value = "10k"
+lcsc = "C17414"
 
 [[nets]]
 role = "I2C_SDA_PIN"
@@ -1293,6 +1324,24 @@ kind = "diode"
 build = "carrier"
 part = "b5819w"
 ref = "D1"
+
+# JP1, the USB / BAT solder jumper in D1's feed (#1315): the topology of the
+# balancebot's #1230, where a USB-C host did not enumerate a XIAO whose VBUS the
+# buck already held at 4.9 V through the diode. Not seen on the ESP32-S3 yet.
+# Open for USB work, closed to run from the pack; open as delivered.
+[parts.feed_jumper]
+name = "USB / BAT jumper, 5V to the XIAO (open)"
+kind = "jumper"
+build = "carrier"
+part = "solder-jumper-2-open"
+ref = "JP1"
+value = "BAT feed"
+
+[[rails]]
+name = "BAT_5V"
+build = "carrier"
+from = "feed_jumper.B"
+to = ["xiao_diode.A"]
 
 [[rails]]
 name = "XIAO_5V"
@@ -1489,7 +1538,7 @@ to = [
     "ldo_in.+",
     "amp.SD",
     "tp_power.5V",
-    "xiao_diode.A",
+    "feed_jumper.A",
     "headlight_left.ANODE",
     "headlight_right.ANODE",
 ]
