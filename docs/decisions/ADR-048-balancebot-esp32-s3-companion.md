@@ -213,8 +213,9 @@ partition table coexists with the fixed run-log and parameter offsets.
 
 Each step is one PR, tracked on #1216 until someone starts it.
 
-- [ ] 1. Link codec in pure C, shared by both firmwares, with host tests: frame
+- [x] 1. Link codec in pure C, shared by both firmwares, with host tests: frame
       loss, corruption, boot-text noise, version mismatch.
+      `packages/robotics/balancebot/link/`; its header holds the byte layout.
 - [ ] 2. RP2350 side: UART on J6, `DRIVE`, `STOP` and `DISARM` into the
       existing queue, step counters, `STATE`, `link` in the console. Bench: pull
       the cable while driving, and the robot stops and stays up.
