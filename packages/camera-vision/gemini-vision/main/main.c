@@ -18,20 +18,17 @@
 
 #include "credentials.h"
 #include "esp_camera.h"
-#include "esp_event.h"
 #include "esp_http_server.h"
 #include "esp_log.h"
-#include "esp_netif.h"
 #include "esp_timer.h"
-#include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
-#include "freertos/event_groups.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
 #include "freertos/timers.h"
 #include "gemini_client.h"
 #include "mdns.h"
 #include "nvs_flash.h"
+#include "wifi_sta.h"
 
 static const char *TAG = "gemini-vision";
 
@@ -101,84 +98,6 @@ static esp_err_t camera_init(void)
     }
     ESP_LOGI(TAG, "Camera initialized (VGA JPEG)");
     return ESP_OK;
-}
-
-// ------------------------------------------------------------------ WiFi ----
-// Canonical STA setup — see .claude/skills/wifi-sta-setup/SKILL.md
-#define WIFI_CONNECTED_BIT BIT0
-#define WIFI_FAIL_BIT BIT1
-#define WIFI_MAX_RETRY 5
-
-static EventGroupHandle_t s_wifi_event_group;
-static int s_retry_num = 0;
-
-static void wifi_event_handler(void *arg, esp_event_base_t base, int32_t id, void *data)
-{
-    if (base == WIFI_EVENT && id == WIFI_EVENT_STA_START) {
-        esp_wifi_connect();
-    } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
-        wifi_event_sta_disconnected_t *disconnected = (wifi_event_sta_disconnected_t *)data;
-        ESP_LOGW(TAG, "WiFi disconnected. Reason: %d (%s)", disconnected->reason,
-                 disconnected->reason == WIFI_REASON_NO_AP_FOUND         ? "AP not found"
-                 : disconnected->reason == WIFI_REASON_AUTH_FAIL         ? "Auth failed"
-                 : disconnected->reason == WIFI_REASON_ASSOC_FAIL        ? "Assoc failed"
-                 : disconnected->reason == WIFI_REASON_HANDSHAKE_TIMEOUT ? "Handshake timeout"
-                                                                         : "Other");
-        if (s_retry_num < WIFI_MAX_RETRY) {
-            esp_wifi_connect();
-            s_retry_num++;
-            ESP_LOGI(TAG, "Retry %d/%d to connect to the AP", s_retry_num, WIFI_MAX_RETRY);
-        } else {
-            xEventGroupSetBits(s_wifi_event_group, WIFI_FAIL_BIT);
-            ESP_LOGE(TAG, "Failed to connect to AP after %d retries", WIFI_MAX_RETRY);
-        }
-    } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
-        ip_event_got_ip_t *evt = (ip_event_got_ip_t *)data;
-        ESP_LOGI(TAG, "Got IP: " IPSTR, IP2STR(&evt->ip_info.ip));
-        s_retry_num = 0;
-        xEventGroupSetBits(s_wifi_event_group, WIFI_CONNECTED_BIT);
-    }
-}
-
-static esp_err_t wifi_sta_start(void)
-{
-    s_wifi_event_group = xEventGroupCreate();
-    ESP_ERROR_CHECK(esp_netif_init());
-    ESP_ERROR_CHECK(esp_event_loop_create_default());
-    esp_netif_create_default_wifi_sta();
-
-    wifi_init_config_t init_cfg = WIFI_INIT_CONFIG_DEFAULT();
-    ESP_ERROR_CHECK(esp_wifi_init(&init_cfg));
-    // Regulatory: allow channels 1–13 (default clips to 1–11 and hides APs on 12/13)
-    wifi_country_t country = {
-        .cc = "FI", .schan = 1, .nchan = 13, .policy = WIFI_COUNTRY_POLICY_AUTO};
-    ESP_ERROR_CHECK(esp_wifi_set_country(&country));
-    ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
-    ESP_ERROR_CHECK(esp_event_handler_instance_register(WIFI_EVENT, ESP_EVENT_ANY_ID,
-                                                        &wifi_event_handler, NULL, NULL));
-    ESP_ERROR_CHECK(esp_event_handler_instance_register(IP_EVENT, IP_EVENT_STA_GOT_IP,
-                                                        &wifi_event_handler, NULL, NULL));
-    wifi_config_t wifi_cfg = {
-        .sta =
-            {
-                // Mixed-mode tolerant: accepts APs that advertise WPA or WPA2
-                .threshold.authmode = WIFI_AUTH_WPA_WPA2_PSK,
-                // PMF capable-but-not-required fixes 4-way handshake timeouts
-                // against APs that advertise PMF (common on modern WiFi 6).
-                .pmf_cfg = {.capable = true, .required = false},
-                .scan_method = WIFI_FAST_SCAN,
-                .sort_method = WIFI_CONNECT_AP_BY_SIGNAL,
-            },
-    };
-    strncpy((char *)wifi_cfg.sta.ssid, WIFI_SSID, sizeof(wifi_cfg.sta.ssid) - 1);
-    strncpy((char *)wifi_cfg.sta.password, WIFI_PASSWORD, sizeof(wifi_cfg.sta.password) - 1);
-    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
-    ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_cfg));
-    ESP_ERROR_CHECK(esp_wifi_start());
-
-    EventBits_t bits = xEventGroupWaitBits(s_wifi_event_group, WIFI_CONNECTED_BIT | WIFI_FAIL_BIT,
-                                           pdFALSE, pdFALSE, portMAX_DELAY);
-    return (bits & WIFI_CONNECTED_BIT) ? ESP_OK : ESP_FAIL;
 }
 
 // ------------------------------------------------------ Detection store ----
@@ -438,9 +357,11 @@ void app_main(void)
     // Let the camera's power rail settle before WiFi init (USB power can dip otherwise)
     vTaskDelay(pdMS_TO_TICKS(500));
 
-    if (wifi_sta_start() != ESP_OK) {
+    ESP_ERROR_CHECK(wifi_link_init("xiao-vision"));
+    wifi_link_connect(WIFI_SSID, WIFI_PASSWORD);
+    if (wifi_link_wait_connected(WIFI_LINK_WAIT_FOREVER) != ESP_OK) {
+        // wifi-sta keeps retrying, so the page appears once the link is up.
         ESP_LOGE(TAG, "WiFi failed to connect — check credentials.h");
-        return;
     }
 
     ESP_ERROR_CHECK(mdns_init());
