@@ -35,13 +35,13 @@ def until(condition, seconds=10):
 
 
 @pytest.fixture
-def port(tmp_path):
+def port():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         number = s.getsockname()[1]
-    conf = tmp_path / "mosquitto.conf"
-    conf.write_text(f"listener {number} 127.0.0.1\nallow_anonymous true\n")
-    process = subprocess.Popen(["mosquitto", "-c", str(conf)])
+    # Without a config file it listens on loopback only and lets anybody in.
+    # Ubuntu's AppArmor profile keeps it from reading one outside /etc/mosquitto.
+    process = subprocess.Popen(["mosquitto", "-p", str(number)])
 
     def listening():
         with socket.socket() as s:
