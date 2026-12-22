@@ -3,7 +3,10 @@ their own set, so the page's process never holds the service's credentials."""
 
 from __future__ import annotations
 
+import base64
+import binascii
 import os
+import re
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -109,6 +112,31 @@ def _endpoint(env: Env, name: str, plain: str, secure: str, ports: dict) -> Endp
 
 
 @dataclass(frozen=True)
+class GitHubSettings:
+    app_id: int
+    key: str = field(repr=False)
+    repo: str
+
+
+def _github(env: Env) -> GitHubSettings | None:
+    """The App that starts planning runs. Without its key nothing is planned."""
+    raw = env.get("TEUVO_GITHUB_KEY_BASE64")
+    if not raw:
+        return None
+    try:
+        key = base64.b64decode(raw, validate=True).decode("ascii")
+    except (binascii.Error, ValueError):
+        key = ""
+    if "PRIVATE KEY-----" not in key:
+        raise ConfigError("TEUVO_GITHUB_KEY_BASE64 is not a PEM key in base64")
+    repo = _need(env, "TEUVO_GITHUB_REPO")
+    if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo, re.ASCII):
+        raise ConfigError("TEUVO_GITHUB_REPO must be owner/name")
+    _need(env, "TEUVO_GITHUB_APP_ID")
+    return GitHubSettings(_count(env, "TEUVO_GITHUB_APP_ID", 1), key, repo)
+
+
+@dataclass(frozen=True)
 class ServiceConfig:
     page_url: str
     seller: Seller
@@ -122,6 +150,8 @@ class ServiceConfig:
     telegram_token: str | None = field(repr=False)
     telegram_user_id: int | None
     requests_per_day: int
+    github: GitHubSettings | None
+    plans_per_month: int
 
 
 def service_config(env: Env = os.environ) -> ServiceConfig:
@@ -162,6 +192,8 @@ def service_config(env: Env = os.environ) -> ServiceConfig:
         telegram_token=token,
         telegram_user_id=user_id,
         requests_per_day=_count(env, "TEUVO_REQUESTS_PER_DAY", 5),
+        github=_github(env),
+        plans_per_month=_count(env, "TEUVO_PLANS_PER_MONTH", 4),
     )
 
 
@@ -175,7 +207,12 @@ def page_config(env: Env = os.environ) -> PageConfig:
     secret = _need(env, "TEUVO_STRIPE_WEBHOOK_SECRET")
     if not secret.startswith("whsec_"):
         raise ConfigError("TEUVO_STRIPE_WEBHOOK_SECRET must be a whsec_… value")
-    for name in ("TEUVO_STRIPE_KEY", "TEUVO_TELEGRAM_TOKEN", "TEUVO_SMTP_URL"):
+    for name in (
+        "TEUVO_STRIPE_KEY",
+        "TEUVO_TELEGRAM_TOKEN",
+        "TEUVO_SMTP_URL",
+        "TEUVO_GITHUB_KEY_BASE64",
+    ):
         if env.get(name):
             raise ConfigError(f"{name} does not belong in the order page's process")
     return PageConfig(seller=seller(env), webhook_secret=secret)

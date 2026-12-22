@@ -21,6 +21,7 @@ from .domain import (
 )
 from .facts import FactsTooLong, build_facts
 from .payments import NotFound, SessionFacts, payment_problems
+from .planner import Planner
 from .shared import Inbox, ProjectionFile, build_projection
 from .store import Job, Payment, Refused, Store
 from .telegram import Channel, ChannelError
@@ -60,8 +61,10 @@ class Concierge:
         livemode: bool,
         requests_per_day: int,
         clock: Callable[[], int],
+        planner: Planner | None = None,
     ) -> None:
         self.store = store
+        self.planner = planner
         self._rail = rail
         self._mailer = mailer
         self._channel = channel
@@ -111,6 +114,8 @@ class Concierge:
                 log.warning("phone channel: %s", err)
                 self._poll_at = self._clock() + _CHANNEL_PAUSE
         self.run_jobs()
+        if self.planner:
+            self.planner.tick()
         self._projection.write(
             build_projection(self.store.orders(), self._clock()),
         )
