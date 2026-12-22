@@ -74,10 +74,6 @@ dev = [
     "ty==0.0.115",
     "types-PyYAML",
     "types-toml",
-
-    # Documentation
-    "sphinx==9.1.1",
-    "sphinx-rtd-theme==3.1.0",
 ]
 
 [project.urls]
