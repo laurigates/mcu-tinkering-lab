@@ -1,7 +1,7 @@
 {
   "format_version": "3.5.0",
   "created_at": "2026-04-05T00:00:00Z",
-  "updated_at": "2026-12-14T06:03:15Z",
+  "updated_at": "2026-12-22T14:47:30Z",
   "created_by": {
     "blueprint_plugin": "3.52.7"
   },
@@ -29,19 +29,6 @@
   "feature_tracker": {
     "file": "feature-tracker.json",
     "source_document": "docs/requirements/PRD-001-ai-robot-car-system.md",
-    "source_documents": [
-      "docs/requirements/PRD-001-ai-robot-car-system.md",
-      "docs/requirements/PRD-002-esp32cam-vision-ai-backend.md",
-      "docs/requirements/PRD-003-robot-physics-simulation.md",
-      "docs/requirements/PRD-011-melody-detector.md",
-      "docs/requirements/PRD-013-rapid-hardware-prototyping.md",
-      "docs/requirements/PRD-014-teuvo-sponsored-upgrades.md",
-      "docs/requirements/PRD-015-teuvo-for-other-owners.md",
-      "docs/requirements/PRD-016-build-cost-model.md",
-      "docs/requirements/PRD-017-robocar-behaviour-twin.md",
-      "docs/decisions/ADR-028-teuvo-connectivity-resilience.md",
-      "docs/decisions/ADR-030-robocar-behaviour-twin.md"
-    ],
     "sync_targets": [
       "docs/blueprint/feature-tracker.md"
     ]
@@ -516,8 +503,7 @@
         "created": "2026-11-28"
       }
     },
-    "github_issues": {},
-    "last_adr": 35
+    "github_issues": {}
   },
   "automation": {
     "autonomy_level": 0,
@@ -526,5 +512,54 @@
       "auto_draft": false,
       "auto_execute": false
     }
+  },
+  "workspaces": {
+    "role": "root",
+    "discovery_strategy": "auto-cache",
+    "last_scanned_at": "2026-12-22T14:47:30Z",
+    "children": [
+      {
+        "path": "packages/networking/it-troubleshooter",
+        "project_name": "it-troubleshooter",
+        "manifest_format_version": "3.5.0",
+        "has_feature_tracker": true,
+        "last_synced_at": "2026-12-22T14:47:30Z",
+        "cached_stats": {
+          "total": 19,
+          "complete": 14,
+          "completion_percentage": 73,
+          "current_phase": "phase-3",
+          "last_synced_at": "2026-12-22T14:47:30Z"
+        }
+      },
+      {
+        "path": "packages/input-gaming/xbox-switch-bridge",
+        "project_name": "xbox-switch-bridge",
+        "manifest_format_version": "3.5.0",
+        "has_feature_tracker": true,
+        "last_synced_at": "2026-12-22T14:47:30Z",
+        "cached_stats": {
+          "total": 12,
+          "complete": 10,
+          "completion_percentage": 83,
+          "current_phase": "v1-complete",
+          "last_synced_at": "2026-12-22T14:47:30Z"
+        }
+      },
+      {
+        "path": "packages/games/nfc-scavenger-hunt",
+        "project_name": "nfc-scavenger-hunt",
+        "manifest_format_version": "3.5.0",
+        "has_feature_tracker": true,
+        "last_synced_at": "2026-12-22T14:47:30Z",
+        "cached_stats": {
+          "total": 0,
+          "complete": 0,
+          "completion_percentage": 0,
+          "current_phase": null,
+          "last_synced_at": "2026-12-22T14:47:30Z"
+        }
+      }
+    ]
   }
 }
