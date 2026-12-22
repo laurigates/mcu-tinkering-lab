@@ -56,7 +56,9 @@ If the file is missing at build time, `CMakeLists.txt` writes a stub
 flasher build. The stub then counts as the real file, so edit it (or
 delete it and copy the template) before the next build. Nothing sets
 credentials at runtime: when WiFi does not connect, the board logs a
-warning, plays the error tone and carries on with the built-in sounds only.
+warning, plays the error tone and carries on with the built-in sounds only,
+retrying in the background
+([`wifi-sta`](../../components/wifi-sta/README.md)).
 
 **Tags** are listed in `main/tag_config.h`. The UIDs there are placeholders.
 To use real tags, flash, tap each one, copy the UID from the
@@ -92,10 +94,9 @@ nfc-scavenger-hunt/
 │   ├── local_sounds.c          — synthesised chimes and tones
 │   ├── i2s_audio.c             — MAX98357A output and playback task
 │   ├── status_led.c            — LED patterns
-│   ├── wifi_manager.c          — STA connection, 5 retries
 │   └── credentials.h.example   — credentials template
 ├── WIRING.md                   — pins and hazards
 ├── justfile                    — build, flash and monitor recipes
 ├── sdkconfig.defaults          — PSRAM, WiFi, TLS, partition table, 4 MB flash
-└── CMakeLists.txt              — credentials stub, version, thinkpack-rc522 path
+└── CMakeLists.txt              — credentials stub, version, shared component paths
 ```
