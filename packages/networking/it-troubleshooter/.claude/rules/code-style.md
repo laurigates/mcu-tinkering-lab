@@ -30,8 +30,8 @@ Do not manually format C/C++ — run `clang-format` or let pre-commit handle it.
 - Prefer explicit initialization over constructor side effects:
   ```c
   // Good — explicit opt-in initialization
-  wifi_manager_init();
-  wifi_manager_connect();
+  wifi_link_init("it-troubleshooter");
+  wifi_link_connect(WIFI_SSID, WIFI_PASS);
 
   // Avoid — side effects in init() that always run
   ```
