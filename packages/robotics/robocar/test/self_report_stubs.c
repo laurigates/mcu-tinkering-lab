@@ -96,7 +96,7 @@ bool wifi_is_connected(void)
 {
     return g_stub.wifi_connected;
 }
-const char *get_wifi_ssid(void)
+const char *wifi_target_ssid(void)
 {
     return g_stub.ssid;
 }

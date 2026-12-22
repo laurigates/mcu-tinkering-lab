@@ -34,6 +34,9 @@ void handle_trace_cmd(const char *buf);
 void handle_cliff_cmd(const char *buf);
 void handle_ota_cmd(const char *buf);
 
+/* oled_status.c */
+void handle_oled_cmd(const char *buf);
+
 #ifdef __cplusplus
 }
 #endif

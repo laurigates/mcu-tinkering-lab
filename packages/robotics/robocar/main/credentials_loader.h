@@ -13,9 +13,11 @@
 
 #include <stdbool.h>
 
-// Maximum lengths for credentials
-#define MAX_SSID_LENGTH 32
-#define MAX_PASSWORD_LENGTH 64
+#include "wifi_networks_core.h"
+
+// Buffer sizes for credentials, terminator included
+#define MAX_SSID_LENGTH WIFI_NETWORK_SSID_SIZE
+#define MAX_PASSWORD_LENGTH WIFI_NETWORK_PASSWORD_SIZE
 #define MAX_API_KEY_LENGTH 256
 
 /**
@@ -105,16 +107,28 @@ bool credentials_nvs_clear_gemini(void);
 bool are_credentials_available(void);
 
 /**
- * @brief Save WiFi credentials to NVS (used by Improv WiFi provisioner)
+ * @brief Remember a WiFi network in NVS (used by the Improv WiFi provisioner).
  *
- * Credentials saved here take priority over compiled-in credentials on the
- * next call to load_credentials() / are_credentials_available().
+ * It becomes the first of up to WIFI_NETWORKS_MAX known networks (#848); one
+ * already known gets the new password, and a full list drops its oldest.
  *
  * @param ssid      WiFi SSID (null-terminated)
  * @param password  WiFi password (null-terminated)
  * @return true on success
  */
 bool credentials_nvs_save_wifi(const char *ssid, const char *password);
+
+/** Remove one network from NVS. False when it is not stored there. A network
+ *  compiled in through credentials.h cannot be removed. */
+bool credentials_nvs_forget_wifi(const char *ssid);
+
+/**
+ * @brief Every network the robot may join: NVS newest first, then the one in
+ *        credentials.h unless it is empty or a placeholder.
+ *
+ * Reads NVS on every call, so not from a task with a PSRAM stack.
+ */
+void credentials_wifi_networks(wifi_networks_t *out);
 
 /**
  * @brief Reload credentials from all sources (NVS → env → credentials.h).

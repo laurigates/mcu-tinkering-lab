@@ -35,6 +35,10 @@ The hook never waits on the wire. It renders the line into a `LOG_MIRROR_LINE_MA
 
 **Capture it whole, and grep it with `-a`.** Open the adapter once with DTR and RTS deasserted (so the adapter cannot reset the board), keep reading across resets, and prefix host timestamps, so a reset lands between the line it interrupted and the ROM log after it. The capture starts with ROM bytes that are not text, so plain `grep` treats the file as binary and prints no matching lines at all: a watch filter on it stayed silent through two real resets until it ran `grep -a`.
 
+### The log over MQTT
+
+The same hook hands each rendered line to `log_mqtt_enqueue()` (`log_mqtt.c`, [ADR-046](../../../../../docs/decisions/ADR-046-robocar-dev-ota-and-mqtt-logs.md)), and a low-priority task publishes them on `robocar/logs/console` at QoS 0, several lines to a message. `just robocar::logs` follows it. The 32 kB PSRAM queue fills from the first line of the boot and drains once MQTT connects, so the boot log arrives; past that, new lines are dropped and counted (`[log_mqtt: N line(s) dropped]`). It runs only with broker credentials, because the log holds what was said to and by the robot. Panic output and `printf()` dumps do not pass the hook and stay on USB.
+
 ### The sensor is an OV3660, not an OV2640
 
 `camera_pins.h` claimed OV2640 for years and it is **wrong** — the board reports `PID=0x3660`. The first frame this instrument ever dumped is what revealed it, and it inverted the diagnosis:
@@ -55,4 +59,5 @@ Exposure stays a **runtime knob** (`cam gainceiling N`), not a compile-time cons
 - Don't flip `set_aec2()` on the strength of web folklore — the vendored driver's setter writes the inverse of its argument while its getter reads the raw bit, so even the direction of the change is unresolved in the source. A/B it against measured luma or leave it
 - Don't change camera core pinning without re-verifying motor PWM jitter
 - Don't call `ESP_LOG` from inside `log_mirror.c`'s vprintf hook or its drain task, and don't make the hook wait on the UART. The hook runs on every task that logs; a log line from inside it re-enters it, and a blocking write throttles the 30 Hz executor to 115200 baud whenever something logs a burst. Drop and count instead, as it does now
+- Don't log from `log_mqtt.c`, and keep the check that skips lines logged by its own task: esp-mqtt logs a failed publish on the publishing task, and forwarding that would queue the next failure. Its stack is in PSRAM, so nothing on it may touch flash or NVS
 - Don't move the console to UART0 to "simplify" the mirror. `improv_console.c` refuses to compile without `CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG`, ESP Web Tools provisions over the USB-C port, and the mirror exists precisely so the console can stay where it is

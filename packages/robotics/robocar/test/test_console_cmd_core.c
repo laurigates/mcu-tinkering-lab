@@ -54,6 +54,7 @@ static void test_each_prefix_reaches_its_command(void)
         {"report", CONSOLE_CMD_REPORT}, {"quest", CONSOLE_CMD_QUEST},
         {"sound", CONSOLE_CMD_PERIPH},  {"servo", CONSOLE_CMD_PERIPH},
         {"led", CONSOLE_CMD_PERIPH},    {"toys", CONSOLE_CMD_TOYS},
+        {"oled", CONSOLE_CMD_OLED},
     };
     for (size_t i = 0; i < sizeof(k_cases) / sizeof(k_cases[0]); i++) {
         ASSERT(console_cmd_lookup(k_cases[i].line) == k_cases[i].cmd);
@@ -80,6 +81,7 @@ static void test_unknown_lines_are_none(void)
     ASSERT(console_cmd_lookup("mqtt") == CONSOLE_CMD_NONE);
     ASSERT(console_cmd_lookup("mqtt auth user pass") == CONSOLE_CMD_NONE);
     ASSERT(console_cmd_lookup("gemini auth key") == CONSOLE_CMD_NONE);
+    ASSERT(console_cmd_lookup("wifi forget home") == CONSOLE_CMD_NONE);
     ASSERT(console_cmd_lookup("forward") == CONSOLE_CMD_NONE);
     ASSERT(console_cmd_lookup("F") == CONSOLE_CMD_NONE);
     ASSERT(console_cmd_lookup("") == CONSOLE_CMD_NONE);
