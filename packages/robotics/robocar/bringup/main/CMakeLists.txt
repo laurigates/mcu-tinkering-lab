@@ -34,6 +34,7 @@ idf_component_register(
         "${ROBOCAR_MAIN}/audio_player.c"
         "${ROBOCAR_MAIN}/voice_fx_core.c"
         "${ROBOCAR_MAIN}/mic_pdm.c"
+        "${ROBOCAR_MAIN}/mic_ring_core.c"
     EMBED_FILES
         # Spoken check names: raw 24 kHz mono s16 PCM, rendered offline by
         # tools/voices.json (see speech.h). The device never talks to the

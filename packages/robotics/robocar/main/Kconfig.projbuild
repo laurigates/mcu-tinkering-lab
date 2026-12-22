@@ -351,3 +351,18 @@ menu "Robocar Feature Flags"
             A link-up fetches at once.
 
 endmenu
+
+menu "Robocar Diagnostics"
+
+    config ROBOCAR_CORE_LOAD_LOG
+        bool "Log which tasks use core 1 (bench only)"
+        default n
+        select FREERTOS_GENERATE_RUN_TIME_STATS
+        select FREERTOS_VTASKLIST_INCLUDE_COREID
+        help
+            Every 3 s, a `core_load:` line with IDLE1's share and the busiest
+            tasks on core 1, to find what starves IDLE1 past the task watchdog.
+            Taking the snapshot holds the kernel lock while it measures every
+            stack, so leave it off outside the bench.
+
+endmenu

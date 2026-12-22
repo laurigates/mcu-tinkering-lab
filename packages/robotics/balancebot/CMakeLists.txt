@@ -19,6 +19,7 @@ set(CMAKE_CXX_STANDARD 17)
 pico_sdk_init()
 
 add_executable(balancebot
+    link/link_codec.c
     src/main.c
     src/arm_gate.c
     src/balance_control.c
@@ -48,7 +49,9 @@ add_executable(balancebot
 pico_generate_pio_header(balancebot ${CMAKE_CURRENT_LIST_DIR}/src/stepper.pio)
 pico_generate_pio_header(balancebot ${CMAKE_CURRENT_LIST_DIR}/src/ws2812.pio)
 
-target_include_directories(balancebot PRIVATE src)
+# link/ is shared with the ESP32-S3 companion's firmware (ADR-048). Nothing
+# calls it yet, so the linker drops it; building it here checks it on ARM.
+target_include_directories(balancebot PRIVATE src link)
 target_compile_definitions(balancebot PRIVATE
     BALANCEBOT_VERSION="${PROJECT_VERSION}"
     # Core 0 runs the LQR solve (lqr_solve alone is ~2.1 KB of frame on

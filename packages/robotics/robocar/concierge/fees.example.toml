@@ -1,0 +1,10 @@
+# Planning fee per request category, in whole euros (PRD-014 FR-026).
+# Placeholders for the sandbox: the real tiers are an open question in PRD-014.
+[fees]
+software = 40
+sensor = 40
+motion = 40
+light = 40
+sound = 40
+body = 40
+other = 40

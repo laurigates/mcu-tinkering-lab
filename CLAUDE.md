@@ -20,6 +20,7 @@ mcu-tinkering-lab/
 │   │   │   ├── head/               # Head panel PCB: the three XIAO head boards, ordered apart from the carrier (hardware only)
 │   │   │   ├── integrated/         # Carrier PCB variant with the breakout chips on board (hardware only)
 │   │   │   ├── bringup/            # Hardware self-test firmware
+│   │   │   ├── concierge/          # Teuvo's upgrade desk: Python service and order page for the home server (PRD-014)
 │   │   │   ├── simulation/         # Python 3.12 plant model for the behaviour twin (Pymunk, ADR-036) and the legacy demo
 │   │   │   └── twin/               # Behaviour twin: planner and executor C on a virtual clock + scenario harness (ADR-030, ADR-036)
 │   │   └── balancebot/             # Self-balancing robot (XIAO RP2350 + MPU6050 + steppers, Pico SDK)
@@ -61,7 +62,7 @@ mcu-tinkering-lab/
 │   │   └── nfc-scavenger-hunt/     # NFC-based scavenger hunt game
 │   └── components/                 # Reusable ESP-IDF components
 │       ├── host-test/              # Shared headers for the component host suites
-│       ├── improv-wifi/            # Improv-WiFi BLE provisioning
+│       ├── improv-wifi/            # Improv Serial WiFi provisioning (over USB, not BLE)
 │       ├── ota-github/             # GitHub Releases OTA updater
 │       ├── log-udp/                # SoftAP + UDP broadcast log sink (SSID and password via Kconfig)
 │       ├── status-led/             # WS2812 status LED layer each project's status_led compiles beside its mode table
@@ -184,7 +185,7 @@ mux), and Gemini TTS voice through a MAX98357A. Architecture, core affinity and
 the rules for changing it are in
 [`packages/robotics/robocar/CLAUDE.md`](packages/robotics/robocar/CLAUDE.md).
 
-`head/`, `integrated/`, `bringup/`, `simulation/` and `twin/` beneath it are
+`head/`, `integrated/`, `bringup/`, `concierge/`, `simulation/` and `twin/` beneath it are
 separate projects, each with its own justfile; the `mod` lines in the root `justfile`
 name their modules.
 

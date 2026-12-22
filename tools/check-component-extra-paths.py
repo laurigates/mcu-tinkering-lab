@@ -93,6 +93,10 @@ NOT_IN_MATRIX: dict[str, str] = {
         "them build them, and the module only runs their host suites "
         "(`just components::test`, the `components` entry of python-suites.json)"
     ),
+    "robotics/robocar/concierge": (
+        "Python service for the home server, not firmware; the "
+        "robocar-concierge suite in .github/python-suites.json tests it"
+    ),
     "robotics/robocar/head": (
         "head panel PCB only; it carries the XIAO that runs "
         "packages/robotics/robocar's firmware, and carrier-check.yml checks "

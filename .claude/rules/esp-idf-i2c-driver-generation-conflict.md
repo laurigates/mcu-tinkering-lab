@@ -5,6 +5,7 @@ paths:
   - '**/idf_component.yml'
   - '**/dependencies.lock'
   - '**/*i2c*'
+wrong-claims: []
 ---
 # ESP-IDF Cannot Link the Legacy and New I2C Drivers Into One Binary — Ever
 

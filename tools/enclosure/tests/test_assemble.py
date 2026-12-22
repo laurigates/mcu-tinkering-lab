@@ -4,7 +4,7 @@ board, because the lid bosses stood over all four corners. `printed_box`
 rebuilds it."""
 
 import pytest
-from build123d import Align, Box, Cylinder, Pos
+from build123d import Align, Box, Compound, Cylinder, Pos
 from enclosure import assemble, case
 from test_case import frame, piece
 
@@ -32,6 +32,14 @@ def test_voxel_volume_matches_the_solid():
     cube = Pos(1.3, 2.7, 0.4) * Box(10, 6, 4, align=A)
     g = assemble.voxelize(assemble.mesh_of(cube))
     assert g.occ.sum() * g.pitch**3 == pytest.approx(240, rel=0.03)
+
+
+def test_overlapping_solids_need_no_fusing():
+    both = Compound(
+        children=[Box(10, 6, 4, align=A), Pos(5, 0, 1) * Box(10, 6, 2, align=A)]
+    )
+    g = assemble.voxelize(assemble.mesh_of(both))
+    assert g.occ.sum() * g.pitch**3 == pytest.approx(240 + 60, rel=0.05)
 
 
 def test_a_point_inside_hits_and_one_outside_does_not():
@@ -128,6 +136,43 @@ def test_lid_bosses_block_the_board_screws_under_them():
     assert case.blocked_screws(f, case.tray(f)) == []
 
 
+def closed_box(f, room: float):
+    """Walls and a flat lid in one: `room` mm free above the tallest part."""
+    h = f.z_top + f.headroom + room
+    return case._shell(f, h) + Pos(0, 0, h) * Box(f.length, f.width, 2, align=A)
+
+
+def test_a_sealed_in_board_is_proved_blocked_without_a_long_search():
+    """#912: with 35 mm of air over the board the tilt searches took minutes and
+    then ran out of poses, which decides nothing."""
+    f = frame(piece())
+    _, p = assemble.removal(collider(closed_box(f, 35.0), slab(f)))
+    assert not p.found and p.note.startswith("sealed in")
+    assert p.nodes < 200
+
+
+def test_sealed_in_is_claimed_only_of_a_closed_box():
+    f = frame(piece())
+    assert assemble.sealed_in(collider(closed_box(f, 5.0), slab(f)))
+    assert not assemble.sealed_in(collider(case.box(f)[0], slab(f)))
+    # Blocked, but by the board's shape: a ball inside it would get out.
+    assert not assemble.sealed_in(collider(printed_box(f), slab(f)))
+
+
+def test_the_quick_collision_test_agrees_with_every_sample():
+    import numpy as np
+
+    f = frame(piece(parts=[], holes=[]))
+    col = collider(_one_end_box(f, 3.1), slab(f))
+    rng = np.random.default_rng(1)
+    got = []
+    for _ in range(150):
+        q = tuple(rng.uniform([-0.6, -0.6, 0, -1.5, -1.5], [0.6, 0.6, 12, 1.5, 1.5]))
+        got.append(len(col.clashing(q)) > 0)
+        assert col.collides(q) == got[-1], q
+    assert 20 < sum(got) < 130  # both answers were exercised
+
+
 def test_a_jack_overhanging_through_a_closed_window_blocks_the_board():
     # Review of #909: `gen` clipped the board to its outline, so a jack sticking
     # out through a box window was cut off and the board "lifted" straight out.
@@ -145,7 +190,7 @@ def test_a_jack_overhanging_through_a_closed_window_blocks_the_board():
         x, y, w, h = f.rect(q.courtyard)
         pcb += Pos(x, y, f.z_top) * Box(w, h, q.above, align=A)
     outline = Pos(f.off, f.off, -50) * Box(r.width, r.height, 200, align=A)
-    # The bare outline loses the jacks (the defect), the piece clip keeps them.
+    # The bare outline loses the jacks (the defect); test_case has keepout
+    # leaving an overhanging model whole.
     assert assemble.removal(collider(base, pcb & outline))[1].found
-    clipped = pcb & case.piece_clip(f, [r])
-    assert not assemble.removal(collider(base, clipped))[1].found
+    assert not assemble.removal(collider(base, pcb))[1].found

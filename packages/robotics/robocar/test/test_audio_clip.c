@@ -325,6 +325,27 @@ static void test_degenerate_input_is_safe(void)
     ASSERT(st.samples == 0u);
 }
 
+static void test_silence_does_not_set_the_gain(void)
+{
+    /* Faint speech on the mic's DC offset, then a silenced stretch. The peak,
+     * and so the gain, must still come from the speech. */
+    int16_t pcm[1200];
+    for (int i = 0; i < 1200; ++i) {
+        pcm[i] = (int16_t)(1266 + ((i % 2) ? 300 : -300));
+    }
+    for (int i = 800; i < 1200; ++i) {
+        pcm[i] = (int16_t)(1266 + ((i % 2) ? 20000 : -20000)); /* the robot itself */
+    }
+    audio_clip_silence(pcm + 800, 400);
+    audio_clip_stats_t st;
+    audio_clip_normalise(pcm, 1200, &st);
+    ASSERT(st.dc == 1266);
+    ASSERT(st.raw_peak == 300);
+    ASSERT(pcm[800] == 0 && pcm[1199] == 0);
+    audio_clip_silence(NULL, 4);
+    audio_clip_silence(pcm, 0);
+}
+
 /* =========================================================================
  * Runner
  * ========================================================================= */
@@ -354,6 +375,7 @@ int main(void)
     test_run("max gain cap enforced", test_max_gain_cap_enforced);
     test_run("clipping count accuracy", test_clipping_count_accuracy);
     test_run("clipping saturates rather than wraps", test_clipping_saturates_rather_than_wraps);
+    test_run("silence does not set the gain", test_silence_does_not_set_the_gain);
     test_run("degenerate input is safe", test_degenerate_input_is_safe);
 
     printf("\n=== %d/%d passed ===\n", test_pass, test_count);

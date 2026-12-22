@@ -1,0 +1,53 @@
+# Teuvo's upgrade desk on the home server: `just robocar-concierge::up`.
+#
+#   service  orders, broker, phone, Stripe, mail; no port, no inbound traffic
+#   page     the public order page; no credential but the webhook's secret
+#   tunnel   Cloudflare Tunnel, the only way in to the page
+#
+# service and page share the `shared` volume and nothing else: the orders
+# database is not mounted in the page's container.
+
+name: teuvo-concierge
+
+x-app: &app
+  build: .
+  image: teuvo-concierge
+  restart: unless-stopped
+  init: true
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  service:
+    <<: *app
+    command: run
+    env_file: service.env
+    stop_grace_period: 40s # a Stripe call may be under way
+    volumes:
+      - data:/data
+      - shared:/shared
+      - ./fees.toml:/fees.toml:ro
+
+  page:
+    <<: *app
+    command: page
+    env_file: page.env
+    volumes:
+      - shared:/shared
+
+  tunnel:
+    image: cloudflare/cloudflared:2026.12.2
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    env_file: tunnel.env # TUNNEL_TOKEN=…
+    # The page listens on loopback only, so that nobody but the tunnel can set
+    # CF-Connecting-IP. Sharing its network puts the tunnel on that loopback:
+    # the tunnel's public hostname points at http://localhost:8080.
+    network_mode: "service:page"
+    depends_on: [page]
+
+volumes:
+  data:
+  shared:

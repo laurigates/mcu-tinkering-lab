@@ -7,39 +7,46 @@
 
 #include "driver/i2s_pdm.h"
 #include "esp_attr.h"
+#include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/idf_additions.h"
 #include "freertos/semphr.h"
+#include "freertos/task.h"
 
 static const char *TAG = "mic_pdm";
 
-/** RX DMA sizing — 8 descriptors x 512 frames = 4096 samples = 256 ms at
- *  16 kHz, which is what MIC_PDM_BACKLOG_MS states.
- *
- *  Depth on RX costs latency: every buffered descriptor is a frame that will
- *  be handed to a reader describing a moment further in the past, and it
- *  widens the window in which the robot can hear its own voice after the
- *  amplifier has gone quiet (hence the hangover asserts in
- *  ambient_listener.c). It was 4 (128 ms), and that dropped audio: the mic
- *  readers run at priority 3 on core 1 under the TTS fetch and the Live
- *  WebSocket (priority 4), which hold the core for seconds of software-AES
- *  TLS. On the bench (2026-12-03) the listener lost about 16 % of its audio
- *  (227 buffers in 46 s, mic_pdm_overflows()) and Live transcripts came back
- *  garbled. At 8, a 116 s Live session lost 62 buffers (1.7 %) and the
- *  transcripts matched what was said. */
+/** RX DMA sizing: 8 descriptors x 512 frames = 256 ms at 16 kHz, which is what
+ *  MIC_PDM_BACKLOG_MS states. It only has to outlast whatever holds up the
+ *  capture task; the readers' slack is the ring. One descriptor is one ring
+ *  chunk. */
 #define MIC_DMA_DESC_NUM 8
 #define MIC_DMA_FRAME_NUM 512
 _Static_assert(MIC_DMA_DESC_NUM *MIC_DMA_FRAME_NUM * 1000 / MIC_SAMPLE_RATE_HZ ==
                    MIC_PDM_BACKLOG_MS,
                "MIC_PDM_BACKLOG_MS must state the RX DMA depth as time");
 
-/** Scratch for mic_pdm_flush(). Static rather than stack: the flusher may be a
- *  4 kB task and this costs nothing to keep. */
-#define MIC_FLUSH_CHUNK_SAMPLES 256
+_Static_assert(MIC_DMA_FRAME_NUM == MIC_RING_CHUNK_SAMPLES, "one descriptor per ring chunk");
+_Static_assert(MIC_SAMPLE_RATE_HZ == 16000, "mic_ring_core.c stamps at 16 samples per ms");
+
+#define MIC_RING_CHUNKS (MIC_PDM_RING_MS * (MIC_SAMPLE_RATE_HZ / 1000) / MIC_RING_CHUNK_SAMPLES)
+
+/** Bound on the capture task's wait for one descriptor (32 ms of audio). */
+#define MIC_CAPTURE_TIMEOUT_MS 1000
 
 static i2s_chan_handle_t s_rx_chan = NULL;
+/** Who may read (mic_pdm_lock()); held for whole recordings. */
 static SemaphoreHandle_t s_lock = NULL;
-static int16_t s_flush_scratch[MIC_FLUSH_CHUNK_SAMPLES];
+/** Guards s_ring for the length of one copy. A mutex, so a reader preempted
+ *  inside it inherits the capture task's priority. */
+static SemaphoreHandle_t s_ring_lock = NULL;
+/** Given after every push. */
+static SemaphoreHandle_t s_pushed = NULL;
+static mic_ring_t s_ring;
+static EXT_RAM_BSS_ATTR mic_stamp_t s_stamps[MIC_RING_CHUNKS];
+static EXT_RAM_BSS_ATTR int16_t s_chunk[MIC_RING_CHUNK_SAMPLES]; /* capture task only */
+static mic_pdm_probe_fn volatile s_probe = NULL;
 static volatile uint32_t s_rx_overflows = 0;
 
 static IRAM_ATTR bool on_rx_overflow(i2s_chan_handle_t handle, i2s_event_data_t *event,
@@ -57,16 +64,97 @@ uint32_t mic_pdm_overflows(void)
     return s_rx_overflows;
 }
 
+uint32_t mic_pdm_lost_ms(void)
+{
+    return s_ring.lost / (MIC_SAMPLE_RATE_HZ / 1000);
+}
+
+void mic_pdm_set_probe(mic_pdm_probe_fn probe)
+{
+    s_probe = probe;
+}
+
+/** Move each finished DMA buffer into the ring, stamped. Never touches flash. */
+static void capture_task(void *arg)
+{
+    (void)arg;
+    size_t filled = 0;
+    bool failing = false;
+    for (;;) {
+        size_t bytes = 0;
+        const esp_err_t err = i2s_channel_read(s_rx_chan, s_chunk + filled,
+                                               sizeof(s_chunk) - filled * sizeof(int16_t), &bytes,
+                                               MIC_CAPTURE_TIMEOUT_MS);
+        filled += bytes / sizeof(int16_t);
+        if (err != ESP_OK) {
+            /* Once per outage: a dead microphone fails every second. */
+            if (!failing) {
+                ESP_LOGW(TAG, "i2s_channel_read failed: %s", esp_err_to_name(err));
+            }
+            failing = true;
+            vTaskDelay(pdMS_TO_TICKS(100)); /* an error can return at once */
+            continue;
+        }
+        if (filled < MIC_RING_CHUNK_SAMPLES) {
+            continue;
+        }
+        filled = 0;
+        if (failing) {
+            ESP_LOGI(TAG, "microphone delivering again");
+            failing = false;
+        }
+
+        mic_stamp_t stamp = {0};
+        const mic_pdm_probe_fn probe = s_probe;
+        if (probe != NULL) {
+            probe(&stamp);
+        }
+        /* After the probe, so a servo move it saw is not later than the stamp. */
+        stamp.end_ms = (uint32_t)(esp_timer_get_time() / 1000);
+
+        xSemaphoreTake(s_ring_lock, portMAX_DELAY);
+        mic_ring_push(&s_ring, s_chunk, &stamp);
+        xSemaphoreGive(s_ring_lock);
+        xSemaphoreGive(s_pushed);
+    }
+}
+
+/** The ring, its locks and storage. Kept across a failed init, so a retry
+ *  reuses them. */
+static esp_err_t ring_setup(void)
+{
+    if (s_ring.pcm != NULL) {
+        return ESP_OK;
+    }
+    if (s_lock == NULL) {
+        s_lock = xSemaphoreCreateMutex();
+    }
+    if (s_ring_lock == NULL) {
+        s_ring_lock = xSemaphoreCreateMutex();
+    }
+    if (s_pushed == NULL) {
+        s_pushed = xSemaphoreCreateBinary();
+    }
+    int16_t *pcm = heap_caps_malloc(MIC_RING_CHUNKS * MIC_RING_CHUNK_SAMPLES * sizeof(int16_t),
+                                    MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (s_lock == NULL || s_ring_lock == NULL || s_pushed == NULL || pcm == NULL) {
+        ESP_LOGE(TAG, "no memory for the capture ring");
+        heap_caps_free(pcm);
+        return ESP_ERR_NO_MEM;
+    }
+    mic_ring_init(&s_ring, pcm, s_stamps, MIC_RING_CHUNKS);
+    return ESP_OK;
+}
+
 esp_err_t mic_pdm_init(void)
 {
     if (s_rx_chan != NULL) {
         return ESP_OK;
     }
 
-    s_lock = xSemaphoreCreateMutex();
-    if (s_lock == NULL) {
-        ESP_LOGE(TAG, "mutex allocation failed");
-        return ESP_ERR_NO_MEM;
+    esp_err_t err = ring_setup();
+    if (err != ESP_OK) {
+        return err;
     }
 
     i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
@@ -111,7 +199,7 @@ esp_err_t mic_pdm_init(void)
      * consumes the MCLK output. If the amplifier ever needs a real MCLK, this
      * is the line that will fight it.
      * ================================================================== */
-    esp_err_t err = i2s_new_channel(&chan_cfg, NULL, &s_rx_chan);
+    err = i2s_new_channel(&chan_cfg, NULL, &s_rx_chan);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "i2s_new_channel (rx) failed: %s", esp_err_to_name(err));
         s_rx_chan = NULL;
@@ -144,9 +232,8 @@ esp_err_t mic_pdm_init(void)
         return err;
     }
 
-    /* Count DMA buffers the driver dropped because no reader took them in
-     * time: the ring holds MIC_DMA_DESC_NUM * MIC_DMA_FRAME_NUM samples, and a
-     * reader starved past that loses audio with no other sign. */
+    /* Count DMA buffers the driver dropped because the capture task did not take
+     * them in time: that loses audio with no other sign. */
     const i2s_event_callbacks_t cbs = {.on_recv_q_ovf = on_rx_overflow};
     err = i2s_channel_register_event_callback(s_rx_chan, &cbs, NULL);
     if (err != ESP_OK) {
@@ -161,9 +248,20 @@ esp_err_t mic_pdm_init(void)
         return err;
     }
 
-    ESP_LOGI(TAG, "PDM mic ready: clk=%d data=%d %d Hz mono 16-bit, backlog<=%d ms",
+    if (xTaskCreatePinnedToCoreWithCaps(capture_task, "mic_capture", MIC_CAPTURE_TASK_STACK_SIZE,
+                                        NULL, MIC_CAPTURE_TASK_PRIORITY, NULL,
+                                        MIC_CAPTURE_TASK_CORE,
+                                        MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS) {
+        ESP_LOGE(TAG, "failed to create the capture task");
+        i2s_channel_disable(s_rx_chan);
+        i2s_del_channel(s_rx_chan);
+        s_rx_chan = NULL;
+        return ESP_ERR_NO_MEM;
+    }
+
+    ESP_LOGI(TAG, "PDM mic ready: clk=%d data=%d %d Hz mono 16-bit, %d ms DMA, %d ms ring",
              (int)MIC_PDM_CLK_PIN, (int)MIC_PDM_DATA_PIN, (int)MIC_SAMPLE_RATE_HZ,
-             (int)MIC_PDM_BACKLOG_MS);
+             (int)MIC_PDM_BACKLOG_MS, (int)MIC_PDM_RING_MS);
     return ESP_OK;
 }
 
@@ -190,10 +288,14 @@ void mic_pdm_unlock(void)
     }
 }
 
-esp_err_t mic_pdm_read(int16_t *dst, size_t max_samples, size_t *out_samples, uint32_t timeout_ms)
+esp_err_t mic_pdm_read_stamped(int16_t *dst, size_t max_samples, size_t *out_samples,
+                               mic_stamp_t *stamp, uint32_t timeout_ms)
 {
     if (out_samples != NULL) {
         *out_samples = 0;
+    }
+    if (stamp != NULL) {
+        *stamp = (mic_stamp_t){0};
     }
     if (dst == NULL || max_samples == 0) {
         return ESP_ERR_INVALID_ARG;
@@ -202,17 +304,39 @@ esp_err_t mic_pdm_read(int16_t *dst, size_t max_samples, size_t *out_samples, ui
         return ESP_ERR_INVALID_STATE;
     }
 
-    size_t bytes_read = 0;
-    const esp_err_t err =
-        i2s_channel_read(s_rx_chan, dst, max_samples * sizeof(int16_t), &bytes_read, timeout_ms);
-    if (out_samples != NULL) {
-        *out_samples = bytes_read / sizeof(int16_t);
+    static uint32_t s_lost_seen; /* guarded by the microphone lock */
+    esp_err_t err = ESP_OK;
+    size_t filled = 0;
+    uint32_t lost;
+    for (;;) {
+        xSemaphoreTake(s_ring_lock, portMAX_DELAY);
+        filled += mic_ring_pop(&s_ring, dst + filled, max_samples - filled, stamp);
+        lost = s_ring.lost;
+        xSemaphoreGive(s_ring_lock);
+        if (filled == max_samples) {
+            break;
+        }
+        /* A give left over from a chunk already popped only costs one turn of
+         * this loop. */
+        if (xSemaphoreTake(s_pushed, pdMS_TO_TICKS(timeout_ms)) != pdTRUE) {
+            err = ESP_ERR_TIMEOUT;
+            break;
+        }
     }
-    if (err != ESP_OK) {
-        ESP_LOGW(TAG, "i2s_channel_read failed: %s (%u/%u samples)", esp_err_to_name(err),
-                 (unsigned)(bytes_read / sizeof(int16_t)), (unsigned)max_samples);
+    if (out_samples != NULL) {
+        *out_samples = filled;
+    }
+    if (lost != s_lost_seen) {
+        ESP_LOGW(TAG, "reader fell more than %d ms behind: %u ms of audio lost", MIC_PDM_RING_MS,
+                 (unsigned)((lost - s_lost_seen) / (MIC_SAMPLE_RATE_HZ / 1000)));
+        s_lost_seen = lost;
     }
     return err;
+}
+
+esp_err_t mic_pdm_read(int16_t *dst, size_t max_samples, size_t *out_samples, uint32_t timeout_ms)
+{
+    return mic_pdm_read_stamped(dst, max_samples, out_samples, NULL, timeout_ms);
 }
 
 void mic_pdm_flush(void)
@@ -220,15 +344,7 @@ void mic_pdm_flush(void)
     if (s_rx_chan == NULL) {
         return;
     }
-    /* Drain with a zero timeout until the DMA has nothing queued. Bounded by
-     * the descriptor count so a mic producing data faster than this loop can
-     * consume it cannot spin here forever. */
-    for (int i = 0; i < MIC_DMA_DESC_NUM * (MIC_DMA_FRAME_NUM / MIC_FLUSH_CHUNK_SAMPLES) + 1; i++) {
-        size_t bytes_read = 0;
-        if (i2s_channel_read(s_rx_chan, s_flush_scratch, sizeof(s_flush_scratch), &bytes_read, 0) !=
-                ESP_OK ||
-            bytes_read == 0) {
-            return;
-        }
-    }
+    xSemaphoreTake(s_ring_lock, portMAX_DELAY);
+    mic_ring_flush(&s_ring);
+    xSemaphoreGive(s_ring_lock);
 }

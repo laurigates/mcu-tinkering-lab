@@ -64,11 +64,17 @@ static live_server_msg_t turn_complete_msg(const char *text)
 
 /* ------------------------------------------------------------ half-duplex */
 
+/** A loop that keeps up: each chunk is read the moment it was captured. */
+static bool upstream(live_session_t *s, bool playing, uint32_t t)
+{
+    return live_session_upstream_allowed(s, playing, t, playing, t);
+}
+
 static void test_upstream_open_at_start(void)
 {
     live_session_t s;
     live_session_begin(&s, &k_cfg, 1000);
-    ASSERT(live_session_upstream_allowed(&s, false, 1000));
+    ASSERT(upstream(&s, false, 1000));
     ASSERT(s.chunks_sent == 1 && s.chunks_muted == 0);
 }
 
@@ -81,7 +87,7 @@ static void test_muted_from_first_reply_audio_before_the_amp_plays(void)
     ASSERT(ev & LIVE_EV_TURN_START);
     /* The player is still banking its preroll: the amp is silent, but the
      * reply has begun, so nothing goes up. */
-    ASSERT(!live_session_upstream_allowed(&s, false, 150));
+    ASSERT(!upstream(&s, false, 150));
     ASSERT(s.chunks_muted == 1);
 }
 
@@ -94,11 +100,27 @@ static void test_muted_through_playback_and_hangover(void)
     live_server_msg_t done = turn_complete_msg("Hei.");
     const unsigned ev = live_session_note_server(&s, &done, 200);
     ASSERT(ev & LIVE_EV_TURN_END);
-    ASSERT(!live_session_upstream_allowed(&s, true, 300));   /* playing */
-    ASSERT(!live_session_upstream_allowed(&s, true, 3000));  /* still playing */
-    ASSERT(!live_session_upstream_allowed(&s, false, 3100)); /* edge: hangover starts */
-    ASSERT(!live_session_upstream_allowed(&s, false, 3499));
-    ASSERT(live_session_upstream_allowed(&s, false, 3500)); /* hangover over */
+    ASSERT(!upstream(&s, true, 300));   /* playing */
+    ASSERT(!upstream(&s, true, 3000));  /* still playing */
+    ASSERT(!upstream(&s, false, 3100)); /* edge: hangover starts */
+    ASSERT(!upstream(&s, false, 3499));
+    ASSERT(upstream(&s, false, 3500)); /* hangover over */
+}
+
+static void test_a_late_read_is_judged_by_its_capture(void)
+{
+    /* The loop was held up (a describe_view, a slow send) through a whole
+     * playback, so it never saw the player active. The chunks captured under it
+     * and in the room's tail stay down all the same. */
+    live_session_t s;
+    live_session_begin(&s, &k_cfg, 0);
+    ASSERT(live_session_upstream_allowed(&s, false, 9000, false, 1000)); /* before it */
+    ASSERT(!live_session_upstream_allowed(&s, false, 9000, true, 1100));
+    ASSERT(!live_session_upstream_allowed(&s, false, 9000, true, 1200));
+    ASSERT(!live_session_upstream_allowed(&s, false, 9000, false, 1300)); /* tail starts */
+    ASSERT(!live_session_upstream_allowed(&s, false, 9000, false, 1699));
+    /* Words after the tail go up, however late they are read. */
+    ASSERT(live_session_upstream_allowed(&s, false, 9000, false, 1700));
 }
 
 static void test_turn_text_accumulates_fragments(void)
@@ -142,7 +164,7 @@ static void test_turn_complete_without_audio_is_not_a_spoken_turn(void)
     live_server_msg_t done = turn_complete_msg(NULL);
     ASSERT(!(live_session_note_server(&s, &done, 10) & LIVE_EV_TURN_END));
     ASSERT(s.turns == 0);
-    ASSERT(live_session_upstream_allowed(&s, false, 20));
+    ASSERT(upstream(&s, false, 20));
 }
 
 static void test_wait_queues_a_silent_tool_response(void)
@@ -313,9 +335,9 @@ static void test_clock_wrap(void)
     live_session_note_server(&s, &a, t0);
     live_server_msg_t done = turn_complete_msg(NULL);
     live_session_note_server(&s, &done, t0 + 1);
-    live_session_upstream_allowed(&s, true, t0 + 100);
-    ASSERT(!live_session_upstream_allowed(&s, false, t0 + 2100)); /* across the wrap */
-    ASSERT(live_session_upstream_allowed(&s, false, t0 + 2500));
+    upstream(&s, true, t0 + 100);
+    ASSERT(!upstream(&s, false, t0 + 2100)); /* across the wrap */
+    ASSERT(upstream(&s, false, t0 + 2500));
 }
 
 static void test_usage_is_kept(void)
@@ -442,6 +464,7 @@ int main(void)
     test_run("muted from first reply audio",
              test_muted_from_first_reply_audio_before_the_amp_plays);
     test_run("muted through playback + hangover", test_muted_through_playback_and_hangover);
+    test_run("a late read is judged by its capture", test_a_late_read_is_judged_by_its_capture);
     test_run("turn text accumulates", test_turn_text_accumulates_fragments);
     test_run("turn text is bounded", test_turn_text_is_bounded);
     test_run("heard words go with their reply", test_heard_words_go_with_the_reply_they_prompted);
