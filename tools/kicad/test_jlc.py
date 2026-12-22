@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import contextlib
 import csv
+import dataclasses
 import hashlib
 import io
 import json
@@ -152,6 +153,15 @@ class JlcTests(unittest.TestCase):
             self.quiet(jlc.write, b, p, self.dir, ROTATIONS)
         self.assertFalse((self.dir / "cpl-jlc.csv").exists())
 
+    def test_entry_marked_not_checked_fails(self):
+        # An entry made where LCSC cannot be reached holds a guessed offset.
+        b, p = self.write(BOM_TURNED, POS_TURNED)
+        turns = rotations_for(BOM_TURNED, C130026=270, C6186=180)
+        turns["C130026"] = dataclasses.replace(turns["C130026"], checked=False)
+        with self.assertRaisesRegex(KicadError, r"C130026 \(U5\).*not checked"):
+            self.quiet(jlc.write, b, p, self.dir, turns)
+        self.assertFalse((self.dir / "cpl-jlc.csv").exists())
+
     def test_rotation_checked_for_another_footprint_fails(self):
         b, p = self.write(BOM_TURNED, POS_TURNED)
         turns = rotations_for(BOM_TURNED, C130026=270, C6186=180)
@@ -209,6 +219,15 @@ class RotationTableTests(unittest.TestCase):
                 '[C1]\nfootprint = "A:B"\nrotation = 270\npads = ["1", "4"]\n'
             )
             self.assertEqual(jlc.load_rotations(path)["C1"].pads, ("1", "4"))
+
+    def test_not_checked_is_read(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "r.toml"
+            entry = 'footprint = "A:B"\nrotation = 0\nchecked = '
+            path.write_text(f'[C1]\n{entry}"not checked"\n[C2]\n{entry}"2026-10-19"\n')
+            table = jlc.load_rotations(path)
+        self.assertFalse(table["C1"].checked)
+        self.assertTrue(table["C2"].checked)
 
     def test_covers_every_lcsc_number_in_use(self):
         """Every LCSC number a tracked hardware.toml or registry entry names has

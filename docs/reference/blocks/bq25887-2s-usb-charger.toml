@@ -276,6 +276,13 @@ note = "5 V USB-C in, charge only; BAT to the pack's + on the pack side of the i
 
 [ports]
 VBUS = ["ic.VBUS", "cvbus.A"]
+# Optional host pins (an unused port stays open): PG is open drain, low on a
+# good input, and wants a pull-up at the host's voltage; CD high (1.3 V) stops
+# the charge and puts the input in HIZ, which also takes PG high (SLUSD89B §6,
+# §8.3.6.1). CD's own 900 kohm pull-down keeps an unconnected or unpowered
+# host's charger enabled.
+PG = ["ic.PG"]
+CD = ["ic.CD"]
 CC1 = ["rd1.A"]
 CC2 = ["rd2.A"]
 BAT = ["ic.BAT", "cbat1.A", "cbat2.A"]

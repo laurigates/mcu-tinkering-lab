@@ -268,8 +268,10 @@ down):
     `[silk] texts` entry tagged `for = "<ref>"` sits within 4 mm of the
     courtyard and on the board. `[silk] module_outlines = ["<ref>"]` draws the
     footprint's own F.Fab outline on F.SilkS (less the edges its strip
-    outline already draws), never a hand copy. `carrier-silk` adds both
-    without touching copper.
+    outline already draws), never a hand copy. A shape no footprint draws, such as
+    a plug's body on a bare pin header, goes in `[silk] lines` as `[x0, y0, x1,
+    y1]`, with `"back"` as a fifth entry for B.SilkS; a text takes
+    `side = "back"`. `carrier-silk` adds all of them without touching copper.
 21. **A back-face footprint in KiCad 10:** `FOOTPRINT.Flip()` segfaults before
     `board.Add()`, and `FLIP_DIRECTION_LEFT_RIGHT` followed by
     `SetOrientationDegrees(rot)` mirrors the footprint's *local y* about its

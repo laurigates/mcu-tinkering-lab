@@ -154,6 +154,29 @@ rotation = 0
 max_err_mm = 0.37
 checked = "2026-10-21"
 
+# The next three were entered in a session that could not reach LCSC's footprint
+# service: 0 is what every other two-pad part here derives to, and none of the
+# three is polarised, but no footprint was fetched. `carrier-fab` refuses a part
+# marked "not checked": run `python3 -m kicad.lcsc_rotation <C...> <Lib:Fp>` for
+# each, then fill in lcsc_footprint, max_err_mm and the date.
+[C910845] # BSMD2920-400-16V
+footprint = "Fuse:Fuse_2920_7451Metric_Pad2.10x5.45mm_HandSolder"
+lcsc_footprint = "not fetched"
+rotation = 0
+checked = "not checked"
+
+[C2977527] # BSMD2920-300-24V
+footprint = "Fuse:Fuse_2920_7451Metric_Pad2.10x5.45mm_HandSolder"
+lcsc_footprint = "not fetched"
+rotation = 0
+checked = "not checked"
+
+[C14709] # BLM18PG121SN1D
+footprint = "Inductor_SMD:L_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+lcsc_footprint = "not fetched"
+rotation = 0
+checked = "not checked"
+
 [C141324] # ZXMP4A16GTA
 footprint = "Package_TO_SOT_SMD:SOT-223-3_TabPin2"
 lcsc_footprint = "SOT-223-4_L6.5-W3.5-P2.30-LS7.0-BR"

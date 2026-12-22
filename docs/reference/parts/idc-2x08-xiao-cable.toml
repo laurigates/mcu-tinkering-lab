@@ -40,6 +40,13 @@ value = "IDC 2x8 head cable"
 buy = "aliexpress:1005004439103901"  # 2.0 mm 2x20 male header, cut to 2x8
 no_connect = ["NC"]
 
+[stock]
+# The mating plug, not the header strip `buy` names: a 2.0 mm FC-16 IDC plug on
+# 16-way 1.0 mm ribbon, neither owned yet. FC-14 plugs and 1.27 mm ribbon do
+# not fit, so they must not count (#1315).
+category = "connector"
+package = "FC-16 2.0mm"
+
 # XIAO pad -> IDC pin; the comment is the robocar signal on that pad.
 [pins]
 "5V" = [1, 16]
