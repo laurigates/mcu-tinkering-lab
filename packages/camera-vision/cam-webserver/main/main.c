@@ -2,19 +2,17 @@
 #include <string.h>
 #include "credentials.h"
 #include "esp_camera.h"
-#include "esp_event.h"
 #include "esp_http_server.h"
 #include "esp_log.h"
 #include "esp_system.h"
 #include "esp_timer.h"
-#include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
-#include "freertos/event_groups.h"
 #include "freertos/task.h"
 #include "lwip/err.h"
 #include "lwip/sys.h"
 #include "mdns.h"
 #include "nvs_flash.h"
+#include "wifi_sta.h"
 
 static const char *TAG = "esp32-cam-webserver";
 
@@ -36,19 +34,6 @@ static const char *TAG = "esp32-cam-webserver";
 #define CAM_PIN_VSYNC 25
 #define CAM_PIN_HREF 23
 #define CAM_PIN_PCLK 22
-
-#define WIFI_MAXIMUM_RETRY 5
-
-// FreeRTOS event group to signal when we are connected
-static EventGroupHandle_t s_wifi_event_group;
-
-// The event group allows multiple bits for each event, but we only care about two events:
-// - we are connected to the AP with an IP
-// - we failed to connect after the maximum amount of retries
-#define WIFI_CONNECTED_BIT BIT0
-#define WIFI_FAIL_BIT BIT1
-
-static int s_retry_num = 0;
 
 static camera_config_t camera_config = {
     .pin_pwdn = CAM_PIN_PWDN,
@@ -89,99 +74,6 @@ static esp_err_t init_camera(void)
     }
 
     return ESP_OK;
-}
-
-// Event handler for WiFi events
-static void event_handler(void *arg, esp_event_base_t event_base, int32_t event_id,
-                          void *event_data)
-{
-    if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_START) {
-        esp_wifi_connect();
-    } else if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_DISCONNECTED) {
-        wifi_event_sta_disconnected_t *disconnected = (wifi_event_sta_disconnected_t *)event_data;
-        ESP_LOGW(TAG, "WiFi disconnected. Reason: %d (%s)", disconnected->reason,
-                 disconnected->reason == WIFI_REASON_NO_AP_FOUND         ? "AP not found"
-                 : disconnected->reason == WIFI_REASON_AUTH_FAIL         ? "Auth failed"
-                 : disconnected->reason == WIFI_REASON_ASSOC_FAIL        ? "Assoc failed"
-                 : disconnected->reason == WIFI_REASON_HANDSHAKE_TIMEOUT ? "Handshake timeout"
-                                                                         : "Other");
-
-        if (s_retry_num < WIFI_MAXIMUM_RETRY) {
-            esp_wifi_connect();
-            s_retry_num++;
-            ESP_LOGI(TAG, "Retry %d/%d to connect to the AP", s_retry_num, WIFI_MAXIMUM_RETRY);
-        } else {
-            xEventGroupSetBits(s_wifi_event_group, WIFI_FAIL_BIT);
-            ESP_LOGE(TAG, "Failed to connect to AP after %d retries", WIFI_MAXIMUM_RETRY);
-        }
-    } else if (event_base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP) {
-        ip_event_got_ip_t *event = (ip_event_got_ip_t *)event_data;
-        ESP_LOGI(TAG, "Got IP:" IPSTR, IP2STR(&event->ip_info.ip));
-        s_retry_num = 0;
-        xEventGroupSetBits(s_wifi_event_group, WIFI_CONNECTED_BIT);
-    }
-}
-
-// Initialize WiFi as station
-void wifi_init_sta(void)
-{
-    s_wifi_event_group = xEventGroupCreate();
-
-    ESP_ERROR_CHECK(esp_netif_init());
-
-    ESP_ERROR_CHECK(esp_event_loop_create_default());
-    esp_netif_create_default_wifi_sta();
-
-    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
-    ESP_ERROR_CHECK(esp_wifi_init(&cfg));
-
-    // Set country code for regulatory compliance (Finland — allows channels 1-13)
-    wifi_country_t country = {
-        .cc = "FI", .schan = 1, .nchan = 13, .policy = WIFI_COUNTRY_POLICY_AUTO};
-    ESP_ERROR_CHECK(esp_wifi_set_country(&country));
-
-    // Disable power save — server-class device needs steady connectivity
-    ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
-
-    esp_event_handler_instance_t instance_any_id;
-    esp_event_handler_instance_t instance_got_ip;
-    ESP_ERROR_CHECK(esp_event_handler_instance_register(WIFI_EVENT, ESP_EVENT_ANY_ID,
-                                                        &event_handler, NULL, &instance_any_id));
-    ESP_ERROR_CHECK(esp_event_handler_instance_register(IP_EVENT, IP_EVENT_STA_GOT_IP,
-                                                        &event_handler, NULL, &instance_got_ip));
-
-    wifi_config_t wifi_config = {
-        .sta =
-            {
-                .ssid = WIFI_SSID,
-                .password = WIFI_PASS,
-                .threshold.authmode = WIFI_AUTH_WPA_WPA2_PSK,     // mixed-mode tolerant
-                .pmf_cfg = {.capable = true, .required = false},  // 4-way handshake tolerance
-                .scan_method = WIFI_FAST_SCAN,
-                .sort_method = WIFI_CONNECT_AP_BY_SIGNAL,
-            },
-    };
-
-    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
-    ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));
-    ESP_ERROR_CHECK(esp_wifi_start());
-
-    ESP_LOGI(TAG, "wifi_init_sta finished.");
-
-    /* Waiting until either the connection is established (WIFI_CONNECTED_BIT) or connection failed
-     * for the maximum number of re-tries (WIFI_FAIL_BIT). The bits are set by event_handler() */
-    EventBits_t bits = xEventGroupWaitBits(s_wifi_event_group, WIFI_CONNECTED_BIT | WIFI_FAIL_BIT,
-                                           pdFALSE, pdFALSE, portMAX_DELAY);
-
-    /* xEventGroupWaitBits() returns the bits before the call returned, hence we can test which
-     * event actually happened. */
-    if (bits & WIFI_CONNECTED_BIT) {
-        ESP_LOGI(TAG, "Connected to AP SSID:%s", WIFI_SSID);
-    } else if (bits & WIFI_FAIL_BIT) {
-        ESP_LOGI(TAG, "Failed to connect to SSID:%s, password:%s", WIFI_SSID, WIFI_PASS);
-    } else {
-        ESP_LOGE(TAG, "Unexpected event");
-    }
 }
 
 // HTTP server for streaming camera frames
@@ -309,8 +201,13 @@ void app_main(void)
     ESP_LOGI(TAG, "Waiting for power stabilization...");
     vTaskDelay(pdMS_TO_TICKS(1000));  // 1 second delay
 
-    // Initialize and connect to WiFi
-    wifi_init_sta();
+    // Join WiFi. On failure the server still starts: wifi-sta keeps retrying in
+    // the background, and the page is reachable once the link is up.
+    ESP_ERROR_CHECK(wifi_link_init("esp32-cam"));
+    wifi_link_connect(WIFI_SSID, WIFI_PASS);
+    if (wifi_link_wait_connected(WIFI_LINK_WAIT_FOREVER) != ESP_OK) {
+        ESP_LOGW(TAG, "WiFi not connected yet, starting the server anyway");
+    }
 
     // Initialize mDNS for esp32-cam.local hostname
     ESP_ERROR_CHECK(mdns_init());
