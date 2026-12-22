@@ -1,6 +1,10 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["paho-mqtt==2.2.0"]
+# ///
 """Push a dev build to an untethered robocar over WiFi (ADR-046, issue #956).
 
-    python3 tools/ota-dev.py build/robocar.bin
+    uv run tools/ota-dev.py build/robocar.bin
 
 Serves the image from this machine, publishes `ota dev <url> <sha256>` on
 robocar/commands, and follows robocar/ota/status until the robot has confirmed
@@ -8,8 +12,9 @@ the build or gone back to the one before it. `just robocar::ota-dev` builds
 first and supplies the environment: ROBOCAR_MQTT_URI, ROBOCAR_MQTT_USER and
 ROBOCAR_MQTT_PASSWORD.
 
-Stdlib only; MQTT goes through mosquitto_pub and mosquitto_sub, which read the
-login from a private options file, never their argv (#1353).
+MQTT goes through paho rather than mosquitto_pub and mosquitto_sub, so the
+broker password stays in this process: the push takes minutes, and those tools
+would need it in a file or on their argv all that time (#1353).
 """
 
 from __future__ import annotations
@@ -21,11 +26,8 @@ import http.server
 import json
 import os
 import queue
-import shutil
 import socket
-import subprocess
 import sys
-import tempfile
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -107,37 +109,41 @@ def serve(image: bytes) -> Iterator[int]:
 
 
 @contextlib.contextmanager
-def mosquitto_env(user: str, password: str) -> Iterator[dict[str, str]]:
-    """An environment whose mosquitto clients log in as @p user."""
-    with tempfile.TemporaryDirectory() as cfg:  # mode 0700
-        for tool in ("mosquitto_pub", "mosquitto_sub"):
-            Path(cfg, tool).write_text(f"-u {user}\n-P {password}\n")
-        yield {**os.environ, "XDG_CONFIG_HOME": cfg}
+def mqtt_session(
+    broker: tuple[str, int], user: str, password: str
+) -> Iterator[tuple[queue.Queue[str | None], Callable[[str], None]]]:
+    """Subscribed to both status topics: lines of `<topic> <payload>`, with None
+    once the broker has refused the login, and a function that sends a command."""
+    import paho.mqtt.client as mqtt  # here, so the unit tests need only the stdlib
 
-
-@contextlib.contextmanager
-def subscribe(
-    broker: tuple[str, int], env: dict[str, str]
-) -> Iterator[queue.Queue[str | None]]:
-    """Lines of `<topic> <payload>`; None once mosquitto_sub has ended."""
-    host, port = broker
-    argv = ["mosquitto_sub", "-h", host, "-p", str(port), "-q", "1", "-F", "%t %p"]
-    argv += ["-t", STATUS_TOPIC, "-t", OTA_TOPIC]
-    proc = subprocess.Popen(argv, env=env, stdout=subprocess.PIPE, text=True)
     lines: queue.Queue[str | None] = queue.Queue()
+    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+    client.username_pw_set(user, password)
 
-    def pump() -> None:
-        assert proc.stdout is not None
-        for line in proc.stdout:
-            lines.put(line.rstrip("\n"))
-        lines.put(None)
+    def on_connect(client, _userdata, _flags, reason_code, _properties) -> None:
+        if reason_code.is_failure:
+            lines.put(None)
+        else:
+            client.subscribe([(STATUS_TOPIC, 1), (OTA_TOPIC, 1)])
 
-    threading.Thread(target=pump, daemon=True).start()
+    def on_message(_client, _userdata, message) -> None:
+        payload = message.payload.decode("utf-8", errors="replace")
+        lines.put(f"{message.topic} {payload}")
+
+    def send(command: str) -> None:
+        client.publish(COMMAND_TOPIC, command, qos=1).wait_for_publish(
+            SUBSCRIBE_TIMEOUT_S
+        )
+
+    client.on_connect = on_connect
+    client.on_message = on_message
+    client.connect(*broker)
+    client.loop_start()
     try:
-        yield lines
+        yield lines, send
     finally:
-        proc.terminate()
-        proc.wait()
+        client.disconnect()
+        client.loop_stop()
 
 
 def next_message(
@@ -151,7 +157,7 @@ def next_message(
         except queue.Empty:
             return None
         if line is None:
-            raise PushError("mosquitto_sub ended; check the broker address and login")
+            raise PushError("the broker refused the login")
         topic, _, payload = line.partition(" ")
         try:
             data = json.loads(payload)
@@ -223,23 +229,14 @@ def push(image_path: Path) -> None:
     broker = broker_address(os.environ["ROBOCAR_MQTT_URI"])
     image = image_path.read_bytes()
     sha256 = hashlib.sha256(image).hexdigest()
-    user, password = (
-        os.environ["ROBOCAR_MQTT_USER"],
-        os.environ["ROBOCAR_MQTT_PASSWORD"],
-    )
-    with (
-        mosquitto_env(user, password) as env,
-        serve(image) as port,
-        subscribe(broker, env) as lines,
-    ):
+    login = os.environ["ROBOCAR_MQTT_USER"], os.environ["ROBOCAR_MQTT_PASSWORD"]
+    with serve(image) as port, mqtt_session(broker, *login) as (lines, send):
         wait_until_online(lines)
         url = f"http://{lan_address(broker)}:{port}/robocar.bin"
         print(
             f"pushing {image_path.name} ({len(image)} bytes, sha256 {sha256[:SHA_TAG_LEN]})"
         )
-        argv = ["mosquitto_pub", "-h", broker[0], "-p", str(broker[1]), "-q", "1"]
-        argv += ["-t", COMMAND_TOPIC, "-m", command_line(url, sha256)]
-        subprocess.run(argv, env=env, check=True)
+        send(command_line(url, sha256))
         follow(lines, sha256[:SHA_TAG_LEN])
 
 
@@ -249,15 +246,9 @@ def main() -> int:
     )
     parser.add_argument("image", type=Path, help="the app image, build/robocar.bin")
     args = parser.parse_args()
-    if shutil.which("mosquitto_sub") is None:
-        print(
-            "ota-dev: mosquitto_pub and mosquitto_sub are needed (mosquitto)",
-            file=sys.stderr,
-        )
-        return 2
     try:
         push(args.image)
-    except (PushError, OSError, subprocess.CalledProcessError) as err:
+    except (PushError, OSError, RuntimeError) as err:
         print(f"ota-dev: {err}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:

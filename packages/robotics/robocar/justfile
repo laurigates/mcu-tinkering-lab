@@ -168,7 +168,7 @@ logs:
 [group: "device"]
 ota-dev: build
     "{{with_secrets}}" ROBOCAR_MQTT_URI ROBOCAR_MQTT_USER ROBOCAR_MQTT_PASSWORD -- \
-        python3 tools/ota-dev.py build/{{bin_name}}.bin
+        uv run tools/ota-dev.py build/{{bin_name}}.bin
 
 # Send console lines over USB and print the replies:
 # `just robocar::console "gemini" "power"`. Reaches the serial-only commands

@@ -67,7 +67,7 @@ class Follow(unittest.TestCase):
             (ota("failed", reason="sha_mismatch"), "sha_mismatch"),
             (ota("failed", sha="", reason="usage"), "usage"),
             (ota("rolled_back"), "previous one"),
-            (None, "mosquitto_sub ended"),
+            (None, "refused the login"),
         ):
             with self.subTest(text), self.assertRaisesRegex(od.PushError, text):
                 self.run_follow(message)
