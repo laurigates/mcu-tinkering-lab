@@ -103,7 +103,7 @@ hidden_refs = ["H5", "H6", "H7", "H8", "H9", "H10"]
 # Seeed's reference text is below KiCad's minimum silkscreen height.
 ref_sizes = { U1 = 1.0, U3 = 1.0, U4 = 1.0 }
 # Clear of J16's pads, which now reach x 22.95.
-ref_positions = { J16 = [25.5, 61.0] }
+ref_positions = { J16 = [26.8, 57.0], J2 = [26.8, 25.0], J17 = [15.25, 78.6] }
 # The saw lines, on both faces; each gets a "CUT" label on its left-hand side,
 # so each runs in the direction that puts the label in the waste.
 cut_lines = [
@@ -114,8 +114,32 @@ cut_lines = [
 ]
 texts = [
     { text = "HEAD 1", at = [3.4, 26.0], size = 1.0 },
-    { text = "HEAD 2", at = [3.9, 59.4], size = 1.0 },
+    { text = "HEAD 2", at = [3.6, 56.9], size = 1.0 },
     { text = "HEAD 3", at = [3.9, 96.0], size = 0.8 },
+    # The ribbon headers' two 5V pins, 1 and 16, beside each on the face the
+    # plug goes on. A plug one column off puts the main board's 5V on XIAO D8
+    # or D9 (#1315).
+    { text = "5V", at = [23.3, 26.0], size = 0.8, side = "back" },
+    { text = "5V", at = [5.2, 24.0], size = 0.8, side = "back" },
+    { text = "5V", at = [6.2, 61.65], size = 0.8 },
+    { text = "5V", at = [24.3, 59.65], size = 0.8 },
+    { text = "5V", at = [24.25, 75.0], size = 0.8, side = "back" },
+    { text = "5V", at = [6.3, 73.0], size = 0.8, side = "back" },
+]
+# The FC-16 plug's body round each ribbon header, so a plug one column off
+# overhangs it (#1315). 21.1 mm long: 14.0 mm between the end contacts plus the
+# 7.1 mm Adam Tech's 2FCS table gives a 20-way body beyond its 18.0 mm. The
+# 5.5 mm width is an estimate, not read from a drawing; measure a plug. Head
+# 2's outline is broken where the XIAO's own silkscreen runs 0.1 mm away. Head
+# 3's is broken at its M2 holes, which the body just reaches.
+lines = [
+    [3.7, 22.25, 24.8, 22.25, "back"], [24.8, 22.25, 24.8, 27.75, "back"],
+    [24.8, 27.75, 3.7, 27.75, "back"], [3.7, 27.75, 3.7, 22.25, "back"],
+    [4.7, 57.9, 5.9, 57.9], [24.6, 57.9, 25.8, 57.9], [25.8, 57.9, 25.8, 63.4],
+    [25.8, 63.4, 4.7, 63.4], [4.7, 63.4, 4.7, 57.9],
+    [4.7, 71.25, 25.8, 71.25, "back"], [25.8, 71.25, 25.8, 72.1, "back"],
+    [25.8, 75.0, 25.8, 76.75, "back"], [25.8, 76.75, 4.7, 76.75, "back"],
+    [4.7, 76.75, 4.7, 75.0, "back"], [4.7, 72.1, 4.7, 71.25, "back"],
 ]
 
 # Head 3's ground on both layers of the head's outer ring (pre-fab review
@@ -142,6 +166,16 @@ net = "HEAD3_GND"
 layer = "F.Cu"
 width_mm = 0.5
 points = [[22.25, 73.0], [24.5, 73.0], [24.5, 81.3], [22.87, 82.92]]
+
+# Head 3's 5V, J17:16 to J17:1 over the header's top row. Left to
+# Freerouting it ran 0.91 mm inside the y 70.5 saw line (#1315): fixed, its
+# edge is 1.05 mm off the line and 0.27 mm off the pads.
+[[tracks]]
+name = "head 3 5V, J17:16 to J17:1"
+net = "HEAD3_XIAO_5V"
+layer = "B.Cu"
+width_mm = 0.5
+points = [[8.25, 73.0], [8.25, 71.8], [23.5, 71.8], [23.5, 73.75], [22.25, 75.0]]
 
 # The heads' rails: the XIAO and its camera draw well under 1 A, and 1 mm
 # tracks do not fit between the 28 mm head's pads.

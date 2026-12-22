@@ -5,13 +5,13 @@
 #
 # PROVISIONAL: DO NOT ORDER THIS BOARD. It exists to compare with the socketed
 # carrier (../../../hardware/carrier/board.toml), whose layout rules it
-# follows: one rectangular PCB holding the main board (x 0-64.5, y 0-76, the
+# follows: one rectangular PCB holding the main board (x 0-64.5, y 0-77, the
 # chassis plate) and the socketed carrier's three head boards (x 64.5-94, each
 # the 29.5 mm square for the pan-tilt cradle), split along copper-free bands.
 # The bands sit under hand-saw lines ([panel] mode = "saw" below; the
 # mouse-bite slots and tabs of #809 are kept as an option there). The head column is the socketed carrier's, 6 mm to the
-# left. The strip below the main board (y 76-100) is waste. The main board is
-# 64.5 x 76 mm after sawing; the socketed carrier's is about 70.5 x 100 mm.
+# left. The strip below the main board (y 77-100) is waste. The main board is
+# 64.5 x 77 mm after sawing; the socketed carrier's is about 70.5 x 100 mm.
 #
 # Every position is Claude's proposal, checked only by the carrier gates
 # (DRC, parity, board check). The tracks are Freerouting's; nobody has
@@ -32,7 +32,9 @@ size = [94.0, 100.0]
 # The saw bands and the waste below the main board: no copper. KiCad's 0.5 mm
 # copper-to-edge clearance as rule areas, since Freerouting ignores it; not
 # where J3's courtyard reaches the main board's bottom edge (a rule area also
-# refuses footprints; the courtyard ends at y 75.9).
+# refuses footprints; the courtyard ends at y 75.9). The cut moved from y 76 to
+# y 77 (#1315): at 76 the saw passed 0.06 mm from J3's outline and a routed
+# track ran 0.98 mm from the line.
 [[keepouts]]
 name = "head column cut band, vertical"
 rect = [63.0, 0.0, 66.0, 100.0]
@@ -59,7 +61,7 @@ rect = [66.0, 98.5, 93.5, 100.0]
 
 [[keepouts]]
 name = "waste below the main board"
-rect = [0.0, 76.0, 63.0, 100.0]
+rect = [0.0, 77.0, 63.0, 100.0]
 
 [[keepouts]]
 name = "edge clearance, top"
@@ -67,15 +69,15 @@ rect = [0.0, 0.0, 94.0, 0.5]
 
 [[keepouts]]
 name = "edge clearance, left"
-rect = [0.0, 0.0, 0.5, 76.0]
+rect = [0.0, 0.0, 0.5, 77.0]
 
 [[keepouts]]
 name = "edge clearance, bottom left of J3"
-rect = [0.0, 75.5, 8.0, 76.0]
+rect = [0.0, 76.5, 8.0, 77.0]
 
 [[keepouts]]
 name = "edge clearance, bottom right of J3"
-rect = [23.0, 75.5, 63.0, 76.0]
+rect = [23.0, 76.5, 63.0, 77.0]
 
 [[keepouts]]
 name = "edge clearance, right"
@@ -125,8 +127,8 @@ R6 = [23.8, 22.5, 90]
 R7 = [26.1, 22.5, 90]
 R8 = [28.4, 22.5, 90]
 R9 = [30.7, 22.5, 90]
-J11 = [32.0, 10.5, 0]
-J12 = [36.0, 10.5, 0]
+J11 = [33.45, 10.5, 0]
+J12 = [37.02, 10.5, 0]
 # Expander and mirror header
 U9 = [47.0, 25.0, 0]
 # Turned so its 3V3 pad faces U9's VDD (pin 9) across 1.3 mm (pre-fab layout
@@ -210,9 +212,16 @@ C20 = [35.3, 72.2, 0]
 U2 = [50.0, 67.0, 0]
 C7 = [42.5, 68.5, 90]
 C8 = [51.0, 61.6, 0]
-J14 = [40.0, 10.5, 0]
+J14 = [40.6, 10.5, 0]
 # D1, the ribbon's 5V diode, below J1.
 D1 = [46.0, 10.0, 0]
+# The USB / BAT jumper in D1's feed.
+JP1 = [45.9, 15.3, 0]
+# The pack divider beside J11's VBAT pin, so that the 0.8 mm VBAT feed ends
+# there; only PACK_SENSE runs on to J1's pin 9.
+R28 = [37.4, 21.0, 0]
+R29 = [37.4, 22.95, 180]
+C22 = [37.4, 24.9, 180]
 H3 = [4.0, 72.0, 0]
 H4 = [59.0, 72.0, 0]
 # Fiducials for JLCPCB assembly: an asymmetric triangle near three corners,
@@ -230,11 +239,11 @@ FID3 = [3.5, 66.5, 0]
 # docs/reference/jlc-blog/). carrier-fab prints the reminder.
 high_precision = true
 hidden_refs = ["H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10", "FID1", "FID2", "FID3"]
-ref_sizes = { U1 = 1.0, U3 = 1.0, U4 = 1.0, C1 = 1.0, C2 = 1.0, C3 = 1.0, C4 = 1.0, C5 = 1.0, C8 = 1.0, C9 = 0.8, C10 = 0.8, C11 = 0.8, C12 = 1.0, C13 = 1.0, C14 = 1.0, C15 = 1.0, C16 = 1.0, C19 = 1.0, C18 = 1.0, C21 = 1.0, FB1 = 1.0, L1 = 0.8, R2 = 1.0, R3 = 1.0, R4 = 1.0, R5 = 1.0, R6 = 1.0, R7 = 1.0, R8 = 1.0, R9 = 1.0, R10 = 1.0, R11 = 1.0, R12 = 1.0, R13 = 1.0, R14 = 1.0, R15 = 1.0, R16 = 1.0, R17 = 1.0, R18 = 0.8, R19 = 0.8, R20 = 0.8, R21 = 0.8, R22 = 0.8, R23 = 0.8, R24 = 0.8, U10 = 1.0 }
-ref_positions = { J9 = [57.7, 45.75], J19 = [57.7, 56.75], J16 = [89.5, 61.0], C1 = [9.8, 32.5], C15 = [23.4, 46.5], C16 = [21.9, 54.2], C2 = [24.6, 47.4], C19 = [31.8, 48.6], C4 = [28.9, 29.5], C5 = [23.9, 16.7], FB1 = [41.3, 52.4], C8 = [55.4, 61.6], C3 = [46.0, 56.6], C18 = [51.9, 53.2], C21 = [23.0, 43.4], D1 = [49.7, 10.0], C6 = [38.4, 27.0], U8 = [44.3, 49.6], BZ1 = [44.8, 38.0], J18 = [53.6, 13.0], J20 = [2.5, 20.4], J21 = [6.3, 20.4], J22 = [2.5, 30.8], J23 = [6.3, 30.8], J6 = [8.6, 49.0], J5 = [4.0, 62.2], R27 = [9.6, 53.9], Q1 = [13.0, 54.6], J7 = [14.75, 8.4], J8 = [28.75, 8.4], C13 = [38.6, 67.8], C14 = [38.6, 70.0], C20 = [38.6, 72.2], L1 = [30.0, 69.9], C11 = [33.9, 61.65], C9 = [35.3, 61.75], C10 = [37.9, 61.55], R13 = [36.6, 59.6], R12 = [36.6, 57.6], C12 = [25.0, 64.1], U10 = [24.9, 66.9], R14 = [24.0, 14.3], R15 = [26.3, 14.3], R16 = [28.6, 14.3], R2 = [10, 25.3], R3 = [12.3, 25.2], R4 = [14.6, 25.2], R5 = [16.9, 25.3], R10 = [19.2, 25.7], R11 = [21.5, 25.7], R6 = [23.8, 25.3], R7 = [26.1, 25.3], R8 = [28.4, 25.3], R9 = [30.7, 25.3], R17 = [10.0, 27.4], R18 = [16.4, 29.6], R19 = [16.4, 31.7], R20 = [16.4, 33.8], R21 = [16.4, 35.9], R22 = [16.4, 38.0], R23 = [16.4, 40.1], R24 = [16.4, 42.2] , R25 = [25.4, 57.6], R26 = [25.4, 59.6], C7 = [42.5, 65.0], U2 = [50.0, 71.6]}
+ref_sizes = { JP1 = 0.8, R28 = 0.8, R29 = 0.8, C22 = 0.8, U1 = 1.0, U3 = 1.0, U4 = 1.0, C1 = 1.0, C2 = 1.0, C3 = 1.0, C4 = 1.0, C5 = 1.0, C8 = 1.0, C9 = 0.8, C10 = 0.8, C11 = 0.8, C12 = 1.0, C13 = 1.0, C14 = 1.0, C15 = 1.0, C16 = 1.0, C19 = 1.0, C18 = 1.0, C21 = 1.0, FB1 = 1.0, L1 = 0.8, R2 = 1.0, R3 = 1.0, R4 = 1.0, R5 = 1.0, R6 = 1.0, R7 = 1.0, R8 = 1.0, R9 = 1.0, R10 = 1.0, R11 = 1.0, R12 = 1.0, R13 = 1.0, R14 = 1.0, R15 = 1.0, R16 = 1.0, R17 = 1.0, R18 = 0.8, R19 = 0.8, R20 = 0.8, R21 = 0.8, R22 = 0.8, R23 = 0.8, R24 = 0.8, U10 = 1.0 }
+ref_positions = { J3 = [24.6, 74.6], JP1 = [42.8, 15.9], R28 = [40.8, 21.0], R29 = [40.8, 22.6], C22 = [40.8, 24.1], J9 = [57.7, 45.75], J19 = [57.7, 56.75], J16 = [89.5, 61.0], C1 = [9.8, 32.5], C15 = [23.4, 46.5], C16 = [21.9, 54.2], C2 = [24.6, 47.4], C19 = [31.8, 48.6], C4 = [28.9, 29.5], C5 = [23.9, 16.7], FB1 = [41.3, 52.4], C8 = [55.4, 61.6], C3 = [46.0, 56.6], C18 = [51.9, 53.2], C21 = [23.0, 43.4], D1 = [49.7, 10.0], C6 = [38.4, 27.0], U8 = [44.3, 49.6], BZ1 = [44.8, 38.0], J18 = [53.6, 13.0], J20 = [2.5, 20.4], J21 = [6.3, 20.4], J22 = [2.5, 30.8], J23 = [6.3, 30.8], J6 = [8.6, 49.0], J5 = [4.0, 62.2], R27 = [9.6, 53.9], Q1 = [13.0, 54.6], J7 = [14.75, 8.4], J8 = [28.75, 8.4], C13 = [38.6, 67.8], C14 = [38.6, 70.0], C20 = [38.6, 72.2], L1 = [30.0, 69.9], C11 = [33.9, 61.65], C9 = [35.3, 61.75], C10 = [37.9, 61.55], R13 = [36.6, 59.6], R12 = [36.6, 57.6], C12 = [25.0, 64.1], U10 = [24.9, 66.9], R14 = [24.0, 14.3], R15 = [26.3, 14.3], R16 = [28.6, 14.3], R2 = [10, 25.3], R3 = [12.3, 25.2], R4 = [14.6, 25.2], R5 = [16.9, 25.3], R10 = [19.2, 25.7], R11 = [21.5, 25.7], R6 = [23.8, 25.3], R7 = [26.1, 25.3], R8 = [28.4, 25.3], R9 = [30.7, 25.3], R17 = [10.0, 27.4], R18 = [16.4, 29.6], R19 = [16.4, 31.7], R20 = [16.4, 33.8], R21 = [16.4, 35.9], R22 = [16.4, 38.0], R23 = [16.4, 40.1], R24 = [16.4, 42.2] , R25 = [25.4, 57.6], R26 = [25.4, 59.6], C7 = [42.5, 65.0], U2 = [50.0, 71.6]}
 cut_lines = [
     [64.5, 99.5, 64.5, 0.5],
-    [64.5, 76.0, 0.5, 76.0],
+    [64.5, 77.0, 0.5, 77.0],
     [93.5, 29.5, 64.5, 29.5],
     [64.5, 35.25, 93.5, 35.25],
     [93.5, 64.75, 64.5, 64.75],
@@ -245,6 +254,8 @@ texts = [
     { text = "integrated", at = [32.5, 43.6], size = 1.0 },
     { text = "PROVISIONAL", at = [32.5, 45.2], size = 1.0 },
     { text = "FRONT ^", at = [47.0, 12.6], size = 1.0 },
+    { text = "USB: OPEN", at = [51.3, 14.4], size = 0.8 },
+    { text = "BAT: CLOSE", at = [51.3, 15.6], size = 0.8 },
     { text = "HEAD 1", at = [69.0, 26.0], size = 1.0 },
     { text = "HEAD 2", at = [69.0, 61.0], size = 1.0 },
     { text = "HEAD 3", at = [68.4, 96.0], size = 0.8 },
@@ -396,6 +407,38 @@ layer = "F.Cu"
 width_mm = 0.3
 points = [[19.2, 49.32], [20.5, 49.32], [21.2, 49.8]]
 
+# Head 2's supply pins joined round the header's bottom edge, one on each layer:
+# with pin 9 in use (#1270) Freerouting finds no way between the pads for them.
+[[tracks]]
+name = "head 2 5V, J16:1 to J16:14"
+net = "HEAD2_XIAO_5V"
+layer = "B.Cu"
+width_mm = 0.5
+points = [[73.75, 61.65], [73.75, 62.8], [86.95, 62.8], [86.95, 60.85], [85.75, 59.65]]
+
+[[tracks]]
+name = "head 2 GND, J16:2 to J16:13"
+net = "HEAD2_GND"
+layer = "F.Cu"
+width_mm = 0.5
+points = [[73.75, 59.65], [72.55, 60.85], [72.55, 62.8], [84.6, 62.8], [85.75, 61.65]]
+
+# The mux's GND pin (U5:12) to a via of its own under the package: the pour there was
+# a piece that only a routed track joined to the plane (#1315). Below the pin the
+# via stood in the channels' way to their pull-ups.
+[[tracks]]
+name = "U5 GND pin 12"
+net = "GND"
+layer = "F.Cu"
+width_mm = 0.3
+points = [[14.1375, 17.575], [15.6, 17.575]]
+
+[[vias]]
+name = "U5 GND pin 12"
+net = "GND"
+at = [15.6, 17.575]
+via_um = [600, 300]
+
 # The servos' ground (J21:3, and through the routed J20:3 and C1's GND pad,
 # all in one pour piece) to U6's GND pins 1-5, 0.8 mm through the gap R17
 # leaves above R18. A second tie from J20:3 to J21:3 walled F.Cu off from x
@@ -411,6 +454,51 @@ net = "GND"
 layer = "F.Cu"
 width_mm = 0.8
 points = [[18.537, 29.775], [18.537, 28.25], [6.3, 28.25]]
+
+# The motor driver's logic ground: one via between C15's and C16's GND pads, so
+# U7:18's fixed track (above) ends at the plane (#1315). Left to [fanout], C16's
+# via found no room in one route of two.
+[[tracks]]
+name = "C16 GND to its via"
+net = "GND"
+layer = "F.Cu"
+width_mm = 0.5
+points = [[21.6, 49.96], [21.6, 48.75]]
+
+[[tracks]]
+name = "C15 GND to C16's via"
+net = "GND"
+layer = "F.Cu"
+width_mm = 0.5
+points = [[21.6, 47.54], [21.6, 48.75]]
+
+[[vias]]
+name = "C15 and C16 GND"
+net = "GND"
+at = [21.6, 48.75]
+via_um = [600, 300]
+
+# C1's ground to the servo headers', under the LED tracks that cross here on
+# F.Cu: Freerouting found no way for it in five routes of five.
+[[tracks]]
+name = "C1 GND to its via"
+net = "GND"
+layer = "F.Cu"
+width_mm = 0.5
+points = [[9.8, 34.37], [9.8, 32.9]]
+
+[[tracks]]
+name = "C1 GND to J21"
+net = "GND"
+layer = "B.Cu"
+width_mm = 0.6
+points = [[9.8, 32.9], [9.8, 31.6], [6.3, 28.08]]
+
+[[vias]]
+name = "C1 GND"
+net = "GND"
+at = [9.8, 32.9]
+via_um = [600, 300]
 
 # The buck's ground: U10's GND pin to its input capacitor's, under the package
 # between the two pin rows, TI's first layout rule (the input loop, VIN pin
@@ -579,9 +667,20 @@ track_um = 500
 clearance_um = 200
 via_um = [800, 400]
 
+# 0.2 mm, as on the head panel: a 0.25 mm track with 0.2 mm each side takes all of
+# the 0.65 mm between the ribbon header's pads, and since pin 9 carries
+# PACK_SENSE (#1270) no pin is free to route over. At 0.25 mm head 2 left two of
+# these unrouted.
+[[net_classes]]
+name = "head_signal"
+nets = ["HEAD*_I2C_*", "HEAD*_I2S_*", "HEAD*_MOTOR_STBY", "HEAD*_MUX_RST", "HEAD*_PIEZO", "HEAD*_UART0_TX", "HEAD*_PACK_SENSE"]
+track_um = 200
+clearance_um = 200
+via_um = [600, 300]
+
 [[net_classes]]
 name = "logic_power"
-nets = ["+3V3"]
+nets = ["+3V3", "BAT_5V"]
 track_um = 350
 clearance_um = 200
 via_um = [600, 300]
@@ -601,7 +700,7 @@ via_um = [600, 300]
 [pour]
 layers = ["F.Cu", "B.Cu"]
 regions = [
-    { net = "GND", rect = [0.0, 0.0, 62.5, 75.0] },
+    { net = "GND", rect = [0.0, 0.0, 62.5, 76.0] },
     { net = "HEAD_GND", rect = [66.5, 0.0, 94.0, 28.0] },
     { net = "HEAD2_GND", rect = [66.5, 36.25, 94.0, 63.25] },
     { net = "HEAD3_GND", rect = [66.5, 71.5, 94.0, 98.5] },
@@ -651,7 +750,7 @@ required = [
 
 # Hand-sawn (mode = "saw", seventh pre-fab layout review): one outline, which
 # JLCPCB counts as one design, cut apart along the silkscreen cut lines. Saw on
-# each line's waste side and file to the line: HEAD3_I2C_SDA is 0.79 mm from
+# each line's waste side and file to the line: HEAD3_XIAO_5V is 0.85 mm from
 # the y 70.5 line (README, Panel). The x 64.5 line has no waste strip (main
 # board and heads share it), so that one is sawn on the line. The lines below
 # are the mouse-bite option:
@@ -660,7 +759,7 @@ required = [
 # Edge.Cuts slots, broken by 5 mm tabs of two rows of five 0.6 mm non-plated
 # holes at 0.95 mm (JLCPCB's mouse-bite guide), inside the copper-free bands
 # above. The slots sit on each line's waste side (the CUT label side), so the
-# main board keeps its 76 mm and each head its 29.5 mm height. The vertical line
+# main board keeps its 77 mm and each head its 29.5 mm height. The vertical line
 # between the main board and the heads has board on both sides: its slot is
 # centred, so each side loses 1 mm, as a saw kerf took (main board 63.5 mm wide,
 # heads 28.5 mm; the band leaves no room to put it all on one side), with a tab at each end and one
