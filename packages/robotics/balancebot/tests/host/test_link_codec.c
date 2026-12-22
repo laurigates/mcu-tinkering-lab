@@ -510,7 +510,7 @@ static void test_unknown_types(void)
     link_rx_t rx;
     connect(&tx, &rx);
     link_msg_t out;
-    uint8_t payload[LINK_MAX_PAYLOAD] = {0};
+    const uint8_t payload[LINK_MAX_PAYLOAD] = {0};
     uint8_t frame[128];
     uint32_t tried = 0;
     for (unsigned type = 0; type < 256; type++) {
@@ -536,7 +536,7 @@ static void test_wrong_lengths(void)
     link_rx_t rx;
     connect(&tx, &rx);
     link_msg_t out;
-    uint8_t payload[LINK_MAX_PAYLOAD] = {1};  // a valid event code
+    const uint8_t payload[LINK_MAX_PAYLOAD] = {1};  // a valid event code
     uint8_t frame[128];
     for (size_t m = 0; m < sizeof EXACT / sizeof EXACT[0]; m++) {
         for (size_t n = 0; n <= LINK_MAX_PAYLOAD; n++) {
