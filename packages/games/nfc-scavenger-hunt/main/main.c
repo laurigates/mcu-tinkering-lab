@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "credentials.h"
 #include "driver/gpio.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -16,13 +17,16 @@
 #include "status_led.h"
 #include "tag_config.h"
 #include "thinkpack_rc522.h"
-#include "wifi_manager.h"
+#include "wifi_sta.h"
 
 static const char *TAG = "main";
 
 /* Reset button — same GPIO on both boards */
 #define PIN_RESET_BUTTON 3
 #define BUTTON_HOLD_MS 2000
+
+/* How long the boot waits for WiFi before scanning starts without it */
+#define WIFI_CONNECT_TIMEOUT_MS 30000
 
 /* NFC polling interval */
 #define NFC_POLL_INTERVAL_MS 300
@@ -69,7 +73,7 @@ static void handle_new_find(const tag_entry_t *entry)
     /* Immediate audio feedback */
     play_local_sound(SOUND_HAPPY_CHIME);
 
-    if (!wifi_manager_is_connected()) {
+    if (!wifi_link_is_connected()) {
         ESP_LOGW(TAG, "WiFi not connected — playing error tone");
         play_local_sound(SOUND_ERROR);
         return;
@@ -235,19 +239,21 @@ void app_main(void)
     };
     gpio_config(&btn_conf);
 
-    /* Connect to WiFi */
+    /* Connect to WiFi. After a failure wifi-sta keeps retrying, so the spoken
+     * clues start working once the link is up. */
     ESP_LOGI(TAG, "Connecting to WiFi...");
-    esp_err_t wifi_ret = wifi_manager_init();
-    if (wifi_ret != ESP_OK) {
-        ESP_LOGW(TAG, "WiFi failed — device will work with local sounds only");
+    ESP_ERROR_CHECK(wifi_link_init("nfc-scavenger-hunt"));
+    wifi_link_connect(WIFI_SSID, WIFI_PASSWORD);
+    if (wifi_link_wait_connected(WIFI_CONNECT_TIMEOUT_MS) != ESP_OK) {
+        ESP_LOGW(TAG, "WiFi not connected — local sounds only until it is");
         play_local_sound(SOUND_ERROR);
-    } else {
-        /* Initialize mDNS for nfc-scavenger-hunt.local hostname */
-        ESP_ERROR_CHECK(mdns_init());
-        ESP_ERROR_CHECK(mdns_hostname_set("nfc-scavenger-hunt"));
-        ESP_ERROR_CHECK(mdns_instance_name_set("NFC Scavenger Hunt"));
-        ESP_LOGI(TAG, "mDNS initialized: nfc-scavenger-hunt.local");
     }
+
+    /* Initialize mDNS for nfc-scavenger-hunt.local hostname */
+    ESP_ERROR_CHECK(mdns_init());
+    ESP_ERROR_CHECK(mdns_hostname_set("nfc-scavenger-hunt"));
+    ESP_ERROR_CHECK(mdns_instance_name_set("NFC Scavenger Hunt"));
+    ESP_LOGI(TAG, "mDNS initialized: nfc-scavenger-hunt.local");
 
     /* Ready to scan */
     status_led_set_mode(LED_SLOW_BLINK);

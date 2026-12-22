@@ -4,7 +4,6 @@
 // WiFi Configuration
 #define WIFI_SSID_DEFAULT "YOUR_WIFI_SSID"
 #define WIFI_PASSWORD_DEFAULT "YOUR_WIFI_PASSWORD"
-#define WIFI_MAXIMUM_RETRY 5
 
 // Telegram Bot Configuration
 #define TELEGRAM_BOT_TOKEN "YOUR_BOT_TOKEN"

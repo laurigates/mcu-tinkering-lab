@@ -47,19 +47,24 @@ void twin_scene_luma(const char *scene, uint8_t luma[TWIN_THUMB_W * TWIN_THUMB_H
     }
 }
 
+static int16_t saturate(double v)
+{
+    if (v > 32767.0) {
+        v = 32767.0;
+    } else if (v < -32768.0) {
+        v = -32768.0;
+    }
+    return (int16_t)lrint(v);
+}
+
 /** Uniform noise in [-a, a]; RMS a / sqrt(3). */
 static void noise(uint32_t *st, double rms, int16_t *pcm, size_t n, int add)
 {
     const double a = rms * sqrt(3.0);
     for (size_t i = 0; i < n; i++) {
         const double u = (double)xorshift(st) / 4294967295.0; /* [0, 1] */
-        double v = (2.0 * u - 1.0) * a + (add ? (double)pcm[i] : 0.0);
-        if (v > 32767.0) {
-            v = 32767.0;
-        } else if (v < -32768.0) {
-            v = -32768.0;
-        }
-        pcm[i] = (int16_t)lrint(v);
+        const double v = (2.0 * u - 1.0) * a + (add ? (double)pcm[i] : 0.0);
+        pcm[i] = saturate(v);
     }
 }
 
@@ -72,6 +77,11 @@ void twin_pcm_room(uint32_t seed, int16_t *pcm, size_t n)
 void twin_pcm_burst(uint32_t seed, uint32_t frame_index, int peak_db, int16_t *pcm, size_t n)
 {
     twin_pcm_room(seed, pcm, n);
+    twin_pcm_add_noise(seed, frame_index, peak_db, pcm, n);
+}
+
+void twin_pcm_add_noise(uint32_t seed, uint32_t frame_index, int peak_db, int16_t *pcm, size_t n)
+{
     uint32_t st = nonzero(seed * 2654435761u ^ (frame_index + 1u) * 40503u);
     noise(&st, TWIN_ROOM_RMS_LSB * pow(10.0, (double)peak_db / 20.0), pcm, n, 1);
 }
@@ -86,6 +96,11 @@ static const double k_speech_hz[] = {450.0, 950.0, 1650.0, 2450.0};
 void twin_pcm_speech(uint32_t seed, uint32_t frame_index, int peak_db, int16_t *pcm, size_t n)
 {
     twin_pcm_room(seed, pcm, n);
+    twin_pcm_add_voice(seed, frame_index, peak_db, pcm, n);
+}
+
+void twin_pcm_add_voice(uint32_t seed, uint32_t frame_index, int peak_db, int16_t *pcm, size_t n)
+{
     uint32_t st = nonzero(seed * 2246822519u ^ (frame_index + 1u) * 3266489917u);
     /* Equal partials: total RMS = amplitude * sqrt(partials / 2). */
     const double rms = TWIN_ROOM_RMS_LSB * pow(10.0, (double)peak_db / 20.0);
@@ -100,11 +115,16 @@ void twin_pcm_speech(uint32_t seed, uint32_t frame_index, int peak_db, int16_t *
             v += amp *
                  sin(TWIN_TWO_PI * k_speech_hz[k] * (double)i / TWIN_SAMPLE_RATE_HZ + phase[k]);
         }
-        if (v > 32767.0) {
-            v = 32767.0;
-        } else if (v < -32768.0) {
-            v = -32768.0;
-        }
-        pcm[i] = (int16_t)lrint(v);
+        pcm[i] = saturate(v);
+    }
+}
+
+void twin_pcm_add_tone(double hz, uint64_t first_sample, int peak_db, int16_t *pcm, size_t n)
+{
+    /* RMS = amplitude / sqrt(2). */
+    const double amp = TWIN_ROOM_RMS_LSB * pow(10.0, (double)peak_db / 20.0) * sqrt(2.0);
+    for (size_t i = 0; i < n; i++) {
+        const double t = (double)(first_sample + i) / TWIN_SAMPLE_RATE_HZ;
+        pcm[i] = saturate((double)pcm[i] + amp * sin(TWIN_TWO_PI * hz * t));
     }
 }

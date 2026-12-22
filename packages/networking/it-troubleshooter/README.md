@@ -71,7 +71,6 @@ it-troubleshooter/
 ├── components/
 │   ├── usb_composite/   — TinyUSB HID keyboard + CDC
 │   ├── claude_client/   — Claude API requests
-│   ├── wifi_manager/    — STA connection with retry
 │   ├── state_machine/   — NVS-persisted workflow state
 │   └── status_led/      — WS2812 driver
 ├── docs/                — PRD, ADRs, PRPs

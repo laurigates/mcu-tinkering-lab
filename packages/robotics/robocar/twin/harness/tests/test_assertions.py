@@ -695,8 +695,51 @@ def test_vad_and_voice_request_records(scenario_with):
         ({"vad": {"verdict": "cooldown"}}, "verdict"),
         ({"voice_request": {"verdict": "busy"}}, "verdict"),
         ({"requests": {"kind": "voice", "count": 1}}, "kind"),
+        ({"playback": {"source": "radio"}}, "source"),
+        ({"playback": {"clip": "gong"}}, "clip"),
+        ({"playback": {"start_ms": [5, 1]}}, "start_ms"),
+        ({"model_request": {"kind": "voice_turn", "prompt_lacks": []}}, "prompt_lacks"),
+        ({"model_request": {"kind": "voice_turn", "prompt_contains": 3}}, "expected"),
+        # A scripted frame's planner request has no body to look in.
+        ({"model_request": {"prompt_contains": "x"}}, "plant: physics"),
     ],
 )
 def test_voice_assertions_are_validated(scenario_with, expect, match):
     with pytest.raises(ScenarioError, match=match):
         scenario_with(expect)
+
+
+def test_playback_filters(scenario_with):
+    scn = scenario_with(
+        {"playback": {"source": "reflex", "clip": "horn", "count": 1}},
+        {"playback": {"tts": "ok", "start_ms": [100, 200], "count": 1}},
+    )
+    line = {"t": "playback", "source": "line", "tts": "ok", "clip": "-"}
+    horn = {"t": "playback", "source": "reflex", "tts": "no_words", "clip": "horn"}
+    trace = [
+        line | {"at_ms": 1, "start_ms": 150, "end_ms": 900},
+        line | {"at_ms": 2, "start_ms": 250, "end_ms": 900},
+        horn | {"at_ms": 3, "start_ms": 3, "end_ms": 903},
+    ]
+    assert all(o.passed for o in evaluate(scn, trace))
+    assert not all(o.passed for o in evaluate(scn, trace[1:]))
+
+
+@pytest.mark.parametrize(
+    ("filters", "prompt", "matches"),
+    [
+        ({"prompt_contains": "a sound"}, "It was a sound.", True),
+        ({"prompt_contains": ["a sound", "NOT"]}, "It was a sound.", False),
+        ({"prompt_contains": "A Sound"}, "It was a sound.", False),
+        ({"prompt_lacks": ["view", "door"]}, "It was a sound.", True),
+        ({"prompt_lacks": ["view", "sound"]}, "It was a sound.", False),
+        # Without a prompt there is nothing to lack: the filter does not hold.
+        ({"prompt_lacks": "view"}, None, False),
+    ],
+)
+def test_prompt_filters(scenario_with, filters, prompt, matches):
+    scn = scenario_with(
+        {"model_request": {"kind": "voice_turn", "count": 1, **filters}}
+    )
+    rec = {"t": "model_request", "at_ms": 1, "kind": "voice_turn", "prompt": prompt}
+    assert one(scn, [rec]).passed is matches

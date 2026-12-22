@@ -25,7 +25,8 @@
       "components/thinkpack-ota",
       "components/thinkpack-power",
       "components/thinkpack-protocol",
-      "components/thinkpack-rc522"
+      "components/thinkpack-rc522",
+      "components/wifi-sta"
     ]
   },
   {
@@ -47,7 +48,8 @@
       "components/thinkpack-ota",
       "components/thinkpack-power",
       "components/thinkpack-protocol",
-      "components/thinkpack-rc522"
+      "components/thinkpack-rc522",
+      "components/wifi-sta"
     ]
   },
   {
@@ -62,21 +64,30 @@
     "project": "esp32-cam-webserver",
     "path": "camera-vision/cam-webserver",
     "target": "esp32",
-    "fetch_bluepad32": false
+    "fetch_bluepad32": false,
+    "extra_paths": [
+      "components/wifi-sta"
+    ]
   },
   {
     "system": "esp32",
     "project": "esp32cam-llm-telegram",
     "path": "camera-vision/llm-telegram",
     "target": "esp32",
-    "fetch_bluepad32": false
+    "fetch_bluepad32": false,
+    "extra_paths": [
+      "components/wifi-sta"
+    ]
   },
   {
     "system": "esp32",
     "project": "gemini-vision",
     "path": "camera-vision/gemini-vision",
     "target": "esp32s3",
-    "fetch_bluepad32": false
+    "fetch_bluepad32": false,
+    "extra_paths": [
+      "components/wifi-sta"
+    ]
   },
   {
     "system": "esp32",
@@ -92,7 +103,8 @@
     "target": "esp32s3",
     "fetch_bluepad32": false,
     "extra_paths": [
-      "components/status-led"
+      "components/status-led",
+      "components/wifi-sta"
     ]
   },
   {
@@ -144,7 +156,8 @@
     "target": "esp32s3",
     "fetch_bluepad32": false,
     "extra_paths": [
-      "components/thinkpack-rc522"
+      "components/thinkpack-rc522",
+      "components/wifi-sta"
     ]
   },
   {
@@ -165,7 +178,8 @@
       "components/thinkpack-ota",
       "components/thinkpack-power",
       "components/thinkpack-protocol",
-      "components/thinkpack-rc522"
+      "components/thinkpack-rc522",
+      "components/wifi-sta"
     ]
   },
   {
@@ -186,7 +200,8 @@
       "components/thinkpack-ota",
       "components/thinkpack-power",
       "components/thinkpack-protocol",
-      "components/thinkpack-rc522"
+      "components/thinkpack-rc522",
+      "components/wifi-sta"
     ]
   },
   {
@@ -207,7 +222,8 @@
       "components/thinkpack-ota",
       "components/thinkpack-power",
       "components/thinkpack-protocol",
-      "components/thinkpack-rc522"
+      "components/thinkpack-rc522",
+      "components/wifi-sta"
     ]
   },
   {
@@ -228,7 +244,8 @@
       "components/thinkpack-ota",
       "components/thinkpack-power",
       "components/thinkpack-protocol",
-      "components/thinkpack-rc522"
+      "components/thinkpack-rc522",
+      "components/wifi-sta"
     ]
   },
   {
@@ -249,7 +266,8 @@
       "components/thinkpack-ota",
       "components/thinkpack-power",
       "components/thinkpack-protocol",
-      "components/thinkpack-rc522"
+      "components/thinkpack-rc522",
+      "components/wifi-sta"
     ]
   },
   {
@@ -270,7 +288,8 @@
       "components/thinkpack-ota",
       "components/thinkpack-power",
       "components/thinkpack-protocol",
-      "components/thinkpack-rc522"
+      "components/thinkpack-rc522",
+      "components/wifi-sta"
     ]
   },
   {

@@ -1,0 +1,42 @@
+# US-B4: a sound he cannot identify is put to the model as a change of unknown
+# source. This is the deterministic half: what the request says. Whether the
+# line he then speaks names a source is the judge's (phase 3).
+#
+# us-b3-still-room-stays-quiet with a sound in it: the same arena, start and
+# first line, so the view at 45 s is the one he spoke about at 15 s. A thud at
+# 40 s, 300 ms at 25 dB, is new since that line, so audio alone opens `speak`
+# (gate `A`), and speech_evidence_clause() must say so in the prompt: the view
+# has not changed, a sound did, he has no audio, and he is not to name it.
+#
+# At 15 s nothing had been compared yet, and the request makes no claim about
+# a change at all.
+id: us-b4-unknown-sound-is-not-named
+stories: [US-B4]
+seed: 7
+duration: 47s
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 5s, console: status}
+  - {at: 40s, sound: {peak_db: 25, dur: 300ms}}
+models:
+  planner: inline
+plant:
+  physics:
+    arena: arenas/walled-bay.yaml
+    start: {x_cm: 0, y_cm: 0, heading_deg: 0}
+responses:
+  - {status: 200, latency: 1s, call: stop, speak: "Open floor ahead."}
+default: {status: 200, latency: 1s, call: stop}
+expect:
+  - utterance: {source: planner, between: [15s, 17s], count: 1, text_contains: Open floor}
+  - model_request: {between: [15s, 15s], prompt_lacks: "sound level or character has changed", count: 1}
+  - model_request: {between: [45s, 45s], gate: A, speak_allowed: true, count: 1}
+  - model_request:
+      between: [45s, 45s]
+      prompt_contains:
+        - "The view has NOT changed"
+        - "sound level or character has changed"
+        - "NO audio"
+        - "Do NOT name, describe or guess what made it"
+      prompt_lacks: "The view has changed"
+      count: 1
