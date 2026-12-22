@@ -217,7 +217,7 @@
       "PRD-010": {
         "path": "docs/requirements/PRD-010-thinkpack-modular-toys.md",
         "title": "ThinkPack Modular Toy Boxes",
-        "status": "draft",
+        "status": "active",
         "created": "2026-04-11"
       },
       "PRD-011": {
@@ -229,7 +229,7 @@
       "PRD-012": {
         "path": "docs/requirements/PRD-012-balancebot.md",
         "title": "Balancebot",
-        "status": "draft",
+        "status": "active",
         "created": "2026-07-02"
       },
       "PRD-013": {
@@ -259,7 +259,7 @@
       "PRD-017": {
         "path": "docs/requirements/PRD-017-robocar-behaviour-twin.md",
         "title": "Robocar Behaviour Twin — Scenario-Driven UX Evaluation",
-        "status": "draft",
+        "status": "active",
         "created": "2026-11-05"
       },
       "ADR-001": {
@@ -343,7 +343,7 @@
       "ADR-014": {
         "path": "docs/decisions/ADR-014-thinkpack-espnow-mesh.md",
         "title": "ThinkPack ESP-NOW Mesh Communication",
-        "status": "proposed",
+        "status": "accepted",
         "created": "2026-04-11"
       },
       "ADR-015": {
@@ -367,7 +367,7 @@
       "ADR-018": {
         "path": "docs/decisions/ADR-018-pico-sdk-balancebot.md",
         "title": "Pico SDK Toolchain and Balancebot Control Architecture",
-        "status": "proposed",
+        "status": "accepted",
         "created": "2026-07-02"
       },
       "ADR-019": {
@@ -403,7 +403,7 @@
       "ADR-024": {
         "path": "docs/decisions/ADR-024-conversational-entity-and-multimodal-voice.md",
         "title": "Conversational Entity — Multi-Turn Multimodal Interaction, Autonomous VAD, and Expressive Personality",
-        "status": "proposed",
+        "status": "accepted",
         "created": "2026-09-13"
       },
       "ADR-025": {
@@ -439,7 +439,7 @@
       "ADR-030": {
         "path": "docs/decisions/ADR-030-robocar-behaviour-twin.md",
         "title": "Robocar Behaviour Twin",
-        "status": "proposed",
+        "status": "accepted",
         "created": "2026-11-05"
       },
       "ADR-031": {
@@ -451,7 +451,7 @@
       "ADR-032": {
         "path": "docs/decisions/ADR-032-robocar-live-conversation.md",
         "title": "Real-Time Conversation over the Gemini Live API",
-        "status": "proposed",
+        "status": "accepted",
         "created": "2026-11-07"
       },
       "ADR-033": {
@@ -469,7 +469,7 @@
       "ADR-035": {
         "path": "docs/decisions/ADR-035-printed-part-dimension-standard.md",
         "title": "A Shared Dimension Standard for Printed Parts",
-        "status": "proposed",
+        "status": "accepted",
         "created": "2026-11-09"
       },
       "ADR-036": {

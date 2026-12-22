@@ -1,6 +1,6 @@
 # ADR-030: Robocar Behaviour Twin
 
-**Status**: proposed
+**Status**: accepted
 **Date**: 2026-11-05
 **Confidence**: 5/10 (the firmware seams below are read from the code, not
 yet extracted; scenario and trace formats are sketches until the tracer

@@ -78,7 +78,7 @@ that system must do; PRD-002 covers vision and the planner in detail.
 | R14 | Speech through Gemini TTS streamed over SSE to a MAX98357A, in the active persona's voice (ADR-019) | done |
 | R15 | Voice turns from the PDM microphone: push-to-talk and hands-free VAD, answered by a flash model with the camera frame (ADR-024) | done |
 | R16 | Speaking and voice turns are rationed by budgets that stay tripped until reset (ADR-020, ADR-022) | done |
-| R17 | Real-time conversation over the Gemini Live API (ADR-032) | proposed; probe only (#619) |
+| R17 | Real-time conversation over the Gemini Live API (ADR-032) | partial: half-duplex conversation is built; barge-in is not (#619) |
 
 ### R-E. Connectivity, updates and observability
 

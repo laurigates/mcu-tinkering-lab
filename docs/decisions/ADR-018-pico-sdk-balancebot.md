@@ -1,6 +1,6 @@
 # ADR-018: Pico SDK Toolchain and Balancebot Control Architecture
 
-**Status**: proposed
+**Status**: accepted
 **Date**: 2026-07-02
 **Confidence**: 8/10
 

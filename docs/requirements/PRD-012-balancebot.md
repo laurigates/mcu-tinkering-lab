@@ -1,6 +1,6 @@
 # PRD-012: Balancebot
 
-**Status**: draft
+**Status**: active
 **Created**: 2026-07-02
 **Confidence**: 7/10
 

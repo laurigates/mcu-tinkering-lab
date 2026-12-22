@@ -1,13 +1,13 @@
 ---
 id: PRD-017
 title: Robocar Behaviour Twin — Scenario-Driven UX Evaluation
-status: draft
+status: active
 created: 2026-11-05
 ---
 
 # PRD-017: Robocar Behaviour Twin — Scenario-Driven UX Evaluation
 
-**Status**: draft
+**Status**: active
 **Created**: 2026-11-05
 **Confidence**: 5/10, self-assessed. The user stories are drawn from the
 firmware docs, ADRs and issues; none has been run as a scenario. Unverified:

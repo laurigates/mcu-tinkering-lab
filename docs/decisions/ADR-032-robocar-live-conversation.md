@@ -1,6 +1,6 @@
 # ADR-032: Real-Time Conversation over the Gemini Live API
 
-**Status**: proposed
+**Status**: accepted
 **Date**: 2026-11-07
 **Confidence**: 5/10 (the model, latency and output format are measured from a
 cloud container, not the robot's WiFi; nothing here has run on the XIAO, and the echo and

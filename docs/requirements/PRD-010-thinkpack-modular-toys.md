@@ -1,6 +1,6 @@
 # PRD-010: ThinkPack Modular Toy Boxes
 
-**Status**: draft
+**Status**: active
 **Created**: 2026-04-11
 **Confidence**: 6/10
 
@@ -349,4 +349,7 @@ Finderbox firmware. RC522 scanning. Hot-Cold proximity game. NFC Story Sounds wi
 
 ## Status
 
-Draft. Design phase -- no code yet.
+Active. The five boxes, the mesh and the shared behaviours are in
+`packages/thinkpack/` and `packages/components/thinkpack-*`. Two parts are
+still stubs: the Brainbox display only logs to serial, and the power manager
+only logs its beacon interval instead of setting it (FR-T22).
