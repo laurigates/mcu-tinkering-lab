@@ -328,18 +328,11 @@ static void ws_event(void *arg, esp_event_base_t base, int32_t id, void *event_d
 
 /* ------------------------------------------------------- voice-turn task */
 
-static size_t read_chunk(int16_t *dst, size_t n)
+static size_t read_chunk(int16_t *dst, size_t n, mic_stamp_t *stamp)
 {
-    size_t filled = 0;
-    while (filled < n) {
-        size_t got = 0;
-        if (mic_pdm_read(dst + filled, n - filled, &got, LIVE_MIC_READ_TIMEOUT_MS) != ESP_OK ||
-            got == 0) {
-            break;
-        }
-        filled += got;
-    }
-    return filled;
+    size_t got = 0;
+    (void)mic_pdm_read_stamped(dst, n, &got, stamp, LIVE_MIC_READ_TIMEOUT_MS);
+    return got;
 }
 
 static bool send_text(esp_websocket_client_handle_t c, const char *msg, size_t len)
@@ -628,6 +621,7 @@ esp_err_t live_session_run(const char *api_key)
 
     const size_t psram_start = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
     const uint32_t overflows_start = mic_pdm_overflows();
+    const uint32_t lost_start = mic_pdm_lost_ms();
     s_t_start_us = esp_timer_get_time();
     s_t_setup_us = 0;
     memset(&s_down, 0, sizeof(s_down));
@@ -677,7 +671,7 @@ esp_err_t live_session_run(const char *api_key)
         goto out;
     }
 
-    /* The words that set off the trigger, then the DMA's continuation of them
+    /* The words that set off the trigger, then the capture's continuation of them
      * (no flush, as in a VAD turn: voice_turn.c record_vad()). */
     backlog_n = ambient_listener_take_preroll(backlog, LIVE_BACKLOG_SAMPLES);
     /* One gain for the session, from the speech that opened it, so the level
@@ -708,7 +702,12 @@ esp_err_t live_session_run(const char *api_key)
         }
         int16_t *dst = backlog + backlog_n;
         const bool room = backlog_n + LIVE_CHUNK_SAMPLES <= LIVE_BACKLOG_SAMPLES;
-        const size_t got = read_chunk(room ? dst : s_chunk, LIVE_CHUNK_SAMPLES);
+        mic_stamp_t stamp;
+        const size_t got = read_chunk(room ? dst : s_chunk, LIVE_CHUNK_SAMPLES, &stamp);
+        if (room && (stamp.playing || stamp.cue)) {
+            /* The robot itself, captured before this session began. */
+            audio_clip_silence(dst, got);
+        }
         if (room) {
             if (backlog_n == 0 && gain.samples == 0) {
                 audio_clip_normalise(dst, got, &gain);
@@ -757,7 +756,8 @@ esp_err_t live_session_run(const char *api_key)
     int16_t *const chunk = s_chunk;
     char *const said = s_said;
     for (;;) {
-        const size_t got = read_chunk(chunk, LIVE_CHUNK_SAMPLES);
+        mic_stamp_t stamp;
+        const size_t got = read_chunk(chunk, LIVE_CHUNK_SAMPLES, &stamp);
         const uint32_t t = now_ms();
         const bool speech = got > 0 && chunk_is_speech(chunk, got, floor_db, margin_db);
         if (got > 0) {
@@ -780,7 +780,8 @@ esp_err_t live_session_run(const char *api_key)
             live_session_note_speech(&s_core, t);
             speech_chunks++;
         }
-        const bool allowed = got > 0 && live_session_upstream_allowed(&s_core, playing, t);
+        const bool allowed = got > 0 && live_session_upstream_allowed(&s_core, playing, t,
+                                                                      stamp.playing, stamp.end_ms);
         if (s_core.tool_pending) {
             memcpy(tool_id, s_core.tool_id, sizeof(tool_id));
             memcpy(tool_name, s_core.tool_name, sizeof(tool_name));
@@ -866,7 +867,8 @@ out:
             TAG,
             "session closed: %s after %u s | turns=%u waits=%u interrupts=%u | "
             "chunks sent=%u muted=%u speech=%u | reply %u ms audio | tokens=%u | "
-            "first audio %d ms after open | PSRAM low %u B (start %u) | mic overflows %u",
+            "first audio %d ms after open | PSRAM low %u B (start %u) | "
+            "mic overflows %u lost %u ms",
             live_end_name(end), (unsigned)secs, (unsigned)s_core.turns, (unsigned)s_core.waits,
             (unsigned)s_core.interrupts, (unsigned)s_core.chunks_sent,
             (unsigned)s_core.chunks_muted, (unsigned)speech_chunks,
@@ -874,7 +876,8 @@ out:
             (unsigned)s_core.total_tokens,
             s_down.first_audio_us ? (int)((s_down.first_audio_us - s_t_setup_us) / 1000) : -1,
             (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM), (unsigned)psram_start,
-            (unsigned)(mic_pdm_overflows() - overflows_start));
+            (unsigned)(mic_pdm_overflows() - overflows_start),
+            (unsigned)(mic_pdm_lost_ms() - lost_start));
     }
     /* The words heard have been dealt with, by the session or by its failure;
      * the latch they armed must not make the planner remark on them. */

@@ -679,6 +679,18 @@ add_executable(test_voice_preroll
 target_link_libraries(test_voice_preroll PRIVATE Threads::Threads m)
 add_test(NAME voice_preroll COMMAND test_voice_preroll)
 
+# -----------------------------------------------------------------------------
+# mic_ring_core (issue #1346: a starved microphone reader keeps its audio)
+#
+# Order and continuity across readers, the overwrite count, and the stamps that
+# say what noise the robot was making when a sample was captured.
+# -----------------------------------------------------------------------------
+add_executable(test_mic_ring_core
+    "${MAIN_SRC_DIR}/mic_ring_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_mic_ring_core.c"
+)
+add_test(NAME mic_ring_core COMMAND test_mic_ring_core)
+
 add_executable(test_voice_endpoint
     "${MAIN_SRC_DIR}/voice_endpoint.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/test_voice_endpoint.c"

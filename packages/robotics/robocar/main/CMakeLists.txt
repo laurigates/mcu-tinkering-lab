@@ -40,6 +40,7 @@ idf_component_register(
         "sound_clips.c"
         "audio_player.c"
         "mic_pdm.c"
+        "mic_ring_core.c"
         "mic_dump.c"
         "ambient_listener.c"
         "ambient_listener_core.c"
