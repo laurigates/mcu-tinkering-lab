@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Teuvon päivitykset</h1>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<p>Kirjoita tilauskoodi, jonka Teuvo kertoi.</p>
+<form method="post" action="/tilaus">
+<label for="koodi">Tilauskoodi</label>
+<input id="koodi" name="koodi" required maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false">
+<button>Näytä tarjous</button>
+</form>
+{% endblock %}

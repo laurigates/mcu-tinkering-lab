@@ -1,0 +1,45 @@
+# Teuvo's upgrade desk: the concierge service and its order page (PRD-014).
+# Run from the repo root as `just robocar-concierge::<recipe>`.
+
+_dir := source_directory()
+_uv := "cd " + quote(_dir) + " && uv run --locked --quiet"
+
+default:
+    @just --list
+
+# Unit tests, and the MQTT session tests when mosquitto is installed
+test *args:
+    {{_uv}} pytest {{args}}
+
+# Type-check src/
+typecheck:
+    {{_uv}} ty check src
+
+# What CI runs
+check: typecheck test
+
+[doc("Start the service, the page and the tunnel in containers (needs service.env, page.env, tunnel.env, fees.toml)")]
+up:
+    docker compose --project-directory {{quote(_dir)}} up -d --build
+
+# Stop the containers; orders are kept
+down:
+    docker compose --project-directory {{quote(_dir)}} down
+
+# Follow the logs
+logs *services:
+    docker compose --project-directory {{quote(_dir)}} logs -f {{services}}
+
+[doc("A phone action from the host, e.g. `ctl list` or `ctl approve 12 1`")]
+[positional-arguments]
+ctl +line:
+    docker compose --project-directory {{quote(_dir)}} exec service teuvo-concierge ctl "$@"
+
+[doc("Publish a request as a robot would, until the firmware can (#853)")]
+request summary="A small gripper" category="motion" device="a1b2c3" host="localhost":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    jq -cn --arg req_id "$(openssl rand -hex 8)" --arg device_id {{quote(device)}} \
+        --arg category {{quote(category)}} --arg summary {{quote(summary)}} \
+        '{$req_id, $device_id, $category, $summary, lang: "fi"}' \
+        | mosquitto_pub -h {{quote(host)}} -q 1 -t {{quote("teuvo/" + device + "/upgrade/request")}} -s
