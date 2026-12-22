@@ -49,14 +49,15 @@ top side; everything else is through-hole.
 | A5 | CJMCU-2317 (MCP23017), in female headers under all 30 holes | main | On mux channel 2, address 0x20; see [The GPIO expander](#the-gpio-expander) |
 | J18 | 2×10 pin header, 2.54 mm | main | The expander's GPIOs, in the module's own order; see [The GPIO expander](#the-gpio-expander) |
 | U2 | AMS1117-3.3, SOT-223 | main | The main board's 3V3; the XIAO's 3V3 pad stays open |
-| D1 | B5819W Schottky, SOD-123 | main | Between the main board's 5V and the ribbon's 5V conductors (net `XIAO_5V`), beside J1: the XIAO's 5V pad is its USB-C VBUS |
+| D1 | B5819W Schottky, SOD-123 | main | Between the main board's 5V, through JP1, and the ribbon's 5V conductors (net `XIAO_5V`), beside J1: the XIAO's 5V pad is its USB-C VBUS |
+| JP1 | Solder jumper, open as delivered (r2) | main | In D1's feed, above J21: open for USB work, bridged to run from the pack; see [The USB / BAT jumper](#the-usb--bat-jumper) |
 | C1–C3 | 470 µF 16 V electrolytic, 8 × 10.5 mm | main | Bulk on the 5V trunk for the PCA9685 V+ and TB6612FNG VM (C1, C2), and beside the MAX98357A Vin (C3) |
 | C4–C6 | 100 nF, 0805 | main | PCA9685 VCC, TCA9548A VIN, MCP23017 VCC (C6, beside the CJMCU-2317's socket) |
 | C7, C8 | 22 µF 16 V tantalum, 3528 | main | AMS1117 input and output |
 | R1 | 100 Ω, 0805 | main | Buzzer series resistor |
 | R2–R11 | 2.2 kΩ, 0805 | main | Pull-ups on mux channels 0–4 (R10, R11 on channel 2; R34–R37 on channels 5 and 6 from r2); see [Pre-fab review](#pre-fab-review-810) |
-| R12, R13 | 2.2 kΩ, 0805 | main | Pull-ups on the upstream I2C bus (the XIAO's SDA and SCL), beside C5 in the row behind A3 |
-| F1 | 4 A hold PTC fuse, 16 V, 1812 (BSMD1812-400-16V) | main | After the power switch Q2, ahead of everything else on VBAT, at the rear edge between Q2 and J4; see [The power switch](#the-power-switch) |
+| R12, R13 | 10 kΩ, 0805 (C17414; 2.2 kΩ on r1) | main | Pull-ups on the upstream I2C bus (the XIAO's SDA and SCL), beside C5 in the row behind A3 |
+| F1 | 4 A hold PTC fuse, 16 V, 2920 (BSMD2920-400-16V, C910845; an 1812 on r1) | main | After the power switch Q2, ahead of everything else on VBAT, at the rear edge between Q2 and J4; see [The power switch](#the-power-switch) |
 | Q1, Q2 | DMP3018SFV P-MOSFET, PowerDI3333-8 (C461075) | main | Back to back: Q1 blocks a reversed pack, Q2 is the switch; see [The power switch](#the-power-switch) |
 | R14, R15 | 100 kΩ (C149504), 10 kΩ (C17414), 0805 | main | Q1/Q2 gate pull-up and gate resistor |
 | Q3, R16 | 2N7002 (C8545), 10 kΩ 0805 (C17414) | main | The latch's hold FET and its HOLD pull-down |
@@ -73,10 +74,10 @@ top side; everything else is through-hole.
 | J20 | USB-C receptacle, USB 2.0 16-pin (HRO TYPE-C-31-M-12, C165948) | main | Charge-only port at the right edge; not the XIAO's USB-C, and not connected to its 5V pin |
 | J21 | JST-XH 3-pin | main | Pack balance lead: only pin 2, the cells' midpoint, is wired |
 | J4 | JST VH 4-pin (B4P-VH), 3.96 mm | main | LM2596 module: IN+, IN−, OUT+, OUT−, at the rear edge turned 180° so IN+ is its right-hand pin, nearest F1; the silkscreen prints "O- O+ I- I+" above the pins, left to right, and "SET LM2596 TO 5.0V FIRST" beside it |
-| J5, J6 | JST-XH 2-pin | main | Left and right motor, side by side at A1's motor outputs |
+| J5, J6 | JST-XH 2-pin | main | Left and right motor, side by side at A1's motor outputs (silkscreen "MOTOR L", "MOTOR R", pins "1" and "2") |
 | J7, J8 | JST-XH 4-pin | main | RCWL-1601 front and rear, I2C mode: VCC, SCL, SDA, GND (silkscreen "V C D G"); side by side at the front edge |
 | J9 | JST-XH 4-pin | main | SSD1306 0.91" OLED: GND, VCC, SCL, SDA (silkscreen "G V C D") |
-| J22, J23 | JST-XH 4-pin (r2) | main | VL53L4CD cliff sensors (Adafruit 5396), front left on mux channel 5, front right on channel 6: VIN, GND, SCL, SDA, the breakout's JP2 order; XSHUT and GPIO1 stay unwired ([ADR-040](../../../../../docs/decisions/ADR-040-robocar-tof-cliff-sensors.md)) |
+| J22, J23 | JST-XH 4-pin (r2) | main | VL53L4CD cliff sensors (Adafruit 5396), front left on mux channel 5, front right on channel 6: GND, VCC, SCL, SDA (silkscreen "G V C D"), the order of J9 and of Qwiic, so an XH-to-Qwiic lead fits. The breakout's own JP2 starts VIN, GND: a lead soldered to JP2 crosses its first two wires; XSHUT and GPIO1 stay unwired ([ADR-040](../../../../../docs/decisions/ADR-040-robocar-tof-cliff-sensors.md)) |
 | R34–R37 | 2.2 kΩ, 0805 (C17520) (r2) | main | Pull-ups on mux channels 5 and 6, beside J22 and J23 |
 | J24, J25 | JST-XH 2-pin (r2) | main | Left and right headlight: a 2835 cool-white LED on a lead, anode on pin 1 (5V), cathode on pin 2 |
 | Q4, Q5 | BC337, TO-92 (owned) (r2) | main | Low-side headlight switches, driven from PCA9685 channels 14 and 15; see [Headlights](#headlights) |
@@ -111,6 +112,23 @@ expects, the 2N2222 and S8050 are EBC):
 
 The RGB LEDs on PCA9685 channels 0–5 stay on the module's own columns and
 serve as blinkers; nothing on the carrier changes for them.
+
+## The USB / BAT jumper
+
+JP1 is a solder jumper between the 5V trunk and D1
+([#1252](https://github.com/laurigates/mcu-tinkering-lab/issues/1252), #1315).
+On the balancebot a USB-C host did not enumerate the XIAO while the buck already
+held its 5V pad, which is its VBUS, at 4.9 V through the same diode (#1230).
+Whether the ESP32-S3 on this robot does the same is not measured.
+
+| JP1 | USB | Pack |
+|---|---|---|
+| Open (as delivered, "USB: OPEN") | Enumerates with the pack connected | Powers everything on the main board, not the XIAO: it needs USB |
+| Bridged ("BAT: CLOSE") | Connect USB before switching the pack on | Powers everything: the robot runs untethered |
+
+With JP1 open and no USB, the XIAO has no supply, so it cannot hold the power
+latch on: the pack is on only while the button is held. Bridge JP1 before the
+first untethered run.
 
 ## The three heads
 
@@ -150,8 +168,11 @@ Q1, then Q2 and F1 to VBAT.
   the −4.5 V RDS(on) row, at most 21 mΩ (DS40134 Rev. 3-2). Channel loss at the
   3.4 A stall current is about 0.24 W per FET (estimate). The block has no gate clamp, so it
   is 2S only; the balancebot's 3S/4S version is #1273.
-- **F1** is the 4 A hold part of #810 (the block's own is 3 A), now after the
-  FETs. The 23 mm of `PACK_IN` from J3 to Q1's drain has no fuse ahead of it;
+- **F1** is a 4 A hold, 8 A trip part (the block's own is 3 A), after the
+  FETs. It is a 2920 since #906: in 1812 this rating comes only from Chinese
+  makers, and the 2920 pads also take Bourns MF-LSMF400/16X-2. It holds 3.36 A at
+  40 °C and 3.01 A at 50 °C, against 2.4–3.1 A at full load, so a hot robot at
+  full load can trip it. The 23 mm of `PACK_IN` from J3 to Q1's drain has no fuse ahead of it;
   the pack's BMS covers a short there. The charger's branch off `PACK_IN` has
   its own fuse, F2.
 - **Latch.** One button (J19, a chassis push button on a JST-XH lead) closes
@@ -227,6 +248,14 @@ comparison against the MP2672A, and every number below.
   0.83 A into the pack (0.96 A at the maximum), where ADR-038's estimate was
   1 A from 2 A of input. For 2 × 18650 of 2500–3500 mAh that is 3–4.5 hours
   (estimate, not measured).
+- **PG and CD reach the expander** (#1315). `CHG_PG` is the MCP23017's GPB1: low
+  while the port has a good 5 V input. It is open drain, so firmware turns on
+  GPB1's internal pull-up. `CHG_CD` is GPA7: high stops the charge and puts the input in
+  high impedance, which also takes PG high; the charger's own 900 kΩ pull-down
+  keeps charging on while the pin is unconfigured or the robot is off, and firmware's
+  init already drives GPA7 low. Firmware
+  does not use either yet (#1271). Both are on J18 too, so a jumper wire there can read
+  PG or drive CD.
 - **No power path.** With the robot on, the robot's load comes out of the
   charge current first, and the charger cannot see the current fall at the end
   of the cycle, so it holds 4.20 V per cell until its 12 hour timer ends it.
@@ -248,7 +277,9 @@ comparison against the MP2672A, and every number below.
   (#1306, decided 2026-11-27); a 1 MΩ / 1 MΩ bias on MID, or series
   resistance in it, are the fixes if it misbehaves.
 - **No cell temperature sensing.** R27 (10 kΩ) stands in for an NTC the pack
-  does not carry, so TS always reads "normal". Only the BMS (if it has an NTC
+  does not carry, so TS always reads "normal": R25 (5.1 kΩ) over R26 (22 kΩ) and R27
+  put it at 57.4 % of REGN, in the middle of the 44.75–68.25 % window. A pack with
+  a 103AT NTC needs the block's 5.23 kΩ and 30.1 kΩ instead. Only the BMS (if it has an NTC
   input) and the part's own thermal regulation (120 °C) limit a hot charge.
 - **Heat.** About 0.45 W in U5 (0.51 W at the maximum) and 0.1 W in L1 at 1.35 A
   input; 16 °C rise at the die at the datasheet's JEDEC θJA of 32.4 °C/W, which
@@ -334,8 +365,9 @@ names every hole, and "CHIP SIDE UP" is printed below it.
   | 3–10 | GPB0–GPB7 | GPA0–GPA7 |
 
   The silkscreen prints "B" and "A" over the top end and "3V3" and "GND" under
-  row 1. The nets are `EXP_GPA0`…`EXP_GPB7`, `EXP_INTA` and `EXP_INTB`. GPA7
-  and GPB7 are outputs only (MCP23017 datasheet DS20001952D, p. 11).
+  row 1. The nets are `EXP_GPA0`…`EXP_GPB7`, `EXP_INTA` and `EXP_INTB`, except
+  the three the board uses: GPB0 is `PWR_SENSE`, GPB1 `CHG_PG` and GPA7
+  `CHG_CD`. GPA7 and GPB7 are outputs only (MCP23017 datasheet DS20001952D, p. 11).
 
 ## The TCA9548A socket
 
@@ -372,7 +404,7 @@ Through-hole pin headers on the main board, each pin's net printed beside it.
 
 | Ref | Pins | For |
 |---|---|---|
-| J11 | +3V3, +5V, GND, VBAT | Meter probes. VBAT's only neighbour is GND, so a slipped probe cannot put the pack on a logic rail |
+| J11 | +3V3, GND, +5V, GND, VBAT | Meter probes. Each rail's only neighbours are GND (#969), so a slipped probe cannot join two rails |
 | J12 | GND, SDA, SCL, MUX_RST | Logic analyser on the upstream I2C bus and the mux reset, on the main board's side of the ribbon |
 | J13 | GND, GND | Scope ground clip, beside the MAX98357A and C3 |
 | J14 | GND, GND | Scope ground clip, beside the AMS1117 |
@@ -451,7 +483,7 @@ prints the layout figures quoted here.
 | 1 | SMD ground pads reach the B.Cu plane only through thin tracks | **Fixed.** The committed board had one GND via. `[fanout]` in [`board.toml`](board.toml) adds a via beside every SMD GND pad and fails the route if C1, C2, C4, C5, C7, C8 or U2's GND pin gets none. C3's GND pad takes a fixed track to J13's through-hole pad instead, so `carrier-review` lists it as having no via (see [Pre-order review](#pre-order-review-2026-10-21)) |
 | 2 | Copper and parts close to the saw cuts | **Fixed for copper:** pours stop 1 mm short of each cut (#811), and head 2's top band now reaches 1 mm past its cut. One head 3 track stays about 0.7 mm from the y 70.5 cut (0.71 mm, HEAD3_UART0_TX, on the committed board; Freerouting picks the net): a wider band there left HEAD3_PIEZO unroutable past J17, and J17 has no room to move. That is above the board's 0.5 mm copper-to-edge clearance, and the saw runs in the waste strip. **Parts:** every SMD part is on the main board, at least 20 mm from a cut. The through-hole parts within 2 mm of a cut, measured from the courtyard, are J17 (0.96 mm from the y 70.5 cut), H7 (1.01 mm, an M2 hole the cradle fixes), J16 (1.56 mm), and A4 and J18 (1.7 mm, socket headers); flex cracks SMD ceramics, and none of these is one |
 | 3 | Silkscreen under 1.0 mm | **Fixed where it fits:** R10, R11 and the HEAD 1 and HEAD 2 labels are now 1.0 mm. J18's labels, HEAD 3, the CJMCU-2317 pin names inside its socket and, since the TCA9548A clone's second row (2026-11-02), C5, R2–R9, R12, R13 and J7's and J8's labels stay at 0.8 mm: at 1.0 mm DRC finds them overlapping a neighbour's outline or pads. Text strokes are 0.15 mm or more, JLCPCB's minimum: 40 footprint texts (references, J3's "−" and "+", BZ1's "+") are 0.15 mm, the resized references and `[silk] texts` 0.16 mm. Footprint silkscreen lines are widened to 0.15 mm since `pcb/silk.py` (some were 0.10–0.127 mm) |
-| 4 | I2C pull-ups too weak for 400 kHz | **Fixed on the channels:** R2–R11 go from 10 kΩ to 2.2 kΩ (the reasoning is on them in `hardware.toml`). **Upstream** of the mux the breakout's 10 kΩ now has R12 and R13 (2.2 kΩ, fitted) in parallel, about 1.8 kΩ, across the 10–15 cm ribbon (N-4 below). Still probe SDA and SCL on J12 with a scope at the first power-up; if the 30–70 % rise time is over 300 ns, set `I2C_MASTER_FREQ_HZ` to 100 kHz (1000 ns allowed) |
+| 4 | I2C pull-ups too weak for 400 kHz | **Fixed on the channels:** R2–R11 go from 10 kΩ to 2.2 kΩ (the reasoning is on them in `hardware.toml`). **Upstream** of the mux the breakout's 10 kΩ now has R12 and R13 (2.2 kΩ, fitted) in parallel, about 1.8 kΩ, across the 10–15 cm ribbon (N-4 below); r2 makes them 10 kΩ, because the mux puts an open channel's pull-ups in parallel and the sum passed 3 mA (#1315). Still probe SDA and SCL on J12 with a scope at the first power-up; if the 30–70 % rise time is over 300 ns, set `I2C_MASTER_FREQ_HZ` to 100 kHz (1000 ns allowed) |
 | 5 | No fuse on the pack input | **Fixed:** F1, a 4 A hold, 16 V PTC beside J3 (the 3 A part first fitted derated below the load, SF-4 below), ahead of the LM2596 lead and J11's VBAT pin |
 | 6 | No low-battery cutoff | **Fixed on the carrier (ADR-038, #1270; laid out in #1280).** The LM2596's ON/OFF pin (pin 5) is tied to ground on the common module's own board, and J4 carries only IN and OUT, so the carrier cuts the pack input instead: Q1/Q2 are a P-MOSFET switch driven by a push-button soft latch, firmware holds HOLD (D7) high and releases it to switch off, and a 100 kΩ / 22 kΩ divider (R17, R18) puts the switched pack on D3 for the firmware cutoff (#1271). The pack's BMS stays as the backup; see [The power switch](#the-power-switch) |
 | 7 | Buck dropout | **Nothing to build.** WIRING.md's figure stands: the LM2596 needs about 1.25 V of headroom at 3 A (SNVS124G, Figure 7-6), so 5 V sags below about 6.3 V of pack |
@@ -470,10 +502,10 @@ through-hole pads join the layers).
 |---|---|---|---|
 | BL-1 | The board said not to order it | "PROVISIONAL: do not order" on the silkscreen and in `board.toml` | Removed. Lauri's [bench checks](#pre-order-checks-still-owed-lauri) come before paying |
 | BL-2 | The ribbon put +5V straight on the XIAO's 5V pad, its USB-C VBUS: a USB cable and the LM2596 feed each other | J1:1 and J1:14 on +5V | D1, a B5819W (C8598), from +5V to a new `XIAO_5V` net on J1's 5V pins, 3.3 mm from J1:14. The XIAO sees 5V less about 0.4 V; USB reverse-biases D1 |
-| SF-1 | Every 5V path to the motors, servos and head changed layer through one 1.0/0.5 mm via, the LDO and amplifier through another | Via (42.35, 63.40) alone joined J4 to A1:8, A2:1, C1, C2, C7, J11 and J1; via (49.46, 73.75) to U2 and A4; via (36.41, 89.59) to C3. J4:3 to A1:8 76.2 mm, to A2:1 85.0 mm, to U2:3 30.7 mm, to A4:1 49.1 mm (0.6 mm at the narrowest) | A fixed F.Cu trunk ([`board.toml`](board.toml) `[[tracks]]`), no via: J4:3 to C1 to C2 at 1.5 mm, C2 to A1:8 at 2.0 mm, on to A2:1 at 1.5 mm; the LDO and amplifier branch at 1.0 mm from C2 by C7, U2:3, A4:3 and A4:1 to C3. J4:3 to A1:8 74.4 mm, to A2:1 79.9 mm, to U2:3 63.8 mm, to A4:1 85.2 mm, all 0 vias. The +5V vias left are on the routed feed to D1 and J11 |
+| SF-1 | Every 5V path to the motors, servos and head changed layer through one 1.0/0.5 mm via, the LDO and amplifier through another | Via (42.35, 63.40) alone joined J4 to A1:8, A2:1, C1, C2, C7, J11 and J1; via (49.46, 73.75) to U2 and A4; via (36.41, 89.59) to C3. J4:3 to A1:8 76.2 mm, to A2:1 85.0 mm, to U2:3 30.7 mm, to A4:1 49.1 mm (0.6 mm at the narrowest) | A fixed F.Cu trunk ([`board.toml`](board.toml) `[[tracks]]`), no via: J4:3 to C1 to C2 at 1.5 mm, C2 to A1:8 at 2.0 mm, on to A2:1 at 1.5 mm; the LDO and amplifier branch at 1.0 mm from C2 by C7, U2:3, A4:3 and A4:1 to C3. J4:3 to A1:8 70.9 mm, to A2:1 76.4 mm, to U2:3 60.3 mm, to A4:1 81.7 mm, all 0 vias. The +5V vias left are on the routed feed to D1 and J11 |
 | SF-2 | The LM2596 lead was a JST XH, 3 A per contact on AWG 22 (JST XH sheet), under up to about 3.4 A on OUT+ with both motors stalled | XH 4, 2.5 mm | JST VH 4 (B4P-VH, 3.96 mm): 10 A AC/DC on AWG 16, wire AWG 22–16 (JST VH sheet, LCSC C160317's datasheet). Same pin order, registry `lm2596-buck-module-vh4` |
 | SF-3 | The TB6612FNG, MAX98357A and TCA9548A fit their sockets turned 180°, which puts a supply on GND | No pin names at the sockets | 1.0 mm names inside each outline: A1 "VM", "PWMA" (pads 8, 9) and "GND" (pads 1, 16); A4 "Vin", "LRC" (pads 1, 7); A3 "VIN", "SC7" (pads 1, 24) |
-| SF-4 | F1 derated below the load: BSMD1812-300-16V holds 2.55 A at 40 °C and 2.28 A at 50 °C (BHFUSE BSMD1812 datasheet, Thermal Derating Chart) against 2.4–3.1 A into the LM2596 at full load | 3 A hold, 6 A trip, C883162 | BSMD1812-400-16V, C47263807 (Extended, 15,582 in stock on 2026-10-21): 4 A hold, 8 A trip, 16 V; 3.48 A at 40 °C, 3.16 A at 50 °C. Same 1812 footprint, JLCPCB rotation 0. At 50 °C the 3.1 A full load leaves 2 % below the 3.16 A hold, so a hot robot at full load can trip it; not changed |
+| SF-4 | F1 derated below the load: BSMD1812-300-16V holds 2.55 A at 40 °C and 2.28 A at 50 °C (BHFUSE BSMD1812 datasheet, Thermal Derating Chart) against 2.4–3.1 A into the LM2596 at full load | 3 A hold, 6 A trip, C883162 | BSMD1812-400-16V, C47263807 (Extended, 15,582 in stock on 2026-10-21): 4 A hold, 8 A trip, 16 V; 3.48 A at 40 °C, 3.16 A at 50 °C (replaced by a 2920 in r2, #906). Same 1812 footprint, JLCPCB rotation 0. At 50 °C the 3.1 A full load leaves 2 % below the 3.16 A hold, so a hot robot at full load can trip it; not changed |
 | SF-4 (tracks) | F1 guarantees a trip only at 8 A, but PACK_IN and VBAT were routed at 1.0 mm. IPC-2221 puts 1.0 mm of external 1 oz copper at about +32 °C at 4 A and about +155 °C at 8 A (estimates) | PACK_IN J3:2 to F1:1 16.1 mm at 1.0 mm; VBAT F1:2 to J4:1 30.3 mm, 0.75 mm at the narrowest (two segments, 7.2 mm); 0 vias each | Fixed F.Cu `[[tracks]]` at 2.0 mm, no via: PACK_IN from J3:2 down and under the XT30, below its pins, to F1:1 (21.0 mm of centreline); VBAT from F1:2 between A1's GND pins and J3's pads (0.55 mm from each) to J4:1 (32.5 mm). J11's VBAT pin stays on the routed 1.0 mm B.Cu feed from J4:1 (85.7 mm, 1 via), which carries only a meter probe |
 | SF-5 | Four claims in the #810 table did not reproduce | C1–C3 "beside" their pins (41.4, 22.7 and 44.1 mm of track); J17 "1.5 mm" from a cut; strokes "0.16 mm or more"; the CPL "carries KiCad's rotations" | C3 moved beside A4's Vin, 6.9 mm of track. C1 and C2 cannot sit beside their pins (no room); the table now gives their trunk distances, 52.1 and 36.8 mm with no via. J17 0.96 mm, strokes 0.15 mm, and the ordering step, corrected above and below |
 | SF-6 | Silkscreen under JLCPCB's 0.15 mm, polarity marks too small | Footprint lines 0.10–0.127 mm; the CJMCU-2317 warning at 0.8 mm | Footprint lines widened to 0.15 mm by build_board.py; "+" at 1.0 mm beside C1, C2, C3, C7 and C8 pad 1; "CHIP SIDE UP / LABELS FACE DOWN" at 1.0 mm |
@@ -485,18 +517,18 @@ through-hole pads join the layers).
 The repo has no do-not-fit convention: every carrier part is in the BOM and
 CPL, so R12, R13 and C6 are fitted.
 
-`carrier-review` on the committed board (#1280, after the second pre-fab
-review round) reports seven flags, none gating:
+`carrier-review` on the committed board (2026-12-22, the r2 changes of #1315)
+reports seven flags, none gating:
 
 - C10 (VBUS) sits 4.3 mm from U5:23, and C19 6.8 mm from U5:12 and 8.2 mm
   from U5:17 (the bootstrap loop above).
 - C4, C5 and C6 are 3.6, 5.3 and 5.5 mm from their modules' pins (each module
   decouples at its chip).
-- C6:2 and J20's four GND pads have no via within 2.5 mm. J20's pads tie to
+- C3:2 and J20's four GND pads have no via within 2.5 mm. J20's pads tie to
   its through-hole shield, which joins both layers, and join the pour solid
   (`[pour] solid_pads`).
 
-The main board has 229 GND vias (stitching, fanout and the vias route_board
+The main board has 199 GND vias (stitching, fanout and the vias route_board
 puts in pockets of fill), and `carrier-measure plane` finds one GND plane
 component of 5 mm² or more.
 
@@ -573,12 +605,12 @@ paying for the order.
    In the Gerber preview check the outline and the `r<N> <sha7> <pcb8>` text under
    the title (it must match the zip's name).
 4. **Assembly (optional):** *PCB Assembly*, *Economic*, top side, with the two
-   CSVs. Thirteen LCSC numbers are Extended, so thirteen feeder fees: C1–C3
-   (C96179), C7–C8 (C8020), F1 (C47263807), F2 (C883156), Q1–Q2 (C461075, 573
+   CSVs. Eleven LCSC numbers are Extended, so eleven feeder fees: C1–C3
+   (C96179), C7–C8 (C8020), F1 (C910845), F2 (C883156), Q1–Q2 (C461075, 573
    in stock on 2026-12-12), D2–D3 (C3031887), U5 (C2761614, 371 in stock), L1 (C435392), J20
-   (C165948), C13–C15 (C309062), C20 (C128532), R25 (C17739)
-   and R26 (C21841); the rest are Basic or Preferred (`python3 -m kicad.lcsc
-   --project packages/robotics/robocar`, 2026-11-26). JLCPCB's stock and part status were checked on
+   (C165948), C13–C15 (C309062) and C20 (C128532); the rest are Basic or Preferred (`python3 -m kicad.lcsc
+   --project packages/robotics/robocar`, 2026-11-26, before F1, R12, R13, R25 and R26 changed: `carrier-fab` checks
+   the new numbers). JLCPCB's stock and part status were checked on
    2026-10-16, the 2.2 kΩ pull-ups (C17520) on 2026-10-18, and F1, D1, C6,
    R12 and R13 on 2026-10-21 (the comments in `hardware.toml` record the
    figures). The CPL's rotations already include each LCSC part's offset
@@ -602,7 +634,7 @@ paying for the order.
    | 1 | 1×6 female header, plus six single female sockets from a breakaway strip for the channel 8–13 PWM pins (PCA9685; how those pins reach the carrier is pre-order check 3) |
    | 1 | 2×8 pin header, 2.0 mm pitch (J1; the head's is on the head panel's list) |
    | 2 | 2×8 IDC plug (female, 2.0 mm pitch), and 16-way flat ribbon at 1.0 mm pitch, 10–15 cm per cable (Lauri, 2026-10-16; 2×7 and 14-way before ADR-038) |
-   | 2 | 1×4 pin header (J11, J12) |
+   | 1 + 1 | 1×5 and 1×4 pin header (J11, J12) |
    | 3 | 1×2 pin header (J13, J14, J15) |
    | 1 | XT30 PCB socket (XT30PW-M) |
    | 1 | JST VH 4-pin header B4P-VH (C160317 at LCSC), a VHR-4N housing and four SVH-41T-P1.1 crimps for AWG 20–16 (J4, the LM2596 lead) |

@@ -30,4 +30,5 @@ A4 = { above = 21.0, source = "estimate: Adafruit MAX98357A in female headers, 8
 A5 = { above = 14.0, source = "estimate: CJMCU-2317 in female headers, 8.5 + 2.5 + 1.6 + ~1.4 parts" }
 J3 = { above = 8.0, source = "estimate: AMASS XT30PW-M horizontal body" }
 J4 = { above = 12.0, source = "estimate: JST VH B4P-VH vertical header" }
-F1 = { above = 2.0, source = "estimate: 1812 PTC, BSMD1812 body under 2 mm" }
+F1 = { above = 2.0, source = "estimate: 2920 PTC, Bourns MF-LSMF body up to 1.6 mm; BSMD2920 not checked" }
+JP1 = { above = 0.5, outline = [-1.15, -0.75, 1.15, 0.75], source = "estimate: solder across the two pads" }
