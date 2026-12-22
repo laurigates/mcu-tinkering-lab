@@ -869,8 +869,9 @@ static void mqtt_command_received(const char *line)
 static void handle_wifi_cmd(const char *buf)
 {
     static const char k_forget[] = "wifi forget ";
-    if (strncmp(buf, k_forget, sizeof(k_forget) - 1) == 0) {
-        const char *ssid = buf + sizeof(k_forget) - 1;
+    const size_t prefix_len = strlen(k_forget);
+    if (strncmp(buf, k_forget, prefix_len) == 0) {
+        const char *ssid = buf + prefix_len;
         if (credentials_nvs_forget_wifi(ssid)) {
             wifi_join_request_reload();
             printf("wifi: forgot '%s'\n", ssid);
