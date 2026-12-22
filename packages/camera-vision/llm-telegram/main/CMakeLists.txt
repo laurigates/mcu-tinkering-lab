@@ -14,9 +14,7 @@ idf_component_register(
         esp_https_server
         esp32-camera
         nvs_flash
-        esp_wifi
-        esp_netif
-        esp_event
+        wifi-sta
         json
         mbedtls
         esp_timer
