@@ -55,8 +55,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from hardware import Board
+from hardware import Board, HardwareError
 from hardware.model import BUY
+from hardware.quote import Quote
+from hardware.quote import parse as parse_quote
 
 from . import footprints, library, symbols
 from .errors import KicadError
@@ -73,6 +75,7 @@ PART_KEYS = frozenset(
         "value",
         "lcsc",
         "buy",
+        "quote",
         "no_connect",
         "pin_numbers",
     }
@@ -147,6 +150,7 @@ class PartSpec:
     ]  # pin name -> symbol pin numbers; {} with pin_numbers
     perfboard: PerfboardSpec
     stock: StockSpec | None = None  # None: the entry has no [stock] table
+    quote: Quote | None = None  # what `buy`, else `lcsc`, cost, and when
 
 
 def entry_path(slug: str, repo_root: Path = REPO_ROOT) -> Path:
@@ -200,6 +204,10 @@ def parse(data: dict[str, Any], slug: str, path: Path) -> PartSpec:
     buy = _string(where, part, "buy")
     if buy and not BUY.fullmatch(buy):
         raise KicadError(f"{where}: buy {buy!r} does not match {BUY.pattern}")
+    try:
+        quote = parse_quote(where, part)
+    except HardwareError as e:
+        raise KicadError(str(e)) from None
     no_connect = part.get("no_connect", [])
     if not isinstance(no_connect, list) or not all(
         isinstance(n, str) and n for n in no_connect
@@ -234,6 +242,7 @@ def parse(data: dict[str, Any], slug: str, path: Path) -> PartSpec:
         pins=pins,
         perfboard=_perfboard(path, data.get("perfboard", {}), footprint),
         stock=_stock(path, data["stock"]) if "stock" in data else None,
+        quote=quote,
     )
 
 

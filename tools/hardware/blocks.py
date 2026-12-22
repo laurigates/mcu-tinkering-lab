@@ -46,7 +46,7 @@ _HEAD_KEYS = {"name", "source", "note"}
 _RAIL_KEYS = {"name", "from", "to"}
 # What an instance may change on a block part. The part slug, kind and ref
 # are the block's design (ref comes from `refs`), not a per-project choice.
-_OVERRIDES = {"name", "note", "value", "lcsc", "buy"}
+_OVERRIDES = {"name", "note", "value", "lcsc", "buy", "quote"}
 _REF = re.compile(r"[A-Z]+[0-9]+")
 _ID = re.compile(r"[a-z][a-z0-9_]*")
 # Tables whose `from`/`to` may name a part pin, and so a port.
@@ -167,6 +167,8 @@ def expand(
             if name in parts:
                 raise HardwareError(f"{iw}: part {name!r} is already defined")
             entry = {**table, **override, "ref": ref}
+            if "quote" not in override and {"buy", "lcsc"} & set(override):
+                entry.pop("quote", None)  # it priced the block's source, not this one
             if build:
                 entry["build"] = build
             parts[name] = entry

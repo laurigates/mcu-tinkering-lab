@@ -132,6 +132,19 @@ class TestExpand(BlockCase):
         self.assertEqual(out["parts"]["div_top"]["lcsc"], "C17756")
         self.assertEqual(out["parts"]["div_top"]["name"], "top resistor")
 
+    def test_a_new_source_drops_the_blocks_quote(self):
+        priced = '[parts.top]\nlcsc = "C1"\nquote = { price = 1 }'
+        self.write_block("one", DIVIDER.replace("[parts.top]", priced))
+        for override, kept in (
+            ({"value": "56k"}, True),
+            ({"lcsc": "C2"}, False),
+            ({"buy": "lcsc:C2"}, False),
+        ):
+            with self.subTest(override=override):
+                inst = self.instance(block="one", parts={"top": override})
+                top = self.expand(self.data(inst))["parts"]["div_top"]
+                self.assertEqual("quote" in top, kept)
+
     def test_build_applies_to_every_entry(self):
         out = self.expand(self.data(self.instance(build="carrier")))
         for key in ("div_top", "div_bot", "div_cap"):
