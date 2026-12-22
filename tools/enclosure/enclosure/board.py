@@ -75,6 +75,8 @@ class Part:
     above: float | None = None  # mm above the board's top face
     below: float = 0.0  # mm below the board's bottom face (pins, back-side parts)
     height_source: str = ""
+    body: Rect | None = None  # the F.Fab outline; None: only the courtyard is known
+    window_below: float = 0.5  # how far its wall window reaches below the board's top
 
 
 @dataclass(frozen=True)
@@ -98,7 +100,20 @@ class Piece:
     parts: list[Part]
     openings: list[str] = field(default_factory=list)
     lid_windows: list[str] = field(default_factory=list)
+    sides: dict[str, str] = field(default_factory=dict)  # an opening's wall, by ref
     mount_tabs: bool = True  # False for a piece held some other way (the cradle)
+
+    def side_of(self, part: Part) -> str:
+        """The wall a part's cable leaves through: the one `sides` names, else
+        the one its courtyard is nearest to."""
+        r, c = self.region, part.courtyard
+        d = {
+            "west": c.x0 - r.x0,
+            "east": r.x1 - c.x1,
+            "north": c.y0 - r.y0,
+            "south": r.y1 - c.y1,
+        }
+        return self.sides.get(part.ref) or min(d, key=lambda k: d[k])
 
     @property
     def tallest(self) -> Part:
@@ -141,15 +156,16 @@ def _reference(fp: str) -> str:
     raise EnclosureError(f"footprint without a Reference: {fp[:60]!r}")
 
 
-def _courtyard_points(fp: str) -> list[tuple[float, float]]:
-    """Footprint-local points of every courtyard line, rect, arc, circle or polygon."""
+def _layer_points(fp: str, layer_name: str) -> list[tuple[float, float]]:
+    """Footprint-local points of every line, rect, arc, circle or polygon on the
+    layers whose name holds `layer_name`."""
     pts: list[tuple[float, float]] = []
     for c in sexpr.children(fp):
         kind = sexpr.head(c)[0]
         if not kind.startswith("fp_"):
             continue
         layer = sexpr.child(c, "layer")
-        if layer is None or "CrtYd" not in layer:
+        if layer is None or layer_name not in layer:
             continue
         if kind == "fp_circle":
             cx, cy = _xy(c, "center")
@@ -174,6 +190,14 @@ def _courtyard_points(fp: str) -> list[tuple[float, float]]:
     return pts
 
 
+def _placed(local, fx: float, fy: float, rot: float) -> Rect:
+    """The board-coordinate bounds of footprint-local points."""
+    moved = [_rotate(lx, ly, rot) for lx, ly in local]
+    xs = [fx + dx for dx, _ in moved]
+    ys = [fy + dy for _, dy in moved]
+    return Rect(min(xs), min(ys), max(xs), max(ys))
+
+
 def read_board(project: Path) -> tuple[list[Part], list[Hole], float]:
     """Every footprint's placed courtyard, every mounting hole, and the board thickness."""
     cfg = paths.load_board_config(project)
@@ -194,13 +218,19 @@ def read_board(project: Path) -> tuple[list[Part], list[Hole], float]:
         if hole:
             holes.append(Hole(ref, fx, fy, float(hole.group(1))))
             continue
-        local = _courtyard_points(fp)
+        local = _layer_points(fp, "CrtYd")
         if not local:
             continue  # fiducials, mouse bites: nothing a case has to clear
-        placed = [_rotate(lx, ly, rot) for lx, ly in local]
-        xs = [fx + dx for dx, _ in placed]
-        ys = [fy + dy for _, dy in placed]
-        parts.append(Part(ref, name, side, Rect(min(xs), min(ys), max(xs), max(ys))))
+        fab = _layer_points(fp, "F.Fab" if side == "top" else "B.Fab")
+        parts.append(
+            Part(
+                ref,
+                name,
+                side,
+                _placed(local, fx, fy, rot),
+                body=_placed(fab, fx, fy, rot) if fab else None,
+            )
+        )
     return parts, holes, thickness
 
 
@@ -234,27 +264,37 @@ def export_step(project: Path, out: Path) -> Path:
     return out
 
 
+def model_owner(model, parts: list[Part]) -> Part | None:
+    """The part a STEP model belongs to: the one whose courtyard holds its
+    centre (the STEP names models by footprint, not by ref)."""
+    b = model.bounding_box()
+    cx, cy = (b.min.X + b.max.X) / 2, -(b.min.Y + b.max.Y) / 2
+    hits = [p for p in parts if p.courtyard.contains(cx, cy, margin=0.5)]
+    return min(hits, key=lambda p: p.courtyard.width * p.courtyard.height, default=None)
+
+
+def split_step(compound):
+    """(the bare PCB, the parts' models) of an imported board STEP."""
+    pcb = next(c for c in compound.children if c.label.endswith("_PCB"))
+    return pcb, [c for c in compound.children if c is not pcb]
+
+
 def step_heights(step: Path, parts: list[Part]) -> None:
-    """Fill `above` and `below` from the STEP: each model goes to the part whose
-    courtyard holds its centre (the STEP names models by footprint, not by ref)."""
+    """Fill `above` and `below` from the STEP's models (`model_owner`)."""
     from build123d import import_step
 
-    compound = import_step(step)
-    board = next(c for c in compound.children if c.label.endswith("_PCB"))
-    bb = board.bounding_box()
+    pcb, models = split_step(import_step(step))
+    bb = pcb.bounding_box()
     top, bottom = bb.max.Z, bb.min.Z
-    for child in compound.children:
-        if child is board:
-            continue
+    for child in models:
         b = child.bounding_box()
-        cx, cy = (b.min.X + b.max.X) / 2, -(b.min.Y + b.max.Y) / 2
-        hits = [p for p in parts if p.courtyard.contains(cx, cy, margin=0.5)]
-        if not hits:
+        part = model_owner(child, parts)
+        if part is None:
             raise EnclosureError(
-                f"{step.name}: model {child.label!r} at ({cx:.1f}, {cy:.1f}) "
+                f"{step.name}: model {child.label!r} at "
+                f"({(b.min.X + b.max.X) / 2:.1f}, {-(b.min.Y + b.max.Y) / 2:.1f}) "
                 "lands on no courtyard; is the placement transform wrong?"
             )
-        part = min(hits, key=lambda p: p.courtyard.width * p.courtyard.height)
         part.above = max(part.above or 0.0, b.max.Z - top)
         part.below = max(part.below, bottom - b.min.Z)
         part.height_source = f"STEP model {child.label}"
@@ -276,6 +316,7 @@ def load_pieces(project: Path, step: Path) -> list[Piece]:
         p = by_ref[ref]
         p.above = float(spec["above"])
         p.below = max(p.below, float(spec.get("below", 0.0)))
+        p.window_below = float(spec.get("window_below", p.window_below))
         p.height_source = f"enclosure.toml: {spec['source']}"
     pieces = []
     for spec in cfg["pieces"]:
@@ -296,6 +337,14 @@ def load_pieces(project: Path, step: Path) -> list[Piece]:
             raise EnclosureError(
                 f"{cfg_path}: piece {spec['name']}: openings {unknown} not on it"
             )
+        sides = dict(spec.get("sides", {}))
+        stray = sorted(set(sides) - set(spec.get("openings", [])))
+        wrong = sorted(set(sides.values()) - {"north", "south", "west", "east"})
+        if stray or wrong:
+            raise EnclosureError(
+                f"{cfg_path}: piece {spec['name']}: sides: {stray} not in openings, "
+                f"{wrong} not a wall"
+            )
         pieces.append(
             Piece(
                 project=project,
@@ -307,6 +356,7 @@ def load_pieces(project: Path, step: Path) -> list[Piece]:
                 parts=inside,
                 openings=list(spec.get("openings", [])),
                 lid_windows=list(spec.get("lid_windows", [])),
+                sides=sides,
                 mount_tabs=spec.get("mount", "tabs") == "tabs",
             )
         )

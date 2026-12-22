@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 import trimesh
+from scipy import ndimage
 
 PITCH = 0.25  # voxel edge, mm
 TOUCH = PITCH  # overlap read as contact: under a print's tolerance (about 0.2 mm)
@@ -41,10 +42,21 @@ MAX_REPAIRS = 8  # re-searches after the fine check refuses a hop
 
 
 def mesh_of(part, tol: float = 0.05) -> trimesh.Trimesh:
-    """A build123d shape as a trimesh, through its tessellation."""
-    verts, tris = part.tessellate(tol)
-    v = np.array([(p.X, p.Y, p.Z) for p in verts], dtype=float)
-    return trimesh.Trimesh(v, np.array(tris, dtype=np.int64), process=True)
+    """A build123d shape as a trimesh, through its tessellation. Each face keeps
+    the number of its solid (`body`), so the solids may overlap: fusing a whole
+    carrier's models first took a minute and 6 GB."""
+    verts, tris, body = [], [], []
+    for n, solid in enumerate(part.solids()):
+        v, t = solid.tessellate(tol)
+        tris += [[len(verts) + i for i in face] for face in t]
+        verts += [(p.X, p.Y, p.Z) for p in v]
+        body += [n] * len(t)
+    return trimesh.Trimesh(
+        np.array(verts, dtype=float),
+        np.array(tris, dtype=np.int64),
+        face_attributes={"body": np.array(body, dtype=np.int64)},
+        process=True,
+    )
 
 
 @dataclass(frozen=True)
@@ -85,7 +97,8 @@ class Grid:
 
 
 def voxelize(mesh: trimesh.Trimesh, pitch: float = PITCH) -> Grid:
-    """Solid cells of a closed mesh by ray parity, one ray up each cell column.
+    """Solid cells of a closed mesh by ray parity, one ray up each cell column,
+    counted for each of the mesh's bodies (`mesh_of`) by itself.
 
     Each triangle is rasterised onto the column centres its xy bounds cover;
     the z where it crosses a column is a parity crossing. Column centres sit
@@ -126,11 +139,12 @@ def voxelize(mesh: trimesh.Trimesh, pitch: float = PITCH) -> Grid:
         v = (v0x * v2y - v2x * v0y) / den
     inside = nz & (u >= 0) & (v >= 0) & (u + v <= 1)
     z = A[:, 2] + u * (B[:, 2] - A[:, 2]) + v * (C[:, 2] - A[:, 2])
-    ci, cj, z = ci[inside], cj[inside], z[inside]
-    order = np.lexsort((z, cj, ci))
-    ci, cj, z = ci[order], cj[order], z[order]
+    body = mesh.face_attributes.get("body", np.zeros(len(tri), dtype=np.int64))
+    ci, cj, z, body = ci[inside], cj[inside], z[inside], body[t_idx[inside]]
+    order = np.lexsort((z, cj, ci, body))
+    ci, cj, z, body = ci[order], cj[order], z[order], body[order]
     occ = np.zeros(n, dtype=bool)
-    col = ci * n[1] + cj
+    col = (body * n[0] + ci) * n[1] + cj
     bounds = np.flatnonzero(np.diff(col)) + 1
     for s, e in zip(np.r_[0, bounds], np.r_[bounds, len(col)], strict=True):
         zs = z[s:e]
@@ -143,6 +157,11 @@ def voxelize(mesh: trimesh.Trimesh, pitch: float = PITCH) -> Grid:
             if k1 >= k0:
                 occ[i, j, k0 : k1 + 1] = True
     return Grid(origin, pitch, occ)
+
+
+def pad(g: Grid, cells: int) -> Grid:
+    """The grid with `cells` more empty cells on every side, room to grow into."""
+    return Grid(g.origin - cells * g.pitch, g.pitch, np.pad(g.occ, cells))
 
 
 def dilate(g: Grid, cells: int) -> Grid:
@@ -197,6 +216,34 @@ def _apply(M: np.ndarray, pts: np.ndarray) -> np.ndarray:
     return pts @ M[:3, :3].T + M[:3, 3]
 
 
+@dataclass(frozen=True)
+class Samples:
+    """Surface points bucketed into cubes of side `cell`: a cube's centre stands
+    for every point in it, none of which is further off than half its diagonal."""
+
+    pts: np.ndarray
+    centres: np.ndarray
+    owner: np.ndarray  # each point's row in `centres`
+    reach: float  # half the cube's diagonal
+
+    @classmethod
+    def of(cls, pts: np.ndarray, cell: float) -> Samples:
+        ijk = np.floor(pts / cell).astype(np.int64)
+        cubes, owner = np.unique(ijk, axis=0, return_inverse=True)
+        centres = ((cubes + 0.5) * cell).astype(np.float32)
+        return cls(pts, centres, owner.reshape(-1), cell * math.sqrt(3) / 2)
+
+    def near(self, grown: Grid, M: np.ndarray, within=None) -> np.ndarray:
+        """The points, moved by M, whose cube may reach the solid that `grown`
+        is, grown by at least `reach`; `within` preselects cubes."""
+        if within is None:
+            hit = grown.hits(self.centres, M)
+        else:
+            hit = np.zeros(len(self.centres), dtype=bool)
+            hit[within] = grown.hits(self.centres[within], M)
+        return self.pts[hit[self.owner]] if hit.any() else self.pts[:0]
+
+
 @dataclass
 class Collider:
     """The fixed bodies and one moving part, with the part's pose relative to
@@ -204,69 +251,70 @@ class Collider:
 
     fixed: trimesh.Trimesh
     moving: trimesh.Trimesh
-    # Sample spacing for the search, and for the path check. Both are under
-    # case.MIN_WALL (2 mm), the thinnest feature the wall gate lets through.
+    # The spacing between poses the search tests, and the spacing of the surface
+    # samples and of the path check's poses. Both are under case.MIN_WALL
+    # (2 mm), the thinnest feature the wall gate lets through.
     coarse: float = 1.5
     fine: float = 0.5
     fixed_grid: Grid = field(init=False)
     moving_grid: Grid = field(init=False)
 
     def __post_init__(self) -> None:
-        full = voxelize(self.fixed)
-        # Within this margin of the fixed bodies, the search defers to the
-        # fine check: coarse samples alone miss a shallow graze.
-        self.fixed_near = dilate(full, math.ceil(self.coarse / 2 / PITCH))
         # Both grids lose their outer cell: a touch within TOUCH is contact,
         # not a clash. A cell centre decides a cell, so without this a 0.25 mm
         # gap (a lid boss 0.5 mm over the board, the board lifted 0.25 off its
         # standoffs) reads as either.
-        self.fixed_grid = erode(full, 1)
+        self.fixed_grid = erode(voxelize(self.fixed), 1)
         self.moving_grid = erode(voxelize(self.moving), 1)
         self.pivot = self.moving.bounds.mean(axis=0)
         self.pts = {
-            "coarse": (
-                surface_points(self.moving, self.coarse),
-                surface_points(self.fixed, self.coarse),
-            ),
-            "fine": (
-                surface_points(self.moving, self.fine),
-                surface_points(self.fixed, self.fine),
-            ),
+            "moving": Samples.of(surface_points(self.moving, self.fine), self.coarse),
+            "fixed": Samples.of(surface_points(self.fixed, self.fine), self.coarse),
         }
+        # Grown by a cube's reach: a sample inside the solid has its cube's
+        # centre inside the grown one, so skipping the other cubes loses nothing.
+        cells = math.ceil(self.pts["fixed"].reach / PITCH) + 1
+        self.fixed_near = dilate(pad(self.fixed_grid, cells), cells)
+        self.moving_near = dilate(pad(self.moving_grid, cells), cells)
         self.top = self.fixed.bounds[1][2]
 
-    def clashing(self, q, level: str = "fine") -> np.ndarray:
+    def clashing(self, q) -> np.ndarray:
         """Moving-part points (in world coordinates) inside the fixed bodies,
         plus fixed points inside the part, at pose q."""
         M = transform(q, self.pivot)
-        mov, fix = self.pts[level]
+        mov, fix = self.pts["moving"].pts, self.pts["fixed"].pts
         a = _apply(M, mov[self.fixed_grid.hits(mov, M)])
-        world_lo, world_hi = self._bounds(M)
-        near = fix[np.all((fix >= world_lo) & (fix <= world_hi), axis=1)]
-        b = near[self.moving_grid.hits(near, np.linalg.inv(M))]
+        b = fix[self.moving_grid.hits(fix, np.linalg.inv(M))]
         return np.vstack([a, b])
 
-    def collides(self, q, level: str = "coarse") -> bool:
-        """At "coarse", coarse samples against the fixed grid grown by half
-        their spacing; only a pose that comes that near gets the fine test.
-        At "fine", fine samples both ways: the part's in the fixed grid, and
-        the fixed bodies' in the part's grid, so a thin fixed feature poking
-        between the part's samples is caught."""
+    def collides(self, q) -> bool:
+        """Whether `clashing` would find a point: samples both ways, the part's
+        in the fixed grid and the fixed bodies' in the part's grid, so a thin
+        fixed feature poking between the part's samples is caught. Only the
+        samples whose cube comes near the other body are looked up."""
         M = transform(q, self.pivot)
-        if level == "coarse":
-            if not self.fixed_near.hits(self.pts["coarse"][0], M).any():
-                return False
-            level = "fine"
-        mov, fix = self.pts[level]
-        if self.fixed_grid.hits(mov, M).any():
+        mov = self.pts["moving"].near(self.fixed_near, M)
+        if len(mov) and self.fixed_grid.hits(mov, M).any():
             return True
-        world_lo, world_hi = self._bounds(M)
-        near = fix[np.all((fix >= world_lo) & (fix <= world_hi), axis=1)]
-        return bool(self.moving_grid.hits(near, np.linalg.inv(M)).any())
+        fixed = self.pts["fixed"]
+        lo, hi = self._bounds(M)
+        c = fixed.centres
+        within = np.flatnonzero(
+            (c[:, 2] > lo[2])
+            & (c[:, 2] < hi[2])
+            & (c[:, 0] > lo[0])
+            & (c[:, 0] < hi[0])
+            & (c[:, 1] > lo[1])
+            & (c[:, 1] < hi[1])
+        )
+        inv = np.linalg.inv(M)
+        fix = fixed.near(self.moving_near, inv, within)
+        return bool(len(fix) and self.moving_grid.hits(fix, inv).any())
 
     def _bounds(self, M):
         c = _apply(M, trimesh.bounds.corners(self.moving.bounds))
-        return c.min(0) - 1, c.max(0) + 1
+        r = self.pts["fixed"].reach + PITCH
+        return c.min(0) - r, c.max(0) + r
 
     def below_top(self, q) -> float:
         """How far the part's lowest point (of its box) is under the fixed
@@ -342,12 +390,19 @@ def plan(
         return max(0.0, col.below_top(pose(n))) / step_mm
 
     reach = float(np.linalg.norm(col.moving.extents) / 2)
+    seen: dict[tuple, bool] = {}  # poses already tested: a pose has 26 neighbours
+
+    def hits(q) -> bool:
+        key = tuple(round(v, 6) for v in q)
+        if key not in seen:
+            seen[key] = col.collides(q)
+        return seen[key]
 
     def edge_free(n, k) -> bool:
-        """The move's end pose and the poses between, no point moving over
+        """The move's end pose, then the poses between, no point moving over
         the coarse spacing between checks."""
-        return not any(
-            col.collides(q) for q in _interpolate(pose(n), pose(k), col.coarse, reach)
+        return not hits(pose(k)) and not any(
+            hits(q) for q in _interpolate(pose(n), pose(k), col.coarse, reach)
         )
 
     banned: set[tuple] = set()  # hops the fine check refused
@@ -388,8 +443,8 @@ def plan(
         bad = None
         for u, v in itertools.pairwise(lattice):
             for q in _interpolate(pose(u), pose(v), col.fine, reach):
-                if col.collides(q, "fine"):
-                    bad = (u, v, q, col.clashing(q, "fine"))
+                if col.collides(q):
+                    bad = (u, v, q, col.clashing(q))
                     break
             if bad:
                 break
@@ -410,6 +465,35 @@ STRATEGIES = {
 }
 
 
+def sealed_in(col: Collider) -> bool:
+    """Proof, on the grids, that no motion at all takes the part out.
+
+    A ball inside the part goes wherever the part goes, however it turns. So
+    the ball's centre must find its own way out of the fixed bodies, keeping
+    its radius from them; if the space open to it is a closed pocket, the part
+    is in there for good. False proves nothing: a part of another shape can
+    jam where a ball gets by.
+    """
+    depth = ndimage.distance_transform_edt(np.pad(col.moving_grid.occ, 1)) * PITCH
+    at = np.unravel_index(np.argmax(depth), depth.shape)
+    centre = col.moving_grid.origin + (np.array(at) - 0.5) * PITCH
+    centre = centre + np.array([0.0, 0.0, SEAT_LIFT])
+    # Each of three points (the ball's centre, its surface, the wall) is known
+    # to its cell only: give away half a cell's diagonal for each.
+    radius = float(depth[at]) - 3 * PITCH * math.sqrt(3) / 2
+    g = pad(col.fixed_grid, 2)
+    room = ndimage.distance_transform_edt(~g.occ) * PITCH > max(radius, 0.0)
+    pockets, _ = ndimage.label(room, np.ones((3, 3, 3)))
+    i, j, k = np.floor((centre - g.origin) / PITCH).astype(int)
+    if not all(0 <= v < n for v, n in zip((i, j, k), g.occ.shape, strict=True)):
+        return False
+    pocket = pockets[i, j, k]
+    if pocket == 0:
+        return False
+    faces = (pockets[[0, -1]], pockets[:, [0, -1]], pockets[:, :, [0, -1]])
+    return not any((f == pocket).any() for f in faces)
+
+
 def removal(col: Collider, max_nodes: int = MAX_NODES) -> tuple[str, Plan]:
     """The first strategy that takes the part out, else the one that got furthest."""
     tried = []
@@ -418,14 +502,18 @@ def removal(col: Collider, max_nodes: int = MAX_NODES) -> tuple[str, Plan]:
         if p.found:
             return name, p
         tried.append((p.deepest[2], name, p))
+        if p.nodes and len(tried) == 1 and sealed_in(col):
+            p.note = "sealed in: no motion takes it out"
+            break  # no tilt will either
+        if not p.nodes:
+            break  # the seated pose clashes, whichever way it would move
     _, name, p = max(tried, key=lambda t: t[0])
     return name, p
 
 
-def _hop_clear(col: Collider, a, b, level: str) -> bool:
+def _hop_clear(col: Collider, a, b, step: float) -> bool:
     reach = float(np.linalg.norm(col.moving.extents) / 2)
-    pitch = col.fine if level == "fine" else col.coarse
-    return not any(col.collides(q, level) for q in _interpolate(a, b, pitch, reach))
+    return not any(col.collides(q) for q in _interpolate(a, b, step, reach))
 
 
 def shortcut(col: Collider, path: list[tuple[float, ...]]) -> list[tuple[float, ...]]:
@@ -438,8 +526,8 @@ def shortcut(col: Collider, path: list[tuple[float, ...]]) -> list[tuple[float, 
     while i < len(path) - 1:
         j = len(path) - 1
         while j > i + 1 and not (
-            _hop_clear(col, path[i], path[j], "coarse")
-            and _hop_clear(col, path[i], path[j], "fine")
+            _hop_clear(col, path[i], path[j], col.coarse)
+            and _hop_clear(col, path[i], path[j], col.fine)
         ):
             j -= 1
         out.append(path[j])

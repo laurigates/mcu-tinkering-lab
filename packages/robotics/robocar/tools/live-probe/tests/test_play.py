@@ -161,3 +161,77 @@ def test_session_summary_counts():
     assert s["duration_s"] == 70.0
     assert s["end_reason"] == "ctrl-c"
     assert (s["heartbeats"], s["teuvo_turns"], s["tool_calls"]) == (1, 1, 1)
+
+
+# --------------------------------------------------------------------------
+# Hide-and-seek, the robot body and speech detection (#1208, #1209)
+# --------------------------------------------------------------------------
+
+
+def _shipped(slug: str) -> play.Game:
+    path = play.GAMES_DIR / f"{slug}.fi.toml"
+    return play.load_game(path.read_text(encoding="utf-8"), slug)
+
+
+def test_only_the_floor_game_may_drive():
+    assert _shipped("hide-and-seek").drive is True
+    assert _shipped("building").drive is False
+    assert _shipped("moomins").drive is False
+
+
+def test_drive_is_declared_only_when_the_game_asks():
+    def names(**kw):
+        return {
+            d.name for d in play.play_tools(["horn"], **kw)[0].function_declarations
+        }
+
+    assert "drive" not in names()
+    assert "drive" in names(drive=True)
+
+
+def test_stub_answers_a_valid_drive():
+    result = play.stub_tool_result("drive", {"direction": "forward", "seconds": 9}, [])
+    assert result == {"ok": True, "seconds": 2.0}
+
+
+def test_instruction_says_where_the_camera_is_when_the_body_moves():
+    persona = lp.Persona(name="Teuvo", voice="V", instruction="PERSONA")
+    still = play.Game("g", "Peli", "p", "h", "o")
+    floor = play.Game("g", "Peli", "p", "h", "o", drive=True)
+    assert play.ROOM_CAMERA not in play.play_instruction(persona, still)
+    assert play.ROOM_CAMERA in play.play_instruction(persona, still, robot_on=True)
+    assert play.ROOM_CAMERA in play.play_instruction(persona, floor)
+    own = play.play_instruction(persona, floor, robot_on=True, own_camera=True)
+    assert play.OWN_CAMERA in own and play.ROOM_CAMERA not in own
+
+
+def test_speech_detection_is_left_to_the_server_by_default():
+    cfg = play.play_config("o", "V", ["horn"])
+    assert cfg.realtime_input_config is None
+    assert cfg.enable_affective_dialog is None
+
+
+def test_speech_detection_options_reach_the_config():
+    detection = play.SpeechDetection(start="low", prefix_ms=200)
+    cfg = play.play_config("o", "V", ["horn"], detection=detection, affective=True)
+    vad = cfg.realtime_input_config.automatic_activity_detection
+    assert (
+        vad.start_of_speech_sensitivity == types.StartSensitivity.START_SENSITIVITY_LOW
+    )
+    assert vad.end_of_speech_sensitivity is None
+    assert (vad.prefix_padding_ms, vad.silence_duration_ms) == (200, None)
+    assert cfg.enable_affective_dialog is True
+
+
+def test_gate_mutes_for_a_clip_on_the_robot():
+    g = play.HalfDuplexGate(hangover_s=0.4)
+    g.mute(until=12.0)
+    assert not g.is_playing(11.0)  # Teuvo's own voice is not playing
+    assert not g.mic_open(11.9)
+    assert g.mic_open(12.0)
+
+
+def test_camera_input_takes_an_index_or_a_url():
+    assert play.camera_input("0")[-1] == "0:none"
+    assert play.camera_input("http://phone.lan/video")[-1] == "http://phone.lan/video"
+    assert "avfoundation" not in play.camera_input("http://phone.lan/video")

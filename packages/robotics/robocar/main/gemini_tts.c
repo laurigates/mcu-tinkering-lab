@@ -58,16 +58,16 @@ static const char *TAG = "gemini_tts";
 /* Voice name and language now come from the active persona (voice_persona.h),
  * so they can be switched at runtime rather than pinned here. */
 
-/** Longer than the planner's budget: synthesis plus transferring a few
- *  hundred kB of base64 is slower than a function-call response.
- *
- *  It must also clear the *playback* time, not just the synthesis time.
- *  pcm_sink blocks when the ring is full, so the transfer cannot finish faster
- *  than the utterance drains once the ring saturates; at SPEECH_TEXT_MAX (320
- *  chars, ~20 s of speech) a 20 s budget would tear the socket down
- *  mid-sentence. The larger ring loosens the coupling, and this covers the
- *  rest. */
+/** Bound on one wait for the server, up to the first byte of audio. It is
+ *  esp_http_client's per-read timeout, not a budget for the whole transfer. */
 #define TTS_TIMEOUT_MS 40000
+
+/** The same bound once audio is flowing. A stream that stops part-way does not
+ *  come back, and until the request ends the player waits for the rest with the
+ *  microphone muted: on 2026-11-29 two lines each held the robot for the full
+ *  40 s (ESP_ERR_HTTP_READ_TIMEOUT status=200, #1353). The longest shortfall
+ *  against real time in seven captured streams was under 3 s. */
+#define TTS_STALL_TIMEOUT_MS 10000
 
 /** Bytes of decoded PCM accumulated before handing them to the player.
  *
@@ -105,6 +105,7 @@ typedef struct {
      *  it is the number the streaming endpoint exists to shrink. Logged so a
      *  regression back to whole-response synthesis is visible in the monitor. */
     int64_t first_pcm_us;
+    int64_t last_data_us; /**< When body data last arrived; 0 before any. */
     bool ring_stalled;
     bool http_error; /**< non-200: capture body, decode nothing */
     char err[TTS_ERR_BUF_SIZE];
@@ -199,8 +200,14 @@ static esp_err_t http_event_handler(esp_http_client_event_t *evt)
                 break;
             }
 
-            if (base64_stream_feed(&tc->b64, (const char *)evt->data, (size_t)evt->data_len,
-                                   pcm_sink, tc) != 0) {
+            if (tc->last_data_us == 0) {
+                esp_http_client_set_timeout_ms(evt->client, TTS_STALL_TIMEOUT_MS);
+            }
+            const int decoded = base64_stream_feed(&tc->b64, (const char *)evt->data,
+                                                   (size_t)evt->data_len, pcm_sink, tc);
+            /* After the decode, which can wait on a full playback ring. */
+            tc->last_data_us = esp_timer_get_time();
+            if (decoded != 0) {
                 ESP_LOGW(TAG, "PCM decode aborted (ring stalled) — ending transfer");
                 return ESP_FAIL;
             }
@@ -333,7 +340,8 @@ static void speak(const char *text, const char *second_voice, sound_split_t spli
         batch_flush(ctx);
     }
 
-    const uint32_t latency_ms = (uint32_t)((esp_timer_get_time() - t_start) / 1000);
+    const int64_t t_end = esp_timer_get_time();
+    const uint32_t latency_ms = (uint32_t)((t_end - t_start) / 1000);
 
     /* Checked before the transport error: a stall now deliberately fails the
      * perform() (the handler returns ESP_FAIL to tear the socket down), so the
@@ -350,6 +358,13 @@ static void speak(const char *text, const char *second_voice, sound_split_t spli
     } else if (err == ESP_ERR_NOT_ALLOWED) {
         /* Refused by the attended gate, which logs the refusal itself (#1353). */
         ESP_LOGD(TAG, "TTS request refused by the Gemini gate");
+    } else if (err == ESP_ERR_HTTP_READ_TIMEOUT && ctx->last_data_us != 0) {
+        /* What arrived is played. A silence of about TTS_STALL_TIMEOUT_MS means
+         * the server sent nothing more; about TTS_TIMEOUT_MS means a TLS record
+         * stopped half-way, which the socket's own timeout bounds. */
+        ESP_LOGE(TAG, "TTS stream stalled: silent for %u ms after %u bytes of audio, %u ms in",
+                 (unsigned)((t_end - ctx->last_data_us) / 1000), (unsigned)ctx->pcm_bytes,
+                 (unsigned)latency_ms);
     } else if (err != ESP_OK || status != 200) {
         ESP_LOGE(TAG, "TTS request failed: %s status=%d%s%s", esp_err_to_name(err), status,
                  ctx->err_len ? " body=" : "", ctx->err_len ? ctx->err : "");

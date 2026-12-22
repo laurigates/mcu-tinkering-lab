@@ -25,15 +25,14 @@
  * LATCHED PEAKS (see ambient_audio.h); the planner reads the latch when it happens
  * to run. Continuous evidence, sparse consumption.
  *
- * ## Why there is no vTaskDelay in the loop
+ * ## Pace
  *
- * `mic_pdm_read()` blocks on the I2S DMA until a full frame has been captured, so
- * the hardware sets the pace and the block IS the yield. Adding a delay "for
- * safety" would push the task off the DMA cadence and start dropping descriptors.
- * The yield-on-overrun hazard in .claude/rules/freertos-task-gotchas.md does not
- * apply here precisely because this loop never spins — but it is worth saying so
- * out loud, because the shape (a periodic task with no delay) looks exactly like
- * the bug that rule describes.
+ * `mic_pdm_read_stamped()` blocks until a full frame has been captured, so the
+ * hardware sets the pace. After a stall the frames are already in the ring and
+ * the read returns at once; the one-tick delay at the top of the loop, taken
+ * with the microphone lock free, is what lets a voice turn in and IDLE1 run
+ * while the listener catches up. Everything about a frame is judged by its
+ * capture stamp, so catching up gives the same verdicts as keeping up.
  *
  * ## Concurrency
  *
@@ -121,8 +120,8 @@ uint32_t ambient_listener_frames_head_muted(void);
  *
  * The caller MUST hold the microphone lock (mic_pdm_lock()). The listener offers
  * each frame to the ring while it still holds that lock, so holding it here is
- * what makes the copy consistent, and what guarantees the DMA's next samples
- * follow the ring's last one with no gap. Pass NULL/0 to discard.
+ * what makes the copy consistent, and what guarantees the next mic_pdm_read()
+ * follows the pre-roll's last sample with no gap. Pass NULL/0 to discard.
  *
  * Returns 0 when the ring could not be allocated at start-up: a hands-free turn
  * then simply begins at the cue, as it did before issue #616.

@@ -11,6 +11,7 @@
 #include "audio_player.h"
 #include "buzzer.h"
 #include "cliff_sensor.h"
+#include "core_load.h"
 #include "credentials_loader.h"
 #include "dialogue_style.h"
 #include "esp_app_desc.h"
@@ -380,6 +381,7 @@ static void status_monitor_task(void *arg)
          * even while the robot cannot talk. */
         self_report_format_facts(&status, facts, sizeof(facts));
         ESP_LOGI(TAG, "status: %s", facts);
+        core_load_log(); /* empty unless CONFIG_ROBOCAR_CORE_LOAD_LOG */
         if (++heap_cycles % 5u == 0u) {
             /* Internal RAM is the scarce pool (#1312): log it every 15 s so a
              * shortage is visible before a request fails on it. */

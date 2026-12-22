@@ -174,6 +174,16 @@ bool audio_clip_wav_header(uint8_t *out, size_t pcm_bytes, uint32_t sample_rate_
  */
 void audio_clip_normalise(int16_t *pcm, size_t samples, audio_clip_stats_t *out_stats);
 
+/**
+ * @brief Replace @p n samples with silence at their own mean.
+ *
+ * Not zeros: the PDM microphone rides on a DC offset (about 1266 LSB on the
+ * bench), so a run of zeros in a clip is a step of that size. It then sets the
+ * clip's peak, and with it audio_clip_normalise()'s gain, in place of the
+ * speech (#1292: every `listen:` line had raw_peak equal to dc).
+ */
+void audio_clip_silence(int16_t *pcm, size_t n);
+
 #ifdef __cplusplus
 }
 #endif

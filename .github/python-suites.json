@@ -71,6 +71,15 @@
     ]
   },
   {
+    "name": "robocar-concierge",
+    "dir": "packages/robotics/robocar/concierge",
+    "run": "just robocar-concierge::check",
+    "apt": "mosquitto",
+    "paths": [
+      "packages/robotics/robocar/concierge/**"
+    ]
+  },
+  {
     "name": "live-probe",
     "dir": "packages/robotics/robocar/tools/live-probe",
     "run": "cd packages/robotics/robocar/tools/live-probe && uv run pytest -q",
