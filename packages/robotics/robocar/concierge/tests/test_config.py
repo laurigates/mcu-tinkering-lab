@@ -1,3 +1,4 @@
+from base64 import b64encode
 from pathlib import Path
 
 import pytest
@@ -22,6 +23,22 @@ ENV = SELLER | {
     "TEUVO_TELEGRAM_TOKEN": "1:abc",
     "TEUVO_TELEGRAM_USER_ID": "1001",
 }
+GITHUB = {
+    # No key, only the frame the check looks for, so that the detect-private-key
+    # hook does not take this file for one.
+    "TEUVO_GITHUB_KEY_BASE64": b64encode(
+        b"-----BEGIN %s-----" % b"PRIVATE KEY"
+    ).decode(),
+    "TEUVO_GITHUB_APP_ID": "7",
+    "TEUVO_GITHUB_REPO": "o/r",
+}
+
+
+def test_planning_runs_need_the_app_key():
+    assert service_config(ENV).github is None
+    github = service_config(ENV | GITHUB).github
+    assert github and (github.app_id, github.repo) == (7, "o/r")
+    assert "PRIVATE" not in repr(github)
 
 
 def test_the_environment_is_read_and_secrets_stay_out_of_the_repr():
@@ -45,6 +62,11 @@ def test_the_environment_is_read_and_secrets_stay_out_of_the_repr():
         {"TEUVO_REQUESTS_PER_DAY": "0"},
         {"TEUVO_SELLER_NAME": " "},
         {"TEUVO_FEES_FILE": "/nonexistent"},
+        {"TEUVO_PLANS_PER_MONTH": "0"},
+        {"TEUVO_GITHUB_KEY_BASE64": "not base64!"},
+        {"TEUVO_GITHUB_KEY_BASE64": "aGVsbG8="},
+        GITHUB | {"TEUVO_GITHUB_REPO": "o/r/../x"},
+        GITHUB | {"TEUVO_GITHUB_APP_ID": ""},
     ],
 )
 def test_a_setting_that_breaks_a_rule_is_refused(change):

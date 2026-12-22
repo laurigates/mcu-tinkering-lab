@@ -13,8 +13,10 @@ import paho.mqtt.client as mqtt
 from paho.mqtt.enums import CallbackAPIVersion
 
 from .config import Endpoint, ServiceConfig
+from .github import GitHubApp
 from .mailer import Mailer
 from .payments import StripeRail
+from .planner import Planner
 from .service import Concierge
 from .shared import Inbox, ProjectionFile
 from .store import Store
@@ -31,8 +33,19 @@ def build(config: ServiceConfig, data: Path, shared: Path) -> Concierge:
     channel = None
     if config.telegram_token and config.telegram_user_id:
         channel = TelegramChannel(config.telegram_token, config.telegram_user_id)
+    store = Store(data / "concierge.db")
+
+    def clock() -> int:
+        return int(time.time())
+
+    planner = None
+    if config.github:
+        app = GitHubApp(config.github.app_id, config.github.key, config.github.repo)
+        planner = Planner(store, app, monthly_cap=config.plans_per_month, clock=clock)
+    else:
+        log.info("no GitHub App key: paid orders wait, nothing is planned")
     return Concierge(
-        store=Store(data / "concierge.db"),
+        store=store,
         rail=StripeRail(
             config.stripe_key,
             page_url=config.page_url,
@@ -47,7 +60,8 @@ def build(config: ServiceConfig, data: Path, shared: Path) -> Concierge:
         page_url=config.page_url,
         livemode=config.livemode,
         requests_per_day=config.requests_per_day,
-        clock=lambda: int(time.time()),
+        clock=clock,
+        planner=planner,
     )
 
 

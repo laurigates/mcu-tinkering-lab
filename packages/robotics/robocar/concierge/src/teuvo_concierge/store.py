@@ -488,6 +488,12 @@ class Store:
 
     # The planning lease (one run at a time)
 
+    def paid_orders(self) -> list[sqlite3.Row]:
+        """Orders a plan may be owed to, the first payer first."""
+        return self.db.execute(
+            "SELECT * FROM orders WHERE state = ? ORDER BY paid_at, id", (State.PAID,)
+        ).fetchall()
+
     def dispatch_blocker(self, order_id: int, now: int, monthly_cap: int) -> str | None:
         """Why this order may not be dispatched now, or None if it may."""
         order = self.order(order_id)
@@ -530,6 +536,11 @@ class Store:
             "SELECT lease.*, orders.code, orders.state FROM lease"
             " JOIN orders ON orders.id = lease.order_id"
         ).fetchone()
+
+    def set_run(self, order_id: int, run_id: int) -> None:
+        self.db.execute(
+            "UPDATE lease SET run_id = ? WHERE order_id = ?", (run_id, order_id)
+        )
 
     def release_lease(self, order_id: int) -> None:
         self.db.execute("DELETE FROM lease WHERE order_id = ?", (order_id,))
