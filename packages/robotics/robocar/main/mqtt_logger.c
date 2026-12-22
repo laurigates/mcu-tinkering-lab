@@ -9,6 +9,7 @@
 #include <string.h>
 #include <sys/time.h>
 #include "config.h"
+#include "console_cmd_core.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -488,11 +489,12 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
                 if (mqtt_command_extract_line(event->data, event->data_len, event->total_data_len,
                                               event->current_data_offset, cmd_line,
                                               sizeof(cmd_line))) {
-                    ESP_LOGI(TAG, "Received command: %s", cmd_line);
+                    ESP_LOGI(TAG, "Received command: %s", console_cmd_log_text(cmd_line));
                     if (s_context.command_cb) {
                         s_context.command_cb(cmd_line);
                     } else {
-                        ESP_LOGW(TAG, "No command handler registered — dropping: %s", cmd_line);
+                        ESP_LOGW(TAG, "No command handler registered — dropping: %s",
+                                 console_cmd_log_text(cmd_line));
                     }
                 } else {
                     ESP_LOGW(TAG, "Rejected malformed/oversized command payload (%d/%d bytes)",

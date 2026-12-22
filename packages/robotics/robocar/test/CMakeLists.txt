@@ -481,6 +481,31 @@ add_executable(test_quest_log_core
 target_link_libraries(test_quest_log_core PRIVATE Threads::Threads m)
 add_test(NAME quest_log_core COMMAND test_quest_log_core)
 
+# memory_core: what people told Teuvo, its caps, expiry and file format (ADR-047)
+add_executable(test_memory_core
+    "${MAIN_SRC_DIR}/memory_core.c"
+    "${MAIN_SRC_DIR}/quest_log_core.c"   # quest_time_t, text cleaning
+    "${MAIN_SRC_DIR}/dialogue_style.c"   # repeat check
+    "${MAIN_SRC_DIR}/speech_tags.c"
+    "${MAIN_SRC_DIR}/sound_clips_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_memory_core.c"
+)
+target_link_libraries(test_memory_core PRIVATE Threads::Threads m)
+add_test(NAME memory_core COMMAND test_memory_core)
+
+# store_file: whole-file load and replace, and each state a power loss leaves
+add_executable(test_store_file
+    "${MAIN_SRC_DIR}/store_file.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_store_file.c"
+)
+add_test(NAME store_file COMMAND test_store_file)
+
+# console_args: words and ids of a console line
+add_executable(test_console_args
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_console_args.c"
+)
+add_test(NAME console_args COMMAND test_console_args)
+
 # quest_prompt: the planner's quest clause, its two tools and applying the
 # reply (ADR-039 §3)
 add_executable(test_quest_prompt
@@ -1250,8 +1275,8 @@ configure_file("${CMAKE_CURRENT_SOURCE_DIR}/credentials_fixture.h"
                "${MQTT_LOGGER_FIXTURE_DIR}/credentials.h" COPYONLY)
 add_executable(test_mqtt_logger
     "${MAIN_SRC_DIR}/mqtt_logger.c"
-    "${MAIN_SRC_DIR}/mqtt_command.c"
     "${MAIN_SRC_DIR}/console_cmd_core.c"
+    "${MAIN_SRC_DIR}/mqtt_command.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/host_shims.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/test_mqtt_logger.c"
 )

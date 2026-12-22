@@ -190,6 +190,9 @@
 // Changes inside this window after the first are written together, so a burst
 // of console edits costs one flash write.
 #define QUEST_STORE_SAVE_DELAY_MS 500
+// How often that task expires old facts and retries a failed write of the
+// memory file when nothing else wakes it (ADR-047 §6).
+#define MEMORY_SERVICE_INTERVAL_MS (60 * 60 * 1000)
 // 1 adds `report crash`, which calls abort() to test the core dump path end
 // to end. Never on in a release: anyone with MQTT full access could reboot the
 // robot with it.

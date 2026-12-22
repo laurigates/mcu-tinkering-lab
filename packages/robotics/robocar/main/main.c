@@ -60,6 +60,7 @@
 #include "log_mirror.h"
 #include "log_mqtt.h"
 #include "mdns.h"
+#include "memory_store.h"
 #include "mic_dump.h"
 #include "mic_pdm.h"
 #include "net_supervisor_core.h"
@@ -763,6 +764,9 @@ static void execute_console_line(const char *buf)
         case CONSOLE_CMD_OLED:
             handle_oled_cmd(buf);
             break;
+        case CONSOLE_CMD_MEMORY:
+            handle_memory_cmd(buf);
+            break;
     }
 }
 
@@ -840,7 +844,8 @@ static void mqtt_command_received(const char *line)
      * requests. */
     const mqtt_command_result_t verdict = mqtt_command_check(line, s_mqtt_access);
     if (verdict != MQTT_COMMAND_OK) {
-        ESP_LOGW(TAG, "MQTT command %s: %s", mqtt_command_result_reason(verdict), line);
+        ESP_LOGW(TAG, "MQTT command %s: %s", mqtt_command_result_reason(verdict),
+                 console_cmd_log_text(line));
         return;
     }
 
@@ -859,7 +864,8 @@ static void mqtt_command_received(const char *line)
 
     const mqtt_command_result_t result = mqtt_command_dispatch(line, &ops);
     if (result != MQTT_COMMAND_OK) {
-        ESP_LOGW(TAG, "MQTT command %s: %s", mqtt_command_result_reason(result), line);
+        ESP_LOGW(TAG, "MQTT command %s: %s", mqtt_command_result_reason(result),
+                 console_cmd_log_text(line));
     }
 }
 
@@ -1162,7 +1168,7 @@ static void command_task(void *pvParameters)
             ESP_LOGI(TAG, "Serial cmd: %s",
                      redact       ? "mqtt ... (redacted)"
                      : redact_key ? "gemini ... (redacted)"
-                                  : buf);
+                                  : console_cmd_log_text(buf));
 
             /* Somebody is at the console, so the robot is not unattended
              * and the whole premise of dormancy has lapsed. Placed here —
@@ -1863,6 +1869,9 @@ void app_main(void)
 
     /* Quest log (ADR-039): mounts and loads on its own task, so a first-boot
      * SPIFFS format does not hold the boot. Non-fatal. */
+    if (memory_store_init() != ESP_OK) { /* its file is loaded by the same task (ADR-047) */
+        ESP_LOGW(TAG, "memory store has no memory — told facts unavailable");
+    }
     if (quest_store_start() != ESP_OK) {
         ESP_LOGW(TAG, "quest store not started — quests unavailable");
     }

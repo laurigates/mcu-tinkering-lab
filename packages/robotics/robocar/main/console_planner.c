@@ -15,6 +15,7 @@
 #include "esp_timer.h"
 
 #include "config.h"
+#include "console_args.h"
 #include "console_handlers.h"
 #include "event_report.h"
 #include "mqtt_logger.h"
@@ -213,39 +214,6 @@ void handle_idle_cmd(const char *buf)
 
 /* ---- `quest`: Teuvo's quest log (ADR-039 §1) ---------------------------- */
 
-static const char *skip_spaces(const char *p)
-{
-    while (*p == ' ') {
-        p++;
-    }
-    return p;
-}
-
-/* Copy the next space-delimited word of *p into @p out and advance *p past it. */
-static void next_word(const char **p, char *out, size_t out_len)
-{
-    const char *s = skip_spaces(*p);
-    size_t n = 0;
-    while (s[n] != '\0' && s[n] != ' ') {
-        n++;
-    }
-    const size_t keep = n < out_len - 1 ? n : out_len - 1;
-    memcpy(out, s, keep);
-    out[keep] = '\0';
-    *p = skip_spaces(s + n);
-}
-
-static bool parse_quest_id(const char *word, uint16_t *id)
-{
-    char *end = NULL;
-    const unsigned long v = strtoul(word[0] == '#' ? word + 1 : word, &end, 10);
-    if (end == NULL || *end != '\0' || v == 0 || v > UINT16_MAX) {
-        return false;
-    }
-    *id = (uint16_t)v;
-    return true;
-}
-
 static void print_quest_line(const quest_log_t *log, const quest_t *q)
 {
     printf("  #%u %-7s %-7s %s (%u note%s)\n", (unsigned)q->id, quest_kind_name(q->kind),
@@ -325,9 +293,9 @@ void handle_quest_cmd(const char *buf)
         "quest: usage: quest | quest show <id> | quest open <explore|find|revisit|ask> <title> |"
         " quest note <id> <text> | quest active <id> | quest done|drop <id> [outcome] |"
         " quest clear yes";
-    const char *p = skip_spaces(buf + 5);
+    const char *p = console_args_skip_spaces(buf + 5);
     char sub[12];
-    next_word(&p, sub, sizeof(sub));
+    console_args_next_word(&p, sub, sizeof(sub));
 
     quest_log_t *log = quest_store_lock();
     if (log == NULL) {
@@ -345,8 +313,8 @@ void handle_quest_cmd(const char *buf)
         print_quest_summary(log);
         printf("  %s\n", usage + strlen("quest: "));
     } else if (strcmp(sub, "show") == 0) {
-        next_word(&p, word, sizeof(word));
-        const quest_t *q = parse_quest_id(word, &id) ? quest_log_find(log, id) : NULL;
+        console_args_next_word(&p, word, sizeof(word));
+        const quest_t *q = console_args_parse_id(word, &id) ? quest_log_find(log, id) : NULL;
         if (q == NULL) {
             printf("quest: no quest %s\n", word);
         } else {
@@ -354,7 +322,7 @@ void handle_quest_cmd(const char *buf)
         }
     } else if (strcmp(sub, "open") == 0) {
         quest_kind_t kind;
-        next_word(&p, word, sizeof(word));
+        console_args_next_word(&p, word, sizeof(word));
         if (!quest_kind_from_name(word, &kind) || *p == '\0') {
             printf("%s\n", usage);
         } else {
@@ -365,8 +333,8 @@ void handle_quest_cmd(const char *buf)
             }
         }
     } else if (strcmp(sub, "note") == 0) {
-        next_word(&p, word, sizeof(word));
-        if (!parse_quest_id(word, &id) || *p == '\0') {
+        console_args_next_word(&p, word, sizeof(word));
+        if (!console_args_parse_id(word, &id) || *p == '\0') {
             printf("%s\n", usage);
         } else {
             err = quest_log_note(log, id, '-', p, now);
@@ -376,8 +344,8 @@ void handle_quest_cmd(const char *buf)
             }
         }
     } else if (strcmp(sub, "active") == 0) {
-        next_word(&p, word, sizeof(word));
-        if (!parse_quest_id(word, &id)) {
+        console_args_next_word(&p, word, sizeof(word));
+        if (!console_args_parse_id(word, &id)) {
             printf("%s\n", usage);
         } else {
             err = quest_log_set_active(log, id);
@@ -388,8 +356,8 @@ void handle_quest_cmd(const char *buf)
         }
     } else if (strcmp(sub, "done") == 0 || strcmp(sub, "drop") == 0) {
         const bool done = (strcmp(sub, "done") == 0);
-        next_word(&p, word, sizeof(word));
-        if (!parse_quest_id(word, &id)) {
+        console_args_next_word(&p, word, sizeof(word));
+        if (!console_args_parse_id(word, &id)) {
             printf("%s\n", usage);
         } else {
             err = quest_log_close(log, id, done ? QUEST_STATE_DONE : QUEST_STATE_DROPPED, p, now);
@@ -399,7 +367,7 @@ void handle_quest_cmd(const char *buf)
             }
         }
     } else if (strcmp(sub, "clear") == 0) {
-        next_word(&p, word, sizeof(word));
+        console_args_next_word(&p, word, sizeof(word));
         if (strcmp(word, "yes") != 0) {
             printf("quest: `quest clear yes` deletes every quest and note\n");
         } else {
@@ -471,16 +439,16 @@ void handle_report_cmd(const char *buf)
  */
 void handle_toys_cmd(const char *buf)
 {
-    const char *p = skip_spaces(buf + 4);
+    const char *p = console_args_skip_spaces(buf + 4);
     char word[12];
-    next_word(&p, word, sizeof(word));
+    console_args_next_word(&p, word, sizeof(word));
     if (word[0] == '\0') {
         printf("toys: %s (%s)\n", toy_mode_name(toy_greet_mode()),
                toy_source_name(toy_greet_source()));
         return;
     }
     toy_mode_t mode;
-    if (!toy_mode_from_name(word, &mode) || *skip_spaces(p) != '\0') {
+    if (!toy_mode_from_name(word, &mode) || *console_args_skip_spaces(p) != '\0') {
         printf("toys: usage: toys | toys off|greet|banter\n");
         return;
     }

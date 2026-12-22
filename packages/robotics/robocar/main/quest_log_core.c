@@ -5,12 +5,10 @@
 
 #include "quest_log_core.h"
 
-#include <stdarg.h>
-#include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 #include "dialogue_style.h"
+#include "tsv_record.h"
 
 /* The longest line the parser accepts: every field at its cap plus the margin. */
 #define QUEST_LOG_LINE_BUF \
@@ -382,39 +380,23 @@ const char *quest_err_name(quest_err_t err)
 
 /* ---- Serialise ----------------------------------------------------------- */
 
-static void appendf(char *out, size_t out_len, size_t *pos, const char *fmt, ...)
-{
-    va_list ap;
-    va_start(ap, fmt);
-    int n;
-    if (*pos < out_len) {
-        n = vsnprintf(out + *pos, out_len - *pos, fmt, ap);
-    } else {
-        n = vsnprintf(NULL, 0, fmt, ap);
-    }
-    va_end(ap);
-    if (n > 0) {
-        *pos += (size_t)n;
-    }
-}
-
 size_t quest_log_serialize(const quest_log_t *log, char *out, size_t out_len)
 {
     size_t pos = 0;
     const int v = QUEST_LOG_FORMAT_VERSION;
 
-    appendf(out, out_len, &pos, "%d\tM\t%u\n", v, (unsigned)log->next_id);
+    tsv_appendf(out, out_len, &pos, "%d\tM\t%u\n", v, (unsigned)log->next_id);
     for (size_t i = 0; i < log->quest_count; i++) {
         const quest_t *q = &log->quests[i];
-        appendf(out, out_len, &pos, "%d\tQ\t%u\t%d\t%d\t%lld\t%d\t%lld\t%d\t%s\t%s\t%s\n", v,
-                (unsigned)q->id, (int)q->kind, (int)q->state, (long long)q->opened.s,
-                q->opened.synced ? 1 : 0, (long long)q->closed.s, q->closed.synced ? 1 : 0,
-                q->title, q->why, q->outcome);
+        tsv_appendf(out, out_len, &pos, "%d\tQ\t%u\t%d\t%d\t%lld\t%d\t%lld\t%d\t%s\t%s\t%s\n", v,
+                    (unsigned)q->id, (int)q->kind, (int)q->state, (long long)q->opened.s,
+                    q->opened.synced ? 1 : 0, (long long)q->closed.s, q->closed.synced ? 1 : 0,
+                    q->title, q->why, q->outcome);
     }
     for (size_t i = 0; i < log->note_count; i++) {
         const quest_note_t *n = &log->notes[i];
-        appendf(out, out_len, &pos, "%d\tN\t%u\t%lld\t%d\t%c\t%s\n", v, (unsigned)n->quest_id,
-                (long long)n->at.s, n->at.synced ? 1 : 0, n->pose, n->text);
+        tsv_appendf(out, out_len, &pos, "%d\tN\t%u\t%lld\t%d\t%c\t%s\n", v, (unsigned)n->quest_id,
+                    (long long)n->at.s, n->at.synced ? 1 : 0, n->pose, n->text);
     }
     if (pos >= out_len && out_len > 0) {
         out[0] = '\0';
@@ -424,50 +406,6 @@ size_t quest_log_serialize(const quest_log_t *log, char *out, size_t out_len)
 
 /* ---- Parse --------------------------------------------------------------- */
 
-static bool parse_ll(const char *s, long long min, long long max, long long *out)
-{
-    if (s == NULL || *s == '\0') {
-        return false;
-    }
-    char *end = NULL;
-    const long long v = strtoll(s, &end, 10);
-    if (end == NULL || *end != '\0' || v < min || v > max) {
-        return false;
-    }
-    *out = v;
-    return true;
-}
-
-static bool parse_flag(const char *s, bool *out)
-{
-    long long v;
-    if (!parse_ll(s, 0, 1, &v)) {
-        return false;
-    }
-    *out = (v == 1);
-    return true;
-}
-
-/* Split @p line in place on tabs. Empty fields are kept (an empty `why`).
- * @return the field count, or 0 when there are more than @p max. */
-static size_t split_tabs(char *line, char **fields, size_t max)
-{
-    size_t n = 0;
-    char *p = line;
-    for (;;) {
-        if (n == max) {
-            return 0;
-        }
-        fields[n++] = p;
-        char *tab = strchr(p, '\t');
-        if (tab == NULL) {
-            return n;
-        }
-        *tab = '\0';
-        p = tab + 1;
-    }
-}
-
 static bool parse_quest(quest_log_t *log, char **f, size_t nf)
 {
     if (nf != 12) {
@@ -476,10 +414,13 @@ static bool parse_quest(quest_log_t *log, char **f, size_t nf)
     long long id, kind, state, opened, closed;
     quest_t q;
     memset(&q, 0, sizeof(q));
-    if (!parse_ll(f[2], 1, UINT16_MAX, &id) || !parse_ll(f[3], 0, QUEST_KIND_COUNT - 1, &kind) ||
-        !parse_ll(f[4], 0, QUEST_STATE_COUNT - 1, &state) ||
-        !parse_ll(f[5], INT64_MIN, INT64_MAX, &opened) || !parse_flag(f[6], &q.opened.synced) ||
-        !parse_ll(f[7], INT64_MIN, INT64_MAX, &closed) || !parse_flag(f[8], &q.closed.synced)) {
+    if (!tsv_parse_ll(f[2], 1, UINT16_MAX, &id) ||
+        !tsv_parse_ll(f[3], 0, QUEST_KIND_COUNT - 1, &kind) ||
+        !tsv_parse_ll(f[4], 0, QUEST_STATE_COUNT - 1, &state) ||
+        !tsv_parse_ll(f[5], INT64_MIN, INT64_MAX, &opened) ||
+        !tsv_parse_flag(f[6], &q.opened.synced) ||
+        !tsv_parse_ll(f[7], INT64_MIN, INT64_MAX, &closed) ||
+        !tsv_parse_flag(f[8], &q.closed.synced)) {
         return false;
     }
     if (quest_index(log, (uint16_t)id) >= 0 ||
@@ -507,8 +448,9 @@ static bool parse_note(quest_log_t *log, char **f, size_t nf)
     long long qid, at;
     quest_note_t n;
     memset(&n, 0, sizeof(n));
-    if (!parse_ll(f[2], 1, UINT16_MAX, &qid) || !parse_ll(f[3], INT64_MIN, INT64_MAX, &at) ||
-        !parse_flag(f[4], &n.at.synced) || strlen(f[5]) != 1) {
+    if (!tsv_parse_ll(f[2], 1, UINT16_MAX, &qid) ||
+        !tsv_parse_ll(f[3], INT64_MIN, INT64_MAX, &at) || !tsv_parse_flag(f[4], &n.at.synced) ||
+        strlen(f[5]) != 1) {
         return false;
     }
     if (quest_index(log, (uint16_t)qid) < 0 ||
@@ -535,30 +477,16 @@ size_t quest_log_parse(quest_log_t *log, const char *buf, size_t len)
     char *fields[QUEST_LOG_FIELDS_MAX];
     size_t start = 0;
 
-    while (start < len) {
-        const char *nl = memchr(buf + start, '\n', len - start);
-        if (nl == NULL) {
-            break; /* last line incomplete */
-        }
-        const size_t line_len = (size_t)(nl - (buf + start));
-        const char *src = buf + start;
-        start += line_len + 1;
-
-        if (line_len == 0 || line_len >= sizeof(line) || memchr(src, '\0', line_len) != NULL) {
-            continue;
-        }
-        memcpy(line, src, line_len);
-        line[line_len] = '\0';
-
-        const size_t nf = split_tabs(line, fields, QUEST_LOG_FIELDS_MAX);
+    while (tsv_next_line(buf, len, &start, line, sizeof(line))) {
+        const size_t nf = tsv_split(line, fields, QUEST_LOG_FIELDS_MAX);
         long long version;
-        if (nf < 2 || !parse_ll(fields[0], 0, 1000, &version) ||
+        if (nf < 2 || !tsv_parse_ll(fields[0], 0, 1000, &version) ||
             version != QUEST_LOG_FORMAT_VERSION) {
             continue;
         }
         if (strcmp(fields[1], "M") == 0) {
             long long next;
-            if (nf == 3 && parse_ll(fields[2], 1, UINT16_MAX, &next)) {
+            if (nf == 3 && tsv_parse_ll(fields[2], 1, UINT16_MAX, &next)) {
                 stored_next = next;
             }
         } else if (strcmp(fields[1], "Q") == 0) {

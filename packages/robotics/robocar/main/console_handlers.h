@@ -26,6 +26,9 @@ void handle_quest_cmd(const char *buf);
 void handle_report_cmd(const char *buf);
 void handle_toys_cmd(const char *buf);
 
+/* console_memory.c */
+void handle_memory_cmd(const char *buf);
+
 /* console_devices.c */
 void handle_gpio_cmd(const char *buf);
 void handle_cam_cmd(const char *buf);
