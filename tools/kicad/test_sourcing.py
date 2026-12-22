@@ -6,11 +6,15 @@ python3 -m unittest discover -s tools/kicad -t tools
 from __future__ import annotations
 
 import contextlib
+import dataclasses
+import datetime
 import io
 import tomllib
 import unittest
 from pathlib import Path
 from unittest import mock
+
+from hardware.quote import Quote
 
 from kicad import paths, registry, sourcing
 from kicad.errors import KicadError
@@ -44,6 +48,67 @@ class ClassifyTests(unittest.TestCase):
         )
         self.assertEqual([r.ref for r in report.unsourced], ["J2"])
         self.assertEqual([r.ref for r in report.jlc_only], ["Q1"])
+
+
+class QuoteAgeTests(unittest.TestCase):
+    TODAY = datetime.date(2026, 12, 22)
+
+    def row(self, days: int, in_bom: bool = True) -> Row:
+        date = self.TODAY - datetime.timedelta(days=days)
+        quote = Quote(1.26, "EUR", date)
+        return Row("F1", "3A", in_bom, "", "aliexpress:1", quote, "aliexpress:1")
+
+    def test_only_a_quote_past_the_limit_is_named(self):
+        self.assertEqual(sourcing.stale_quotes([self.row(90)], self.TODAY), [])
+        (line,) = sourcing.stale_quotes([self.row(91)], self.TODAY)
+        for part in ("F1", "aliexpress:1", "1.26 EUR", "2026-09-22", "91 days"):
+            self.assertIn(part, line)
+
+    def test_a_part_outside_the_bom_or_unquoted_is_not(self):
+        plain = Row("R1", "10k", True, "C17414", "")
+        rows = [self.row(400, in_bom=False), plain]
+        self.assertEqual(sourcing.stale_quotes(rows, self.TODAY), [])
+
+    def test_a_stale_quote_warns_and_passes(self):
+        old = Quote(1.26, "EUR", datetime.date(2020, 1, 1))
+        found = [Row("F1", "3A", True, "", "aliexpress:1", old, "aliexpress:1")]
+        out = io.StringIO()
+        with (
+            mock.patch.object(sourcing, "rows", return_value=found),
+            contextlib.redirect_stdout(out),
+        ):
+            self.assertEqual(sourcing.main(["packages/robotics/balancebot"]), 0)
+        self.assertIn("WARN: quote older than 90 days: F1", out.getvalue())
+
+    def test_the_quote_is_the_one_for_the_part_s_own_source(self):
+        # An instance with a source of its own does not show its entry's price.
+        project = REPO_ROOT / "packages/robotics/balancebot"
+        entry = Quote(9.0, "EUR", self.TODAY)
+        load = registry.load
+
+        def quoted(slug, *args):
+            return dataclasses.replace(load(slug, *args), quote=entry)
+
+        with mock.patch.object(sourcing.registry, "load", quoted):
+            rows = {r.ref: r for r in sourcing.rows(project)}
+        self.assertEqual(rows["J1"].quote, entry)
+        self.assertEqual(rows["J1"].quoted, rows["J1"].buy)
+        self.assertIsNone(rows["R3"].quote)  # its LCSC number is on the instance
+
+
+class RegistryQuoteTests(unittest.TestCase):
+    def parse(self, line: str) -> registry.PartSpec:
+        text = ENTRY.format(buy="lcsc:C1").replace("\n[pins]", f"{line}\n\n[pins]")
+        return registry.parse(tomllib.loads(text), "x", Path("x.toml"))
+
+    def test_a_quote_parses(self):
+        spec = self.parse('quote = { price = 1, currency = "EUR", date = 2026-10-31 }')
+        self.assertEqual(spec.quote, Quote(1.0, "EUR", datetime.date(2026, 10, 31)))
+        self.assertIsNone(self.parse("").quote)
+
+    def test_a_bad_quote_is_a_kicad_error(self):
+        with self.assertRaisesRegex(KicadError, "quote must be"):
+            self.parse("quote = 1.26")
 
 
 class RegistryBuyTests(unittest.TestCase):

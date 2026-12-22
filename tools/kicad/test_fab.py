@@ -3,11 +3,14 @@ previous run's outputs it deletes, and the DRC items it fails on."""
 
 from __future__ import annotations
 
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from kicad import fab, paths
+from kicad import fab, paths, testfixture
+from kicad.errors import KicadError
 
 
 def cfg(data: dict) -> paths.BoardConfig:
@@ -23,6 +26,38 @@ class OrderNotes(unittest.TestCase):
         (note,) = fab.order_notes(cfg({"silk": {"high_precision": True}}))
         self.assertIn("high-precision", note)
         self.assertIn("0.8 mm", note)
+
+
+class EditedAfterTheStamp(unittest.TestCase):
+    """board.toml is not in the check stamp, so fab validates it before
+    `order_notes` and `provenance` read it (#1124)."""
+
+    def fab(self, old: str, new: str) -> str:
+        """The error of a fab run on the frozen balancebot with `old` replaced."""
+        root, project = testfixture.shared()
+        with tempfile.TemporaryDirectory(prefix="fab-edited-") as tmp:
+            copy = Path(tmp) / project.name
+            shutil.copytree(project, copy)
+            board = copy / "hardware/carrier/board.toml"
+            text = board.read_text(encoding="utf-8")
+            self.assertIn(old, text)
+            board.write_text(text.replace(old, new, 1), encoding="utf-8")
+            with (
+                mock.patch.object(fab.provenance, "git_state") as state,
+                self.assertRaises(KicadError) as caught,
+            ):
+                fab.fab(copy, "kicad-cli", repo_root=root)
+            state.assert_not_called()
+        return str(caught.exception)
+
+    def test_a_silk_array_of_tables(self):
+        self.assertIn("[silk] must be a table", self.fab("[silk]\n", "[[silk]]\n"))
+
+    def test_an_outline_without_numbers(self):
+        self.assertIn(
+            "[outline] origin and size must be [x, y] numbers",
+            self.fab("origin = [100.0, 100.0]", 'origin = ["a", 100.0]'),
+        )
 
 
 class StaleOutputs(unittest.TestCase):

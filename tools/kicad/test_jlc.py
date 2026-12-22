@@ -312,6 +312,8 @@ class FabTests(unittest.TestCase):
         state = provenance.GitState(FAB_SHA, dirty)
         with (
             mock.patch.object(fab, "kicad_cli", return_value="kicad-cli"),
+            # the demo has no hardware.toml to validate against; test_fab does
+            mock.patch.object(fab.boardcheck, "require_valid"),
             mock.patch.object(fab, "run", side_effect=run),
             mock.patch.object(fab, "plot_copy", side_effect=plot_copy),
             mock.patch.object(provenance, "git_state", return_value=state),
