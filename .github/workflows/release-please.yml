@@ -7,51 +7,54 @@ on:
   # Allow manual triggering, e.g. after a stale release PR is closed.
   workflow_dispatch: {}
 
-# Prevent concurrent runs from racing on the release-please branch.
-# cancel-in-progress: false ensures queued runs wait rather than being
-# cancelled — avoids a race where two runs both try to update CHANGELOG.md.
+# One run at a time, both jobs included: the second one reads and rewrites the
+# release PR body the first one writes. Queued runs wait rather than being
+# cancelled. The reusable declares the group release-please-<repo> itself, and
+# a caller holding that same group would deadlock, so this one has its own name.
 concurrency:
-  group: release-please-${{ github.repository }}
+  group: release-please-caller-${{ github.repository }}
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
+  # Opens and updates the release PR, assigns it to the repo owner, and warns
+  # when releasable commits produced no release or a merged release PR was not
+  # tagged. Credentials are pushed by gitops for repos with release_please = true.
   release-please:
-    # Pure GitHub-API job (no build) — 1-CPU slim runner is 3x cheaper.
+    # The scopes reusable-release-please.yml declares at its workflow level.
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: laurigates/.github/.github/workflows/reusable-release-please.yml@main
+    with:
+      app-id: ${{ vars.RELEASE_PLEASE_CLIENT_ID }}
+    secrets:
+      APP_PRIVATE_KEY: ${{ secrets.RELEASE_PLEASE_PRIVATE_KEY }}
+
+  # release-please before 17.10.4 prints the literal ", closes" before every
+  # footer reference in the notes, `Refs #N` included, and GitHub reads
+  # ", closes [#N](url)" in the release PR body as a closing keyword: merging
+  # #1199 closed three issues its commits only referenced (#1200). This
+  # rewrites the body to ", refs". The CHANGELOG.md files keep "closes", which
+  # GitHub does not act on. The reusable pins release-please-action v4.4.1
+  # (release-please 17.3.0). Drop this job once it pins v5.0.2 or later.
+  release-pr-body:
+    needs: release-please
+    if: ${{ !cancelled() }}
+    # Pure GitHub-API job (no build): the 1-CPU slim runner is 3x cheaper.
     runs-on: ubuntu-slim
-    outputs:
-      releases_created: ${{ steps.release.outputs.releases_created }}
-      prs_created: ${{ steps.release.outputs.prs_created }}
+    timeout-minutes: 5
     steps:
-      # Credentials are pushed by gitops for repos with release_please = true.
       - name: Generate GitHub App Token
         id: app-token
         uses: actions/create-github-app-token@v3.4.0
         with:
-          app-id: ${{ vars.RELEASE_PLEASE_APP_ID }}
+          client-id: ${{ vars.RELEASE_PLEASE_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_PLEASE_PRIVATE_KEY }}
 
-      - uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
-        id: release
-        with:
-          token: ${{ steps.app-token.outputs.token }}
-          config-file: release-please-config.json
-          manifest-file: .release-please-manifest.json
-
-      # release-please prints the literal ", closes" before every footer
-      # reference in the notes, `Refs #N` included (conventional-changelog's
-      # commit template), and GitHub reads ", closes [#N](url)" in the
-      # release PR body as a closing keyword: merging #1199 closed three
-      # issues its commits only referenced (#1200). This rewrites the body
-      # the action just wrote to ", refs". The CHANGELOG.md files keep
-      # "closes", which GitHub does not act on. release-please 17.10.4 and
-      # later print "refs" themselves; the action's v5.0.0 bundles 17.6.0.
-      # Drop this step once the pinned action bundles 17.10.4 or later.
       - name: Keep the release PR from closing issues
-        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
