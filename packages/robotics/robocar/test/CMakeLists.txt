@@ -427,6 +427,18 @@ add_executable(test_oled_status_core
 add_test(NAME oled_status_core COMMAND test_oled_status_core)
 
 # -----------------------------------------------------------------------------
+# oled_view_core (issue #962 — selectable OLED views)
+#
+# Pure C. Pins the `oled view` parser, the self-expiring choice across the
+# millisecond wrap, and every view's rows at their widest values.
+# -----------------------------------------------------------------------------
+add_executable(test_oled_view_core
+    "${MAIN_SRC_DIR}/oled_view_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_oled_view_core.c"
+)
+add_test(NAME oled_view_core COMMAND test_oled_view_core)
+
+# -----------------------------------------------------------------------------
 # voice_budget (the hands-free ration and the voice-turn spend ceiling)
 #
 # Pure C with an injected clock. Pins what a bench cannot stage: an hour of a

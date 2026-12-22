@@ -218,9 +218,9 @@ static void peripheral_task(void *pvParameters)
 
     while (1) {
 #if FEATURE_OLED_ENABLED
-        /* The status screen redraws between commands. oled_flush() writes only
-         * the rows that changed, one bus acquisition per row. */
-        if (xTaskGetTickCount() - last_oled >= pdMS_TO_TICKS(OLED_STATUS_REFRESH_MS)) {
+        /* The screen redraws between commands, faster in a view that moves. oled_flush() writes
+         * only the rows that changed, one bus acquisition per row. */
+        if (xTaskGetTickCount() - last_oled >= pdMS_TO_TICKS(oled_status_refresh_period_ms())) {
             last_oled = xTaskGetTickCount();
             oled_status_refresh();
         }
@@ -759,6 +759,9 @@ static void execute_console_line(const char *buf)
             break;
         case CONSOLE_CMD_TOYS:
             handle_toys_cmd(buf);
+            break;
+        case CONSOLE_CMD_OLED:
+            handle_oled_cmd(buf);
             break;
     }
 }

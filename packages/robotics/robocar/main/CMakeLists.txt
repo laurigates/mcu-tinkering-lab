@@ -107,6 +107,7 @@ idf_component_register(
         "oled.c"
         "oled_status.c"
         "oled_status_core.c"
+        "oled_view_core.c"
         "power_core.c"
         "power_latch.c"
         "pack_sense.c"

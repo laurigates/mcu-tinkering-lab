@@ -21,6 +21,7 @@ static const console_cmd_entry_t k_table[] = {
     {"cliff", CONSOLE_CMD_CLIFF},   {"motors", CONSOLE_CMD_MOTORS}, {"ota", CONSOLE_CMD_OTA},
     {"report", CONSOLE_CMD_REPORT}, {"quest", CONSOLE_CMD_QUEST},   {"sound", CONSOLE_CMD_PERIPH},
     {"servo", CONSOLE_CMD_PERIPH},  {"led", CONSOLE_CMD_PERIPH},    {"toys", CONSOLE_CMD_TOYS},
+    {"oled", CONSOLE_CMD_OLED},
 };
 
 #define TABLE_LEN (sizeof(k_table) / sizeof(k_table[0]))
