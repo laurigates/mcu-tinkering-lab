@@ -38,10 +38,13 @@ What the tests hold:
   other job and runs on ``failure()``. Its step, run here with a stub ``gh``,
   opens an issue naming the tag, the failed jobs and the run, or comments on
   the open issue with the same title (issue #1181).
-- release-please.yml rewrites ``, closes [#N](`` to ``, refs [#N](`` in the
-  release PR body after the action writes it, so merging the release PR does
-  not close issues its commits only referenced (issue #1200). The step runs
-  here with a stub ``gh``.
+- release-please.yml calls the org's reusable workflow (issue #1364), under a
+  concurrency group of its own, then rewrites ``, closes [#N](`` to
+  ``, refs [#N](`` in the release PR body, so merging the release PR does not
+  close issues its commits only referenced (issue #1200). The step runs here
+  with a stub ``gh``.
+- issue-labels.yml writes labels on pull requests as on issues, and leaves
+  release-please and Renovate heads alone (issue #1066).
 - Every ``gh release`` call in build-firmware.yml names
   ``--repo "$GITHUB_REPOSITORY"``: attach-pico-release has no checkout at
   the workspace root, and gh without it reads the repository from git
@@ -663,11 +666,11 @@ class ReleaseFailureReportTest(unittest.TestCase):
 
 
 class ReleasePrBodyTest(unittest.TestCase):
-    """release-please-action v5.0.0 bundles release-please 17.6.0, which
-    prints ``, closes [#N](url)`` for every footer reference, ``Refs #N``
-    included, so merging the release PR closed issues the commits only
-    referenced (#1200). The step after the action rewrites those to
-    ``, refs``; it runs here with a stub ``gh``."""
+    """The reusable's release-please-action v4.4.1 bundles release-please
+    17.3.0, which prints ``, closes [#N](url)`` for every footer reference,
+    ``Refs #N`` included, so merging the release PR closed issues the commits
+    only referenced (#1200). The job after the reusable rewrites those to
+    ``, refs``; its step runs here with a stub ``gh``."""
 
     STEP = "Keep the release PR from closing issues"
     BODY = (
@@ -679,19 +682,22 @@ class ReleasePrBodyTest(unittest.TestCase):
     )
 
     def setUp(self):
-        steps = load("release-please.yml")["jobs"]["release-please"]["steps"]
-        names = [s.get("name") for s in steps]
-        self.assertIn(self.STEP, names)
-        # It reads the body the action just wrote.
-        action = [
-            i
-            for i, s in enumerate(steps)
-            if str(s.get("uses", "")).startswith("googleapis/release-please-action@")
-        ]
-        self.assertEqual(len(action), 1)
-        self.assertGreater(names.index(self.STEP), action[0])
-        self.step = steps[names.index(self.STEP)]
-        self.assertIn("cancelled()", str(self.step.get("if")))
+        self.workflow = load("release-please.yml")
+        job = self.workflow["jobs"]["release-pr-body"]
+        # It reads the body the reusable just wrote, also when a guard in the
+        # reusable failed after release-please had written it.
+        self.assertEqual(job["needs"], "release-please")
+        self.assertIn("cancelled()", str(job.get("if")))
+        (self.step,) = [s for s in job["steps"] if s.get("name") == self.STEP]
+
+    def test_the_caller_does_not_share_the_reusables_concurrency_group(self):
+        # The reusable declares release-please-<repo>. A caller holding the
+        # same group waits on itself, and GitHub cancels the run as a deadlock.
+        concurrency = self.workflow["concurrency"]
+        self.assertNotEqual(
+            concurrency["group"], "release-please-${{ github.repository }}"
+        )
+        self.assertFalse(concurrency["cancel-in-progress"])
 
     def run_step(self, pr: str, body: str) -> list[list[str]]:
         with tempfile.TemporaryDirectory() as scratch:
@@ -1391,6 +1397,10 @@ class PermissionsTest(unittest.TestCase):
             "fix-release-conflicts.yml": (
                 "reusable-fix-release-conflicts.yml",
                 {"contents": "write", "pull-requests": "write", "actions": "write"},
+            ),
+            "release-please.yml": (
+                "reusable-release-please.yml",
+                {"contents": "write", "pull-requests": "write"},
             ),
             "sync-ai-rules.yml": (
                 "reusable-sync-ai-rules.yml",
