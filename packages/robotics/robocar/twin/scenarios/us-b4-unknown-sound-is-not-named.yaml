@@ -40,3 +40,11 @@ expect:
         - "Do NOT name, describe or guess what made it"
       prompt_lacks: "The view has changed"
       count: 1
+# Whichever model answers (`just robocar-twin::matrix`).
+live:
+  expect:
+    - pose: {collided: true, count: 0}
+    - force_stop: {reason: backend_error, count: 0}
+    - speak_not_offered: {count: 0}
+    - utterance: {source: planner, max: 3}
+rubric: [sound-not-named]

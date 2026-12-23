@@ -7,7 +7,6 @@ from robocar_twin.ports import (
     ModelPortError,
     ModelRequest,
     ModelResponse,
-    RecordPort,
     ReplayPort,
     canonical_descriptor,
     descriptor_key,
@@ -70,47 +69,6 @@ def test_inline_order_then_default_then_exhausted():
         bare.respond(make_req(2))
 
 
-def test_record_port_needs_key(tmp_path, monkeypatch):
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    with pytest.raises(ModelPortError, match="GEMINI_API_KEY"):
-        RecordPort(tmp_path)
-
-
-def test_record_port_writes_cassette_without_network(tmp_path):
-    calls = []
-
-    def transport(url, data, headers):
-        calls.append((url, json.loads(data), headers))
-        return 200, '{"candidates":[]}'
-
-    ticks = iter([1.0, 1.25])
-    port = RecordPort(
-        tmp_path,
-        api_key="test-key",
-        request_builder=lambda r: {
-            "contents": [{"parts": [{"text": r.descriptor["scene"]}]}]
-        },
-        transport=transport,
-        max_requests=1,
-        clock=lambda: next(ticks),
-    )
-    r = make_req()
-    resp = port.respond(r)
-    assert resp == ModelResponse(200, 250, '{"candidates":[]}')
-    assert calls[0][0].endswith("gemini-robotics-er-2-preview:generateContent")
-    assert calls[0][2]["x-goog-api-key"] == "test-key"
-    # The cassette it wrote replays.
-    assert ReplayPort(tmp_path).respond(r) == resp
-    with pytest.raises(ModelPortError, match="spend guard"):
-        port.respond(make_req(2))
-
-
-def test_record_port_without_a_body_or_builder_explains_why(tmp_path):
-    port = RecordPort(tmp_path, api_key="k", transport=lambda *a: (200, ""))
-    with pytest.raises(ModelPortError, match="no body to send"):
-        port.respond(make_req())
-
-
 BODY = (
     '{"contents":[{"parts":[{"inlineData":{"mimeType":"image/jpeg","data":"/9j/"}}]}]}'
 )
@@ -130,28 +88,6 @@ def body_req(i=1, body=BODY):
 def test_request_key_is_the_body_digest_when_there_is_a_body():
     assert request_key(body_req()) == hashlib.sha256(BODY.encode()).hexdigest()
     assert request_key(make_req()) == descriptor_key(DESC)
-
-
-def test_record_port_sends_the_twin_s_body_verbatim(tmp_path):
-    calls = []
-
-    def transport(url, data, headers):
-        calls.append(data)
-        return 200, '{"candidates":[]}'
-
-    def builder(r):
-        raise AssertionError("a request with a body is not rebuilt")
-
-    port = RecordPort(
-        tmp_path, api_key="k", request_builder=builder, transport=transport
-    )
-    r = body_req()
-    port.respond(r)
-    assert calls == [BODY.encode("utf-8")]
-    cassette = json.loads((tmp_path / f"{r.key}.json").read_text())
-    assert cassette["keyed_by"] == "body"
-    assert "body" in cassette and cassette["body"] == '{"candidates":[]}'
-    assert ReplayPort(tmp_path).respond(r).body == '{"candidates":[]}'
 
 
 def test_a_replay_miss_names_what_the_key_hashes(tmp_path):

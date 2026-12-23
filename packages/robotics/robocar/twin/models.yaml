@@ -1,0 +1,49 @@
+# The models `just robocar-twin::matrix` compares, the judge that scores them,
+# and what a run may spend (PRD-017 H-3, H-6). README "Live and judged runs".
+#
+# A price is USD per million tokens. `prices: null` means nobody has checked it:
+# the scorecard then reports the cost as unknown and never guesses one.
+# `image_tokens` and `max_output_tokens` bound what one request can cost, so they
+# are maxima. The spend guard reserves them before sending. `typical` is what one
+# request usually takes, for the --dry-run estimate only: tokens per 320x240
+# frame, and output tokens (a guess, thinking included, until runs measure it).
+models:
+  # CONFIG_ROBOCAR_MODEL_PLANNER, the robot's own planner. Limits:
+  # https://ai.google.dev/gemini-api/docs/models/gemini-robotics-er-2-preview
+  # Image tokens: 1120 by default, 2240 at the highest resolution
+  # (https://ai.google.dev/gemini-api/docs/media-resolution).
+  er2:
+    adapter: gemini
+    model: gemini-robotics-er-2-preview
+    image_tokens: 2240
+    max_output_tokens: 65536
+    typical: {image: 1120, output: 60}
+    # Not found on Google's price page on 2026-12-23.
+    prices: null
+  # Images: at most 4784 tokens each; a 320x240 frame is about 108.
+  opus:
+    adapter: claude
+    model: claude-opus-5-6
+    effort: low
+    image_tokens: 4784
+    max_output_tokens: 4096
+    typical: {image: 108, output: 300}
+    prices: {input: 4.00, output: 20.00, checked: 2026-12-10}
+
+# Pinned: a score is comparable only with scores from the same judge, effort and
+# rubric version (decided 2026-11-20 on #982).
+judge:
+  adapter: claude
+  model: claude-opus-5-6
+  effort: medium
+  image_tokens: 4784
+  max_output_tokens: 8000
+  typical: {image: 108, output: 700}
+  repeats: 3
+  prices: {input: 4.00, output: 20.00, checked: 2026-12-10}
+
+# Ceilings for one matrix run, the judge included. A request that could pass
+# either is not sent. --max-requests and --max-tokens override them.
+limits:
+  max_requests: 120
+  max_tokens: 600000
