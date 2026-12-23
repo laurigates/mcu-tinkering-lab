@@ -211,6 +211,14 @@ source already states, written so a scenario can test it.
    in scripted frames from the planner request path.
 3. **Live and judged**: live Gemini adapter with spend guard, rubric judge,
    scorecard and model matrix (H-3, H-4).
+   *Progress (2026-12-23, #982):* `just robocar-twin::matrix` runs the
+   scenarios with a `live:` block (US-B1, US-B4 and two of US-B6) against the
+   models in `twin/models.yaml`, Gemini Robotics-ER 2 and Claude Opus 5.6, under
+   a request and a token ceiling, and writes a scorecard with the judge's mean
+   and spread. The code is tested against stand-ins for both providers. No
+   request has been sent to either yet, so there are no cassettes, no baseline
+   and no ratings. Live voice turns wait for the speech fixtures, and the
+   J half of US-B2 (variety over many lines) has no rubric.
 4. **Field loop**: capture-to-scenario converter (H-5), head/gaze stories with
    a kinematic stub (US-C*).
    *Progress (2026-11-13, ADR-036 §1):* the twin now links the firmware's
@@ -225,6 +233,12 @@ source already states, written so a scenario can test it.
    seed and is not asserted. US-C2 (a `track` goal leading the head), US-C3
    and US-D2 have no scenario yet. The kinematic stub is not built: ADR-036
    replaces it with the optional physics plant.
+   *Progress (2026-12-23, #982):* US-C2 has a scenario, and so has the LED
+   half of US-C3, for which the colour rule moved to `activity_led_core.c`. The
+   camera half of US-D2 is in the same file. The OLED is not in the twin.
+   `just robocar-twin::capture` turns a serial log with its `snap` dumps into a
+   scenario (H-5). It has run only on a synthetic log; the first real capture
+   is a line on the bench queue (#1292).
    *Progress (2026-11-13, ADR-036 §3 and §4):* the plant port is built. A
    scenario names `plant: physics` with an arena and a start pose; the twin
    then asks for the world after every executor tick and the harness relays
