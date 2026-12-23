@@ -126,7 +126,7 @@
 // The log's flash region, ending where the param sector begins: LOG_SLOTS
 // slots, each one header sector then the rows of one run, 65 sectors (260 KB).
 // The newest LOG_SLOTS runs are kept; a save overwrites the oldest (#1277).
-// Six slots are 1560 KB, from 0x78000; the image ends near 0x1F700. The top
+// Six slots are 1560 KB, from 0x78000; the image ends near 0x21000. The top
 // slot sits where the single-run log was, so a log saved before #1277 reads
 // as one of the six.
 #define LOG_SLOT_SIZE (4096u + LOG_CAPACITY_ROWS * 32u)

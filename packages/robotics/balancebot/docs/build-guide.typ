@@ -150,7 +150,7 @@ wired as a mirror image of the left, so firmware inverts its DIR line.
   ([5V], [—], [Buck converter output], [Not the battery pads]),
   ([GND], [—], [Common ground], []),
   ([D0], [—], [Pack sense, carrier PCB only], [R2/R3 divider; firmware \#747]),
-  ([D1–D2], [—], [Expansion header J6, carrier rev3 only], [ADC-capable; unused by firmware]),
+  ([D1–D2], [—], [Expansion header J6, carrier rev3 only], [Link to the ESP32-S3 companion (ADR-048)]),
   aligns: (left, left, left, left),
 )
 
@@ -350,6 +350,7 @@ come from `src/cli.c`:
   ([`mount [up|down]`], [Show or set the GY-521 mounting: `down` for a module fitted component side down (turned 180° about the axle), disarmed only; `save` keeps it]),
   ([`stream on|off [hz]`], [CSV telemetry, default 25 Hz]),
   ([`arm` · `disarm`], [Start / stop balancing]),
+  ([`link [on|off]`], [ESP32-S3 companion (ADR-048): status and counters; `off` ignores its commands]),
   ([`rate <l|r> <sps>`], [Open-loop motor test, disarmed only]),
   ([`cal`], [Gyro bias calibration — keep the robot still]),
   ([`save` · `load`], [Persist / reload parameters (flash), disarmed only]),

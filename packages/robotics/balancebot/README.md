@@ -84,6 +84,8 @@ stat                 # firmware, state, gains, maxrate, model, calibration, angl
 stream on 50         # CSV telemetry at 50 Hz (plot with any serial plotter)
 log                  # run log: on/off, rate, last save, the run stored in flash (see "Untethered run log")
 log list             # the runs kept in flash (newest six), newest first
+link                 # companion link (ADR-048): who is there, commands and frame counts, wheel steps
+link off             # ignore the companion's commands until `link on` or a reset
 log dump             # print the newest run as CSV (disarmed only); `log dump <n>` prints run n
 set kp 30            # live PID gain changes
 set l_eff_m 0.14     # LQR model/weight change: re-solves K, prints K, rho, residual
@@ -373,6 +375,24 @@ the commanded one means they turned slower than told. `push-sim` (numpy and
 scipy through uv) sweeps q_x and maxrate on the point-mass model with the
 acceleration and speed clamps, and prints K for q_x 400 to compare with `stat`.
 
+### Companion link
+
+An ESP32-S3 on J6 (D1 and D2) can drive the robot and read its state over a
+serial link ([ADR-048](../../../docs/decisions/ADR-048-balancebot-esp32-s3-companion.md);
+cable in [WIRING.md](WIRING.md)). Its own firmware does not exist yet. The robot
+runs the same with nothing connected.
+
+- The companion can send a speed and turn, a stop, and a disarm. It cannot arm
+  the robot, change a gain or write flash.
+- A drive command lasts at most 300 ms unless it is renewed. If the cable comes
+  out or the companion crashes, the robot ramps to a stop and keeps balancing.
+- The console's `drive` and the companion share one drive, and the latest
+  command wins. `link off` ignores the companion for a tuning session.
+- `stat` shows one `link:` line. If the two boards speak different protocol
+  versions it says so, and only stop and disarm work until both are updated.
+- `link` adds counters. `corrupt` frames or `line errors` that keep growing mean
+  a bad cable or ground. A few when the companion starts are its boot text.
+
 ### Choosing r
 
 `just balancebot::lqr-sweep <l_eff_m> <wheel_diam_m> [r...]` prints K, the
@@ -417,7 +437,7 @@ wheels and the 40 000 steps/s² clamp.
 | Where | What |
 |-------|------|
 | Core 1 | 500 Hz loop: IMU burst read → complementary filter → angle PID or LQR (output = wheel **acceleration**) → integrate to step rate → PIO periods. Tilt cutoff, watchdog, flash saves. |
-| Core 0 | USB CDC CLI, CSV telemetry, status LED, battery ADC, LQR gain solve. |
+| Core 0 | USB CDC CLI, CSV telemetry, status LED, battery ADC, LQR gain solve, companion link. |
 | PIO0 SM0/SM1 | STEP pulse trains, 30–20 000 steps/s, cycle-accurate, hold-last-rate between updates. |
 
 Core 0 → core 1: lock-free command queue. Core 1 → core 0: seqlock

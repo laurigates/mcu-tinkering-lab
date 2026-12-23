@@ -30,6 +30,8 @@ add_executable(balancebot
     src/drive.c
     src/imu_cal.c
     src/imu_filter.c
+    src/link_session.c
+    src/link_uart.c
     src/log.c
     src/log_record.c
     src/log_store.c
@@ -42,6 +44,7 @@ add_executable(balancebot
     src/pid.c
     src/status_color.c
     src/status_led.c
+    src/step_count.c
     src/stepper.c
     src/telemetry.c
 )
@@ -49,8 +52,7 @@ add_executable(balancebot
 pico_generate_pio_header(balancebot ${CMAKE_CURRENT_LIST_DIR}/src/stepper.pio)
 pico_generate_pio_header(balancebot ${CMAKE_CURRENT_LIST_DIR}/src/ws2812.pio)
 
-# link/ is shared with the ESP32-S3 companion's firmware (ADR-048). Nothing
-# calls it yet, so the linker drops it; building it here checks it on ARM.
+# link/ is shared with the ESP32-S3 companion's firmware (ADR-048).
 target_include_directories(balancebot PRIVATE src link)
 target_compile_definitions(balancebot PRIVATE
     BALANCEBOT_VERSION="${PROJECT_VERSION}"
@@ -70,6 +72,7 @@ target_compile_options(balancebot PRIVATE -Wall -Wextra)
 # explicitly, and its core-1 helpers are float.
 set_source_files_properties(src/balance_control.c src/pid.c src/lqr.c src/imu_filter.c
     src/arm_gate.c src/imu_cal.c src/drive.c src/ctrl_switch.c
+    src/step_count.c
     PROPERTIES COMPILE_OPTIONS -Wdouble-promotion)
 
 target_link_libraries(balancebot
@@ -80,12 +83,14 @@ target_link_libraries(balancebot
     hardware_adc
     hardware_flash
     hardware_i2c
+    hardware_irq
     hardware_pio
+    hardware_uart
     hardware_watchdog
 )
 
-# Console on USB CDC only (no UART console; carrier rev3's J6 brings out
-# D1/D2, which firmware does not use).
+# Console on USB CDC only: both UARTs belong to the companion link on D1/D2
+# (link_uart.c).
 pico_enable_stdio_usb(balancebot 1)
 pico_enable_stdio_uart(balancebot 0)
 

@@ -18,6 +18,7 @@
 #include "pico/stdlib.h"
 #include "pico/util/queue.h"
 #include "pid.h"
+#include "step_count.h"
 #include "stepper.h"
 
 // ---- shared state ----------------------------------------------------------
@@ -47,11 +48,12 @@ static bool lqr_k_valid;
 static float steps_per_m;  // from steps_per_rev and wheel_diam_m
 static drive_t drive;      // speed/turn references; zeroed on every state change
 static float open_loop_sps[STEPPER_COUNT];
-static uint32_t gesture_ticks;     // consecutive ticks satisfying arm/clear condition
-static arm_gate_t arm_gate;        // last raw sample and CMD_ARM's gravity gate
-static bool pack_low;              // core 0's pack cutoff latch (CMD_SET_PACK_LOW)
-static fault_cause_t fault_cause;  // why the last FAULT was entered; cleared on arming
-static float fault_pitch_deg;      // the pitch in that tick
+static step_count_t step_count[STEPPER_COUNT];  // since boot
+static uint32_t gesture_ticks;                  // consecutive ticks satisfying arm/clear condition
+static arm_gate_t arm_gate;                     // last raw sample and CMD_ARM's gravity gate
+static bool pack_low;                           // core 0's pack cutoff latch (CMD_SET_PACK_LOW)
+static fault_cause_t fault_cause;               // why the last FAULT was entered; cleared on arming
+static float fault_pitch_deg;                   // the pitch in that tick
 static bool save_ok;
 static uint32_t save_count;
 static bool watchdog_started;
@@ -165,6 +167,8 @@ static void publish(uint32_t tick, bool imu_ok, float pitch, float gyro, float l
     snapshot.drive_turn_sps = drive.turn_ref_sps;
     snapshot.drive_remaining_s = drive.remaining_s;
     snapshot.imu_mount = (uint8_t)params.imu_mount;
+    snapshot.steps_left = step_count[STEPPER_LEFT].steps;
+    snapshot.steps_right = step_count[STEPPER_RIGHT].steps;
     snapshot.gravity = arm_gate.check;
     snapshot.arm_refusals = arm_gate.refusals;
     snapshot.arm_refused_up_g = arm_gate.refused_up_g;
@@ -580,6 +584,10 @@ void balance_control_core1_main(void)
                     gesture_ticks = 0;
                 }
                 break;
+        }
+
+        for (int i = 0; i < STEPPER_COUNT; i++) {
+            step_count_add(&step_count[i], stepper_get_rate((stepper_id_t)i), dt);
         }
 
         if (watchdog_started) {

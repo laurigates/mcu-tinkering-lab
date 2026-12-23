@@ -9,7 +9,7 @@ enable_testing()
 
 set(SRC ${CMAKE_CURRENT_LIST_DIR}/../../src)
 
-foreach(name pid imu_filter crc32 lqr param_record arm_gate cli_gate imu_cal status_color drive log_record pack_sense ctrl_switch)
+foreach(name pid imu_filter crc32 lqr param_record arm_gate cli_gate imu_cal status_color drive log_record pack_sense ctrl_switch step_count)
     add_executable(test_${name} test_${name}.c ${SRC}/${name}.c)
     target_include_directories(test_${name} PRIVATE ${SRC})
     target_compile_options(test_${name} PRIVATE -Wall -Wextra -Werror)
@@ -26,6 +26,15 @@ target_include_directories(test_link_codec PRIVATE ${LINK} ${SRC})
 target_compile_options(test_link_codec PRIVATE -Wall -Wextra -Wconversion -Werror)
 add_test(NAME link_codec COMMAND test_link_codec)
 
+# The balance controller's end of the link, against the codec playing the
+# companion, and against drive.c for what a lost link does to the drive.
+add_executable(test_link_session test_link_session.c ${SRC}/link_session.c ${SRC}/drive.c
+    ${LINK}/link_codec.c)
+target_include_directories(test_link_session PRIVATE ${LINK} ${SRC})
+target_compile_options(test_link_session PRIVATE -Wall -Wextra -Werror)
+target_link_libraries(test_link_session m)
+add_test(NAME link_session COMMAND test_link_session)
+
 # The param record carries a CRC32 and validates the pack-sense fields with
 # pack_sense.c.
 target_sources(test_param_record PRIVATE ${SRC}/crc32.c ${SRC}/pack_sense.c)
@@ -40,6 +49,8 @@ target_sources(test_imu_cal PRIVATE ${SRC}/param_record.c ${SRC}/crc32.c ${SRC}/
 set_source_files_properties(${SRC}/imu_cal.c PROPERTIES COMPILE_OPTIONS -Wdouble-promotion)
 # drive.c runs on core 1, which is float-only.
 set_source_files_properties(${SRC}/drive.c PROPERTIES COMPILE_OPTIONS -Wdouble-promotion)
+# So does step_count.c.
+set_source_files_properties(${SRC}/step_count.c PROPERTIES COMPILE_OPTIONS -Wdouble-promotion)
 # The PID/LQR switch back-calculates the angle PID's integral.
 target_sources(test_ctrl_switch PRIVATE ${SRC}/pid.c)
 # ctrl_switch.c runs on core 1, which is float-only.
