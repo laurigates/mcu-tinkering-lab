@@ -8,6 +8,7 @@ symbol = "Device:LED"
 footprint = "LED_SMD:LED_0805_2012Metric_Pad1.15x1.40mm_HandSolder"
 value = "red"
 lcsc = "C84256"
+tariff = { code = "8541", origin = "CN", basis = "guessed" }
 
 [stock]
 mpn = "NCD0805R1"

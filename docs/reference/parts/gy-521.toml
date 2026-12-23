@@ -8,6 +8,7 @@ source = "the fitted module's silkscreen, read 2026-10-14 (#748); no vendor file
 symbol = "Connector_Generic:Conn_01x08"
 footprint = "Breakout_Sockets:GY521_Socket"
 buy = "aliexpress:1000007373786"  # 2.54 mm 1x40 female strips, cut to length
+tariff = { code = "8536", origin = "CN", basis = "guessed" }
 no_connect = ["XDA", "XCL"]
 
 [pins]

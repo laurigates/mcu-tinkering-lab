@@ -38,6 +38,7 @@ symbol = "Connector_Generic:Conn_02x08_Odd_Even"
 footprint = "Connector_PinHeader_2.00mm:PinHeader_2x08_P2.00mm_Vertical"
 value = "IDC 2x8 head cable"
 buy = "aliexpress:1005004439103901"  # 2.0 mm 2x20 male header, cut to 2x8
+tariff = { code = "8536", origin = "CN", basis = "guessed" }
 no_connect = ["NC"]
 
 [stock]

@@ -5,6 +5,7 @@ source = "pin order follows the module's header, docs/reference/boards/ssd1306-0
 symbol = "Connector_Generic:Conn_01x04"
 footprint = "Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical"
 buy = "aliexpress:1005009919435223"  # JST-XH set: header, housing, crimps
+tariff = { code = "8536", origin = "CN", basis = "guessed" }
 
 [pins]
 GND = 1

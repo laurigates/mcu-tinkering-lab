@@ -20,6 +20,7 @@ source = "this repo's JST-XH convention (battery-jst-xh2); KiCad 10.0.6 Connecto
 symbol = "Connector_Generic:Conn_01x03"
 footprint = "Connector_JST:JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical"
 buy = "lcsc:C144394"  # B3B-XH-A header; the housing and crimps are not in this listing
+tariff = { code = "8536", origin = "CN", basis = "guessed" }
 
 # Not wired: see above.
 no_connect = ["B-", "B+"]

@@ -6,6 +6,7 @@ source = "docs/reference/boards/sparkfun-tb6612fng.md (SparkFun's Eagle board fi
 symbol = "Connector_Generic:Conn_01x16"
 footprint = "Breakout_Sockets:SparkFun_TB6612FNG_Socket"
 buy = "aliexpress:1000007373786"  # 2.54 mm 1x40 female strips, cut to length
+tariff = { code = "8536", origin = "CN", basis = "guessed" }
 
 # Board-page pin name -> socket pad. Pads 1-8 are JP1.1-8, 9-16 JP2.1-8.
 # The outputs print a zero (A01), not a letter O, as on the board page.
