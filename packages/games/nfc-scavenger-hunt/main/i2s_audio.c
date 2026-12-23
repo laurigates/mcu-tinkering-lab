@@ -8,10 +8,11 @@
 #include "freertos/queue.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
+#include "sdkconfig.h"
 
 static const char *TAG = "i2s_audio";
 
-#if defined(BOARD_SUPERMINI)
+#if CONFIG_THINKPACK_RC522_BOARD_SUPERMINI
 #define PIN_I2S_BCLK 4
 #define PIN_I2S_LRCLK 5
 #define PIN_I2S_DOUT 6
