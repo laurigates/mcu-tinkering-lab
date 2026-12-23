@@ -28,6 +28,7 @@ static esp_netif_t *s_netif;
 static bool s_wifi_handler;
 static bool s_ip_handler;
 static bool s_started;
+static volatile bool s_refused;      /**< the last join came before the radio was up */
 static volatile bool s_joining;      /**< a network has been given to join */
 static volatile bool s_associated;   /**< the driver has joined; an address may follow */
 static volatile bool s_scan_pending; /**< a scan waits for the old network to be left */
@@ -244,11 +245,10 @@ esp_err_t wifi_link_init(const char *hostname)
 esp_err_t wifi_link_connect(const char *ssid, const char *password)
 {
     if (!s_started) {
-        if (s_bits != NULL) {
-            xEventGroupSetBits(s_bits, LINK_FAILED_BIT);
-        }
+        s_refused = true; /* not a bit: the event group may be what failed */
         return ESP_ERR_INVALID_STATE;
     }
+    s_refused = false;
     if (password == NULL) {
         password = "";
     }
@@ -312,7 +312,7 @@ bool wifi_link_is_connected(void)
 
 bool wifi_link_failed(void)
 {
-    return s_bits != NULL && (xEventGroupGetBits(s_bits) & LINK_FAILED_BIT) != 0;
+    return s_refused || (s_bits != NULL && (xEventGroupGetBits(s_bits) & LINK_FAILED_BIT) != 0);
 }
 
 const char *wifi_link_ssid(void)
@@ -340,10 +340,12 @@ esp_err_t wifi_link_scan_start(void)
     if (!s_started) {
         return ESP_ERR_INVALID_STATE;
     }
+    if (s_scan_running) {
+        return ESP_OK; /* its results serve this request too */
+    }
     s_joining = false; /* the driver refuses to scan while it joins */
     esp_timer_stop(s_timer);
     xEventGroupClearBits(s_bits, LINK_UP_BIT | LINK_FAILED_BIT | SCAN_DONE_BIT);
-    s_scan_running = false;
     s_scan_pending = true;
     esp_wifi_disconnect();
 

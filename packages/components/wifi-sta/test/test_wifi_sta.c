@@ -43,7 +43,8 @@ static void test_calls_before_init_are_refused(void)
     TEST_ASSERT_EQUAL_INT(ESP_ERR_INVALID_STATE, wifi_link_connect("net", "secret123"));
     TEST_ASSERT_EQUAL_INT(ESP_ERR_INVALID_STATE, wifi_link_wait_connected(10));
     TEST_ASSERT_EQUAL_INT(ESP_ERR_INVALID_STATE, wifi_link_scan_start());
-    TEST_ASSERT_FALSE(wifi_link_failed());
+    /* No event group yet, and still a caller that polls has to learn of it. */
+    TEST_ASSERT_TRUE(wifi_link_failed());
     TEST_ASSERT_FALSE(wifi_link_scan_done());
     TEST_ASSERT_EQUAL_STRING("", wifi_link_ssid());
     TEST_ASSERT_FALSE(wifi_link_is_connected());
@@ -278,6 +279,16 @@ static void test_connect_stops_a_scan_that_has_not_finished(void)
     TEST_ASSERT_EQUAL_INT(stops + 1, fake.scan_stops);
 }
 
+static void test_a_second_scan_request_keeps_the_one_that_runs(void)
+{
+    TEST_ASSERT_EQUAL_INT(ESP_OK, wifi_link_scan_start());
+    fake.scan_err = ESP_ERR_WIFI_STATE; /* what the driver may say to a second one */
+    TEST_ASSERT_EQUAL_INT(ESP_OK, wifi_link_scan_start());
+    fake.scan_err = ESP_OK;
+    scan_done();
+    TEST_ASSERT_TRUE(wifi_link_scan_done());
+}
+
 static void test_an_address_that_arrives_after_leaving_is_ignored(void)
 {
     TEST_ASSERT_EQUAL_INT(ESP_OK, wifi_link_connect("net", "secret123"));
@@ -321,6 +332,7 @@ int main(void)
     RUN_TEST(test_scan_suspends_reconnecting_and_lists_what_it_found);
     RUN_TEST(test_scan_waits_until_the_old_network_is_left);
     RUN_TEST(test_connect_stops_a_scan_that_has_not_finished);
+    RUN_TEST(test_a_second_scan_request_keeps_the_one_that_runs);
     RUN_TEST(test_an_address_that_arrives_after_leaving_is_ignored);
     RUN_TEST(test_driver_refusals);
     return UNITY_END();
