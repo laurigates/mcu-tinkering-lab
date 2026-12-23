@@ -19,7 +19,9 @@ measurements (FR-031).
 | `cost.csv` | Claude | What the build costs |
 | `renders/*.svg` | Claude, optional | A block diagram |
 
-Anything else in the directory fails the run.
+Anything else in the directory fails the run. A drawing's name is `a-z`, `0-9`,
+`_` and `-`. It holds shapes, text, markers, gradients and `<style>` only: no
+links, images, scripts or animation, and no reference that leaves the file.
 
 ## `README.md`
 
@@ -58,6 +60,10 @@ A title, then exactly these sections, in this order:
 State what was checked and what is assumed. No names, e-mail addresses or other
 personal details, anywhere.
 
+In both CSV files no cell may start with `=`, `+`, `-` or `@`, because a
+spreadsheet runs it as a formula. Write `5 V supply`, not `+5 V supply`, and
+`negative 5 V`, not `-5 V`. One such cell fails the run.
+
 ## `parts.csv`
 
 ```csv
@@ -79,8 +85,9 @@ boards,5,,,,,
 PCBA setup,1,7.33,EUR,estimate,jlcpcb-order skill,2026-10-22
 ```
 
-- One `boards` row gives the board quantity the parts are priced at.
-- Every other row has an amount, `estimate` or `quote` as its label, a source and
+- One `boards` row gives the board quantity the parts are priced at, a whole
+  number. A plan without a board says 1.
+- Every other row has an amount as a plain number, `estimate` or `quote` as its label, a source and
   the date of that figure.
 - Rows to consider: PCBA setup and stencil, the fee per Extended part, shipping,
   VAT, EU duty on parcels under 150 €, 3D printing, AliExpress parts, and build

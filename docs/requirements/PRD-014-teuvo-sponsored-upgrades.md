@@ -534,6 +534,9 @@ repo.
 - `--setting-sources user` keeps the repo's own `.claude/settings.json` out. It
   allows shell commands and loads hooks, for Lauri's own sessions.
 - The path guard runs from the commit, not from the tree Claude could edit.
+- gitleaks also runs in this job, before the upload. An artifact of a public
+  repository can be downloaded by anybody signed in to GitHub, so a scan in the
+  next job alone comes too late.
 
 **Job 2, fixed steps.** It never runs Claude.
 1. Download the artifact into a fresh checkout.

@@ -113,7 +113,8 @@ approval gate is missing.
    key, by the steps in #1240. Put the key in `service.env`; it is not an Actions
    secret.
 
-A run costs at most 10 USD (`--max-budget-usd`). Each plan PR states the
+A run stops once it has cost 10 USD (`--max-budget-usd`, checked between turns,
+so the last turn can go over). Each plan PR states the
 estimated cost of its run.
 
 ## Backup

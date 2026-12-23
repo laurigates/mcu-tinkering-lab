@@ -25,6 +25,10 @@ def step(job, name):
 
 
 GATE = {
+    "deployment_branch_policy": {
+        "protected_branches": False,
+        "custom_branch_policies": True,
+    },
     "protection_rules": [
         {"type": "branch_policy"},
         {
@@ -32,9 +36,9 @@ GATE = {
             "prevent_self_review": True,
             "reviewers": [{"type": "User"}],
         },
-    ]
+    ],
 }
-BRANCHES = {"branch_policies": [{"name": "main"}]}
+BRANCHES = {"branch_policies": [{"name": "main", "type": "branch"}]}
 
 
 class ClaudeJobTest(unittest.TestCase):
@@ -54,6 +58,19 @@ class ClaudeJobTest(unittest.TestCase):
         )
         self.assertEqual(self.claude["github_token"], "${{ secrets.GITHUB_TOKEN }}")
         self.assertNotIn("RELEASE_PLEASE", json.dumps(self.job))
+        # With no bot named, the action writes the token into .git/config.
+        self.assertEqual(self.claude["allowed_bots"], "teuvo-concierge[bot]")
+
+    def test_the_plan_is_scanned_before_it_is_public(self):
+        names = [s.get("name") or s["uses"].split("@")[0] for s in self.job["steps"]]
+        order = [
+            "Write the plan",
+            "Take only the plan's own files",
+            "Install gitleaks",
+            "Scan the plan before it is uploaded",
+            "actions/upload-artifact",
+        ]
+        self.assertEqual([n for n in names if n in order], order)
 
     def test_only_this_job_names_the_environment_or_runs_claude(self):
         for name, job in JOBS.items():
@@ -117,7 +134,8 @@ class PublishJobTest(unittest.TestCase):
             for s in SECRETS["jobs"]["gitleaks"]["steps"]
             if s.get("name") == "Install gitleaks"
         ]
-        self.assertEqual(step("publish", "Install gitleaks")["env"], pr_scan["env"])
+        for job in ("plan", "publish"):
+            self.assertEqual(step(job, "Install gitleaks")["env"], pr_scan["env"])
 
 
 class GateStepTest(unittest.TestCase):
@@ -149,16 +167,18 @@ class GateStepTest(unittest.TestCase):
 
     def test_anything_less_fails(self):
         def gate(**change):
-            return {
+            return GATE | {
                 "protection_rules": [GATE["protection_rules"][1] | change],
             }
 
         for name, pair in {
             "no environment": (None, BRANCHES),
-            "no rules": ({"protection_rules": []}, BRANCHES),
+            "no rules": (GATE | {"protection_rules": []}, BRANCHES),
             "self review": (gate(prevent_self_review=False), BRANCHES),
             "no reviewer": (gate(reviewers=[]), BRANCHES),
             "no branch policy": (GATE, None),
+            "branch policy off": (GATE | {"deployment_branch_policy": None}, BRANCHES),
+            "a tag": (GATE, {"branch_policies": [{"name": "main", "type": "tag"}]}),
             "any branch": (GATE, {"branch_policies": [{"name": "*"}]}),
             "two branches": (
                 GATE,
