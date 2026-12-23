@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.8](https://github.com/laurigates/mcu-tinkering-lab/compare/esp32cam-llm-telegram-v0.1.7...esp32cam-llm-telegram-v0.1.8) (2026-12-22)
+
+
+### Bug Fixes
+
+* **telegram:** keep reconnecting to WiFi, on the shared wifi-sta ([83af374](https://github.com/laurigates/mcu-tinkering-lab/commit/83af37411b8334086f02679765b376dcd639e52d)), closes [#1081](https://github.com/laurigates/mcu-tinkering-lab/issues/1081)
+
 ## [0.1.7](https://github.com/laurigates/mcu-tinkering-lab/compare/esp32cam-llm-telegram-v0.1.6...esp32cam-llm-telegram-v0.1.7) (2026-11-10)
 
 

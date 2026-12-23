@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.15](https://github.com/laurigates/mcu-tinkering-lab/compare/it-troubleshooter-v0.1.14...it-troubleshooter-v0.1.15) (2026-12-22)
+
+
+### Bug Fixes
+
+* **troubleshooter:** use the shared WiFi settings and keep reconnecting ([bd37ea5](https://github.com/laurigates/mcu-tinkering-lab/commit/bd37ea53d6bb04da179ec376fc2e9d8337871096)), closes [#1081](https://github.com/laurigates/mcu-tinkering-lab/issues/1081)
+
 ## [0.1.14](https://github.com/laurigates/mcu-tinkering-lab/compare/it-troubleshooter-v0.1.13...it-troubleshooter-v0.1.14) (2026-12-03)
 
 

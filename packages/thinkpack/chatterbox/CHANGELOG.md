@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.7](https://github.com/laurigates/mcu-tinkering-lab/compare/thinkpack-chatterbox-v1.1.6...thinkpack-chatterbox-v1.1.7) (2026-12-22)
+
+
+### Bug Fixes
+
+* **thinkpack-chatterbox:** leave the network stack to the mesh ([46ac70c](https://github.com/laurigates/mcu-tinkering-lab/commit/46ac70c868323172eeef01b14be4db9bfa7f345b))
+
 ## [1.1.6](https://github.com/laurigates/mcu-tinkering-lab/compare/thinkpack-chatterbox-v1.1.5...thinkpack-chatterbox-v1.1.6) (2026-11-14)
 
 

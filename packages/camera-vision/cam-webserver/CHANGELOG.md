@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.11](https://github.com/laurigates/mcu-tinkering-lab/compare/esp32-cam-webserver-v0.1.10...esp32-cam-webserver-v0.1.11) (2026-12-22)
+
+
+### Bug Fixes
+
+* **webserver:** keep reconnecting to WiFi, on the shared wifi-sta ([b7299e6](https://github.com/laurigates/mcu-tinkering-lab/commit/b7299e6034ba354ee8458e0f6aa32a9e3e08f4f7)), closes [#1081](https://github.com/laurigates/mcu-tinkering-lab/issues/1081)
+
 ## [0.1.10](https://github.com/laurigates/mcu-tinkering-lab/compare/esp32-cam-webserver-v0.1.9...esp32-cam-webserver-v0.1.10) (2026-12-03)
 
 

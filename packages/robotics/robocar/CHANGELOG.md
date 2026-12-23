@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.2.42](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.41...robocar-v0.2.42) (2026-12-22)
+
+
+### Features
+
+* **robocar:** add an opt-in log of the tasks using core 1 ([c2978f9](https://github.com/laurigates/mcu-tinkering-lab/commit/c2978f997b2972934c3ac1d0365ece60eb3256ac)), closes [#1346](https://github.com/laurigates/mcu-tinkering-lab/issues/1346)
+* **robocar:** dev OTA, log over MQTT, several WiFi networks and OLED views ([#1434](https://github.com/laurigates/mcu-tinkering-lab/issues/1434)) ([d8af99a](https://github.com/laurigates/mcu-tinkering-lab/commit/d8af99af9940aa44cc66f374618d1c8b18632299))
+* **robocar:** store facts people tell Teuvo (ADR-047 step 1) ([#1441](https://github.com/laurigates/mcu-tinkering-lab/issues/1441)) ([385aad8](https://github.com/laurigates/mcu-tinkering-lab/commit/385aad838a27715b3964a1623a241bb678869eb0))
+
+
+### Bug Fixes
+
+* **robocar:** end a stalled TTS stream after 10 s ([07e0234](https://github.com/laurigates/mcu-tinkering-lab/commit/07e0234f654aa1438c01a88ca8ceca91d4f70bb6)), closes [#1353](https://github.com/laurigates/mcu-tinkering-lab/issues/1353)
+* **robocar:** read the mic through a capture task and a PSRAM ring ([cce3dd8](https://github.com/laurigates/mcu-tinkering-lab/commit/cce3dd8eea15d9824fcc0e09adf6b892537d0f81)), closes [#1346](https://github.com/laurigates/mcu-tinkering-lab/issues/1346)
+* **robocar:** revise the carrier boards before their first order ([#1442](https://github.com/laurigates/mcu-tinkering-lab/issues/1442)) ([44585ca](https://github.com/laurigates/mcu-tinkering-lab/commit/44585caf0d4533ac7f198606dd639979db842a94))
+* **robocar:** silence the start cue at the mic's DC level ([1bc137f](https://github.com/laurigates/mcu-tinkering-lab/commit/1bc137f88c66a7d635f702b016a381515908ca1e)), closes [#1292](https://github.com/laurigates/mcu-tinkering-lab/issues/1292)
+
+
+### Documentation
+
+* **robocar:** describe the mic ring, capture stamps and TTS stall limit ([d3de28d](https://github.com/laurigates/mcu-tinkering-lab/commit/d3de28d104cefa6731e9aa39aaf0f97ffdfd7e0e))
+
 ## [0.2.41](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.40...robocar-v0.2.41) (2026-12-13)
 
 

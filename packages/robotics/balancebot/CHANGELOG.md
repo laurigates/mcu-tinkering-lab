@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.21](https://github.com/laurigates/mcu-tinkering-lab/compare/balancebot-v0.1.20...balancebot-v0.1.21) (2026-12-22)
+
+
+### Bug Fixes
+
+* **robocar:** revise the carrier boards before their first order ([#1442](https://github.com/laurigates/mcu-tinkering-lab/issues/1442)) ([44585ca](https://github.com/laurigates/mcu-tinkering-lab/commit/44585caf0d4533ac7f198606dd639979db842a94))
+
 ## [0.1.20](https://github.com/laurigates/mcu-tinkering-lab/compare/balancebot-v0.1.19...balancebot-v0.1.20) (2026-12-12)
 
 

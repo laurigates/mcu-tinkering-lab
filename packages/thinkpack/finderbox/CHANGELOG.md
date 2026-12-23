@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.8](https://github.com/laurigates/mcu-tinkering-lab/compare/thinkpack-finderbox-v1.1.7...thinkpack-finderbox-v1.1.8) (2026-12-22)
+
+
+### Bug Fixes
+
+* **thinkpack-finderbox:** leave WiFi init to the mesh ([2b15877](https://github.com/laurigates/mcu-tinkering-lab/commit/2b158775a923db4501beb0474ab53c7211bca54f))
+
 ## [1.1.7](https://github.com/laurigates/mcu-tinkering-lab/compare/thinkpack-finderbox-v1.1.6...thinkpack-finderbox-v1.1.7) (2026-11-14)
 
 
