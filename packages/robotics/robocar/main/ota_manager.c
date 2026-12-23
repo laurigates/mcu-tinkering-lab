@@ -578,7 +578,7 @@ static bool run_update_check(void)
      * were added) gives "Changes: not listed." */
     char *facts = malloc(OTA_FACTS_BUF_SIZE);
     if (facts) {
-        const char *notes[OTA_ANNOUNCE_MAX_NOTES];
+        const char *notes[OTA_ANNOUNCE_MAX_NOTES] = {0};
         size_t n_notes = 0;
         const cJSON *notes_node = cJSON_GetObjectItemCaseSensitive(manifest, "notes");
         const cJSON *item = NULL;

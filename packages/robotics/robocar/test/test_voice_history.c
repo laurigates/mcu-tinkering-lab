@@ -580,7 +580,9 @@ static void track_free(void *ptr)
 static char *fake_b64(size_t len, char fill)
 {
     char *s = malloc(len + 1);
-    ASSERT(s != NULL);
+    if (!s) {
+        abort();
+    }
     memset(s, fill, len);
     s[len] = '\0';
     return s;

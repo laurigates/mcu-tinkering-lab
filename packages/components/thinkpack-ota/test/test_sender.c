@@ -17,6 +17,9 @@
 static uint8_t *make_image(size_t len)
 {
     uint8_t *img = (uint8_t *)malloc(len ? len : 1);
+    if (!img) {
+        abort();
+    }
     for (size_t i = 0; i < len; ++i) {
         img[i] = (uint8_t)((i * 31u) ^ (i >> 8));
     }
@@ -133,6 +136,9 @@ static void test_build_chunk_reassembles_image(void)
     const size_t len = 830000;
     uint8_t *img = make_image(len);
     uint8_t *out = (uint8_t *)calloc(1, len);
+    if (!out) {
+        abort();
+    }
     uint16_t n = thinkpack_ota_chunk_count((uint32_t)len);
     size_t total = 0;
     int bad = 0;

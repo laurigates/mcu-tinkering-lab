@@ -44,6 +44,9 @@ CPPCHECK_FLAGS=(
     --suppress=missingIncludeSystem
     --suppress=unmatchedSuppression
     --suppress=unusedStructMember
+    # A callback's signature belongs to the API it is passed to (FreeRTOS tasks,
+    # ESP-IDF event handlers, the Pico SDK's flash_safe_execute).
+    --suppress=constParameterCallback
     --inline-suppr
     --template=gcc
     # ESP-IDF macros (MACSTR, IPSTR, ...) that cppcheck otherwise stops at.

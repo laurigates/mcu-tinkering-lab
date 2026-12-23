@@ -843,6 +843,7 @@ int main(void)
     for (size_t i = 0; i < sizeof(tests) / sizeof(tests[0]); i++) {
         int before = s_failures;
         tests[i].fn();
+        // cppcheck-suppress knownConditionTrueFalse // fn() counts failures
         printf("%s %s\n", s_failures == before ? "PASS" : "FAIL", tests[i].name);
     }
     printf("%d failure(s)\n", s_failures);

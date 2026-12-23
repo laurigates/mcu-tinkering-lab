@@ -189,16 +189,14 @@ static void auto_timer_cb(TimerHandle_t t)
 }
 
 // --------------------------------------------------------- HTTP handlers ----
-// cppcheck-suppress syntaxError // GCC asm() rename extension (embedded html blob)
 extern const uint8_t index_html_start[] asm("_binary_index_html_start");
-// cppcheck-suppress syntaxError
 extern const uint8_t index_html_end[] asm("_binary_index_html_end");
 
 static esp_err_t root_handler(httpd_req_t *req)
 {
     httpd_resp_set_type(req, "text/html; charset=utf-8");
     // Both symbols are the linker's start and end of the one embedded index.html.
-    // cppcheck-suppress comparePointers
+    // cppcheck-suppress subtractPointers
     return httpd_resp_send(req, (const char *)index_html_start, index_html_end - index_html_start);
 }
 

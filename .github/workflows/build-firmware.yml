@@ -858,7 +858,9 @@ jobs:
   # release page (#1181). This job opens one issue per tag, or comments on
   # the open one, naming the failed jobs. No model runs, and it works for a
   # workflow_dispatch replay too. A run the concierge App started skips
-  # resolve-tag, so every job here is skipped and failure() is false.
+  # resolve-tag, so every job here is skipped and the condition is false.
+  # A job that hits its timeout-minutes ends "cancelled", which failure() does
+  # not see (#1447). A run someone cancels is therefore reported too.
   report-failure:
     name: Report a failed release build
     needs:
@@ -869,7 +871,7 @@ jobs:
       - discover-pico-release
       - build-pico
       - attach-pico-release
-    if: failure()
+    if: failure() || contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -887,7 +889,10 @@ jobs:
         run: |
           set -euo pipefail
           failed=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs" \
-            --paginate --jq '.jobs[] | select(.conclusion == "failure") | .name')
+            --paginate --jq '.jobs[]
+              | if .conclusion == "failure" then .name
+                elif .conclusion == "cancelled" then "\(.name) (cancelled or timed out)"
+                else empty end')
           title="Build and Release Firmware failed for $TAG"
           body="$RUNNER_TEMP/report.md"
           {

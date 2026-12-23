@@ -811,6 +811,7 @@ esp_err_t live_session_run(const char *api_key)
 
         if (ok && tool_id[0] != '\0') {
             char *resp = LIVE_BODY_TOOLS ? run_body_tool(tool_id, tool_name, tool_arg) : NULL;
+            // cppcheck-suppress knownConditionTrueFalse // always NULL only without LIVE_BODY_TOOLS
             if (resp) {
                 /* describe may have held this loop for seconds: the idle
                  * close counts from the answer, not from the question. */

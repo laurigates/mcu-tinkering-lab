@@ -123,6 +123,7 @@ void oled_status_format(const oled_status_t *s, char rows[OLED_STATUS_ROWS][OLED
     };
     for (int r = 0; r < OLED_STATUS_ROWS; r++) {
         char scratch[SCRATCH_BYTES];
+        scratch[0] = '\0';
         k_rows[r](s, scratch);
         clip_row(rows[r], scratch);
     }

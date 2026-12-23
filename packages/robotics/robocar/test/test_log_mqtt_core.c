@@ -25,7 +25,7 @@ static bool add(log_mqtt_batch_t *b, const char *s)
 
 static void test_joins_lines_without_carriage_returns(void)
 {
-    char buf[64];
+    char buf[64] = "";
     log_mqtt_batch_t b = {.buf = buf, .cap = sizeof(buf)};
     log_mqtt_batch_reset(&b);
     ASSERT(add(&b, "I (1) a: one\r\n"));
@@ -39,7 +39,7 @@ static void test_joins_lines_without_carriage_returns(void)
 /* A line that does not fit is refused whole; nothing of it is left behind. */
 static void test_refuses_what_does_not_fit(void)
 {
-    char buf[9];
+    char buf[9] = "";
     log_mqtt_batch_t b = {.buf = buf, .cap = sizeof(buf)};
     log_mqtt_batch_reset(&b);
     ASSERT(add(&b, "1234\n"));
@@ -53,7 +53,7 @@ static void test_refuses_what_does_not_fit(void)
 /* Otherwise flush-and-retry would spin on it for ever. */
 static void test_cuts_a_line_longer_than_an_empty_batch(void)
 {
-    char buf[5];
+    char buf[5] = "";
     log_mqtt_batch_t b = {.buf = buf, .cap = sizeof(buf)};
     log_mqtt_batch_reset(&b);
     ASSERT(add(&b, "123456789"));
@@ -62,7 +62,7 @@ static void test_cuts_a_line_longer_than_an_empty_batch(void)
 
 static void test_dropped_note(void)
 {
-    char buf[64];
+    char buf[64] = "";
     log_mqtt_batch_t b = {.buf = buf, .cap = sizeof(buf)};
     log_mqtt_batch_reset(&b);
     ASSERT(log_mqtt_batch_note_dropped(&b, 4294967295u));
