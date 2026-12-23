@@ -42,6 +42,10 @@ static void test_calls_before_init_are_refused(void)
 {
     TEST_ASSERT_EQUAL_INT(ESP_ERR_INVALID_STATE, wifi_link_connect("net", "secret123"));
     TEST_ASSERT_EQUAL_INT(ESP_ERR_INVALID_STATE, wifi_link_wait_connected(10));
+    TEST_ASSERT_EQUAL_INT(ESP_ERR_INVALID_STATE, wifi_link_scan_start());
+    TEST_ASSERT_FALSE(wifi_link_failed());
+    TEST_ASSERT_FALSE(wifi_link_scan_done());
+    TEST_ASSERT_EQUAL_STRING("", wifi_link_ssid());
     TEST_ASSERT_FALSE(wifi_link_is_connected());
 }
 
@@ -50,6 +54,7 @@ static void test_failed_init_reports_the_error_and_can_be_retried(void)
     fake.start_err = ESP_FAIL;
     TEST_ASSERT_EQUAL_INT(ESP_FAIL, wifi_link_init(NULL));
     TEST_ASSERT_EQUAL_INT(ESP_ERR_INVALID_STATE, wifi_link_connect("net", "secret123"));
+    TEST_ASSERT_TRUE(wifi_link_failed()); /* a caller that polls must not wait for it */
     fake.start_err = ESP_OK;
 }
 
@@ -120,6 +125,7 @@ static void test_full_length_credentials_are_not_cut(void)
     pass[64] = '\0';
     TEST_ASSERT_EQUAL_INT(ESP_OK, wifi_link_connect(ssid, pass));
     TEST_ASSERT_EQUAL_INT(0, memcmp(fake.config.sta.ssid, ssid, 32));
+    TEST_ASSERT_EQUAL_STRING(ssid, wifi_link_ssid());
     TEST_ASSERT_EQUAL_INT(0, memcmp(fake.config.sta.password, pass, 64));
 }
 
@@ -151,14 +157,17 @@ static void test_spent_retries_fail_the_wait_but_keep_trying(void)
     for (int i = 0; i < WIFI_LINK_FAST_RETRIES; i++) {
         drop(WIFI_REASON_NO_AP_FOUND);
         TEST_ASSERT_EQUAL_INT(ESP_ERR_TIMEOUT, wifi_link_wait_connected(0));
+        TEST_ASSERT_FALSE(wifi_link_failed());
     }
     drop(WIFI_REASON_NO_AP_FOUND);
     TEST_ASSERT_EQUAL_INT(ESP_FAIL, wifi_link_wait_connected(0));
+    TEST_ASSERT_TRUE(wifi_link_failed());
     TEST_ASSERT_TRUE(fake.timer_us == 10000u * 1000u);
 
     /* The AP comes back: the failure is forgotten and the budget is fresh. */
     got_ip();
     TEST_ASSERT_TRUE(fake.timer_us == 0);
+    TEST_ASSERT_FALSE(wifi_link_failed());
     TEST_ASSERT_EQUAL_INT(ESP_OK, wifi_link_wait_connected(0));
     drop(WIFI_REASON_BEACON_TIMEOUT);
     TEST_ASSERT_TRUE(fake.timer_us == 1000u * 1000u);
@@ -173,6 +182,108 @@ static void test_new_network_replaces_the_current_one(void)
     TEST_ASSERT_EQUAL_INT(before + 1, fake.disconnects);
     TEST_ASSERT_FALSE(wifi_link_is_connected());
     TEST_ASSERT_EQUAL_STRING("other", (const char *)fake.config.sta.ssid);
+}
+
+static void test_switching_networks_leaves_the_new_association_alone(void)
+{
+    got_ip();
+    TEST_ASSERT_EQUAL_INT(ESP_OK, wifi_link_connect("other", "secret456"));
+    int connects = fake.connects;
+    /* Leaving the old network arms a retry. When it fires, the new one is
+     * associated and waiting for an address, and must be left alone. */
+    drop(WIFI_REASON_ASSOC_LEAVE);
+    fake_post(WIFI_EVENT, WIFI_EVENT_STA_CONNECTED, NULL);
+    TEST_ASSERT_TRUE(fake.timer_us == 0);
+    fake_fire_timer(); /* already on its way when the event stopped it */
+    TEST_ASSERT_EQUAL_INT(connects, fake.connects);
+
+    drop(WIFI_REASON_BEACON_TIMEOUT);
+    fake_fire_timer();
+    TEST_ASSERT_EQUAL_INT(connects + 1, fake.connects);
+}
+
+static void scan_done(void)
+{
+    fake_post(WIFI_EVENT, WIFI_EVENT_SCAN_DONE, NULL);
+}
+
+static void test_scan_suspends_reconnecting_and_lists_what_it_found(void)
+{
+    static const wifi_ap_record_t aps[] = {
+        {.ssid = "home", .rssi = -40},
+        {.ssid = "abcdefghijklmnopqrstuvwxyz012345", .rssi = -70},
+    };
+    TEST_ASSERT_EQUAL_INT(ESP_OK, wifi_link_connect("net", "secret123"));
+    got_ip();
+    int scans = fake.scans;
+    int connects = fake.connects;
+    TEST_ASSERT_EQUAL_INT(ESP_OK, wifi_link_scan_start());
+    TEST_ASSERT_EQUAL_INT(scans + 1, fake.scans);
+    TEST_ASSERT_FALSE(wifi_link_is_connected());
+    TEST_ASSERT_FALSE(wifi_link_scan_done());
+
+    /* The driver refuses to scan while it joins, so nothing may join. */
+    drop(WIFI_REASON_ASSOC_LEAVE);
+    TEST_ASSERT_TRUE(fake.timer_us == 0);
+    fake_fire_timer();
+    TEST_ASSERT_EQUAL_INT(connects, fake.connects);
+    TEST_ASSERT_EQUAL_INT(scans + 1, fake.scans);
+
+    scan_done();
+    TEST_ASSERT_TRUE(wifi_link_scan_done());
+    fake.aps = aps;
+    fake.ap_count = 2;
+    char ssid[WIFI_LINK_SSID_SIZE];
+    int8_t rssi = 0;
+    TEST_ASSERT_TRUE(wifi_link_scan_next(ssid, &rssi));
+    TEST_ASSERT_EQUAL_STRING("home", ssid);
+    TEST_ASSERT_EQUAL_INT(-40, rssi);
+    TEST_ASSERT_TRUE(wifi_link_scan_next(ssid, &rssi));
+    TEST_ASSERT_EQUAL_STRING("abcdefghijklmnopqrstuvwxyz012345", ssid);
+    int clears = fake.ap_clears;
+    TEST_ASSERT_FALSE(wifi_link_scan_next(ssid, &rssi));
+    TEST_ASSERT_EQUAL_INT(clears + 1, fake.ap_clears);
+}
+
+static void test_scan_waits_until_the_old_network_is_left(void)
+{
+    TEST_ASSERT_EQUAL_INT(ESP_OK, wifi_link_connect("net", "secret123"));
+    fake.scan_err = ESP_ERR_WIFI_STATE;
+    TEST_ASSERT_EQUAL_INT(ESP_OK, wifi_link_scan_start());
+    int scans = fake.scans;
+    scan_done(); /* not ours: none is running */
+    TEST_ASSERT_FALSE(wifi_link_scan_done());
+
+    fake.scan_err = ESP_OK;
+    drop(WIFI_REASON_ASSOC_LEAVE);
+    TEST_ASSERT_EQUAL_INT(scans + 1, fake.scans);
+    scan_done();
+    TEST_ASSERT_TRUE(wifi_link_scan_done());
+
+    fake.scan_err = ESP_FAIL;
+    TEST_ASSERT_EQUAL_INT(ESP_FAIL, wifi_link_scan_start());
+    fake.scan_err = ESP_OK;
+}
+
+static void test_connect_stops_a_scan_that_has_not_finished(void)
+{
+    TEST_ASSERT_EQUAL_INT(ESP_OK, wifi_link_scan_start());
+    int stops = fake.scan_stops;
+    TEST_ASSERT_EQUAL_INT(ESP_OK, wifi_link_connect("net", "secret123"));
+    TEST_ASSERT_EQUAL_INT(stops + 1, fake.scan_stops);
+    scan_done(); /* the stopped scan still reports */
+    TEST_ASSERT_FALSE(wifi_link_scan_done());
+
+    TEST_ASSERT_EQUAL_INT(ESP_OK, wifi_link_connect("net", "secret123"));
+    TEST_ASSERT_EQUAL_INT(stops + 1, fake.scan_stops);
+}
+
+static void test_an_address_that_arrives_after_leaving_is_ignored(void)
+{
+    TEST_ASSERT_EQUAL_INT(ESP_OK, wifi_link_connect("net", "secret123"));
+    TEST_ASSERT_EQUAL_INT(ESP_OK, wifi_link_scan_start());
+    got_ip(); /* was queued when the scan started */
+    TEST_ASSERT_FALSE(wifi_link_is_connected());
 }
 
 static void test_driver_refusals(void)
@@ -206,6 +317,11 @@ int main(void)
     RUN_TEST(test_link_up_then_drop_reconnects_and_reports_down);
     RUN_TEST(test_spent_retries_fail_the_wait_but_keep_trying);
     RUN_TEST(test_new_network_replaces_the_current_one);
+    RUN_TEST(test_switching_networks_leaves_the_new_association_alone);
+    RUN_TEST(test_scan_suspends_reconnecting_and_lists_what_it_found);
+    RUN_TEST(test_scan_waits_until_the_old_network_is_left);
+    RUN_TEST(test_connect_stops_a_scan_that_has_not_finished);
+    RUN_TEST(test_an_address_that_arrives_after_leaving_is_ignored);
     RUN_TEST(test_driver_refusals);
     return UNITY_END();
 }

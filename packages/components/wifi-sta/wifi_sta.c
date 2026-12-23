@@ -20,6 +20,7 @@ static const char *TAG = "wifi_sta";
 
 #define LINK_UP_BIT BIT0
 #define LINK_FAILED_BIT BIT1
+#define SCAN_DONE_BIT BIT2
 
 static EventGroupHandle_t s_bits;
 static esp_timer_handle_t s_timer;
@@ -27,8 +28,12 @@ static esp_netif_t *s_netif;
 static bool s_wifi_handler;
 static bool s_ip_handler;
 static bool s_started;
-static volatile bool s_joining; /**< a network has been given to join */
+static volatile bool s_joining;      /**< a network has been given to join */
+static volatile bool s_associated;   /**< the driver has joined; an address may follow */
+static volatile bool s_scan_pending; /**< a scan waits for the old network to be left */
+static volatile bool s_scan_running;
 static wifi_sta_retry_t s_retry;
+static char s_ssid[WIFI_LINK_SSID_SIZE];
 
 /** The reasons a person can act on; the rest log as a number. */
 static const char *reason_name(uint8_t reason)
@@ -76,14 +81,31 @@ static void attempt(void)
 static void timer_cb(void *arg)
 {
     (void)arg;
-    attempt();
+    /* It may have fired just before a scan or an association stopped it. */
+    if (s_joining && !s_associated) {
+        attempt();
+    }
+}
+
+static esp_err_t begin_scan(void)
+{
+    esp_err_t err = esp_wifi_scan_start(NULL, false);
+    if (err == ESP_OK) {
+        s_scan_pending = false;
+        s_scan_running = true;
+    }
+    return err;
 }
 
 static void on_disconnected(uint8_t reason)
 {
+    s_associated = false;
     xEventGroupClearBits(s_bits, LINK_UP_BIT);
     ESP_LOGW(TAG, "WiFi disconnected. Reason: %d (%s)", reason, reason_name(reason));
     if (!s_joining) {
+        if (s_scan_pending) {
+            (void)begin_scan();
+        }
         return;
     }
     uint32_t delay_ms = wifi_sta_retry_next(&s_retry);
@@ -94,18 +116,52 @@ static void on_disconnected(uint8_t reason)
     schedule_attempt(delay_ms);
 }
 
+/** A resolver that does not answer shows up only as a getaddrinfo() error deep
+ *  in a request, so name the ones DHCP gave. 0.0.0.0: it gave none. */
+static void log_dns(esp_netif_t *netif)
+{
+    esp_netif_dns_info_t dns = {0};
+    if (esp_netif_get_dns_info(netif, ESP_NETIF_DNS_MAIN, &dns) == ESP_OK) {
+        ESP_LOGI(TAG, "DNS main (DHCP): " IPSTR, IP2STR(&dns.ip.u_addr.ip4));
+    }
+    if (esp_netif_get_dns_info(netif, ESP_NETIF_DNS_BACKUP, &dns) == ESP_OK &&
+        dns.ip.u_addr.ip4.addr != 0) {
+        ESP_LOGI(TAG, "DNS backup (DHCP): " IPSTR, IP2STR(&dns.ip.u_addr.ip4));
+    }
+}
+
+static void on_got_ip(const ip_event_got_ip_t *ev)
+{
+    if (!s_joining) {
+        return; /* queued before the network was left */
+    }
+    ESP_LOGI(TAG, "Got IP: " IPSTR ", mask: " IPSTR ", gw: " IPSTR, IP2STR(&ev->ip_info.ip),
+             IP2STR(&ev->ip_info.netmask), IP2STR(&ev->ip_info.gw));
+    log_dns(ev->esp_netif);
+    esp_timer_stop(s_timer);
+    s_retry = (wifi_sta_retry_t){0};
+    xEventGroupClearBits(s_bits, LINK_FAILED_BIT);
+    xEventGroupSetBits(s_bits, LINK_UP_BIT);
+}
+
 static void event_handler(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
     (void)arg;
-    if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
-        on_disconnected(((const wifi_event_sta_disconnected_t *)data)->reason);
-    } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
-        const ip_event_got_ip_t *ev = (const ip_event_got_ip_t *)data;
-        ESP_LOGI(TAG, "Got IP: " IPSTR, IP2STR(&ev->ip_info.ip));
+    if (base == WIFI_EVENT && id == WIFI_EVENT_STA_CONNECTED) {
+        /* Leaving the previous network may have armed a retry. It must not
+         * call esp_wifi_connect() on top of the new association, which has no
+         * address yet. */
+        s_associated = true;
         esp_timer_stop(s_timer);
-        s_retry = (wifi_sta_retry_t){0};
-        xEventGroupClearBits(s_bits, LINK_FAILED_BIT);
-        xEventGroupSetBits(s_bits, LINK_UP_BIT);
+    } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
+        on_disconnected(((const wifi_event_sta_disconnected_t *)data)->reason);
+    } else if (base == WIFI_EVENT && id == WIFI_EVENT_SCAN_DONE) {
+        if (s_scan_running) { /* joining scans too, and a stopped scan reports */
+            s_scan_running = false;
+            xEventGroupSetBits(s_bits, SCAN_DONE_BIT);
+        }
+    } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
+        on_got_ip((const ip_event_got_ip_t *)data);
     }
 }
 
@@ -150,8 +206,8 @@ static esp_err_t start_radio(const char *hostname)
     }
 
     if (!s_wifi_handler) {
-        err = esp_event_handler_instance_register(WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED,
-                                                  event_handler, NULL, NULL);
+        err = esp_event_handler_instance_register(WIFI_EVENT, ESP_EVENT_ANY_ID, event_handler, NULL,
+                                                  NULL);
         if (err != ESP_OK) {
             return err;
         }
@@ -188,6 +244,9 @@ esp_err_t wifi_link_init(const char *hostname)
 esp_err_t wifi_link_connect(const char *ssid, const char *password)
 {
     if (!s_started) {
+        if (s_bits != NULL) {
+            xEventGroupSetBits(s_bits, LINK_FAILED_BIT);
+        }
         return ESP_ERR_INVALID_STATE;
     }
     if (password == NULL) {
@@ -218,14 +277,21 @@ esp_err_t wifi_link_connect(const char *ssid, const char *password)
     memcpy(cfg.sta.ssid, ssid, ssid_len);
     memcpy(cfg.sta.password, password, password_len);
 
+    memcpy(s_ssid, ssid, ssid_len + 1);
+
     esp_timer_stop(s_timer);
+    s_scan_pending = false;
+    if (s_scan_running) {
+        s_scan_running = false;
+        esp_wifi_scan_stop();
+    }
     if (s_joining) {
         /* The driver refuses a new config while it is associating. */
         s_joining = false;
         esp_wifi_disconnect();
     }
     s_retry = (wifi_sta_retry_t){0};
-    xEventGroupClearBits(s_bits, LINK_UP_BIT | LINK_FAILED_BIT);
+    xEventGroupClearBits(s_bits, LINK_UP_BIT | LINK_FAILED_BIT | SCAN_DONE_BIT);
 
     esp_err_t err = esp_wifi_set_config(WIFI_IF_STA, &cfg);
     if (err != ESP_OK) {
@@ -244,6 +310,16 @@ bool wifi_link_is_connected(void)
     return s_bits != NULL && (xEventGroupGetBits(s_bits) & LINK_UP_BIT) != 0;
 }
 
+bool wifi_link_failed(void)
+{
+    return s_bits != NULL && (xEventGroupGetBits(s_bits) & LINK_FAILED_BIT) != 0;
+}
+
+const char *wifi_link_ssid(void)
+{
+    return s_ssid;
+}
+
 esp_err_t wifi_link_wait_connected(uint32_t timeout_ms)
 {
     if (!s_started) {
@@ -257,4 +333,45 @@ esp_err_t wifi_link_wait_connected(uint32_t timeout_ms)
         return ESP_OK;
     }
     return (bits & LINK_FAILED_BIT) ? ESP_FAIL : ESP_ERR_TIMEOUT;
+}
+
+esp_err_t wifi_link_scan_start(void)
+{
+    if (!s_started) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    s_joining = false; /* the driver refuses to scan while it joins */
+    esp_timer_stop(s_timer);
+    xEventGroupClearBits(s_bits, LINK_UP_BIT | LINK_FAILED_BIT | SCAN_DONE_BIT);
+    s_scan_running = false;
+    s_scan_pending = true;
+    esp_wifi_disconnect();
+
+    esp_err_t err = begin_scan();
+    if (err == ESP_ERR_WIFI_STATE) {
+        return ESP_OK; /* still leaving the old network; its event starts the scan */
+    }
+    if (err != ESP_OK) {
+        s_scan_pending = false;
+        ESP_LOGW(TAG, "WiFi scan not started (%s)", esp_err_to_name(err));
+    }
+    return err;
+}
+
+bool wifi_link_scan_done(void)
+{
+    return s_bits != NULL && (xEventGroupGetBits(s_bits) & SCAN_DONE_BIT) != 0;
+}
+
+bool wifi_link_scan_next(char ssid[WIFI_LINK_SSID_SIZE], int8_t *rssi)
+{
+    wifi_ap_record_t ap;
+    if (esp_wifi_scan_get_ap_record(&ap) != ESP_OK) {
+        esp_wifi_clear_ap_list();
+        return false;
+    }
+    _Static_assert(sizeof(ap.ssid) == WIFI_LINK_SSID_SIZE, "ap.ssid ends in a NUL");
+    memcpy(ssid, ap.ssid, sizeof(ap.ssid));
+    *rssi = ap.rssi;
+    return true;
 }
