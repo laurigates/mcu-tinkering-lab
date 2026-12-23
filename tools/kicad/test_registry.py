@@ -15,6 +15,7 @@ import math
 import re
 import shutil
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -615,6 +616,55 @@ footprint = "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
         self.fails(
             "b5819w", text("b5819w"), r"D_DO-41.* prints 'A' beside pad 1", vendored
         )
+
+
+class TariffTests(unittest.TestCase):
+    """`tariff` on an entry: customs code, origin, and how well they are known (#898)."""
+
+    def parse(self, tariff: str) -> registry.PartSpec:
+        entry = tomllib.loads(text("r0805"))
+        entry["part"].pop("tariff", None)
+        if tariff:
+            entry["part"]["tariff"] = tomllib.loads(f"t = {tariff}")["t"]
+        return registry.parse(entry, "r0805", Path("r0805.toml"))
+
+    def test_optional(self):
+        self.assertIsNone(self.parse("").tariff)
+
+    def test_declared(self):
+        got = self.parse('{ code = "853400", origin = "CN", basis = "declared" }')
+        self.assertEqual(got.tariff, registry.TariffSpec("853400", "CN", "declared"))
+
+    def test_guessed_may_stop_at_the_heading(self):
+        for code in ("8533", "853321"):
+            with self.subTest(code=code):
+                got = self.parse(
+                    f'{{ code = "{code}", origin = "CN", basis = "guessed" }}'
+                )
+                self.assertEqual(got.tariff, registry.TariffSpec(code, "CN", "guessed"))
+
+    def test_rejects(self):
+        for tariff, why in (
+            ('"8533"', "expected a table"),
+            ('{ origin = "CN", basis = "guessed" }', "'code' is required"),
+            ('{ code = "8533", basis = "guessed" }', "'origin' is required"),
+            ('{ code = "8533", origin = "CN" }', "'basis' is required"),
+            ('{ code = 8533, origin = "CN", basis = "guessed" }', "code must be"),
+            ('{ code = "85.33", origin = "CN", basis = "guessed" }', "4 or 6 digits"),
+            ('{ code = "85332", origin = "CN", basis = "guessed" }', "4 or 6 digits"),
+            ('{ code = "8534", origin = "CN", basis = "declared" }', "all 6 digits"),
+            ('{ code = "8533", origin = "China", basis = "guessed" }', "origin"),
+            ('{ code = "8533", origin = "CN", basis = "known" }', "basis"),
+            (
+                '{ code = "8533", origin = "CN", basis = "guessed", duty = 3 }',
+                "unknown key",
+            ),
+        ):
+            with (
+                self.subTest(tariff=tariff),
+                self.assertRaisesRegex(KicadError, why),
+            ):
+                self.parse(tariff)
 
 
 class UserTextTests(unittest.TestCase):

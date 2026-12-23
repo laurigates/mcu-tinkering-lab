@@ -7,6 +7,7 @@ source = "docs/reference/boards/adafruit-pca9685.md (Adafruit's Eagle board file
 symbol = "Connector_Generic:Conn_01x14"
 footprint = "Breakout_Sockets:Adafruit_PCA9685_Socket"
 buy = "aliexpress:1000007373786"  # 2.54 mm 1x40 female strips, cut to length
+tariff = { code = "8536", origin = "CN", basis = "guessed" }
 # Output enable is pulled low on the breakout, so the outputs stay enabled.
 no_connect = ["OE"]
 
