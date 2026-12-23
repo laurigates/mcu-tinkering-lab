@@ -34,11 +34,17 @@ is the only copy.
 
 ## Pin mapping
 
-Board pin assignments live in `rc522_driver.c`:
+Each consumer picks its board in `sdkconfig.defaults`. There is no default:
+including `thinkpack_rc522.h` without a choice is a compile error.
 
-- XIAO ESP32-S3 (default): SCK=7, MISO=8, MOSI=9, CS=5, RST=4.
-- ESP32-S3 SuperMini (`-DBOARD_SUPERMINI`): SCK=12, MISO=13, MOSI=11,
-  CS=10, RST=14.
+| Board | `sdkconfig.defaults` line | SCK | MISO | MOSI | CS | RST |
+|---|---|---|---|---|---|---|
+| XIAO ESP32-S3 | `CONFIG_THINKPACK_RC522_BOARD_XIAO_ESP32S3=y` | 7 | 8 | 9 | 5 | 4 |
+| ESP32-S3 SuperMini | `CONFIG_THINKPACK_RC522_BOARD_SUPERMINI=y` | 12 | 13 | 11 | 10 | 14 |
+
+A project that has the component on its path but does not use it sets
+nothing, and the driver is left out of its build. `test/` checks the pins each
+consumer's `sdkconfig.defaults` gives (`just components::test`).
 
 See the consuming firmware's `WIRING.md` for the full wiring and any
 board-specific notes.
