@@ -47,7 +47,7 @@ before the battery). The procedure itself is in README "Tuning loop".
 
 ```bash
 just balancebot::build   # containerized, → build/balancebot.uf2
-just balancebot::test    # host unit tests: pid, imu_filter, crc32, lqr, param_record, arm_gate, cli_gate, imu_cal, drive, log_record, pack_sense, ctrl_switch, step_count, link_codec, link_session
+just balancebot::test    # host unit tests: pid, imu_filter, crc32, lqr, param_record, arm_gate, cli_gate, imu_cal, drive, log_record, pack_sense, ctrl_switch, step_count, link_codec, link_session, pid_balance
 ```
 
 `pid.c`, `imu_filter.c`, `crc32.c`, `lqr.c`, `param_record.c`, `arm_gate.c`,

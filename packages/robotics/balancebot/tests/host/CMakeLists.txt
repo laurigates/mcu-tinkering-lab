@@ -61,6 +61,14 @@ target_sources(test_lqr PRIVATE ${SRC}/pid.c)
 # float->double promotion explicit.
 set_source_files_properties(${SRC}/lqr.c PROPERTIES COMPILE_OPTIONS -Wdouble-promotion)
 
+# The PID cascade with the default gains, closed around the LQR's model.
+add_executable(test_pid_balance test_pid_balance.c ${SRC}/pid.c ${SRC}/ctrl_switch.c ${SRC}/drive.c
+    ${SRC}/lqr.c)
+target_include_directories(test_pid_balance PRIVATE ${SRC})
+target_compile_options(test_pid_balance PRIVATE -Wall -Wextra -Werror)
+target_link_libraries(test_pid_balance m)
+add_test(NAME pid_balance COMMAND test_pid_balance)
+
 # tools/fit_leff.py (just balancebot::fit-leff) checks itself against
 # simulated captures with a known L_eff and pitch offset.
 find_package(Python3 REQUIRED COMPONENTS Interpreter)

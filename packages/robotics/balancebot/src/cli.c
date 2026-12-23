@@ -548,6 +548,9 @@ static void cmd_ctrl(const char *arg)
         case CLI_CTRL_APPLIED:
             mirror->ctrl_mode = s.ctrl_mode;
             printf("OK ctrl = %s ('save' to keep)\n", ctrl_name(mode));
+            if (mode == CTRL_PID && mirror->angle_ki == 0.0f) {
+                printf("note: ki is 0, so a switch from the LQR while balancing is not bumpless\n");
+            }
             return;
         case CLI_CTRL_REFUSED:
             mirror->ctrl_mode = s.ctrl_mode;

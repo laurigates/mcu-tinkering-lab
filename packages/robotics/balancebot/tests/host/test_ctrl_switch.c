@@ -42,7 +42,7 @@ static void test_pid_lqr_pid_sequence(void)
     float setpoint = 0.0f;
     float wheel_rate = 0.0f, wheel_pos = 0.0f;
     for (int i = 0; i < 50; i++) {
-        setpoint = pid_update(&vel, 0.0f, wheel_rate, NAN, VEL_DT);
+        setpoint = ctrl_pid_lean_setpoint(&vel, 0.0f, wheel_rate, VEL_DT);
         float accel = pid_update(&angle, setpoint, 1.5f, -4.0f, DT);
         wheel_rate += accel * DT;
         wheel_pos += wheel_rate * DT;
@@ -89,8 +89,20 @@ static void test_pid_lqr_pid_sequence(void)
     // a fresh PI gives for this error.
     pid_t fresh;
     pid_init(&fresh, vel.kp, vel.ki, 0.0f, vel.integral_max, vel.out_max);
-    check(setpoint == pid_update(&fresh, 0.0f, wheel_rate, NAN, VEL_DT),
+    check(setpoint == ctrl_pid_lean_setpoint(&fresh, 0.0f, wheel_rate, VEL_DT),
           "LQR->PID: velocity PI restarted from zero");
+}
+
+// A robot leaning towards +steps reads a negative pitch (lqr.h).
+static void test_lean_direction(void)
+{
+    pid_t angle, vel;
+    init_pids(&angle, &vel);
+    check(ctrl_pid_lean_setpoint(&vel, 0.0f, 800.0f, VEL_DT) > 0.0f,
+          "rolling towards +steps: lean the other way to stop");
+    pid_reset(&vel);
+    check(ctrl_pid_lean_setpoint(&vel, 800.0f, 0.0f, VEL_DT) < 0.0f,
+          "asked to drive towards +steps: lean that way");
 }
 
 static void test_lqr_refused(void)
@@ -130,6 +142,7 @@ static void test_lqr_to_pid_disarmed(void)
 int main(void)
 {
     test_pid_lqr_pid_sequence();
+    test_lean_direction();
     test_lqr_refused();
     test_lqr_to_pid_disarmed();
     printf("test_ctrl_switch: all tests passed\n");

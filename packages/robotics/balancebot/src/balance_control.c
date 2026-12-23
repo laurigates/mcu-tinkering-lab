@@ -80,6 +80,7 @@ static void apply_gains(void)
     angle_pid.kp = params.angle_kp;
     angle_pid.ki = params.angle_ki;
     angle_pid.kd = params.angle_kd;
+    pid_limit_i_term(&angle_pid, ANGLE_I_TERM_MAX_SPS2);  // integral_max follows ki
     vel_pid.kp = params.vel_kp;
     vel_pid.ki = params.vel_ki;
     pid_limit_i_term(&vel_pid, MAX_LEAN_OFFSET_DEG);  // integral_max follows vki
@@ -415,10 +416,11 @@ void balance_control_core1_main(void)
     stepper_init();
 
     imu_filter_init(&filter, params.filter_alpha);
-    pid_init(&angle_pid, params.angle_kp, params.angle_ki, params.angle_kd, ANGLE_INTEGRAL_MAX,
+    pid_init(&angle_pid, params.angle_kp, params.angle_ki, params.angle_kd, 0.0f,
              ANGLE_PID_OUT_MAX);
-    // MAX_LEAN_OFFSET_DEG bounds the I term (deg), not the raw integral
-    // (steps/s * s), which pid_limit_i_term() scales by vki.
+    pid_limit_i_term(&angle_pid, ANGLE_I_TERM_MAX_SPS2);
+    // Both limits bound the I term, not the raw integral, which
+    // pid_limit_i_term() scales by ki.
     pid_init(&vel_pid, params.vel_kp, params.vel_ki, 0.0f, 0.0f, MAX_LEAN_OFFSET_DEG);
     pid_limit_i_term(&vel_pid, MAX_LEAN_OFFSET_DEG);
 
@@ -516,7 +518,8 @@ void balance_control_core1_main(void)
                     } else {
                         // Outer loop (100 Hz): lean against wheel velocity to
                         // hold the drive speed (0 at rest = hold station).
-                        // Wheel rate above it = drifting forward -> lean back.
+                        // Wheel rate above it = drifting forward -> lean back,
+                        // which is a positive pitch (ctrl_switch.h).
                         if (ctrl_sw.pid_bumpless_pending) {
                             // LQR -> PID: the velocity PI restarts from a zero
                             // integral, then the angle integral is loaded so
@@ -526,8 +529,8 @@ void balance_control_core1_main(void)
                                 pitch, gyro_rate, dt, dt * VELOCITY_LOOP_DIV, last_accel_sps2);
                         } else if (tick % VELOCITY_LOOP_DIV == 0) {
                             angle_setpoint =
-                                pid_update(&vel_pid, drive.speed_ref_sps, wheel_rate_sps, NAN,
-                                           dt * VELOCITY_LOOP_DIV);
+                                ctrl_pid_lean_setpoint(&vel_pid, drive.speed_ref_sps,
+                                                       wheel_rate_sps, dt * VELOCITY_LOOP_DIV);
                         }
                         // Inner loop: PID output is wheel acceleration
                         // (steps/s^2), integrated into a step rate.

@@ -259,17 +259,31 @@ counts the refusals.
 
 ### Tuning procedure (PID)
 
-The default `kp` (28) is far below the roughly 970–1340 (steps/s²)/° it takes
-to catch a fall with 90–65 mm wheels (#742), and the rev1 robot was tuned on
-the LQR instead ("Tuning loop" below). The PID procedure, untested on the
-robot:
+The default gains are the rev1 robot's LQR gains in the PID's units (#742):
+
+| `kp` | `ki` | `kd` | `vkp` | `vki` |
+|---|---|---|---|---|
+| 3700 | 1000 | 530 | 0.00065 | 0.00042 |
+
+They balance the robot's model on the host (`tests/host/test_pid_balance.c`)
+but have not been tried on the robot, which was tuned on the LQR ("Tuning loop"
+below). Gravity alone needs `kp` above about 1340 (steps/s²)/° with 65 mm wheels
+and 970 with 90 mm ones. For other wheels scale `kp` and `kd` by
+0.065 / diameter, and `vkp` and `vki` by the inverse.
+
+**A robot with saved gains keeps them**, and firmware up to 0.1.21 saved a `kp` of
+28, which cannot catch a fall. Set the new ones once:
+
+```bash
+just balancebot::cli "set kp 3700" "set ki 1000" "set kd 530" "set vkp 0.00065" "set vki 0.00042"
+```
 
 1. Bench-check: `rate l 800` / `rate r 800` — both wheels spin smoothly,
    `rate l 0` stops. `stream on`, tilt the frame — angle tracks.
-2. Set `ki`/`vkp`/`vki` to 0. Raise `kp` until the robot visibly fights
-   the fall (fast oscillation = too high).
-3. Raise `kd` to damp the oscillation.
-4. Restore small `vkp`/`vki` so it holds station instead of wandering.
+2. Arm on the floor. If the wheels jitter, lower `kp` and `kd` together. If it
+   rocks slowly and wider each time, raise `kd`.
+3. If it wanders, raise `vkp` and `vki` together.
+4. Keep `ki` above 0: `ctrl pid` from the LQR is bumpless only then.
 5. `save`.
 
 ### LQR
@@ -293,7 +307,7 @@ solve fails is rejected and leaves both the parameter and K unchanged. The
 LQR settings, `alpha` and `trim` can all change while armed: core 1 takes the
 new gains on the next tick, as a step (unlike the bumpless `ctrl` switch).
 Only `save` needs the robot disarmed. `ctrl pid` switches back to the PID;
-that switch is bumpless only with `ki` ≠ 0. `save` stores the mode and the
+that switch is bumpless only with `ki` ≠ 0 (the default is 1000). `save` stores the mode and the
 model; K is re-solved at boot, and if that solve fails the robot runs the
 PID and says so.
 
