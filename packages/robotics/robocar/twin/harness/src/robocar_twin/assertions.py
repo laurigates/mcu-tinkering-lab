@@ -7,7 +7,7 @@ events. A window is ``between: [start, end]`` (inclusive), or
 given. Every failure message lists the trace records it is about, with their
 index in the trace, so a reader can find them in the JSONL.
 
-``wheels``, ``head`` and ``pose`` records report a state when it changes, so
+``wheels``, ``head``, ``led`` and ``pose`` records report a state when it changes, so
 they get two assertions each: ``wheels`` counts the change records in a window
 that match its filters, and ``wheels_at`` checks the state in force at one time
 (the last record at or before it). Numeric filters take ``[lo, hi]``
@@ -49,6 +49,9 @@ CYCLE_POSES = ("C", "L", "R", "F", "-")  # scene_pose_letter() in main/scene_cha
 WHEEL_DRIVES = ("forward", "reverse", "coast", "brake")  # twin_exec.c decode_wheel()
 # reactive_head_mode_name() in main/reactive_controller.c
 HEAD_MODES = ("unavailable", "centre", "aim", "turn", "lease", "gaze")
+# activity_led_color_name() in main/activity_led_core.c, by LED.
+LED_CAMERA = ("off", "white", "red")
+LED_NETWORK = ("off", "blue", "green", "yellow", "red")
 LADDER_MULTIPLIERS = (1, 2, 4, 8, 20)  # k_ladder in plan_activity.c
 REQUEST_KINDS = ("plan", "voice_turn")
 # The voice path (twin_main.c, issue #981). voice_request: enqueue()'s verdict
@@ -380,6 +383,17 @@ _STATE_KINDS: dict[str, _StateKind] = {
         "head",
         exact={"mode": (("mode",), HEAD_MODES), "settled": (("settled",), bool)},
         numeric={"pan": ("pan_deg",), "tilt": ("tilt_deg",)},
+    ),
+    # The activity LEDs, as the indicator task shows them every 40 ms. Dark at
+    # boot, which the twin does not trace.
+    "led": _StateKind(
+        "led",
+        exact={
+            "camera": (("camera",), LED_CAMERA),
+            "network": (("network",), LED_NETWORK),
+        },
+        numeric={},
+        initial={"camera": "off", "network": "off"},
     ),
     # Written by the runner from the physics plant's readings, the first one
     # (at 33 ms) included, so there is no initial state. The pose is the
