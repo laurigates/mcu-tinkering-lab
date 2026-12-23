@@ -217,6 +217,20 @@ repos:
         files: '^tools/(serial-send\.py|test_serial_send\.py)$'
         pass_filenames: false
 
+      - id: serial-capture-tests
+        name: serial-capture unit tests (CSV mode, raw timing, send schedule)
+        entry: python3 -m unittest tools/test_serial_capture.py
+        language: system
+        files: '^tools/(serial-capture\.py|test_serial_capture\.py)$'
+        pass_filenames: false
+
+      - id: robocar-mqtt-watch-tests
+        name: robocar mqtt-watch unit tests (filter, silence, topics match the firmware)
+        entry: python3 -m unittest packages/robotics/robocar/tools/test_mqtt_watch.py
+        language: system
+        files: '^packages/robotics/robocar/(tools/(mqtt-watch|test_mqtt_watch)\.py|main/config\.h)$'
+        pass_filenames: false
+
       - id: robocar-ota-dev-tests
         name: robocar ota-dev unit tests (follow a push, limits match the firmware)
         entry: python3 -m unittest packages/robotics/robocar/tools/test_ota_dev.py

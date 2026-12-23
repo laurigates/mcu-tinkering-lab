@@ -102,6 +102,22 @@ flash-monitor ref="": (flash ref) monitor
 # Diagnostics
 ##########
 
+# Record the serial console to a file for a fixed time, every byte as printed:
+# `just robocar::capture 30 boot.log --reset --send 20:voice`. `--reset` starts
+# the file at the boot log; `--send T:LINE`, repeatable, types LINE T seconds
+# in. It ends on time when the port goes silent or away, and reopens one that
+# comes back. Opening the port can reset the board; `watch` and `logs` do not.
+# Sent lines are written to the file: store a key with `gemini-key` instead.
+[doc("Record the serial console for N seconds to a file (flags: --reset, --send T:LINE)")]
+[group: "device"]
+[positional-arguments]
+capture seconds out *flags: require-port
+    #!/usr/bin/env bash
+    set -euo pipefail
+    seconds="$1"; shift 2
+    uvx --from pyserial python3 -I ../../../tools/serial-capture.py {{quote(port)}} "$seconds" \
+        {{quote(join(invocation_directory(), out))}} --raw "$@"
+
 # Capture planner frames off the board and decode them to JPEGs + luma stats
 #
 # The firmware auto-dumps the first FRAME_DUMP_BOOT_FRAMES frames after boot
@@ -152,14 +168,34 @@ cmd line:
 # Needs broker credentials on the robot (`mqtt auth`); same broker and login as
 # `cmd`. See ADR-046.
 [group: "device"]
-logs:
+logs: (_subscribe "-N" "-t" "robocar/logs/console")
+
+# mosquitto_sub with the broker and login `cmd` uses. The TERM trap makes bash
+# delete the login file when `timeout` stops it; without it only Ctrl-C does.
+[private]
+[positional-arguments]
+_subscribe +args:
     @"{{with_secrets}}" ROBOCAR_MQTT_URI ROBOCAR_MQTT_USER ROBOCAR_MQTT_PASSWORD -- bash -c '\
         set -euo pipefail; \
         hostport="${ROBOCAR_MQTT_URI#mqtt://}"; host="${hostport%%:*}"; port="${hostport##*:}"; \
         [ "$port" != "$hostport" ] || port=1883; \
-        cfg=$(mktemp -d); trap "rm -rf -- $cfg" EXIT; \
+        cfg=$(mktemp -d); trap "rm -rf -- $cfg" EXIT; trap "exit 143" TERM; \
         printf -- "-u %s\n-P %s\n" "$ROBOCAR_MQTT_USER" "$ROBOCAR_MQTT_PASSWORD" > "$cfg/mosquitto_sub"; \
-        XDG_CONFIG_HOME="$cfg" mosquitto_sub -h "$host" -p "$port" -N -t robocar/logs/console'
+        XDG_CONFIG_HOME="$cfg" mosquitto_sub -h "$host" -p "$port" "$@"' _ "$@"
+
+# Watch everything the robot publishes: `just robocar::watch`. Prints error
+# events, status changes, and when `robocar/status` goes silent and resumes. The
+# full stream goes to `out`, or to tmp/robocar/watch-<time>.jsonl at the repo
+# root. The broker keeps no history, so start this before the thing to observe.
+# Same broker and login as `cmd`.
+[doc("Print the robot's MQTT events, status changes and silence; keep the full stream in a file")]
+[group: "device"]
+watch out="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    out={{ if out == "" { "" } else { quote(join(invocation_directory(), out)) } }}
+    [ -n "$out" ] || out="$(cd ../../.. && pwd)/tmp/robocar/watch-$(date +%Y%m%d-%H%M%S).jsonl"
+    just _subscribe -F %j -t 'robocar/#' | python3 -I tools/mqtt-watch.py "$out"
 
 # Build this checkout and install it over WiFi, whatever its version, then
 # wait until the robot has confirmed it or gone back to the build before
