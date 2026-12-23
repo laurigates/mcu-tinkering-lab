@@ -1,7 +1,7 @@
 {
   "format_version": "3.5.0",
   "created_at": "2026-04-05T00:00:00Z",
-  "updated_at": "2026-12-14T06:03:15Z",
+  "updated_at": "2026-12-22T14:47:30Z",
   "created_by": {
     "blueprint_plugin": "3.52.7"
   },
@@ -29,19 +29,6 @@
   "feature_tracker": {
     "file": "feature-tracker.json",
     "source_document": "docs/requirements/PRD-001-ai-robot-car-system.md",
-    "source_documents": [
-      "docs/requirements/PRD-001-ai-robot-car-system.md",
-      "docs/requirements/PRD-002-esp32cam-vision-ai-backend.md",
-      "docs/requirements/PRD-003-robot-physics-simulation.md",
-      "docs/requirements/PRD-011-melody-detector.md",
-      "docs/requirements/PRD-013-rapid-hardware-prototyping.md",
-      "docs/requirements/PRD-014-teuvo-sponsored-upgrades.md",
-      "docs/requirements/PRD-015-teuvo-for-other-owners.md",
-      "docs/requirements/PRD-016-build-cost-model.md",
-      "docs/requirements/PRD-017-robocar-behaviour-twin.md",
-      "docs/decisions/ADR-028-teuvo-connectivity-resilience.md",
-      "docs/decisions/ADR-030-robocar-behaviour-twin.md"
-    ],
     "sync_targets": [
       "docs/blueprint/feature-tracker.md"
     ]
@@ -230,7 +217,7 @@
       "PRD-010": {
         "path": "docs/requirements/PRD-010-thinkpack-modular-toys.md",
         "title": "ThinkPack Modular Toy Boxes",
-        "status": "draft",
+        "status": "active",
         "created": "2026-04-11"
       },
       "PRD-011": {
@@ -242,7 +229,7 @@
       "PRD-012": {
         "path": "docs/requirements/PRD-012-balancebot.md",
         "title": "Balancebot",
-        "status": "draft",
+        "status": "active",
         "created": "2026-07-02"
       },
       "PRD-013": {
@@ -272,7 +259,7 @@
       "PRD-017": {
         "path": "docs/requirements/PRD-017-robocar-behaviour-twin.md",
         "title": "Robocar Behaviour Twin — Scenario-Driven UX Evaluation",
-        "status": "draft",
+        "status": "active",
         "created": "2026-11-05"
       },
       "ADR-001": {
@@ -356,7 +343,7 @@
       "ADR-014": {
         "path": "docs/decisions/ADR-014-thinkpack-espnow-mesh.md",
         "title": "ThinkPack ESP-NOW Mesh Communication",
-        "status": "proposed",
+        "status": "accepted",
         "created": "2026-04-11"
       },
       "ADR-015": {
@@ -380,7 +367,7 @@
       "ADR-018": {
         "path": "docs/decisions/ADR-018-pico-sdk-balancebot.md",
         "title": "Pico SDK Toolchain and Balancebot Control Architecture",
-        "status": "proposed",
+        "status": "accepted",
         "created": "2026-07-02"
       },
       "ADR-019": {
@@ -416,7 +403,7 @@
       "ADR-024": {
         "path": "docs/decisions/ADR-024-conversational-entity-and-multimodal-voice.md",
         "title": "Conversational Entity — Multi-Turn Multimodal Interaction, Autonomous VAD, and Expressive Personality",
-        "status": "proposed",
+        "status": "accepted",
         "created": "2026-09-13"
       },
       "ADR-025": {
@@ -452,7 +439,7 @@
       "ADR-030": {
         "path": "docs/decisions/ADR-030-robocar-behaviour-twin.md",
         "title": "Robocar Behaviour Twin",
-        "status": "proposed",
+        "status": "accepted",
         "created": "2026-11-05"
       },
       "ADR-031": {
@@ -464,7 +451,7 @@
       "ADR-032": {
         "path": "docs/decisions/ADR-032-robocar-live-conversation.md",
         "title": "Real-Time Conversation over the Gemini Live API",
-        "status": "proposed",
+        "status": "accepted",
         "created": "2026-11-07"
       },
       "ADR-033": {
@@ -482,7 +469,7 @@
       "ADR-035": {
         "path": "docs/decisions/ADR-035-printed-part-dimension-standard.md",
         "title": "A Shared Dimension Standard for Printed Parts",
-        "status": "proposed",
+        "status": "accepted",
         "created": "2026-11-09"
       },
       "ADR-036": {
@@ -516,8 +503,7 @@
         "created": "2026-11-28"
       }
     },
-    "github_issues": {},
-    "last_adr": 35
+    "github_issues": {}
   },
   "automation": {
     "autonomy_level": 0,
@@ -526,5 +512,54 @@
       "auto_draft": false,
       "auto_execute": false
     }
+  },
+  "workspaces": {
+    "role": "root",
+    "discovery_strategy": "auto-cache",
+    "last_scanned_at": "2026-12-22T14:47:30Z",
+    "children": [
+      {
+        "path": "packages/networking/it-troubleshooter",
+        "project_name": "it-troubleshooter",
+        "manifest_format_version": "3.5.0",
+        "has_feature_tracker": true,
+        "last_synced_at": "2026-12-22T14:47:30Z",
+        "cached_stats": {
+          "total": 19,
+          "complete": 14,
+          "completion_percentage": 73,
+          "current_phase": "phase-3",
+          "last_synced_at": "2026-12-22T14:47:30Z"
+        }
+      },
+      {
+        "path": "packages/input-gaming/xbox-switch-bridge",
+        "project_name": "xbox-switch-bridge",
+        "manifest_format_version": "3.5.0",
+        "has_feature_tracker": true,
+        "last_synced_at": "2026-12-22T14:47:30Z",
+        "cached_stats": {
+          "total": 12,
+          "complete": 10,
+          "completion_percentage": 83,
+          "current_phase": "v1-complete",
+          "last_synced_at": "2026-12-22T14:47:30Z"
+        }
+      },
+      {
+        "path": "packages/games/nfc-scavenger-hunt",
+        "project_name": "nfc-scavenger-hunt",
+        "manifest_format_version": "3.5.0",
+        "has_feature_tracker": true,
+        "last_synced_at": "2026-12-22T14:47:30Z",
+        "cached_stats": {
+          "total": 0,
+          "complete": 0,
+          "completion_percentage": 0,
+          "current_phase": null,
+          "last_synced_at": "2026-12-22T14:47:30Z"
+        }
+      }
+    ]
   }
 }

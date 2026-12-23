@@ -1,6 +1,6 @@
 # ADR-024: Conversational Entity — Multi-Turn Multimodal Interaction, Autonomous VAD, and Expressive Personality
 
-**Status**: proposed
+**Status**: accepted
 **Date**: 2026-09-13
 **Source**: conversation 2026-09-13
 **Confidence**: 8/10

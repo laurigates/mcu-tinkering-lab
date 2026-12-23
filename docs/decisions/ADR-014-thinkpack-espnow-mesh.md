@@ -1,6 +1,6 @@
 # ADR-014: ThinkPack ESP-NOW Mesh Communication
 
-**Status**: proposed
+**Status**: accepted
 **Date**: 2026-04-11
 **Source**: PRD-010 ThinkPack Modular Toy Boxes
 

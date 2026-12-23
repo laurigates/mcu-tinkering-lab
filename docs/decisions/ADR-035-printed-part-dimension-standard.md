@@ -1,6 +1,6 @@
 # ADR-035: A Shared Dimension Standard for Printed Parts
 
-**Status**: proposed
+**Status**: accepted
 **Date**: 2026-11-09
 **Source**: conversation 2026-11-06/09 (Lauri: printed parts should fit
 together between projects while prototyping, "sort of like how Legos work,
