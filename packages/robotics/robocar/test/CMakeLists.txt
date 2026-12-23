@@ -907,6 +907,7 @@ add_test(NAME servo_controller COMMAND test_servo_controller)
 # a held red or blue indicator dark with nothing to correct it.
 # -----------------------------------------------------------------------------
 add_executable(test_activity_trace
+    "${MAIN_SRC_DIR}/activity_led_core.c"
     "${MAIN_SRC_DIR}/activity_trace.c"
     "${MAIN_SRC_DIR}/gemini_key_state.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/host_shims.c"
@@ -915,6 +916,13 @@ add_executable(test_activity_trace
 target_compile_definitions(test_activity_trace PRIVATE ACTIVITY_TRACE_HOST_TEST=1)
 target_link_libraries(test_activity_trace PRIVATE Threads::Threads m)
 add_test(NAME activity_trace COMMAND test_activity_trace)
+
+# activity_led_core: which colour each LED shows (PRD-017 US-C3).
+add_executable(test_activity_led_core
+    "${MAIN_SRC_DIR}/activity_led_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_activity_led_core.c"
+)
+add_test(NAME activity_led_core COMMAND test_activity_led_core)
 
 # -----------------------------------------------------------------------------
 # i2c_bus activity counters
