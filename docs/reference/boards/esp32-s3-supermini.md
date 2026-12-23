@@ -192,7 +192,7 @@ CONFIG_SPIRAM_MODE_QUAD=y
 
 The flasher.json `board` field of chatterbox and finderbox names the board;
 boombox and glowbug name it in their READMEs, justfiles and `main` sources.
-nfc-scavenger-hunt has a `BOARD_SUPERMINI` pin block in `main/`, and its
+nfc-scavenger-hunt has a SuperMini pin block in `main/`, and its
 `sdkconfig.defaults` line 59 says "match board: 4MB SuperMini, 8MB XIAO".
 GPIOs each project assigns, read from the firmware sources:
 
@@ -205,32 +205,32 @@ GPIOs each project assigns, read from the firmware sources:
 | GPIO2 | finderbox | Piezo, LEDC | `finderbox/main/piezo.h` line 23 |
 | GPIO3 | nfc-scavenger-hunt (both boards) | Reset button, read low; a strapping pin (JTAG signal source) | `nfc-scavenger-hunt/main/main.c` lines 23–24 |
 | GPIO4 | chatterbox | I2S TX BCLK | `chatterbox/main/audio_engine.c` line 27 |
-| GPIO4 | nfc-scavenger-hunt (`BOARD_SUPERMINI`) | I2S BCLK | `nfc-scavenger-hunt/main/i2s_audio.c` line 15 |
+| GPIO4 | nfc-scavenger-hunt (SuperMini choice) | I2S BCLK | `nfc-scavenger-hunt/main/i2s_audio.c` line 16 |
 | GPIO4 | finderbox, glowbug | External WS2812B ring data | `main/led_ring.h` of each |
 | GPIO4 | boombox | External WS2812 data | `boombox/main/led_single.c` line 20 |
 | GPIO5 | chatterbox | I2S TX LRCLK | `chatterbox/main/audio_engine.c` line 28 |
 | GPIO5 | boombox | Piezo, LEDC | `boombox/main/tone_engine.c` line 23 |
-| GPIO5 | nfc-scavenger-hunt (`BOARD_SUPERMINI`) | I2S LRCLK | `nfc-scavenger-hunt/main/i2s_audio.c` line 16 |
+| GPIO5 | nfc-scavenger-hunt (SuperMini choice) | I2S LRCLK | `nfc-scavenger-hunt/main/i2s_audio.c` line 17 |
 | GPIO6 | chatterbox | I2S TX DOUT | `chatterbox/main/audio_engine.c` line 29 |
 | GPIO6 | glowbug | I2C SDA (MPU6050) | `glowbug/main/imu.h` line 23 |
-| GPIO6 | nfc-scavenger-hunt (`BOARD_SUPERMINI`) | I2S DOUT | `nfc-scavenger-hunt/main/i2s_audio.c` line 17 |
+| GPIO6 | nfc-scavenger-hunt (SuperMini choice) | I2S DOUT | `nfc-scavenger-hunt/main/i2s_audio.c` line 18 |
 | GPIO7 | glowbug | I2C SCL (MPU6050) | `glowbug/main/imu.h` line 26 |
 | GPIO9 | boombox, glowbug | Button, active low | `boombox/main/button.c` line 19, `glowbug/main/button.h` line 25 |
 | GPIO10 | chatterbox | I2S RX BCLK | `chatterbox/main/audio_engine.c` line 31 |
-| GPIO10 | thinkpack-rc522 (`BOARD_SUPERMINI`) | RC522 CS | `components/thinkpack-rc522/rc522_driver.c` line 33 |
-| GPIO10 | nfc-scavenger-hunt (`BOARD_SUPERMINI`) | RC522 CS | `nfc-scavenger-hunt/main/rc522_driver.c` line 22 |
+| GPIO10 | thinkpack-rc522 (finderbox) | RC522 CS | `components/thinkpack-rc522/rc522_driver.c` line 33 |
+| GPIO10 | nfc-scavenger-hunt (SuperMini choice) | RC522 CS | `components/thinkpack-rc522/rc522_driver.c` line 33 |
 | GPIO11 | chatterbox | I2S RX LRCLK | `chatterbox/main/audio_engine.c` line 32 |
-| GPIO11 | thinkpack-rc522 (`BOARD_SUPERMINI`) | RC522 MOSI | `rc522_driver.c` line 32 |
-| GPIO11 | nfc-scavenger-hunt (`BOARD_SUPERMINI`) | RC522 MOSI | `nfc-scavenger-hunt/main/rc522_driver.c` line 21 |
+| GPIO11 | thinkpack-rc522 (finderbox) | RC522 MOSI | `rc522_driver.c` line 32 |
+| GPIO11 | nfc-scavenger-hunt (SuperMini choice) | RC522 MOSI | `components/thinkpack-rc522/rc522_driver.c` line 32 |
 | GPIO12 | chatterbox | I2S RX DIN | `chatterbox/main/audio_engine.c` line 33 |
-| GPIO12 | thinkpack-rc522 (`BOARD_SUPERMINI`) | RC522 SCK | `rc522_driver.c` line 30 |
-| GPIO12 | nfc-scavenger-hunt (`BOARD_SUPERMINI`) | RC522 SCK | `nfc-scavenger-hunt/main/rc522_driver.c` line 19 |
-| GPIO13 | thinkpack-rc522 (`BOARD_SUPERMINI`) | RC522 MISO | `rc522_driver.c` line 31 |
-| GPIO13 | nfc-scavenger-hunt (`BOARD_SUPERMINI`) | RC522 MISO | `nfc-scavenger-hunt/main/rc522_driver.c` line 20 |
+| GPIO12 | thinkpack-rc522 (finderbox) | RC522 SCK | `rc522_driver.c` line 30 |
+| GPIO12 | nfc-scavenger-hunt (SuperMini choice) | RC522 SCK | `components/thinkpack-rc522/rc522_driver.c` line 30 |
+| GPIO13 | thinkpack-rc522 (finderbox) | RC522 MISO | `rc522_driver.c` line 31 |
+| GPIO13 | nfc-scavenger-hunt (SuperMini choice) | RC522 MISO | `components/thinkpack-rc522/rc522_driver.c` line 31 |
 | GPIO14 | chatterbox | Touch pad, TOUCH14 | `chatterbox/main/touch_driver.c` line 25 |
-| GPIO14 | thinkpack-rc522 (`BOARD_SUPERMINI`) | RC522 RST | `rc522_driver.c` line 34 |
-| GPIO14 | nfc-scavenger-hunt (`BOARD_SUPERMINI`) | RC522 RST | `nfc-scavenger-hunt/main/rc522_driver.c` line 23 |
-| GPIO48 | nfc-scavenger-hunt (`BOARD_SUPERMINI`) | Status LED, "SuperMini uses WS2812 RGB LED on GPIO48", driven as "a simple on/off GPIO" | `nfc-scavenger-hunt/main/status_led.c` lines 10–16 |
+| GPIO14 | thinkpack-rc522 (finderbox) | RC522 RST | `rc522_driver.c` line 34 |
+| GPIO14 | nfc-scavenger-hunt (SuperMini choice) | RC522 RST | `components/thinkpack-rc522/rc522_driver.c` line 34 |
+| GPIO48 | nfc-scavenger-hunt (SuperMini choice) | Status LED, "SuperMini uses WS2812 RGB LED on GPIO48", driven as "a simple on/off GPIO" | `nfc-scavenger-hunt/main/status_led.c` lines 11–17 |
 
 Pins the boxes' wiring documents name but no firmware drives: GPIO15, a status
 LED chatterbox reserves ([`WIRING.md`](../../../packages/thinkpack/chatterbox/WIRING.md));
@@ -239,11 +239,12 @@ with no button code in `finderbox/main/`. No ThinkPack box uses the on-board
 LEDs on GPIO48 or a strapping pin; nfc-scavenger-hunt uses both, GPIO48 for
 its status LED and GPIO3 for its reset button.
 
-`BOARD_SUPERMINI` is defined in no `CMakeLists.txt` or build file, so
-`thinkpack-rc522` compiles its XIAO ESP32-S3 pin block (SCK 7, MISO 8, MOSI 9,
-CS 5, RST 4) in finderbox, not the block above. nfc-scavenger-hunt likewise
-compiles its XIAO pins (I2S BCLK 6, LRCLK 43, DOUT 44; RC522 SCK 7, MISO 8,
-MOSI 9, CS 5, RST 4; status LED 2) for the same reason.
+The RC522 pins follow the `CONFIG_THINKPACK_RC522_BOARD_*` choice each project
+sets in `sdkconfig.defaults`. finderbox selects the SuperMini block above.
+nfc-scavenger-hunt selects the XIAO ESP32-S3 (RC522 SCK 7, MISO 8, MOSI 9,
+CS 5, RST 4; I2S BCLK 6, LRCLK 43, DOUT 44; status LED 2), so its SuperMini
+rows apply only to a build that changes the choice. Until #1173 finderbox
+was built with the XIAO's RC522 pins.
 
 Project files that state the memory: chatterbox's
 [`WIRING.md`](../../../packages/thinkpack/chatterbox/WIRING.md) says "4 MB
