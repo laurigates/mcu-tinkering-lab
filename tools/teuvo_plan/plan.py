@@ -25,6 +25,7 @@ import re
 import subprocess
 import sys
 import unicodedata
+import xml.etree.ElementTree as ET
 from pathlib import Path, PurePosixPath
 
 UPGRADES = PurePosixPath("packages/robotics/robocar/upgrades")
@@ -51,6 +52,32 @@ PARTS_HEADER = ["ref", "qty", "source", "description"]
 COST_HEADER = ["item", "quantity", "amount", "currency", "label", "source", "date"]
 _LCSC = re.compile(r"C[0-9]{1,12}")
 _URL = re.compile(r"https://[^\s\"<>]+")
+# What a block diagram needs. A browser runs scripts in an SVG opened from disk.
+SVG_ELEMENTS = frozenset(
+    [
+        "svg",
+        "g",
+        "defs",
+        "title",
+        "desc",
+        "style",
+        "symbol",
+        "use",
+        "marker",
+        "path",
+        "rect",
+        "circle",
+        "ellipse",
+        "line",
+        "polyline",
+        "polygon",
+        "text",
+        "tspan",
+        "linearGradient",
+        "radialGradient",
+        "stop",
+    ]
+)
 
 
 class PlanError(Exception):
@@ -156,10 +183,41 @@ def read_table(path: Path, header: list[str]) -> list[dict[str, str]]:
         if len(line) != len(header):
             raise PlanError(f"{path.name} row {number}: {len(line)} cells")
         # A spreadsheet runs such a cell when somebody opens the file.
-        if any(cell.lstrip()[:1] in ("=", "+", "@") for cell in line if cell.strip()):
-            raise PlanError(f"{path.name} row {number}: a cell starts with a formula")
+        if any(
+            cell.lstrip()[:1] in ("=", "+", "-", "@") for cell in line if cell.strip()
+        ):
+            raise PlanError(
+                f"{path.name} row {number}: a cell starts with =, +, - or @"
+            )
         rows.append(dict(zip(header, line, strict=True)))
     return rows
+
+
+def check_drawing(path: Path) -> None:
+    """Shapes and text only: no script, and nothing loaded from elsewhere."""
+    text = _text(path)
+    # The parser expands entities and drops the stylesheet instruction.
+    if re.search(r"<!(DOCTYPE|ENTITY)|<\?xml-stylesheet", text, re.I):
+        raise PlanError(f"{path.name}: a drawing has no doctype or stylesheet link")
+    try:
+        elements = list(ET.fromstring(text).iter())
+    except ET.ParseError as err:
+        raise PlanError(f"{path.name} is not valid SVG: {err}") from None
+    for element in elements:
+        tag = element.tag.rpartition("}")[2]
+        if tag not in SVG_ELEMENTS:
+            raise PlanError(f"{path.name}: <{tag!a}> is not allowed in a drawing")
+        styles = [element.text or ""] if tag == "style" else []
+        for name, value in element.attrib.items():
+            local = name.rpartition("}")[2].lower()
+            if local.startswith("on") or (
+                local in ("href", "src") and not value.startswith("#")
+            ):
+                raise PlanError(f"{path.name}: {local!a} is not allowed in a drawing")
+            styles.append(value)
+        # A backslash can spell url( another way in CSS.
+        if any(re.search(r"url\((?!#)|@import|\\", s, re.I) for s in styles):
+            raise PlanError(f"{path.name}: a style loads something from elsewhere")
 
 
 def _whole(value: str) -> int | None:
@@ -214,6 +272,8 @@ def check(directory: Path, request: str | None = None) -> None:
         if name not in REQUIRED and not drawing:
             raise PlanError(f"{name!a} does not belong in a plan")
         _text(directory / name)
+        if drawing:
+            check_drawing(directory / name)
     if request is not None and _text(directory / REQUEST) != request:
         raise PlanError(f"{REQUEST} is not the approved request")
     headings = re.findall(r"^## (.+?)\s*$", _text(directory / "README.md"), re.M)

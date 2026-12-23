@@ -80,8 +80,13 @@ jobs:
             echo "::error::teuvo-planning needs a required reviewer, with self-review prevented."
             exit 1
           }
-          jq -e '[.branch_policies[].name] == ["main"]' "$RUNNER_TEMP/branches.json" > /dev/null || {
-            echo "::error::teuvo-planning must deploy from main only."
+          # The listed policies count only while the environment is set to use
+          # them, and a policy can name a tag.
+          jq -e '.deployment_branch_policy.custom_branch_policies == true' \
+            "$RUNNER_TEMP/gate.json" > /dev/null &&
+            jq -e '[.branch_policies[] | [.type // "branch", .name]] == [["branch", "main"]]' \
+              "$RUNNER_TEMP/branches.json" > /dev/null || {
+            echo "::error::teuvo-planning must deploy from the branch main only."
             exit 1
           }
 
@@ -120,6 +125,8 @@ jobs:
           # Without this the action trades the job's OIDC token for a Claude
           # App token that can write contents, pull requests and issues.
           github_token: ${{ secrets.GITHUB_TOKEN }}
+          # Naming a bot also keeps the token out of .git/config, which Claude can
+          # read: the action then hands it to git through a credential helper.
           allowed_bots: teuvo-concierge[bot]
           # --setting-sources user: the repo's own .claude/settings.json allows
           # shell commands and loads plugins and hooks, for sessions that Lauri
@@ -184,6 +191,24 @@ jobs:
           python3 -I "$RUNNER_TEMP/plan.py" collect \
             --base "$GITHUB_SHA" --dir "$DIR" --out "$RUNNER_TEMP/plan"
           python3 -I "$RUNNER_TEMP/plan.py" check "$RUNNER_TEMP/plan"
+
+      # Before the upload: anybody signed in to GitHub can download an artifact
+      # of a public repository. Held to the pre-commit rev, as in security-secrets.yml.
+      - name: Install gitleaks
+        env:
+          GITLEAKS_VERSION: '8.30.1'
+          GITLEAKS_SHA256: '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb'
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tgz" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tgz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/gitleaks-bin"
+          tar -xzf "$RUNNER_TEMP/gitleaks.tgz" -C "$RUNNER_TEMP/gitleaks-bin" gitleaks
+
+      - name: Scan the plan before it is uploaded
+        run: |
+          git show "$GITHUB_SHA:.gitleaks.toml" > "$RUNNER_TEMP/gitleaks.toml"
+          "$RUNNER_TEMP/gitleaks-bin/gitleaks" dir "$RUNNER_TEMP/plan" --config "$RUNNER_TEMP/gitleaks.toml" --no-banner --redact --verbose
 
       - uses: actions/upload-artifact@v7.0.2
         with:

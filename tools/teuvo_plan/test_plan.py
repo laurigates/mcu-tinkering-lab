@@ -224,6 +224,25 @@ class CheckTest(unittest.TestCase):
         (self.dir / "renders/blocks.svg").write_text("<svg/>")
         plan.check(self.dir, self.request)
 
+    def test_a_drawing_that_runs_or_loads_something_is_refused(self):
+        svg = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:x="http://www.w3.org/1999/xlink">{}</svg>'
+        good = '<style>text{fill:url(#a)}</style><use x:href="#a"/><text>one = 5</text>'
+        (self.dir / "renders").mkdir()
+        (self.dir / "renders/ok.svg").write_text(svg.format(good))
+        plan.check(self.dir, self.request)
+        for body, words in [
+            ("<script>1</script>", "script"),
+            ("<foreignObject/>", "foreignObject"),
+            ('<a href="#x"/>', "'a'"),
+            ('<rect onload="1"/>', "onload"),
+            ('<use x:href="https://x.example/a.svg#a"/>', "href"),
+            ('<rect fill="url(https://x.example/a)"/>', "elsewhere"),
+            ("<style>@import 'https://x.example'</style>", "elsewhere"),
+            ("<g>", "not valid"),
+        ]:
+            self.refuse("renders/x.svg", svg.format(body), words)
+        self.refuse("renders/x.svg", "<!DOCTYPE svg><svg/>", "doctype")
+
     def test_a_plan_off_the_format_is_refused(self):
         self.refuse("run.sh", "x", "does not belong")
         self.refuse("renders/x.png", "x", "does not belong")
@@ -239,7 +258,8 @@ class CheckTest(unittest.TestCase):
         self.refuse("parts.csv", head + "R1,0,C1,x\n", "qty")
         self.refuse("parts.csv", head + "R1,1,0805 10k,x\n", "source")
         self.refuse("parts.csv", head + "R1,1,http://x.example,x\n", "source")
-        self.refuse("parts.csv", head + "R1,1,C1,=HYPERLINK(1)\n", "formula")
+        for cell in ("=HYPERLINK(1)", "+5 V supply", "-2+3+cmd|' /C calc'!A0", "@x"):
+            self.refuse("parts.csv", head + f"R1,1,C1,{cell}\n", "starts with")
         head = "item,quantity,amount,currency,label,source,date\n"
         self.refuse("cost.csv", head, "boards")
         self.refuse("cost.csv", head + "boards,5,,,,,\n" * 2, "boards")
