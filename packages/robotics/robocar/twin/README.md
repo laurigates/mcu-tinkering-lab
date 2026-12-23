@@ -18,8 +18,9 @@ per-cycle decisions extracted from `planner_task.c`), `plan_activity`,
 `ultrasonic_core.c`, `head_aim.c`, `idle_gaze.c`, `cliff_core.c` and
 `cliff_sensor.c` for the executor, and `voice_turn_core.c`, `voice_budget.c`,
 `voice_history.c`, `ambient_listener_core.c`, `speech_trigger.c`,
-`voice_preroll.c` and `voice_endpoint.c` for the voice path, built against the
-host shims in `../test/include` (see [`CMakeLists.txt`](CMakeLists.txt)).
+`voice_preroll.c` and `voice_endpoint.c` for the voice path, and `gemini_gate.c`
+for the attended window, built against the host shims in `../test/include` and
+`src/shims` (see [`CMakeLists.txt`](CMakeLists.txt)).
 Python never reimplements gate, reflex or voice logic: the harness supplies
 the world and the model's replies and reads the trace.
 
@@ -78,11 +79,14 @@ only the scripted files to do without it.
 |---|---|
 | `src/twin_main.c` | virtual clock, event loop, JSONL protocol, the glue that stands in for the FreeRTOS tasks (each piece cites the firmware lines it mirrors) |
 | `src/twin_exec.c` | what sits under the executor: the rangefinder bus over `ultrasonic_core.c`, the PCA9685 that `motor_controller.c` writes, the floor sensors' sample, and the executor's bring-up and tick |
-| `src/twin_signals.c` | deterministic synthetic camera luma (from the scene name) and microphone PCM (from the seed): room tone, broadband sound bursts, voice-band speech |
+| `src/twin_playback.c` | when the speaker is busy: the speech queue, the TTS task and the player as times on the virtual clock |
+| `src/twin_gate.c`, `src/shims/` | what `gemini_gate.c` reads from ESP-IDF: the reset reason, NVS integers and `sdkconfig.h`, whose values are the Kconfig defaults (`harness/tests/test_sdkconfig_shim.py`) |
+| `src/twin_signals.c` | deterministic synthetic camera luma (from the scene name) and microphone PCM (from the seed): room tone, broadband sound bursts, voice-band speech, and the robot's own cue, speaker and servos |
 | `src/twin_sha256.c` | SHA-256 for the request key |
 | `tests/smoke.sh` | ctest smoke test: no link, no request, a `no_link` stop |
 | `tests/plant.sh` | ctest for the plant exchange: one request per tick, after that tick's `wheels` record; which range values are readings and which are failed reads, to the wheels and to the planner; and the error exits (wrong id, wrong record, closed stdin, a range that is not a number, a scripted reading with an external plant) |
-| `tests/drift_guard.py`, `tests/test_drift_guard.py` | The drift guard (issue #981), run by ctest and the `robocar-twin-drift-guard` pre-commit hook: a `main/` file the twin compiles (the sources in `CMakeLists.txt` and the `main/` headers they include, in the branches the twin's definitions select) includes no FreeRTOS header and nothing that resolves only in ESP-IDF, and every `main/*_core.c` is built here or in `../test/CMakeLists.txt` |
+| `tests/test_twin_playback.c` | ctest for the speaker's timing rules, the full queue among them, which no scenario can reach |
+| `tests/drift_guard.py`, `tests/test_drift_guard.py` | The drift guard (issue #981), run by ctest and the `robocar-twin-drift-guard` pre-commit hook: a `main/` file the twin compiles (the sources in `CMakeLists.txt` and the `main/` headers they include, in the branches the twin's definitions select) includes no FreeRTOS header and nothing that resolves only in ESP-IDF, and reads no `CONFIG_` symbol the twin's `sdkconfig.h` lacks; and every `main/*_core.c` is built here or in `../test/CMakeLists.txt` |
 | `harness/` | uv project: scenario loader, model ports, plant ports, runner, assertions, scorecard ([harness README](harness/README.md)) |
 | `scenarios/*.yaml` | one file per user story |
 | `arenas/*.yaml` | the arenas the physics scenarios name; the schema is the plant's ([simulation README](../simulation/README.md)) |
@@ -94,10 +98,10 @@ time order, then `{"t":"run"}`.
 
 | Direction | Records |
 |---|---|
-| harness → twin, before `run` | `config` (`seed`, `duration_ms`, `planner_period_ms`, optional `plan_budget_max_requests`, `plan_budget_max_tokens`, `head`, `cliff`, `plant`, `persona`); world events `frame`, `range`, `range_fail`, `floor`, `sound` (`peak_db`, `dur_ms`), `speech` (`peak_db`, `dur_ms`), `voice_turn` (optional `record_ms`), `console` (`line`), `link`, `flag` (`key`, `value`: `toy-greetings` only, driving the latch `feature_flags.c` uses), each with `at_ms` |
+| harness → twin, before `run` | `config` (`seed`, `duration_ms`, `planner_period_ms`, optional `plan_budget_max_requests`, `plan_budget_max_tokens`, `head`, `cliff`, `attended_boot`, `plant`, `persona`); world events `frame`, `range`, `range_fail`, `floor`, `sound` (`peak_db`, `dur_ms`), `speech` (`peak_db`, `dur_ms`), `voice_turn` (optional `record_ms`), `console` (`line`), `link`, `flag` (`key`, `value`: `toy-greetings` only, driving the latch `feature_flags.c` uses), each with `at_ms` |
 | twin → harness | `model_request` (`id`, `at_ms`, `kind`: `plan` or `voice_turn`, `descriptor`, `key`, and `body` for a voice turn and against a rendered frame), after which the twin blocks for one `model_response` (`id`, `status`, `latency_ms`, `body`) |
 | twin → harness, with `"plant":"external"` | `plant_request` (`id`, `at_ms`, `dt_ms`, `left`, `right`) after every executor tick, after which the twin blocks for one `plant_response` (`id`, `range_cm`, `floor`); and `render_request` (`id`, `at_ms`, `pan_deg`, `tilt_deg`) at every planner tick, answered by one `render_response` (`id`, `luma`, optional `jpeg`); see [The plant](#the-plant) |
-| twin → harness, trace | `cycle`, `goal`, `force_stop`, `utterance`, `suppressed`, `announce`, `backoff`, `speak_not_offered`, `note_offered`, `note`, `note_not_offered`, `toy_greeting` (`verdict`, `toy`), `wheels`, `head`, `voice_request`, `voice_turn`, `vad` ([The voice path](#the-voice-path)), and a final `done`. A planner `utterance` carries `speakers` (2 for a toy banter transcript); a planner `model_request`'s descriptor carries `toy`, the mode `greet_toy` was declared under |
+| twin → harness, trace | `cycle`, `goal`, `force_stop`, `utterance`, `suppressed`, `announce`, `backoff`, `speak_not_offered`, `note_offered`, `note`, `note_not_offered`, `toy_greeting` (`verdict`, `toy`), `wheels`, `head`, `voice_request`, `voice_turn`, `vad`, `playback` ([The voice path](#the-voice-path)), and a final `done`. A planner `utterance` carries `speakers` (2 for a toy banter transcript); a planner `model_request`'s descriptor carries `toy`, the mode `greet_toy` was declared under |
 
 World events whose `at_ms` falls inside a reply's latency window are applied
 before the reply is handled, which is what lets a scenario put a voice turn in
@@ -247,8 +251,8 @@ the queue, the order of the steps and the microphone lock.
 starts on a tick is first heard one frame later. A frame's PCM is the room
 tone, or the `sound` (white noise) or `speech` (four partials inside the
 300-3400 Hz voice band) it overlaps at all, `peak_db` over the room. Each frame
-goes through `ambient_listener_core_screen()` (the start cue mutes it, the
-pre-roll ring is offered it), `_hear()` (`ambient_audio_note()`,
+goes through `ambient_listener_core_screen()` (playback, the start cue and a
+head move mute it, the pre-roll ring is offered it), `_hear()` (`ambient_audio_note()`,
 `speech_trigger_note()`) and `_vad()`, which asks for a hands-free turn after
 `SPEECH_TRIGGER_SUSTAIN_MS_DEFAULT` of speech-shaped frames, outside the
 listener's cooldowns. `speech` is what triggers it; `sound` at any level does
@@ -278,18 +282,49 @@ then `voice_turn_core_spoken()`. `voice_turn_core_task_end()` closes the turn
 and wakes the planner if it was answered. While the turn records, the
 listener misses its frames.
 
+**His own noise.** A frame carries what the robot adds to the room, on top of
+everything else: the start cue (1 kHz for `BUZZER_BEEP_MS`), the speaker, and
+the servos on each tick that moves the head. The levels are estimates
+(`twin_signals.h` `TWIN_CUE_PEAK_DB`, `TWIN_SPEAKER_PEAK_DB`,
+`TWIN_SERVO_PEAK_DB`). The listener should drop every such frame, so a
+scenario in which it does not hears an event, or a voice.
+
+**Playback.** Every line posted, the planner's or a voice turn's, goes to a
+queue `SPEECH_QUEUE_DEPTH` (2) deep; a line that finds it full is dropped
+(`suppressed`, reason `queue_full`, or a turn's outcome `post_failed`). One
+TTS task takes the lines in turn, splits off a clip with
+`sound_clips_split()`, and fetches the words unless there is no key, no link or
+the attended window is shut, when only the clip plays. Playback starts when a
+second of audio has banked or the fetch has ended, or follows straight on from
+a line still playing. `audio_player_is_active()` is true from the start of the
+fetch until 300 ms after the last sample, and that is what mutes the listener
+and has a voice turn refused as `speaking`. A line's length and the speed of
+its fetch are estimates (`twin_playback.h` `TWIN_TTS_*`: one measured TTS
+request and an assumed 16 characters a second); a clip's length is its PCM
+file's. A TTS request is not a `model_request`: no model answers it, and it
+does not fail.
+
+**The horn.** When a reflex stops a drive the executor asks for the horn, at
+most every `SOUND_REFLEX_COOLDOWN_MS` (`sound_clips_reflex_due()`), and the
+idle TTS task takes it within 50 ms. That step is in `reactive_task()`'s device
+loop and not in the host tick the twin runs, so `twin_exec.c` `horn_due()`
+repeats it from outside: a trip counter that rose, a fresh goal that moves the
+wheels, and for the front reflex both wheels on the brake.
+
 **Console lines** the twin acts on, through `console_cmd_lookup()` and the
 same calls as `console_voice.c` and `console_planner.c`: `listen [1..8]`,
 `listen clear`, `voice vad on|off`, `voice ration <n> <s>`, `voice turns <n>`,
-`voice resume` and `plan resume`. Every console line also wakes the planner
-(`main.c`).
+`voice resume` and `plan resume`; and `gemini gate auto|on|off` and
+`gemini window <minutes>`, which `main.c` matches itself. Every console line
+first wakes the planner and counts as a sign of a person (`main.c`).
 
-Three trace records:
+Four trace records:
 
 ```json
 {"t":"voice_request","at_ms":20160,"vad":true,"window_ms":6000,"verdict":"ok"}
 {"t":"vad","at_ms":20160,"verdict":"triggered","run_ms":192,"share_pct":90,"above_floor_db":20}
 {"t":"voice_turn","at_ms":23708,"began_ms":20160,"vad":true,"start":"ok","outcome":"spoken","rec_start_ms":20480,"rec_end_ms":22208,"clip_ms":3228,"preroll_ms":1500,"end":"silence","speech_frames":16,"tripped":false,"woke":true}
+{"t":"playback","at_ms":23708,"source":"line","tts":"ok","clip":"-","speech_ms":1875,"start_ms":25534,"end_ms":27409}
 ```
 
 `voice_request` is every request for a turn with its verdict (`ok`,
@@ -297,10 +332,27 @@ Three trace records:
 `rationed`, `ceiling`, ...). `vad` is the listener acting on speech
 (`triggered`, `rationed`, `failed`, `gate_closed`; cooldown and idle frames
 are not traced). `voice_turn` is written when a turn ends: its start verdict,
-its `outcome` (`spoken`, `ignored`, `dropped`, `unusable`, `http_error`,
+its `outcome` (`spoken`, `ignored`, `dropped`, `unusable`, `http_error`, `gated`,
 `refused`, `no_key`, `post_failed`, `record_failed`), the recording
 (`rec_*_ms` and `end` are `-1` and `-` when nothing was recorded), whether
 its charge reached the ceiling (`tripped`) and whether it woke the planner.
+`gated` is a turn whose window lapsed while it recorded: charged, not sent.
+`playback` is written when the TTS task takes a line or a reflex clip
+(`source`: `line` or `reflex`), with what became of its words (`tts`: `ok`,
+`no_words`, `no_key`, `no_link`, `gated`), its `clip` and when it is on the
+speaker (`-1` when nothing plays).
+
+### The attended window
+
+Every request, the planner's, a voice turn's or TTS, asks `gemini_gate.c`,
+which the twin compiles unmodified: in mode `auto` one may go out within 30
+minutes of the last sign of a person, a console line or a boot a person
+caused. The twin boots from a power-on, so a run starts with the window open;
+`"attended_boot": false` boots from a panic, which leaves it closed. NVS starts
+empty in every run. A `voice_turn` event is the call to
+`voice_turn_request()` alone and no sign of a person. A planner request the
+gate refuses ends in a `force_stop` with reason `gated`; the firmware takes the
+same path there as with no link.
 
 ## Adding a scenario
 
@@ -361,7 +413,7 @@ image, so its requests are keyed by the descriptor and cannot be recorded.
 
 - **A scripted frame's request key is a proxy.** It is the SHA-256 of a
   canonical descriptor the twin builds (`gate`, `kind`, `pose`, `scene`,
-  `speak_allowed`; sorted keys, no whitespace), not of a request body, since a
+  `speak_allowed`, `note`, `toy`; sorted keys, no whitespace), not of a request body, since a
   scripted frame has no image. Against the physics plant the key is the body
   hash (ADR-041 §7).
 - **The planner frame is a render of estimates.** The JPEG is the plant's
@@ -373,23 +425,15 @@ image, so its requests are keyed by the descriptor and cannot be recorded.
   in the voice band, not a voice: it exercises the trigger's band-share,
   level and duration rules and the endpointer's level rule, and the clip a
   voice request carries is that signal, not words.
-- **Not modelled:** TTS playback time (no line, planner or voice turn,
-  quarantines the microphone, and a request is never refused as `speaking`),
-  the start cue as a sound (it mutes the frames it overlaps, but has no PCM),
-  manual leases, the microphone's quarantine after a head movement
-  (`ambient_head_quiet()`: with `head` set the twin hears sounds the robot's
-  listener would drop while the head moves), the attended window
-  (`gemini_gate`: always open), the shared context ring (`context.c`), Gemini
-  Live sessions, failed microphone reads, the `voice endpoint` and
+- **When he speaks is an estimate.** A scenario asserts the start and end of a
+  spoken line only within wide bounds. Clips are exact.
+- **The horn's trigger is a copy.** `horn_due()` repeats step 6b of
+  `reactive_task()` ([The voice path](#the-voice-path)); a change there does
+  not reach the twin until the host tick shares the step.
+- **Not modelled:** TTS requests that fail, manual leases, MQTT commands, the
+  shared context ring (`context.c`), Gemini Live sessions, failed microphone reads, the `voice endpoint` and
   `voice trigger` knobs, and the camera frame in a voice request (the body
   carries none, as when `camera_capture()` fails).
-- **No reflex horn.** On the robot a reflex that stops a drive requests the
-  horn clip (`sound_clips_request()` in `reactive_task()`), and its playback
-  quarantines the microphone for the clip and
-  `AMBIENT_PLAYBACK_HANGOVER_MS`. The executor's host tick has no such step
-  and the twin's microphone never sees playback, so a `sound` scripted just
-  after a reflex or cliff trip is heard here where the robot's listener is
-  muted. No scenario does that today.
 - **The head is modelled only with `head` set.** Without it the servos read as
   absent, the head as unavailable, and a frame's pose is the scripted one.
 - **A scripted world does not move with the robot.** In a scenario without

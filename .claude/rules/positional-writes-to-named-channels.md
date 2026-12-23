@@ -5,6 +5,7 @@ paths:
   - '**/pin_config.h'
   - '**/*pca9685*'
   - 'packages/robotics/robocar/test/**'
+wrong-claims: []
 ---
 # A Value Array Written to a Run of Named Channels Must Be Indexed by Name
 

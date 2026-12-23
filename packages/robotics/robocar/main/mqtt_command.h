@@ -25,12 +25,13 @@ extern "C" {
 
 /**
  * Longest command line accepted. Comfortably covers every console command in
- * this firmware ("voice budget 3 300" is 19 chars) with headroom, while
- * staying far below esp-mqtt's default receive buffer — a legitimate command
+ * this firmware, the longest being `ota dev <url> <sha256>` (ADR-046), and
+ * equals the serial console's limit (CONSOLE_LINE_MAX - 1), while staying far
+ * below esp-mqtt's default receive buffer — a legitimate command
  * can therefore never legitimately arrive fragmented across multiple
  * MQTT_EVENT_DATA events (see mqtt_command_extract_line()).
  */
-#define MQTT_COMMAND_MAX_LEN 63
+#define MQTT_COMMAND_MAX_LEN 127
 
 /**
  * @brief Callback for a recognised movement command.

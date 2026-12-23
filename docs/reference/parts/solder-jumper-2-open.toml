@@ -1,0 +1,13 @@
+# Two-pad solder jumper, supplied open: a blob of solder closes it, wick opens
+# it. The USB / BAT selector in a carrier's 5V feed to its XIAO (#1252): open
+# while a USB cable powers the XIAO, closed to run from the pack. Bare copper,
+# so it is in no BOM and no placement file.
+[part]
+name = "Solder jumper, 2 pads, open"
+source = "KiCad 10.0.6 library (SolderJumper_2_Open, SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm: 1.0 x 1.5 mm pads, 0.3 mm gap)"
+symbol = "Jumper:SolderJumper_2_Open"
+footprint = "Jumper:SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm"
+
+[pins]
+A = 1
+B = 2

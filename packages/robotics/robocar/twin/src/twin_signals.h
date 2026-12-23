@@ -62,4 +62,23 @@ void twin_pcm_burst(uint32_t seed, uint32_t frame_index, int peak_db, int16_t *p
  */
 void twin_pcm_speech(uint32_t seed, uint32_t frame_index, int peak_db, int16_t *pcm, size_t n);
 
+/*
+ * The robot's own noise, added on top of a frame. The levels are estimates of
+ * what his microphone hears of him, not measurements: loud enough that a frame
+ * the listener should have muted, and did not, reads as an event.
+ */
+#define TWIN_CUE_PEAK_DB 30     /**< the piezo's start cue            */
+#define TWIN_SPEAKER_PEAK_DB 35 /**< his own voice, or a sound clip   */
+#define TWIN_SERVO_PEAK_DB 15   /**< a servo turning the head         */
+
+/** @brief Add a steady tone. @p first_sample is the frame's position in time, so
+ *         consecutive frames join up. */
+void twin_pcm_add_tone(double hz, uint64_t first_sample, int peak_db, int16_t *pcm, size_t n);
+
+/** @brief Add the voiced, voice-band signal twin_pcm_speech() makes. */
+void twin_pcm_add_voice(uint32_t seed, uint32_t frame_index, int peak_db, int16_t *pcm, size_t n);
+
+/** @brief Add the broadband noise twin_pcm_burst() makes. */
+void twin_pcm_add_noise(uint32_t seed, uint32_t frame_index, int peak_db, int16_t *pcm, size_t n);
+
 #endif /* TWIN_SIGNALS_H */

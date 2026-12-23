@@ -18,6 +18,10 @@ static const char *TAG = "credentials_loader";
 #define NVS_NAMESPACE "wifi_config"
 #define NVS_KEY_SSID "ssid"
 #define NVS_KEY_PASSWORD "password"
+/* The networks after the newest, in one string (wifi_networks_encode()). The
+ * newest keeps the two keys above, so firmware from before #848 still joins it
+ * and a board provisioned by that firmware needs no migration. */
+#define NVS_KEY_OTHERS "others"
 
 // Global credentials instance
 static credentials_t g_credentials = {0};
@@ -266,9 +270,61 @@ const char *get_wifi_password(void)
     return g_credentials.wifi_password;
 }
 
+/** The networks stored in NVS, newest first. */
+static void load_networks_from_nvs(wifi_networks_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    credentials_t newest = {0};
+    if (load_from_nvs(&newest)) {
+        (void)wifi_networks_append(out, newest.wifi_ssid, newest.wifi_password);
+    }
+
+    nvs_handle_t handle;
+    if (nvs_open(NVS_NAMESPACE, NVS_READONLY, &handle) != ESP_OK) {
+        return;
+    }
+    char others[WIFI_NETWORKS_ENCODED_SIZE] = {0};
+    size_t len = sizeof(others);
+    if (nvs_get_str(handle, NVS_KEY_OTHERS, others, &len) == ESP_OK &&
+        !wifi_networks_decode(others, out)) {
+        ESP_LOGW(TAG, "Stored WiFi list is malformed — kept %u network(s)", (unsigned)out->count);
+    }
+    nvs_close(handle);
+}
+
+/** credentials.h.example's values, and the empty stub of CI builds. */
+static bool compiled_in_wifi_usable(void)
+{
+    return WIFI_SSID[0] != '\0' && strncmp(WIFI_SSID, "your_wifi", 9) != 0 &&
+           strncmp(WIFI_SSID, "YOUR_WIFI", 9) != 0;
+}
+
+void credentials_wifi_networks(wifi_networks_t *out)
+{
+    load_networks_from_nvs(out);
+    if (compiled_in_wifi_usable()) {
+        (void)wifi_networks_append(out, WIFI_SSID, WIFI_PASSWORD);
+    }
+}
+
+static bool write_newest(nvs_handle_t handle, const wifi_networks_t *list)
+{
+    return nvs_set_str(handle, NVS_KEY_SSID, list->net[0].ssid) == ESP_OK &&
+           nvs_set_str(handle, NVS_KEY_PASSWORD, list->net[0].password) == ESP_OK;
+}
+
+static bool write_others(nvs_handle_t handle, const wifi_networks_t *list)
+{
+    char others[WIFI_NETWORKS_ENCODED_SIZE];
+    return wifi_networks_encode(list, 1, others, sizeof(others)) &&
+           nvs_set_str(handle, NVS_KEY_OTHERS, others) == ESP_OK;
+}
+
 bool credentials_nvs_save_wifi(const char *ssid, const char *password)
 {
-    if (!ssid || !password) {
+    wifi_networks_t list;
+    load_networks_from_nvs(&list);
+    if (!wifi_networks_remember(&list, ssid, password)) {
         return false;
     }
 
@@ -279,9 +335,10 @@ bool credentials_nvs_save_wifi(const char *ssid, const char *password)
         return false;
     }
 
-    bool ok =
-        (nvs_set_str(handle, NVS_KEY_SSID, ssid) == ESP_OK &&
-         nvs_set_str(handle, NVS_KEY_PASSWORD, password) == ESP_OK && nvs_commit(handle) == ESP_OK);
+    /* The others first: a power cut in between leaves the previous network in
+     * both places, which loads as one, rather than in neither. */
+    const bool ok =
+        write_others(handle, &list) && write_newest(handle, &list) && nvs_commit(handle) == ESP_OK;
 
     nvs_close(handle);
     if (ok) {
@@ -289,6 +346,26 @@ bool credentials_nvs_save_wifi(const char *ssid, const char *password)
     } else {
         ESP_LOGE(TAG, "Failed to save WiFi credentials to NVS");
     }
+    return ok;
+}
+
+bool credentials_nvs_forget_wifi(const char *ssid)
+{
+    wifi_networks_t list;
+    load_networks_from_nvs(&list);
+    if (!wifi_networks_forget(&list, ssid)) {
+        return false;
+    }
+
+    nvs_handle_t handle;
+    if (nvs_open(NVS_NAMESPACE, NVS_READWRITE, &handle) != ESP_OK) {
+        return false;
+    }
+    /* The newest first here, for the same reason as above. */
+    const bool ok = (list.count > 0 ? write_newest(handle, &list) && write_others(handle, &list)
+                                    : nvs_erase_all(handle) == ESP_OK) &&
+                    nvs_commit(handle) == ESP_OK;
+    nvs_close(handle);
     return ok;
 }
 

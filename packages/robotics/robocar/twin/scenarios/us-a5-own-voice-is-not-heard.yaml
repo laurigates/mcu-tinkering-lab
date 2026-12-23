@@ -1,0 +1,37 @@
+# US-A5: his own voice does not start a conversation with himself.
+#
+#  - 10 s: `voice_turn`, answered with a sentence of 81 characters: about 5 s
+#    of speech at the twin's assumed 16 characters a second, starting 1.8 s
+#    after the reply (src/twin_playback.h; the end is asserted loosely for that
+#    reason). It is voice-band and 35 dB over the room at his microphone
+#    (TWIN_SPEAKER_PEAK_DB), so a listener that heard it would ask for a turn
+#    within 200 ms, as us-a1-asked-hands-free shows for a person at 20 dB.
+#  - 16 s: he is mid-sentence, and `listen` is refused as "speaking"
+#    (voice_turn_core_enqueue()): the turn would record himself.
+#  - 17 s: a person talks over him. Not heard either: he does not listen while
+#    he speaks (ambient_capture_allowed()).
+#  - 28 s: he has finished, and a person speaking starts a turn. The control.
+id: us-a5-own-voice-is-not-heard
+stories: [US-A5]
+seed: 14
+duration: 40s
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: hallway, pose: C}}
+  - {at: 10s, voice_turn: {record: 2s}}
+  - {at: 16s, console: listen}
+  - {at: 17s, speech: {peak_db: 20, dur: 1s}}
+  - {at: 28s, speech: {peak_db: 20, dur: 1500ms}}
+models:
+  planner: inline
+  voice: inline
+default: {status: 200, latency: 1s, call: stop}
+voice_responses:
+  - {status: 200, latency: 500ms, reply: "I can see the hallway, a pair of boots by the door and a coat that has fallen down."}
+  - {status: 200, latency: 500ms, reply: "Yes?"}
+expect:
+  - playback: {source: line, tts: ok, clip: "-", start_ms: [13000, 15900], end_ms: [18100, 23000], between: [12s, 14s], count: 1}
+  - voice_request: {verdict: speaking, between: [16s, 16s], count: 1}
+  - vad: {between: [0s, 27900ms], count: 0}
+  - vad: {verdict: triggered, between: [28s, 28250ms], count: 1}
+  - voice_turn: {outcome: spoken, count: 2}

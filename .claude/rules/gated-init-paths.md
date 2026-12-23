@@ -9,6 +9,7 @@ paths:
   - '**/*pca9685*'
   - '**/*i2c*'
   - '.claude/skills/esp32-debugging/**'
+wrong-claims: []
 ---
 # A Code Path Gated on Peripheral Presence Is Unrun Until the Peripheral Is Fitted
 

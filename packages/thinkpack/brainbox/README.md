@@ -28,7 +28,21 @@ See [WIRING.md](WIRING.md) for a detailed pinout table and ASCII wiring diagram.
 
 ---
 
-## Quick Start
+## Flash from the browser
+
+Releases are on the [web flasher](https://laurigates.github.io/mcu-tinkering-lab/).
+Connect the board's UART0 USB port (the USB-serial bridge, usually marked
+`UART` or `COM`), because WiFi setup runs over that port and not over the
+native USB one. After flashing, enter the network in the same page; the
+Brainbox listens for it for 10 minutes after each boot until one is stored. To
+change a stored network, install again and choose to erase the device.
+
+A release uses the Ollama backend and carries no API key. Claude and Gemini
+need a build from source.
+
+---
+
+## Quick Start (from source)
 
 ### 1. Credentials
 
@@ -102,8 +116,10 @@ Run `cp main/credentials.h.example main/credentials.h` and fill in credentials.
   `espressif/mdns` entry in `main/idf_component.yml`.
 
 **No peers appearing**
-Confirm peer boxes are on the same WiFi channel (channel 1 by default). ESP-NOW is
-part of `esp_wifi` and has no Kconfig switch to check.
+Set the access point's 2.4 GHz channel to 1. The boxes talk on channel 1, and
+once the Brainbox has joined WiFi its radio follows the access point's channel,
+so on any other channel it neither hears nor reaches them. ESP-NOW is part of
+`esp_wifi` and has no Kconfig switch to check.
 
 **OLED shows nothing**
 The SSD1306 driver is stubbed in v0.1. Status output appears on the serial monitor
@@ -126,7 +142,7 @@ packages/thinkpack/brainbox/
 │   ├── standalone_mode.{c,h}   # Button + piezo + WS2812
 │   ├── thinkpack_ai.{c,h}      # Backend vtable selector
 │   ├── prompt_builder.{c,h}    # LLM prompt construction
-│   ├── wifi_manager.{c,h}      # WiFi STA + reconnection
+│   ├── wifi_manager.{c,h}      # Stored credentials + Improv, on wifi-sta
 │   ├── credentials_loader.{c,h}# NVS → env → credentials.h
 │   ├── ollama_discovery.{c,h}  # mDNS Ollama discovery
 │   ├── *_text_backend.c        # Claude / Gemini / Ollama implementations
@@ -135,6 +151,7 @@ packages/thinkpack/brainbox/
 │   ├── idf_component.yml       # led_strip managed component
 │   └── credentials.h.example   # Template — copy and fill in
 ├── CMakeLists.txt              # Project root; adds ../../components
+├── flasher.json                # Release assets and web flasher entry
 ├── sdkconfig.defaults          # ESP32-S3 + PSRAM + HTTPS + mDNS defaults
 ├── version.txt                 # 0.1.0
 ├── justfile                    # Build recipes

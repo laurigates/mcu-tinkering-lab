@@ -122,6 +122,8 @@ on every entry in every view, so a typo in a carrier-only entry still fails.
     lcsc  = "C149504"           # JLCPCB part number: C then digits
     buy   = "aliexpress:32901883276"  # hand-assembly source: aliexpress:<id>,
                                 # lcsc:C<digits> or owned:<what>
+    quote = { price = 0.05, currency = "EUR", date = 2026-10-31 }
+                                # per piece, from `buy`, else `lcsc` (hardware.quote)
 
     [[rails]]                   # a continuation: same name, no `from`
     name  = "VBAT"
@@ -208,6 +210,8 @@ from .header import (
     roles_from_defines,
 )
 from .layout import parse_layout
+from .quote import Quote
+from .quote import parse as parse_quote
 
 SIDECAR = "hardware.toml"
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -237,6 +241,7 @@ _KEYS = {
         "value",
         "lcsc",
         "buy",
+        "quote",
     },
     "net": {"role", "to", "note", "build"},
     "channel_net": {"role", "from", "to", "note", "build"},
@@ -284,6 +289,7 @@ class Part:
     lcsc: str = ""  # JLCPCB part number: "C17414"
     buy: str = ""  # hand-assembly source, BUY: "aliexpress:1005006127128914"
     build: str = ""  # HARNESS or CARRIER; "" for both views
+    quote: Quote | None = None  # what `buy`, else `lcsc`, cost, and when
 
 
 @dataclass(frozen=True)
@@ -1163,6 +1169,7 @@ def join(
             lcsc=_optional(where, table, "lcsc", _LCSC),
             buy=_optional(where, table, "buy", BUY),
             build=table.get("build", ""),
+            quote=parse_quote(where, table),
         )
         if in_view:
             parts[key] = part

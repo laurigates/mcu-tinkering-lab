@@ -21,6 +21,7 @@ static const console_cmd_entry_t k_table[] = {
     {"cliff", CONSOLE_CMD_CLIFF},   {"motors", CONSOLE_CMD_MOTORS}, {"ota", CONSOLE_CMD_OTA},
     {"report", CONSOLE_CMD_REPORT}, {"quest", CONSOLE_CMD_QUEST},   {"sound", CONSOLE_CMD_PERIPH},
     {"servo", CONSOLE_CMD_PERIPH},  {"led", CONSOLE_CMD_PERIPH},    {"toys", CONSOLE_CMD_TOYS},
+    {"oled", CONSOLE_CMD_OLED},     {"memory", CONSOLE_CMD_MEMORY},
 };
 
 #define TABLE_LEN (sizeof(k_table) / sizeof(k_table[0]))
@@ -46,4 +47,23 @@ size_t console_cmd_prefix_count(void)
 const char *console_cmd_prefix_at(size_t i)
 {
     return i < TABLE_LEN ? k_table[i].prefix : NULL;
+}
+
+const char *console_cmd_log_text(const char *line)
+{
+    static const char word[] = "memory";
+    if (!line) {
+        return "";
+    }
+    const char *p = line;
+    while (*p == ' ' || *p == '\t') {
+        p++;
+    }
+    for (size_t i = 0; word[i] != '\0'; i++) {
+        const char c = (p[i] >= 'A' && p[i] <= 'Z') ? (char)(p[i] + ('a' - 'A')) : p[i];
+        if (c != word[i]) {
+            return line;
+        }
+    }
+    return "memory ... (redacted)";
 }

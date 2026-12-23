@@ -62,8 +62,10 @@ CONFIG_INT_KEYS = (
     "plan_budget_max_tokens",
 )
 # Executor inputs that are off unless a scenario asks for them (ADR-036 section
-# 1): `head` fits the servos, `cliff` arms the cliff reflex.
-CONFIG_BOOL_KEYS = ("head", "cliff")
+# 1): `head` fits the servos, `cliff` arms the cliff reflex. `attended_boot` is
+# on unless a scenario turns it off: false boots after a panic, which is no sign
+# of a person and leaves the attended window closed (main/gemini_gate.c).
+CONFIG_BOOL_KEYS = ("head", "cliff", "attended_boot")
 CONFIG_KEYS = CONFIG_INT_KEYS + CONFIG_BOOL_KEYS
 MOTION_CALLS = ("stop", "drive", "track", "rotate")
 DEFAULT_PLANNER_PERIOD_MS = 15000

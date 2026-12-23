@@ -33,6 +33,7 @@ Core affinity is load-bearing — do not change without understanding the trade-
 - **Core 1** (bursty, I/O-bound):
   - `planner_task` — captures frames on a schedule, calls Gemini Robotics-ER, writes `goal_state`
   - `camera_task` — OV3660 frame capture (DMA pinned to Core 1 via `CONFIG_CAMERA_CORE1=y`)
+  - `mic_capture` — moves the mic DMA into a PSRAM ring at priority 6, above the TLS tasks that starved its readers (#1346)
   - `network_task` — WiFi, MQTT, credentials
   - OTA manager
 
@@ -56,12 +57,13 @@ Each subsystem's design notes, measurements and the reasoning behind the rules b
 | [head-aiming.md](docs/firmware/head-aiming.md) | How the executor satisfies `track` with the head, the wheels or both; head leases |
 | [activity-trace.md](docs/firmware/activity-trace.md) | LED colour meanings, `trace` counters, the I2C bus counter |
 | [planner.md](docs/firmware/planner.md) | Planner tools, dormancy ladder (`plan_activity`), spend fuse (`plan_budget`), planner notes to GlitchTip (`note_gate`), reading the planner log |
-| [camera-and-log.md](docs/firmware/camera-and-log.md) | Frame stats and `snap` dumps, the UART0 log mirror on J15, why the sensor is an OV3660 |
+| [memory.md](docs/firmware/memory.md) | What people told Teuvo (ADR-047): the fact store, its caps and expiry, the `memory` command, what is not built yet |
+| [camera-and-log.md](docs/firmware/camera-and-log.md) | Frame stats and `snap` dumps, the UART0 log mirror on J15 and the log over MQTT, why the sensor is an OV3660 |
 | [voice.md](docs/firmware/voice.md) | TTS streaming and preroll, personas and dialogue pools, speech gates (scene, ambient audio, budget), voice FX, sound clips (`[horn]`, the `sound` tool, the reflex horn), push-to-talk and VAD voice turns, voice budget, memory peak |
 | [cliff-sensors.md](docs/firmware/cliff-sensors.md) | Front and rear floor sensors on the MCP23017, the cliff reflex (brake, back off, refuse motion toward an edge), wiring, `cliff on\|off`, bench checks |
 | [power.md](docs/firmware/power.md) | The carrier's soft latch (HOLD at boot), the pack divider, the low-pack cutoff and long-press shutdown, the `power monitor on|off` NVS setting, the pack voltage on the OLED, MQTT and GlitchTip |
 | [feature-flags.md](docs/firmware/feature-flags.md) | Remote flags over OFREP from flagd (`ofrep-client`), the flag table, where a value comes from (server, NVS cache, Kconfig default), `flags`, running flagd |
-| [wifi-and-ota.md](docs/firmware/wifi-and-ota.md) | Improv Serial provisioning over USB-Serial-JTAG, the network supervisor (nothing waits on WiFi), where the Gemini key comes from, OTA manifest polling, the build-SHA install decision |
+| [wifi-and-ota.md](docs/firmware/wifi-and-ota.md) | Improv Serial provisioning over USB-Serial-JTAG, the network supervisor (nothing waits on WiFi), the known networks and which one is joined, where the Gemini key comes from, OTA manifest polling, the build-SHA install decision, dev OTA (`just robocar::ota-dev`) |
 
 ## Build & flash
 
@@ -86,11 +88,11 @@ Key settings that matter:
 - `CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192` — bumped from default 3584 for WiFi + BLE + camera init
 - `CONFIG_ESP_BROWNOUT_DET=n` — disabled; motor inrush was tripping it. The chip still resets on a deep enough dip, and reports it: the boot banner reads `reset BROWNOUT` and the ROM prints `rst:0xf (BROWNOUT_RST)` on J15 (20 times on battery on 2026-11-07, each at a motor start; issue #991)
 - `CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y` — mbedTLS buffers go to PSRAM. On the internal allocator the planner, TTS stream and voice turn each hold a TLS connection with a 16 kB RX buffer, and overlapping handshakes ran internal RAM down to 259 bytes and failed with `-0x7F00` / `-0x2880` / `-0x0010` (`*_ALLOC_FAILED`). It presented as a robot that does not hear: the voice turn recorded fine and never reached Gemini. `gemini_http.c` logs internal free/largest/min-ever and the DMA-capable free/largest on every failed request so a regression is visible at the failure point
-- `CONFIG_MBEDTLS_HARDWARE_AES=n` — software AES for TLS. With the record buffers in PSRAM, hardware AES still took internal DMA-capable memory per record (descriptors, 1600-byte bounce buffers), the pool camera, I2S and WiFi DMA share; when it ran out mid-stream TTS failed with `esp-aes: Failed to allocate memory` (#1312). Software AES allocates nothing per record and costs a few percent of core 1
+- `CONFIG_MBEDTLS_HARDWARE_AES=n` — software AES for TLS. With the record buffers in PSRAM, hardware AES still took internal DMA-capable memory per record (descriptors, 1600-byte bounce buffers), the pool camera, I2S and WiFi DMA share; when it ran out mid-stream TTS failed with `esp-aes: Failed to allocate memory` (#1312). Software AES allocates nothing per record and costs about 82 instructions a byte (AES-256-GCM, `-Og`, counted in QEMU 2026-12), an estimated 8–10 % of core 1 at 200 kB/s
 - `CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y` — WiFi and lwIP buffers go to PSRAM. With them internal, overlapping planner, TTS, voice-turn and MQTT connections held internal RAM at a few hundred bytes (DMA-capable free 19 B) with software AES already in place: handshakes, DNS and MQTT writes failed, and MQTT dropped and reconnected about once a minute with no reset (2026-11-28)
 - `CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y` — static buffers marked `EXT_RAM_BSS_ATTR` live in PSRAM, and ESP-IDF's own linker fragments move the WiFi, lwIP and wpa_supplicant `.bss` there too. Together they cut internal DIRAM use from 162151 to 126151 bytes (`idf.py size`, 2026-12): about 22 kB of app buffers and 14 kB of library `.bss`. Mark a buffer only if it is never a DMA target (copies through `i2s_channel_read`/`write` are fine), never touched from an ISR, and holds no atomic, mutex or spinlock; the host shim `test/include/esp_attr.h` defines the attribute empty
 - `CONFIG_ESP_WIFI_IRAM_OPT=n`, `CONFIG_ESP_WIFI_RX_IRAM_OPT=n`, `CONFIG_ESP_WIFI_SOFTAP_SUPPORT=n`, only the OV3660/OV2640 camera drivers, mDNS in PSRAM — internal RAM is the scarce pool: on the S3, IRAM code and `.data` come out of the same SRAM as the heap. Together they moved idle internal free from ~14 kB to ~30–35 kB, with the lowest point 8–9.5 kB instead of 16 B, and let the OTA task start at boot (2026-11-29). `self_report` logs `heap: internal free=… min=…` every 15 s; read it before adding a task, a buffer or an IRAM option
-- `CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY=y`, `CONFIG_FREERTOS_TASK_CREATE_ALLOW_EXT_MEM=y` — the planner, `gemini_tts` and `voice_turn` stacks live in PSRAM (`xTaskCreatePinnedToCoreWithCaps`, deleted with `vTaskDeleteWithCaps`). None of them may read or write flash or NVS, directly or through a lazy loader: a flash operation turns the cache, and with it PSRAM, off and asserts on a PSRAM stack. `app_main` loads the Gemini key before they start for this reason, and `init_hierarchical_ai()` refuses to create them if `credentials_gemini_key_loaded()` says it has not (#1346). `self_report` stays internal because `get_wifi_ssid()` reads NVS until WiFi credentials load
+- `CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY=y`, `CONFIG_FREERTOS_TASK_CREATE_ALLOW_EXT_MEM=y` — the planner, `gemini_tts`, `voice_turn` and `mic_capture` stacks live in PSRAM (`xTaskCreatePinnedToCoreWithCaps`, deleted with `vTaskDeleteWithCaps`). None of them may read or write flash or NVS, directly or through a lazy loader: a flash operation turns the cache, and with it PSRAM, off and asserts on a PSRAM stack. `app_main` loads the Gemini key before they start for this reason, and `init_hierarchical_ai()` refuses to create them if `credentials_gemini_key_loaded()` says it has not (#1346). `self_report` stays internal because `get_wifi_ssid()` reads NVS until WiFi credentials load
 - `CONFIG_CAMERA_JPEG_MODE_FRAME_SIZE=65536` (with `_AUTO=n`, `_CUSTOM=y`) — the AUTO default computes `width*height/5`, a hard **15360-byte** ceiling at QVGA. Past it the driver aborts accumulation, queues the truncated frame, finds no EOI marker and retries until a 4 s timeout — surfacing as `Camera capture failed` and a forced STOP, not as a bad image. Any detailed or bright scene exceeds it at quality 15, and raising the AGC gain ceiling makes it worse because noise inflates JPEG size
 - `CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y` (ELF, SHA256) — a panic writes an ELF core dump to the 128 kB `coredump` partition, and the next boot sends its summary to GlitchTip (ADR-033). The partition table only changes on a USB or web-flasher flash, never over OTA. `CONFIG_ESP_TASK_WDT_PANIC` stays off: it would make a stuck task reboot the robot
 - mDNS (`robocar.local`) needs **no** Kconfig switch — it comes from the `espressif/mdns` managed component. There is no `CONFIG_MDNS_ENABLED` symbol; a line setting one is reported as an unknown symbol and silently ignored
@@ -143,6 +145,7 @@ One line per rule. Each group's doc has the full reasoning and the tests that ho
 - A second AI backend is a newly designed abstraction; the removed `claude_*`/`ollama_*` code stays removed.
 - Per-cycle decision logic goes in `planner_cycle_core.c`, not `planner_task.c`, so the behaviour twin (`packages/robotics/robocar/twin`, ADR-030) runs it.
 - The quest log's records, caps and file format live in `quest_log_core.c`; `quest_store.c` rewrites the file whole through `log.new` and a rename (ADR-039).
+- Told facts live in `memory_core.c` and `memory_store.c` (ADR-047, [memory.md](docs/firmware/memory.md#dont)). Their text never reaches a log line: log ids, and log a console line through `console_cmd_log_text()`.
 - `log_discovery` and `quest_done` are declared only when `quest_prompt_build()` offers them, and `quest_prompt_apply()` takes a reply only for the quest that is still active (ADR-039 §3).
 - Every Gemini request asks `gemini_gate_check()` (attended window, `gemini_gate_core.c`): `gemini_http_post()` and the Live connect do; a new endpoint goes through one of them. A console line and an authenticated MQTT command call `gemini_gate_note_presence()` beside `plan_activity_wake()`.
 - Planner tool declarations are rows of `k_tools` in `gemini_tools_core.c`, each with its gate; `build_tools()` maps the request's offers to the gate mask.
@@ -173,7 +176,8 @@ One line per rule. Each group's doc has the full reasoning and the tests that ho
 - When audio evidence opens `speak`, the prompt names that evidence.
 - Audio clauses say only that the sound changed and its source is unknown (#618), built from `speech_sense_from_gate()` with each gate's `*_compared()` (#631).
 - The audio gate compares the latched peak and receives only successful mic reads.
-- A VAD turn reads on from the DMA without flushing, and the listener offers frames to the pre-roll while it holds the mic lock (#616).
+- Mic frames are judged by their capture stamp (`mic_stamp_t`), not by the state when they are read: the capture task's ring can be 8 s behind (#1346).
+- A VAD turn reads on from the mic ring without flushing, and the listener offers frames to the pre-roll while it holds the mic lock (#616).
 - The voice clip is WAV-wrapped and sent as `audio/wav`.
 - Each audio stage is freed once the next exists, and the request is built from string references with a presized `cJSON_PrintBuffered`.
 - Voice turns run on a flash model; Robotics-ER belongs to the planner.
@@ -199,7 +203,7 @@ One line per rule. Each group's doc has the full reasoning and the tests that ho
 - Exposure and gain are left to the sensor's own loops (`set_exposure_ctrl(1)`, `set_gain_ctrl(1)`). The sensor is an OV3660, so `set_gainceiling()` takes a raw 10-bit ceiling.
 - Branch on the logged PID before reading sensor registers, and A/B `set_aec2()` against measured luma before changing it.
 - Re-verify motor PWM jitter whenever camera core pinning changes.
-- `log_mirror.c`'s hook and drain task make no logging calls, and the hook drops and counts a line rather than waiting on the UART.
+- `log_mirror.c`'s hook and drain task make no logging calls, and the hook drops and counts a line rather than waiting on the UART. `log_mqtt.c` follows the same rules and forwards only with broker credentials (ADR-046).
 - The console stays on USB-Serial-JTAG.
 
 **Feature flags** ([why](docs/firmware/feature-flags.md#dont))
@@ -211,8 +215,11 @@ One line per rule. Each group's doc has the full reasoning and the tests that ho
 **WiFi, OTA, repo hygiene** ([why](docs/firmware/wifi-and-ota.md#dont))
 
 - Credentials live in NVS (Improv, `gemini auth`, `mqtt auth`, `mqtt broker`); `main/credentials.h` is the CMake stub or a local fallback, gitignored either way, and release-please owns `version.txt`.
-- OTA installs only a strictly newer version; the build SHA only qualifies an equal version or refuses. Keep `-c safe.directory=*` in the `CMakeLists.txt` git lookup.
-- Before an install the robot announces, keeps a postpone window, parks (`ota_park.c`) and holds still (`reactive_controller_set_hold()`); a failed install releases the hold. Keep the manifest's `notes` under the old 2048-byte manifest buffer (`changelog-notes.py --max-bytes`).
+- The release OTA installs only a strictly newer version; the build SHA only qualifies an equal version or refuses. Keep `-c safe.directory=*` in the `CMakeLists.txt` git lookup.
+- `ota dev` (`ota_dev.c`, ADR-046) installs any build whose SHA-256 matches, only after the serial-only `mqtt ota on`; the image is confirmed only once MQTT is up and reverts by itself otherwise.
+- Before a release install the robot announces, keeps a postpone window, parks (`ota_park.c`) and holds still (`reactive_controller_set_hold()`); a failed install releases the hold. Keep the manifest's `notes` under the old 2048-byte manifest buffer (`changelog-notes.py --max-bytes`).
+- The OLED's views are formatted in `oled_view_core.c` (`oled view <name>`), host-tested at their widest values, since the panel clips a long row without a sign. The choice is never stored: a boot shows `status`, the view that says what is missing.
+- The robot knows up to five WiFi networks (`wifi_networks_core.c`). Only the network supervisor task scans or joins, through `wifi_join.c`; nothing else calls `wifi_connect()` or `wifi_scan_start()`. The `wifi` command is serial-only.
 - Set the Improv writer (`improv_console_write()`) before any `improv_wifi_send_*()` call; Improv replies go through the VFS console, without the usb_serial_jtag driver.
 - Console lines are built by `console_line_feed()`, which keeps every byte `improv_wifi_process_byte()` claims out of the line: a credentials packet holds the Wi-Fi password, and lines are logged.
 - Improv is armed and disarmed only by bumping `s_improv_session` (odd while armed), which `console_line_feed()` reads per byte, with the read time, to finish a packet in flight across an edge and to drop the rest of a packet's burst (#1087).

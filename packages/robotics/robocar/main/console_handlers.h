@@ -26,6 +26,9 @@ void handle_quest_cmd(const char *buf);
 void handle_report_cmd(const char *buf);
 void handle_toys_cmd(const char *buf);
 
+/* console_memory.c */
+void handle_memory_cmd(const char *buf);
+
 /* console_devices.c */
 void handle_gpio_cmd(const char *buf);
 void handle_cam_cmd(const char *buf);
@@ -33,6 +36,9 @@ void handle_snap_cmd(const char *buf);
 void handle_trace_cmd(const char *buf);
 void handle_cliff_cmd(const char *buf);
 void handle_ota_cmd(const char *buf);
+
+/* oled_status.c */
+void handle_oled_cmd(const char *buf);
 
 #ifdef __cplusplus
 }

@@ -11,6 +11,7 @@ from robocar_twin.ports import port_for
 from robocar_twin.runner import (
     TwinError,
     TwinTimeout,
+    prompt_text,
     resolve_twin_bin,
     run_scenario,
     usage_tokens,
@@ -572,3 +573,10 @@ def test_a_frame_whose_jpeg_is_not_a_jpeg_fails_the_run(
     plant = plant_for(scn, cmd=[*fake_plant_cmd, "--bad-jpeg"])
     with pytest.raises(TwinError, match="SOI"):
         run_scenario(scn, fake_twin_cmd, plant=plant, timeout_s=30)
+
+
+def test_prompt_text_takes_the_text_parts_and_leaves_the_image():
+    parts = [{"inlineData": {"data": "/9j/"}}, {"text": "One."}, {"text": "Two."}]
+    assert prompt_text(json.dumps({"contents": [{"parts": parts}]})) == "One.\nTwo."
+    assert prompt_text("not json") is None
+    assert prompt_text(json.dumps({"contents": [{"parts": [{"text": 3}]}]})) is None

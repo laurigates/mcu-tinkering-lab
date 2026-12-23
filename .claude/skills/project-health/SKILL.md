@@ -91,9 +91,10 @@ projects that build none:
 |---------|------|----------|------------|-------------|
 | `packages/bench/phone-microscope` | CAD only: `design.py` (build123d), built and gated by `just mechanism::build <dir>` and `just mechanism::check <dir>` | none | none | none |
 | `packages/robotics/robocar/twin` | Host only: the planner C on a virtual clock | own recipes, no shared import | `robocar-twin` | none |
+| `packages/robotics/robocar/concierge` | Host only: a Python service | own recipes, no shared import | `robocar-concierge` | none |
 | `packages/robotics/robocar/integrated` | Hardware only: a carrier PCB | imports `tools/kicad.just` | `robocar-integrated` | none |
 
-Report check 4 as Skip for all three (none is an ESP-IDF project) and check 7
+Report check 4 as Skip for all four (none is an ESP-IDF project) and check 7
 as Skip (none has a release-please package). phone-microscope has no recipes
 of its own to register, so report its check 5 as Skip. `all` mode reads the
 `mod` lines and never reaches a project without one: audit phone-microscope

@@ -4,11 +4,11 @@
  *
  * Boot sequence:
  *   1. NVS init (for tag registry blob).
- *   2. netif + event loop + WiFi STA init (required by ESP-NOW).
- *   3. Load tag registry from NVS.
- *   4. Init peripherals: RC522, piezo, LED ring.
- *   5. Bring up the ThinkPack ESP-NOW mesh (box_type = BOX_FINDERBOX).
- *   6. Start the standalone scan task.
+ *   2. Load tag registry from NVS.
+ *   3. Init peripherals: RC522, piezo, LED ring.
+ *   4. Bring up the ThinkPack ESP-NOW mesh (box_type = BOX_FINDERBOX), which
+ *      starts WiFi in STA mode.
+ *   5. Start the standalone scan task.
  *
  * Group-mode behaviour (Hot-Cold, NFC Story Sounds) is handled by the
  * behaviors component + PR E on top of this foundation.
@@ -16,11 +16,8 @@
 
 #include <string.h>
 
-#include "esp_event.h"
 #include "esp_log.h"
 #include "esp_mac.h"
-#include "esp_netif.h"
-#include "esp_wifi.h"
 #include "espnow_mesh.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -42,23 +39,6 @@ static const char *TAG = "finderbox";
 static thinkpack_nfc_registry_t s_registry;
 
 /* ------------------------------------------------------------------ */
-/* WiFi STA init (ESP-NOW prerequisite)                                */
-/* ------------------------------------------------------------------ */
-
-static void wifi_init_for_espnow(void)
-{
-    ESP_ERROR_CHECK(esp_netif_init());
-    ESP_ERROR_CHECK(esp_event_loop_create_default());
-    esp_netif_create_default_wifi_sta();
-
-    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
-    ESP_ERROR_CHECK(esp_wifi_init(&cfg));
-    ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
-    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
-    ESP_ERROR_CHECK(esp_wifi_start());
-}
-
-/* ------------------------------------------------------------------ */
 /* app_main                                                             */
 /* ------------------------------------------------------------------ */
 
@@ -76,9 +56,6 @@ void app_main(void)
     uint8_t mac[6];
     ESP_ERROR_CHECK(esp_read_mac(mac, ESP_MAC_WIFI_STA));
     ESP_LOGI(TAG, "finderbox starting — MAC: " MACSTR, MAC2STR(mac));
-
-    /* WiFi STA must be up before mesh init. */
-    wifi_init_for_espnow();
 
     /* Tag registry: load or start empty. */
     ESP_ERROR_CHECK(tag_registry_load(&s_registry));
@@ -102,6 +79,7 @@ void app_main(void)
     cfg.beacon_interval_ms = 500;
     strncpy(cfg.name, "finderbox", THINKPACK_BOX_NAME_LEN - 1);
 
+    /* Brings up WiFi in STA mode, which ESP-NOW needs. */
     ESP_ERROR_CHECK(thinkpack_mesh_init(&cfg));
 
     /* Wire the group-mode event handler before starting the mesh so

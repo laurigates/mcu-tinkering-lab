@@ -48,6 +48,7 @@ PROJECT_CLIS: tuple[str, ...] = (
     "revision",
     "schematic",
     "sourcing",
+    "standard",
     "stamp",
     "stock",
 )

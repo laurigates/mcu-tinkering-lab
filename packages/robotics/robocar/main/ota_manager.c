@@ -41,6 +41,7 @@
 #include "freertos/timers.h"
 #include "gemini_backend.h"
 #include "ota_announce.h"
+#include "ota_dev.h"
 #include "ota_interval.h"
 #include "ota_park.h"
 #include "ota_update_decision.h"
@@ -105,6 +106,9 @@ static portMUX_TYPE s_flow_mux = portMUX_INITIALIZER_UNLOCKED;
 static ota_phase_t s_phase = OTA_PHASE_IDLE;
 static char s_pending_version[32];
 static ota_window_t s_window;
+/* The dev install waiting for ota_task(), under s_flow_mux. */
+static ota_dev_request_t s_dev_request;
+static bool s_dev_requested;
 static bool s_firmware_valid_confirmed = false;
 static TimerHandle_t s_stability_timer = NULL;
 
@@ -121,6 +125,8 @@ static bool resolve_relative_url(const char *base_url, const char *relative_path
 static void ota_stability_timer_callback(TimerHandle_t xTimer);
 static void report_refusal(ota_update_decision_t decision, const char *remote_version);
 static bool rolled_back_version(char *out, size_t out_len);
+static bool take_dev_request(ota_dev_request_t *out);
+static void run_dev_install(const ota_dev_request_t *req);
 
 #if MQTT_LOGGING_ENABLED
 static void mqtt_ota_notify_handler(const char *topic, const char *data, int data_len);
@@ -172,6 +178,12 @@ esp_err_t ota_manager_init(void)
         xTimerStop(s_stability_timer, 0);
         xTimerDelete(s_stability_timer, pdMS_TO_TICKS(100));
         s_stability_timer = NULL;
+    }
+
+    /* A dev image has its own trial, which also wants MQTT (ota_dev.c). */
+    if (ota_dev_on_trial()) {
+        ESP_LOGI(TAG, "Dev image on trial — no stability timer");
+        return ESP_OK;
     }
 
     // Start rollback protection stability timer
@@ -273,11 +285,23 @@ static void ota_task(void *arg)
     uint32_t checks_run = 0;
     bool fetched_yet = false;
     for (;;) {
-        ulTaskNotifyTake(pdTRUE, (TickType_t)ota_interval_next_wait_ticks(
-                                     checks_run, fetched_yet, (uint32_t)first_delay_ticks,
-                                     (uint32_t)retry_ticks, (uint32_t)interval_ticks));
+        const uint32_t notified =
+            ulTaskNotifyTake(pdTRUE, (TickType_t)ota_interval_next_wait_ticks(
+                                         checks_run, fetched_yet, (uint32_t)first_delay_ticks,
+                                         (uint32_t)retry_ticks, (uint32_t)interval_ticks));
+        ota_dev_request_t dev_request;
+        if (take_dev_request(&dev_request)) {
+            run_dev_install(&dev_request);
+            continue;
+        }
         if (checks_run < UINT32_MAX) {
             checks_run++;
+        }
+        /* A newer release would replace a dev image seconds after its boot. */
+        if (notified == 0 && ota_dev_running()) {
+            ESP_LOGI(TAG, "Dev image running — automatic release check skipped");
+            fetched_yet = true;
+            continue;
         }
         if (run_update_check()) {
             fetched_yet = true;
@@ -787,6 +811,64 @@ const char *ota_manager_phase_name(ota_phase_t phase)
     }
 }
 
+const char *ota_manager_install_dev(const ota_dev_request_t *req)
+{
+    if (!ota_dev_allowed()) {
+        return "not_allowed";
+    }
+    if (!s_ota_task_handle) {
+        return "not_started";
+    }
+    portENTER_CRITICAL(&s_flow_mux);
+    const bool busy = s_dev_requested || s_phase != OTA_PHASE_IDLE;
+    if (!busy) {
+        s_dev_request = *req;
+        s_dev_requested = true;
+    }
+    portEXIT_CRITICAL(&s_flow_mux);
+    if (busy) {
+        return "busy";
+    }
+    xTaskNotifyGive(s_ota_task_handle);
+    return NULL;
+}
+
+static bool take_dev_request(ota_dev_request_t *out)
+{
+    portENTER_CRITICAL(&s_flow_mux);
+    const bool taken = s_dev_requested;
+    if (taken) {
+        *out = s_dev_request;
+        s_dev_requested = false;
+        s_phase = OTA_PHASE_INSTALLING;
+        snprintf(s_pending_version, sizeof(s_pending_version), "dev");
+    }
+    portEXIT_CRITICAL(&s_flow_mux);
+    return taken;
+}
+
+static void run_dev_install(const ota_dev_request_t *req)
+{
+    s_ota_in_progress = true;
+    /* Before the first flash write, and through the reboot: the PCA9685 keeps
+     * its last outputs through an ESP32 reset. */
+    reactive_controller_set_hold(true);
+    ota_dev_publish("downloading", req->sha256, NULL);
+
+    const char *fail = ota_dev_install(req);
+    s_ota_in_progress = false;
+    if (fail == NULL) {
+        ESP_LOGW(TAG, "Dev image installed — rebooting");
+        ota_dev_publish("rebooting", req->sha256, NULL);
+        vTaskDelay(pdMS_TO_TICKS(500));
+        esp_restart();
+    }
+    ESP_LOGE(TAG, "Dev install failed: %s", fail);
+    ota_dev_publish("failed", req->sha256, fail);
+    reactive_controller_set_hold(false);
+    set_phase(OTA_PHASE_IDLE);
+}
+
 static void start_https_ota(const char *bin_url)
 {
     s_ota_in_progress = true;
@@ -856,6 +938,11 @@ static bool rolled_back_version(char *out, size_t out_len)
     }
     esp_app_desc_t desc;
     if (esp_ota_get_partition_description(invalid, &desc) != ESP_OK) {
+        return false;
+    }
+    /* A dev image carries the version of the release it was built on or after;
+     * its rollback says nothing about that release. */
+    if (ota_dev_is_dev_image(&desc)) {
         return false;
     }
     snprintf(out, out_len, "%.*s", (int)sizeof(desc.version), desc.version);

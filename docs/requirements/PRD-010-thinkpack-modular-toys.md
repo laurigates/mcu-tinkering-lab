@@ -303,7 +303,7 @@ Following the proven pattern from gamepad-synth:
 | WS2812 RMT driver | `xbox-switch-bridge/main/status_led.c` | All boxes |
 | Dual-core task pinning | `gamepad-synth/main/main.c` | All boxes |
 | RC522 NFC + SPI | `nfc-scavenger-hunt/` | Finderbox |
-| WiFi manager | `robocar-main/main/wifi_manager.c` | Brainbox |
+| WiFi station setup | `components/wifi-sta/` | Brainbox |
 
 ### Project Structure
 

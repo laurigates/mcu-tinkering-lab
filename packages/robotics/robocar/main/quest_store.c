@@ -3,24 +3,15 @@
  * @brief SPIFFS persistence for the quest log (ADR-039 §1).
  *
  * The file is written whole: serialise under the lock into a PSRAM image,
- * release the lock, write `log.new`, then replace `log.tsv` with it. SPIFFS
- * refuses a rename onto an existing name, so the old file is removed first.
- * A power loss leaves one of three states, and the load handles each:
+ * release the lock, then replace `log.tsv` through `log.new` (store_file.c,
+ * which also describes the states a power loss leaves). The parser skips an
+ * incomplete last line, so even a torn file loads every whole record it holds.
  *
- *   - only `log.tsv`: the normal case;
- *   - both: the write of `log.new` may be partial, so `log.tsv` is read;
- *   - only `log.new`: it was complete (removal comes after fclose), so it is
- *     read.
- *
- * The parser also skips an incomplete last line, so even a torn file loads
- * every whole record it holds.
+ * The task here also does the flash work for the told facts, which share the
+ * partition (memory_store.c, ADR-047).
  */
 
 #include "quest_store.h"
-
-#include <stdio.h>
-#include <string.h>
-#include <sys/stat.h>
 
 #include "config.h"
 #include "esp_heap_caps.h"
@@ -29,10 +20,11 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
+#include "memory_store.h"
+#include "store_file.h"
 
 static const char *TAG = "quest_store";
 
-#define QUEST_STORE_BASE "/quest"
 #define QUEST_STORE_PARTITION "spiffs"
 #define QUEST_STORE_FILE QUEST_STORE_BASE "/log.tsv"
 #define QUEST_STORE_TEMP QUEST_STORE_BASE "/log.new"
@@ -51,6 +43,7 @@ static SemaphoreHandle_t s_lock;
 static TaskHandle_t s_task;
 static volatile store_status_t s_status = STORE_LOADING;
 static volatile size_t s_file_bytes;
+static bool s_dirty; /* under s_lock */
 
 const char *quest_store_state(void)
 {
@@ -84,66 +77,52 @@ quest_log_t *quest_store_lock(void)
 
 void quest_store_unlock(bool changed)
 {
+    if (changed) {
+        s_dirty = true;
+    }
     xSemaphoreGive(s_lock);
-    if (changed && s_task != NULL) {
+    if (changed) {
+        quest_store_wake();
+    }
+}
+
+void quest_store_wake(void)
+{
+    if (s_task != NULL) {
         xTaskNotifyGive(s_task);
     }
 }
 
-static bool file_exists(const char *path)
-{
-    struct stat st;
-    return stat(path, &st) == 0;
-}
-
-/* Read @p path into s_image. @return bytes read, or -1 when it cannot open. */
-static long read_file(const char *path)
-{
-    FILE *f = fopen(path, "r");
-    if (f == NULL) {
-        return -1;
-    }
-    const size_t n = fread(s_image, 1, QUEST_STORE_IMAGE_BYTES - 1, f);
-    fclose(f);
-    s_image[n] = '\0';
-    return (long)n;
-}
-
 static void load(void)
 {
-    const bool have_main = file_exists(QUEST_STORE_FILE);
-    const bool have_temp = file_exists(QUEST_STORE_TEMP);
-    const char *path = have_main ? QUEST_STORE_FILE : (have_temp ? QUEST_STORE_TEMP : NULL);
-
+    size_t n = 0;
     xSemaphoreTake(s_lock, portMAX_DELAY);
-    quest_log_init(s_log);
-    if (path != NULL) {
-        const long n = read_file(path);
-        if (n >= 0) {
-            const size_t records = quest_log_parse(s_log, s_image, (size_t)n);
-            s_file_bytes = (size_t)n;
-            ESP_LOGI(TAG,
-                     "loaded %u record(s) from %s (%ld bytes): %u quest(s), %u open, %u note(s)",
-                     (unsigned)records, path, n, (unsigned)s_log->quest_count,
-                     (unsigned)quest_log_open_count(s_log), (unsigned)s_log->note_count);
-        } else {
-            ESP_LOGW(TAG, "cannot open %s — starting an empty log", path);
-        }
-    } else {
+    const store_file_err_t err =
+        store_file_load(QUEST_STORE_FILE, QUEST_STORE_TEMP, s_image, QUEST_STORE_IMAGE_BYTES, &n);
+    const size_t records = quest_log_parse(s_log, s_image, n);
+    s_file_bytes = n;
+    if (err == STORE_FILE_OK) {
+        ESP_LOGI(TAG, "loaded %u record(s), %u bytes: %u quest(s), %u open, %u note(s)",
+                 (unsigned)records, (unsigned)n, (unsigned)s_log->quest_count,
+                 (unsigned)quest_log_open_count(s_log), (unsigned)s_log->note_count);
+    } else if (err == STORE_FILE_ABSENT) {
         ESP_LOGI(TAG, "no quest log yet — starting an empty one");
+    } else {
+        ESP_LOGW(TAG, "%s: %s — starting an empty log", QUEST_STORE_FILE, store_file_err_name(err));
     }
     xSemaphoreGive(s_lock);
-
-    if (have_main && have_temp) {
-        remove(QUEST_STORE_TEMP); /* a write that did not finish */
-    }
 }
 
-static void save(void)
+static void save_if_changed(void)
 {
     xSemaphoreTake(s_lock, portMAX_DELAY);
-    const size_t n = quest_log_serialize(s_log, s_image, QUEST_STORE_IMAGE_BYTES);
+    const bool dirty = s_dirty;
+    s_dirty = false;
+    const size_t n = dirty ? quest_log_serialize(s_log, s_image, QUEST_STORE_IMAGE_BYTES) : 0;
     xSemaphoreGive(s_lock);
+    if (!dirty) {
+        return;
+    }
     if (n >= QUEST_STORE_IMAGE_BYTES) {
         /* Cannot happen while QUEST_LOG_SERIALIZED_MAX bounds the caps
          * (test_quest_log_core.c fills every cap and checks). */
@@ -151,25 +130,9 @@ static void save(void)
                  (unsigned)QUEST_STORE_IMAGE_BYTES);
         return;
     }
-
-    FILE *f = fopen(QUEST_STORE_TEMP, "w");
-    if (f == NULL) {
-        ESP_LOGE(TAG, "cannot create %s — quest log not saved", QUEST_STORE_TEMP);
-        return;
-    }
-    const size_t written = fwrite(s_image, 1, n, f);
-    const int closed = fclose(f);
-    if (written != n || closed != 0) {
-        ESP_LOGE(TAG, "write of %s failed (%u/%u bytes) — keeping the previous log",
-                 QUEST_STORE_TEMP, (unsigned)written, (unsigned)n);
-        remove(QUEST_STORE_TEMP);
-        return;
-    }
-    remove(QUEST_STORE_FILE);
-    if (rename(QUEST_STORE_TEMP, QUEST_STORE_FILE) != 0) {
-        /* log.new is complete and is what the next boot reads. */
-        ESP_LOGE(TAG, "rename to %s failed — the log stays in %s", QUEST_STORE_FILE,
-                 QUEST_STORE_TEMP);
+    const store_file_err_t err = store_file_save(QUEST_STORE_FILE, QUEST_STORE_TEMP, s_image, n);
+    if (err != STORE_FILE_OK) {
+        ESP_LOGE(TAG, "save of %s: %s", QUEST_STORE_FILE, store_file_err_name(err));
         return;
     }
     s_file_bytes = n;
@@ -204,18 +167,23 @@ static void quest_store_task(void *arg)
     (void)arg;
     if (mount() != ESP_OK) {
         s_status = STORE_NO_PARTITION;
+        memory_store_on_mount(false);
         vTaskDelete(NULL);
         return;
     }
     load();
     s_status = STORE_READY;
+    memory_store_on_mount(true);
 
     for (;;) {
-        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        /* The timeout is for the facts: it expires old ones and retries a
+         * failed write when nothing else wakes this task. */
+        ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(MEMORY_SERVICE_INTERVAL_MS));
         /* Let a burst of changes land, then write them once. */
         vTaskDelay(pdMS_TO_TICKS(QUEST_STORE_SAVE_DELAY_MS));
         ulTaskNotifyTake(pdTRUE, 0);
-        save();
+        save_if_changed();
+        memory_store_service();
     }
 }
 
@@ -226,6 +194,7 @@ esp_err_t quest_store_start(void)
     s_lock = xSemaphoreCreateMutex();
     if (s_log == NULL || s_image == NULL || s_lock == NULL) {
         s_status = STORE_NO_MEMORY;
+        memory_store_on_mount(false);
         ESP_LOGW(TAG, "no memory for the quest log — quests unavailable");
         return ESP_ERR_NO_MEM;
     }
@@ -233,6 +202,7 @@ esp_err_t quest_store_start(void)
                                 QUEST_STORE_TASK_PRIORITY, &s_task,
                                 QUEST_STORE_TASK_CORE) != pdPASS) {
         s_status = STORE_NO_MEMORY;
+        memory_store_on_mount(false);
         ESP_LOGW(TAG, "quest store task not created — quests unavailable");
         return ESP_ERR_NO_MEM;
     }

@@ -488,6 +488,7 @@
 <rect x="101.65354330708662" y="447.6535433070866" width="74.69291338582677" height="23.69291338582684" fill="#eef3fa" stroke="#4a5a78" stroke-width="1"/>
 <rect x="33.653543307086615" y="481.6535433070866" width="74.69291338582676" height="23.69291338582684" fill="#eef3fa" stroke="#4a5a78" stroke-width="1"/>
 <rect x="237.6535433070866" y="481.6535433070866" width="74.69291338582681" height="23.69291338582684" fill="#eef3fa" stroke="#4a5a78" stroke-width="1"/>
+<rect x="271.6535433070866" y="413.6535433070866" width="23.692913385826785" height="40.759842519685094" fill="#eef3fa" stroke="#4a5a78" stroke-width="1"/>
 <rect x="101.65354330708662" y="379.6535433070866" width="23.692913385826756" height="57.692913385826785" fill="#eef3fa" stroke="#4a5a78" stroke-width="1"/>
 <rect x="137.46062992125985" y="262.46062992125985" width="34.06692913385825" height="20.078740157480297" fill="#eef3fa" stroke="#4a5a78" stroke-width="1"/>
 <rect x="154.46062992125985" y="296.46062992125985" width="34.06692913385825" height="20.078740157480297" fill="#eef3fa" stroke="#4a5a78" stroke-width="1"/>
@@ -497,21 +498,22 @@
 <rect x="205.25984251968504" y="245.3267716535433" width="105.34645669291336" height="139.34645669291336" fill="none" stroke="#4a5a78" stroke-width="1" stroke-dasharray="4 2"/>
 <rect x="153.7237" y="106.71600000000001" width="140.55259999999998" height="106.28399999999999" fill="none" stroke="#4a5a78" stroke-width="1" stroke-dasharray="4 2"/>
 <rect x="20.06692913385826" y="82.95669291338584" width="118.79921259842521" height="140.28346456692913" fill="none" stroke="#4a5a78" stroke-width="1" stroke-dasharray="4 2"/>
-<text x="128.34645669291336" y="389.6535433070866" fill="#4a5a78" stroke="white" stroke-width="3" paint-order="stroke">Q1 TO-220 P-FET (G D S)</text>
+<text x="180.2" y="457.6535433070866" fill="#4a5a78" stroke="white" stroke-width="3" paint-order="stroke">JP1 1x2 header and shunt</text>
+<text x="140.46062992125985" y="392.96062992125985" fill="#4a5a78" stroke="white" stroke-width="3" paint-order="stroke">F1 radial PTC, 3 A hold</text>
+<text x="194.53937007874018" y="411.4724409448819" fill="#4a5a78" stroke="white" stroke-width="3" paint-order="stroke">R4 10k</text>
+<text x="24.053543307086628" y="440.6535433070866" fill="#4a5a78" stroke="white" stroke-width="3" paint-order="stroke">Q1 TO-220 P-FET (G D S)</text>
 <text x="157.46062992125985" y="358.96062992125985" fill="#4a5a78" stroke="white" stroke-width="3" paint-order="stroke">C3 100nF</text>
 <text x="157.46062992125985" y="324.96062992125985" fill="#4a5a78" stroke="white" stroke-width="3" paint-order="stroke">R3 22k</text>
-<text x="140.46062992125985" y="442.46062992125985" fill="#4a5a78" stroke="white" stroke-width="3" paint-order="stroke">F1 radial PTC, 3 A hold</text>
 <text x="138.65354330708664" y="515.3464566929134" fill="#4a5a78" stroke="white" stroke-width="3" paint-order="stroke">J1 JST-XH pack lead</text>
 <text x="24.95354330708662" y="474.6535433070866" fill="#4a5a78" stroke="white" stroke-width="3" paint-order="stroke">J2 LM2596 module</text>
 <text x="240.6535433070866" y="476.1535433070866" fill="#4a5a78" stroke="white" stroke-width="3" paint-order="stroke">J5 Motor right</text>
 <text x="36.653543307086615" y="508.6535433070866" fill="#4a5a78" stroke="white" stroke-width="3" paint-order="stroke">J4 Motor left</text>
 <text x="24.91102362204724" y="391.5551181102362" fill="#4a5a78" stroke="white" stroke-width="3" paint-order="stroke">C1 100uF 35V</text>
-<text x="198.4212598425197" y="407.0551181102362" fill="#4a5a78" stroke="white" stroke-width="3" paint-order="stroke">C2 100uF 35V</text>
+<text x="254.59999999999997" y="407.0551181102362" fill="#4a5a78" stroke="white" stroke-width="3" paint-order="stroke">C2 100uF 35V</text>
 <text x="62.20866141732283" y="325.96456692913387" fill="#4a5a78" stroke="white" stroke-width="3" paint-order="stroke">D2 1N4744A</text>
 <text x="179.99133858267714" y="492.7913385826772" fill="#4a5a78" stroke="white" stroke-width="3" paint-order="stroke">D1 1N5819</text>
 <text x="157.46062992125985" y="290.96062992125985" fill="#4a5a78" stroke="white" stroke-width="3" paint-order="stroke">R2 100k</text>
 <text x="140.46062992125985" y="256.96062992125985" fill="#4a5a78" stroke="white" stroke-width="3" paint-order="stroke">R1 10k</text>
-<text x="182.2606299212598" y="462.53937007874015" fill="#4a5a78" stroke="white" stroke-width="3" paint-order="stroke">R4 10k</text>
 <text x="156.7237" y="116.71600000000001" fill="#4a5a78" stroke="white" stroke-width="3" paint-order="stroke">J3 GY-521 MPU6050</text>
 <text x="208.25984251968504" y="239.8267716535433" fill="#4a5a78" stroke="white" stroke-width="3" paint-order="stroke">A2 DRV8825 right</text>
 <text x="38.25984251968504" y="239.8267716535433" fill="#4a5a78" stroke="white" stroke-width="3" paint-order="stroke">A1 DRV8825 left</text>
@@ -582,6 +584,8 @@
 <circle cx="266.5" cy="493.5" r="4" fill="#b87333"/>
 <circle cx="283.5" cy="493.5" r="4" fill="#b87333"/>
 <circle cx="300.5" cy="493.5" r="4" fill="#b87333"/>
+<rect x="279.5" y="421.5" width="8" height="8" fill="#b87333"/>
+<circle cx="283.5" cy="442.5" r="4" fill="#b87333"/>
 <rect x="109.5" y="387.5" width="8" height="8" fill="#b87333"/>
 <circle cx="113.5" cy="408.5" r="4" fill="#b87333"/>
 <circle cx="113.5" cy="425.5" r="4" fill="#b87333"/>
@@ -1166,6 +1170,8 @@
 <circle cx="479.5" cy="493.5" r="4" fill="#cfcfcf"/>
 <circle cx="462.5" cy="493.5" r="4" fill="#cfcfcf"/>
 <circle cx="445.5" cy="493.5" r="4" fill="#cfcfcf"/>
+<rect x="458.5" y="421.5" width="8" height="8" fill="#cfcfcf"/>
+<circle cx="462.5" cy="442.5" r="4" fill="#cfcfcf"/>
 <rect x="628.5" y="387.5" width="8" height="8" fill="#1baf7a"/>
 <circle cx="632.5" cy="408.5" r="4" fill="#eb6834"/>
 <circle cx="632.5" cy="425.5" r="4" fill="#cfcfcf"/>
@@ -1201,7 +1207,7 @@
 <text x="590.0" y="403.0" text-anchor="middle" font-size="8.5" font-weight="bold">4</text>
 </g>
 <g id="panel-2">
-<text x="796" y="32" font-size="13" font-weight="bold">Step 2 · Power (wires 5–34)</text>
+<text x="796" y="32" font-size="13" font-weight="bold">Step 2 · Power (wires 5–35)</text>
 <text x="796" y="47" fill="#6b6b6b">solder side, mirrored · VBAT, GND and the 5 V feed</text>
 <line x1="796" y1="61" x2="808" y2="61" stroke="#2a78d6" stroke-width="3" stroke-linecap="round"/>
 <text x="812" y="64">VBAT</text>
@@ -1210,7 +1216,9 @@
 <line x1="895.4" y1="61" x2="907.4" y2="61" stroke="#1baf7a" stroke-width="2" stroke-linecap="round"/>
 <text x="911.4" y="64">BUCK_5V</text>
 <line x1="966.8" y1="61" x2="978.8" y2="61" stroke="#eda100" stroke-width="2" stroke-linecap="round"/>
-<text x="982.8" y="64">XIAO_5V</text>
+<text x="982.8" y="64">BAT_5V</text>
+<line x1="796" y1="75" x2="808" y2="75" stroke="#e87ba4" stroke-width="2" stroke-linecap="round"/>
+<text x="812" y="78">XIAO_5V</text>
 <rect x="796" y="94" width="306" height="408" fill="white" stroke="#d9d9d9"/>
 <text x="1093.5" y="90" text-anchor="middle" fill="#6b6b6b">A</text>
 <text x="1076.5" y="90" text-anchor="middle" fill="#6b6b6b">B</text>
@@ -1742,10 +1750,12 @@
 <polyline points="906.5,221.5 940.5,221.5 940.5,204.5" fill="none" stroke="#eb6834" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="940.5,204.5 940.5,119.5 991.5,119.5" fill="none" stroke="white" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="940.5,204.5 940.5,119.5 991.5,119.5" fill="none" stroke="#eb6834" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<polyline points="906.5,476.5 906.5,451 974.5,451 974.5,459.5" fill="none" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-<polyline points="906.5,476.5 906.5,451 974.5,451 974.5,459.5" fill="none" stroke="#1baf7a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="974.5,459.5 974.5,434 838.5,434 838.5,425.5" fill="none" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="974.5,459.5 974.5,434 838.5,434 838.5,425.5" fill="none" stroke="#1baf7a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="906.5,476.5 838.5,476.5 838.5,442.5" fill="none" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="906.5,476.5 838.5,476.5 838.5,442.5" fill="none" stroke="#eda100" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="923.5,476.5 932,476.5 932,102.5 991.5,102.5" fill="none" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-<polyline points="923.5,476.5 932,476.5 932,102.5 991.5,102.5" fill="none" stroke="#eda100" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="923.5,476.5 932,476.5 932,102.5 991.5,102.5" fill="none" stroke="#e87ba4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="1042.5" cy="374.5" r="3" fill="#eb6834"/>
 <circle cx="940.5" cy="357.5" r="3" fill="#eb6834"/>
 <circle cx="906.5" cy="221.5" r="3" fill="#eb6834"/>
@@ -1789,8 +1799,8 @@
 <circle cx="889.5" cy="425.5" r="4" fill="#eb6834"/>
 <rect x="953.5" y="370.5" width="8" height="8" fill="#cfcfcf"/>
 <circle cx="940.5" cy="374.5" r="4" fill="#eb6834"/>
-<rect x="919.5" y="472.5" width="8" height="8" fill="#eda100"/>
-<circle cx="906.5" cy="476.5" r="4" fill="#1baf7a"/>
+<rect x="919.5" y="472.5" width="8" height="8" fill="#e87ba4"/>
+<circle cx="906.5" cy="476.5" r="4" fill="#eda100"/>
 <rect x="1004.5" y="353.5" width="8" height="8" fill="#2a78d6"/>
 <circle cx="1008.5" cy="340.5" r="4" fill="#cfcfcf"/>
 <rect x="970.5" y="404.5" width="8" height="8" fill="#cfcfcf"/>
@@ -1817,6 +1827,8 @@
 <circle cx="855.5" cy="493.5" r="4" fill="#cfcfcf"/>
 <circle cx="838.5" cy="493.5" r="4" fill="#cfcfcf"/>
 <circle cx="821.5" cy="493.5" r="4" fill="#cfcfcf"/>
+<rect x="834.5" y="421.5" width="8" height="8" fill="#1baf7a"/>
+<circle cx="838.5" cy="442.5" r="4" fill="#eda100"/>
 <rect x="1004.5" y="387.5" width="8" height="8" fill="#cfcfcf"/>
 <circle cx="1008.5" cy="408.5" r="4" fill="#cfcfcf"/>
 <circle cx="1008.5" cy="425.5" r="4" fill="#2a78d6"/>
@@ -1841,7 +1853,7 @@
 <circle cx="991.5" cy="153.5" r="4" fill="#cfcfcf"/>
 <circle cx="991.5" cy="136.5" r="4" fill="#cfcfcf"/>
 <circle cx="991.5" cy="119.5" r="4" fill="#eb6834"/>
-<circle cx="991.5" cy="102.5" r="4" fill="#eda100"/>
+<circle cx="991.5" cy="102.5" r="4" fill="#e87ba4"/>
 <circle cx="1076.5" cy="408.5" r="7" fill="white" stroke="#2a78d6" stroke-width="1.5"/>
 <text x="1076.5" y="411.5" text-anchor="middle" font-size="8.5" font-weight="bold">5</text>
 <circle cx="1051.0" cy="459.5" r="7" fill="white" stroke="#2a78d6" stroke-width="1.5"/>
@@ -1898,13 +1910,15 @@
 <text x="923.5" y="224.5" text-anchor="middle" font-size="8.5" font-weight="bold">31</text>
 <circle cx="940.5" cy="136.5" r="7" fill="white" stroke="#eb6834" stroke-width="1.5"/>
 <text x="940.5" y="139.5" text-anchor="middle" font-size="8.5" font-weight="bold">32</text>
-<circle cx="949.0" cy="451.0" r="7" fill="white" stroke="#1baf7a" stroke-width="1.5"/>
-<text x="949.0" y="454.0" text-anchor="middle" font-size="8.5" font-weight="bold">33</text>
-<circle cx="932.0" cy="264.0" r="7" fill="white" stroke="#eda100" stroke-width="1.5"/>
-<text x="932.0" y="267.0" text-anchor="middle" font-size="8.5" font-weight="bold">34</text>
+<circle cx="915.0" cy="434.0" r="7" fill="white" stroke="#1baf7a" stroke-width="1.5"/>
+<text x="915.0" y="437.0" text-anchor="middle" font-size="8.5" font-weight="bold">33</text>
+<circle cx="855.5" cy="476.5" r="7" fill="white" stroke="#eda100" stroke-width="1.5"/>
+<text x="855.5" y="479.5" text-anchor="middle" font-size="8.5" font-weight="bold">34</text>
+<circle cx="932.0" cy="264.0" r="7" fill="white" stroke="#e87ba4" stroke-width="1.5"/>
+<text x="932.0" y="267.0" text-anchor="middle" font-size="8.5" font-weight="bold">35</text>
 </g>
 <g id="panel-3">
-<text x="44" y="544" font-size="13" font-weight="bold">Step 3 · Logic power (wires 35–48)</text>
+<text x="44" y="544" font-size="13" font-weight="bold">Step 3 · Logic power (wires 36–49)</text>
 <text x="44" y="559" fill="#6b6b6b">solder side, mirrored · 3V3 straps and the shared nENABLE</text>
 <line x1="44" y1="573" x2="56" y2="573" stroke="#2a78d6" stroke-width="2" stroke-linecap="round"/>
 <text x="60" y="576">+3V3</text>
@@ -2480,6 +2494,8 @@
 <circle cx="103.5" cy="1005.5" r="4" fill="#cfcfcf"/>
 <circle cx="86.5" cy="1005.5" r="4" fill="#cfcfcf"/>
 <circle cx="69.5" cy="1005.5" r="4" fill="#cfcfcf"/>
+<rect x="82.5" y="933.5" width="8" height="8" fill="#cfcfcf"/>
+<circle cx="86.5" cy="954.5" r="4" fill="#cfcfcf"/>
 <rect x="252.5" y="899.5" width="8" height="8" fill="#cfcfcf"/>
 <circle cx="256.5" cy="920.5" r="4" fill="#cfcfcf"/>
 <circle cx="256.5" cy="937.5" r="4" fill="#cfcfcf"/>
@@ -2506,36 +2522,36 @@
 <circle cx="239.5" cy="631.5" r="4" fill="#cfcfcf"/>
 <circle cx="239.5" cy="614.5" r="4" fill="#cfcfcf"/>
 <circle cx="239.5" cy="861.0" r="7" fill="white" stroke="#2a78d6" stroke-width="1.5"/>
-<text x="239.5" y="864.0" text-anchor="middle" font-size="8.5" font-weight="bold">35</text>
+<text x="239.5" y="864.0" text-anchor="middle" font-size="8.5" font-weight="bold">36</text>
 <circle cx="231.0" cy="827.0" r="7" fill="white" stroke="#2a78d6" stroke-width="1.5"/>
-<text x="231.0" y="830.0" text-anchor="middle" font-size="8.5" font-weight="bold">36</text>
+<text x="231.0" y="830.0" text-anchor="middle" font-size="8.5" font-weight="bold">37</text>
 <circle cx="239.5" cy="810.0" r="7" fill="white" stroke="#2a78d6" stroke-width="1.5"/>
-<text x="239.5" y="813.0" text-anchor="middle" font-size="8.5" font-weight="bold">37</text>
+<text x="239.5" y="813.0" text-anchor="middle" font-size="8.5" font-weight="bold">38</text>
 <circle cx="231.0" cy="793.0" r="7" fill="white" stroke="#2a78d6" stroke-width="1.5"/>
-<text x="231.0" y="796.0" text-anchor="middle" font-size="8.5" font-weight="bold">38</text>
+<text x="231.0" y="796.0" text-anchor="middle" font-size="8.5" font-weight="bold">39</text>
 <circle cx="222.5" cy="767.5" r="7" fill="white" stroke="#2a78d6" stroke-width="1.5"/>
-<text x="222.5" y="770.5" text-anchor="middle" font-size="8.5" font-weight="bold">39</text>
+<text x="222.5" y="770.5" text-anchor="middle" font-size="8.5" font-weight="bold">40</text>
 <circle cx="222.5" cy="733.5" r="7" fill="white" stroke="#2a78d6" stroke-width="1.5"/>
-<text x="222.5" y="736.5" text-anchor="middle" font-size="8.5" font-weight="bold">40</text>
+<text x="222.5" y="736.5" text-anchor="middle" font-size="8.5" font-weight="bold">41</text>
 <circle cx="205.5" cy="665.5" r="7" fill="white" stroke="#2a78d6" stroke-width="1.5"/>
-<text x="205.5" y="668.5" text-anchor="middle" font-size="8.5" font-weight="bold">41</text>
+<text x="205.5" y="668.5" text-anchor="middle" font-size="8.5" font-weight="bold">42</text>
 <circle cx="78.0" cy="759.0" r="7" fill="white" stroke="#2a78d6" stroke-width="1.5"/>
-<text x="78.0" y="762.0" text-anchor="middle" font-size="8.5" font-weight="bold">42</text>
+<text x="78.0" y="762.0" text-anchor="middle" font-size="8.5" font-weight="bold">43</text>
 <circle cx="69.5" cy="810.0" r="7" fill="white" stroke="#2a78d6" stroke-width="1.5"/>
-<text x="69.5" y="813.0" text-anchor="middle" font-size="8.5" font-weight="bold">43</text>
+<text x="69.5" y="813.0" text-anchor="middle" font-size="8.5" font-weight="bold">44</text>
 <circle cx="61.0" cy="827.0" r="7" fill="white" stroke="#2a78d6" stroke-width="1.5"/>
-<text x="61.0" y="830.0" text-anchor="middle" font-size="8.5" font-weight="bold">44</text>
+<text x="61.0" y="830.0" text-anchor="middle" font-size="8.5" font-weight="bold">45</text>
 <circle cx="69.5" cy="861.0" r="7" fill="white" stroke="#2a78d6" stroke-width="1.5"/>
-<text x="69.5" y="864.0" text-anchor="middle" font-size="8.5" font-weight="bold">45</text>
+<text x="69.5" y="864.0" text-anchor="middle" font-size="8.5" font-weight="bold">46</text>
 <circle cx="214.0" cy="793.0" r="7" fill="white" stroke="#eb6834" stroke-width="1.5"/>
-<text x="214.0" y="796.0" text-anchor="middle" font-size="8.5" font-weight="bold">46</text>
+<text x="214.0" y="796.0" text-anchor="middle" font-size="8.5" font-weight="bold">47</text>
 <circle cx="205.5" cy="733.5" r="7" fill="white" stroke="#eb6834" stroke-width="1.5"/>
-<text x="205.5" y="736.5" text-anchor="middle" font-size="8.5" font-weight="bold">47</text>
+<text x="205.5" y="736.5" text-anchor="middle" font-size="8.5" font-weight="bold">48</text>
 <circle cx="163.0" cy="895.0" r="7" fill="white" stroke="#eb6834" stroke-width="1.5"/>
-<text x="163.0" y="898.0" text-anchor="middle" font-size="8.5" font-weight="bold">48</text>
+<text x="163.0" y="898.0" text-anchor="middle" font-size="8.5" font-weight="bold">49</text>
 </g>
 <g id="panel-4">
-<text x="420" y="544" font-size="13" font-weight="bold">Step 4 · Motor coils (wires 49–56)</text>
+<text x="420" y="544" font-size="13" font-weight="bold">Step 4 · Motor coils (wires 50–57)</text>
 <text x="420" y="559" fill="#6b6b6b">solder side, mirrored · driver outputs to the motor headers</text>
 <line x1="420" y1="573" x2="432" y2="573" stroke="#2a78d6" stroke-width="3" stroke-linecap="round"/>
 <text x="436" y="576">MOTL_A1</text>
@@ -3040,10 +3056,10 @@
 <polyline points="530.5,818.5 522,818.5 522,1005.5 496.5,1005.5" fill="none" stroke="#e87ba4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="530.5,801.5 479.5,801.5 479.5,1005.5" fill="none" stroke="white" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="530.5,801.5 479.5,801.5 479.5,1005.5" fill="none" stroke="#008300" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<polyline points="530.5,835.5 530.5,844 462.5,844 462.5,1005.5" fill="none" stroke="white" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-<polyline points="530.5,835.5 530.5,844 462.5,844 462.5,1005.5" fill="none" stroke="#6250d6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<polyline points="530.5,852.5 454,852.5 454,1005.5 445.5,1005.5" fill="none" stroke="white" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-<polyline points="530.5,852.5 454,852.5 454,1005.5 445.5,1005.5" fill="none" stroke="#e34948" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="530.5,835.5 530.5,844 454,844 454,1005.5 462.5,1005.5" fill="none" stroke="white" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="530.5,835.5 530.5,844 454,844 454,1005.5 462.5,1005.5" fill="none" stroke="#6250d6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="530.5,852.5 462.5,852.5 462.5,878 437,878 437,1005.5 445.5,1005.5" fill="none" stroke="white" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="530.5,852.5 462.5,852.5 462.5,878 437,878 437,1005.5 445.5,1005.5" fill="none" stroke="#e34948" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="696.5" y="763.5" width="8" height="8" fill="#cfcfcf"/>
 <circle cx="700.5" cy="784.5" r="4" fill="#cfcfcf"/>
 <circle cx="700.5" cy="801.5" r="4" fill="#eb6834"/>
@@ -3110,6 +3126,8 @@
 <circle cx="479.5" cy="1005.5" r="4" fill="#008300"/>
 <circle cx="462.5" cy="1005.5" r="4" fill="#6250d6"/>
 <circle cx="445.5" cy="1005.5" r="4" fill="#e34948"/>
+<rect x="458.5" y="933.5" width="8" height="8" fill="#cfcfcf"/>
+<circle cx="462.5" cy="954.5" r="4" fill="#cfcfcf"/>
 <rect x="628.5" y="899.5" width="8" height="8" fill="#cfcfcf"/>
 <circle cx="632.5" cy="920.5" r="4" fill="#cfcfcf"/>
 <circle cx="632.5" cy="937.5" r="4" fill="#cfcfcf"/>
@@ -3136,24 +3154,24 @@
 <circle cx="615.5" cy="631.5" r="4" fill="#cfcfcf"/>
 <circle cx="615.5" cy="614.5" r="4" fill="#cfcfcf"/>
 <circle cx="709.0" cy="912.0" r="7" fill="white" stroke="#2a78d6" stroke-width="1.5"/>
-<text x="709.0" y="915.0" text-anchor="middle" font-size="8.5" font-weight="bold">49</text>
+<text x="709.0" y="915.0" text-anchor="middle" font-size="8.5" font-weight="bold">50</text>
 <circle cx="692.0" cy="997.0" r="7" fill="white" stroke="#eb6834" stroke-width="1.5"/>
-<text x="692.0" y="1000.0" text-anchor="middle" font-size="8.5" font-weight="bold">50</text>
+<text x="692.0" y="1000.0" text-anchor="middle" font-size="8.5" font-weight="bold">51</text>
 <circle cx="675.0" cy="912.0" r="7" fill="white" stroke="#1baf7a" stroke-width="1.5"/>
-<text x="675.0" y="915.0" text-anchor="middle" font-size="8.5" font-weight="bold">51</text>
+<text x="675.0" y="915.0" text-anchor="middle" font-size="8.5" font-weight="bold">52</text>
 <circle cx="649.5" cy="903.5" r="7" fill="white" stroke="#eda100" stroke-width="1.5"/>
-<text x="649.5" y="906.5" text-anchor="middle" font-size="8.5" font-weight="bold">52</text>
+<text x="649.5" y="906.5" text-anchor="middle" font-size="8.5" font-weight="bold">53</text>
 <circle cx="522.0" cy="912.0" r="7" fill="white" stroke="#e87ba4" stroke-width="1.5"/>
-<text x="522.0" y="915.0" text-anchor="middle" font-size="8.5" font-weight="bold">53</text>
+<text x="522.0" y="915.0" text-anchor="middle" font-size="8.5" font-weight="bold">54</text>
 <circle cx="479.5" cy="878.0" r="7" fill="white" stroke="#008300" stroke-width="1.5"/>
-<text x="479.5" y="881.0" text-anchor="middle" font-size="8.5" font-weight="bold">54</text>
-<circle cx="471.0" cy="844.0" r="7" fill="white" stroke="#6250d6" stroke-width="1.5"/>
-<text x="471.0" y="847.0" text-anchor="middle" font-size="8.5" font-weight="bold">55</text>
-<circle cx="454.0" cy="895.0" r="7" fill="white" stroke="#e34948" stroke-width="1.5"/>
+<text x="479.5" y="881.0" text-anchor="middle" font-size="8.5" font-weight="bold">55</text>
+<circle cx="454.0" cy="895.0" r="7" fill="white" stroke="#6250d6" stroke-width="1.5"/>
 <text x="454.0" y="898.0" text-anchor="middle" font-size="8.5" font-weight="bold">56</text>
+<circle cx="437.0" cy="895.0" r="7" fill="white" stroke="#e34948" stroke-width="1.5"/>
+<text x="437.0" y="898.0" text-anchor="middle" font-size="8.5" font-weight="bold">57</text>
 </g>
 <g id="panel-5">
-<text x="796" y="544" font-size="13" font-weight="bold">Step 5 · Signals (wires 57–66)</text>
+<text x="796" y="544" font-size="13" font-weight="bold">Step 5 · Signals (wires 58–67)</text>
 <text x="796" y="559" fill="#6b6b6b">solder side, mirrored · XIAO to drivers, IMU and the pack divider</text>
 <line x1="796" y1="573" x2="808" y2="573" stroke="#2a78d6" stroke-width="2" stroke-linecap="round"/>
 <text x="812" y="576">STEP_L</text>
@@ -3732,6 +3750,8 @@
 <circle cx="855.5" cy="1005.5" r="4" fill="#cfcfcf"/>
 <circle cx="838.5" cy="1005.5" r="4" fill="#cfcfcf"/>
 <circle cx="821.5" cy="1005.5" r="4" fill="#cfcfcf"/>
+<rect x="834.5" y="933.5" width="8" height="8" fill="#cfcfcf"/>
+<circle cx="838.5" cy="954.5" r="4" fill="#cfcfcf"/>
 <rect x="1004.5" y="899.5" width="8" height="8" fill="#cfcfcf"/>
 <circle cx="1008.5" cy="920.5" r="4" fill="#cfcfcf"/>
 <circle cx="1008.5" cy="937.5" r="4" fill="#cfcfcf"/>
@@ -3758,24 +3778,24 @@
 <circle cx="991.5" cy="631.5" r="4" fill="#cfcfcf"/>
 <circle cx="991.5" cy="614.5" r="4" fill="#cfcfcf"/>
 <circle cx="983.0" cy="725.0" r="7" fill="white" stroke="#2a78d6" stroke-width="1.5"/>
-<text x="983.0" y="728.0" text-anchor="middle" font-size="8.5" font-weight="bold">57</text>
+<text x="983.0" y="728.0" text-anchor="middle" font-size="8.5" font-weight="bold">58</text>
 <circle cx="1000.0" cy="725.0" r="7" fill="white" stroke="#eb6834" stroke-width="1.5"/>
-<text x="1000.0" y="728.0" text-anchor="middle" font-size="8.5" font-weight="bold">58</text>
+<text x="1000.0" y="728.0" text-anchor="middle" font-size="8.5" font-weight="bold">59</text>
 <circle cx="813.0" cy="674.0" r="7" fill="white" stroke="#1baf7a" stroke-width="1.5"/>
-<text x="813.0" y="677.0" text-anchor="middle" font-size="8.5" font-weight="bold">59</text>
+<text x="813.0" y="677.0" text-anchor="middle" font-size="8.5" font-weight="bold">60</text>
 <circle cx="966.0" cy="742.0" r="7" fill="white" stroke="#eda100" stroke-width="1.5"/>
-<text x="966.0" y="745.0" text-anchor="middle" font-size="8.5" font-weight="bold">60</text>
+<text x="966.0" y="745.0" text-anchor="middle" font-size="8.5" font-weight="bold">61</text>
 <circle cx="983.0" cy="691.0" r="7" fill="white" stroke="#e87ba4" stroke-width="1.5"/>
-<text x="983.0" y="694.0" text-anchor="middle" font-size="8.5" font-weight="bold">61</text>
+<text x="983.0" y="694.0" text-anchor="middle" font-size="8.5" font-weight="bold">62</text>
 <circle cx="1017.0" cy="708.0" r="7" fill="white" stroke="#008300" stroke-width="1.5"/>
-<text x="1017.0" y="711.0" text-anchor="middle" font-size="8.5" font-weight="bold">62</text>
+<text x="1017.0" y="711.0" text-anchor="middle" font-size="8.5" font-weight="bold">63</text>
 <circle cx="949.0" cy="674.0" r="7" fill="white" stroke="#6250d6" stroke-width="1.5"/>
-<text x="949.0" y="677.0" text-anchor="middle" font-size="8.5" font-weight="bold">63</text>
+<text x="949.0" y="677.0" text-anchor="middle" font-size="8.5" font-weight="bold">64</text>
 <circle cx="957.5" cy="869.5" r="7" fill="white" stroke="#e34948" stroke-width="1.5"/>
-<text x="957.5" y="872.5" text-anchor="middle" font-size="8.5" font-weight="bold">64</text>
+<text x="957.5" y="872.5" text-anchor="middle" font-size="8.5" font-weight="bold">65</text>
 <circle cx="949.0" cy="827.0" r="7" fill="white" stroke="#e34948" stroke-width="1.5"/>
-<text x="949.0" y="830.0" text-anchor="middle" font-size="8.5" font-weight="bold">65</text>
+<text x="949.0" y="830.0" text-anchor="middle" font-size="8.5" font-weight="bold">66</text>
 <circle cx="1051.0" cy="810.0" r="7" fill="white" stroke="#e34948" stroke-width="1.5"/>
-<text x="1051.0" y="813.0" text-anchor="middle" font-size="8.5" font-weight="bold">66</text>
+<text x="1051.0" y="813.0" text-anchor="middle" font-size="8.5" font-weight="bold">67</text>
 </g>
 </svg>

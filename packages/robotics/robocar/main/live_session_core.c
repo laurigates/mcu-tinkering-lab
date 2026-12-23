@@ -35,26 +35,28 @@ void live_session_begin(live_session_t *s, const live_session_cfg_t *cfg, uint32
     s->last_activity_ms = now_ms;
 }
 
-/* Playback is activity, and its falling edge anchors both the hangover and the
- * idle window. Shared by the two callers so they agree on the edge. */
+/* Playback is activity, and its falling edge restarts the idle window. Shared
+ * by the two callers so they agree on the edge. */
 static void track_playback(live_session_t *s, bool playing, uint32_t now_ms)
 {
-    if (playing) {
-        s->last_activity_ms = now_ms;
-    } else if (s->was_playing) {
-        s->playback_end_ms = now_ms;
-        s->played_once = true;
+    if (playing || s->was_playing) {
         s->last_activity_ms = now_ms;
     }
     s->was_playing = playing;
 }
 
-bool live_session_upstream_allowed(live_session_t *s, bool playing, uint32_t now_ms)
+bool live_session_upstream_allowed(live_session_t *s, bool playing, uint32_t now_ms,
+                                   bool captured_playing, uint32_t captured_ms)
 {
     track_playback(s, playing, now_ms);
+    if (!captured_playing && s->heard_was_playing) {
+        s->heard_end_ms = captured_ms;
+        s->heard_once = true;
+    }
+    s->heard_was_playing = captured_playing;
     const bool in_hangover =
-        s->played_once && (uint32_t)(now_ms - s->playback_end_ms) < s->cfg.hangover_ms;
-    const bool allowed = !playing && !s->model_speaking && !in_hangover;
+        s->heard_once && (uint32_t)(captured_ms - s->heard_end_ms) < s->cfg.hangover_ms;
+    const bool allowed = !playing && !captured_playing && !s->model_speaking && !in_hangover;
     if (allowed) {
         s->chunks_sent++;
     } else {

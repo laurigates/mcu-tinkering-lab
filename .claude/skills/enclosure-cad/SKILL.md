@@ -49,12 +49,19 @@ pins the values the cases were built with.
   lid bosses of 2026-10-23 are gone (trap 0).
 - Box cable windows close 1 mm above the connector plus a mated plug
   (`plug`, 6 mm), with `MIN_WALL` above; the tray's low walls keep open
-  notches. A back-side connector's window is below the board.
+  notches. A back-side connector's window is below the board. A window is cut
+  in the wall nearest the connector unless the piece's `sides` names another
+  (`sides = { J22 = "east" }`); two windows less than `MIN_WALL` apart are
+  joined; `window_below` under `[heights]` takes one below the board's top, for
+  a plug thicker than its receptacle (USB-C).
 
 ## The gates `gen` enforces (it exits non-zero on any)
 
-1. **Clash**: case ∩ (board STEP moved into case coordinates + a stand-in box
-   per model-less part) must be empty within the piece.
+1. **Clash**: case ∩ `case.keepout` must be empty. The keep-out is this piece's
+   PCB (the board's STEP cut to the piece's `region`), its parts' models whole,
+   overhangs included, and a stand-in box per model-less part (its F.Fab
+   outline, else its courtyard). Until 2026-12 the panel's other pieces and
+   scrap stayed on the board and read as a clash (#979).
 2. **Wall thickness**: rays cast inward from 20 000 surface points
    (`enclosure/thickness.py`, fixed seed); any part under `MIN_WALL` (2.0 mm)
    fails, with the point printed. The 64 thinnest readings are each checked
@@ -69,7 +76,9 @@ pins the values the cases were built with.
    x sliding in y), so a board that has to go in tilted, one edge under an
    overhang first, passes. Each found path is re-checked at 0.25 mm with
    fine samples. "Blocked" means no path on that lattice within 60° of tilt;
-   a found path is a proof. The motion goes to
+   a found path is a proof. When the lift fails, `sealed_in` first asks whether
+   a ball inside the part could get out at all; if not, no tilt is searched
+   (#912). The motion goes to
    `<piece>-{tray-board,box-board,box-lid}.json` for `sequence`.
 4. **Screwdriver path** (`case.blocked_screws`): a cylinder of the pan
    head's diameter over each board screw, from the board to the case top,
@@ -125,8 +134,6 @@ test that fails on the pre-fix code.
    courtyard blocks.
    - A back-side part drawn on top of the board clashes with whatever sits
      over it: hang it under the board.
-   - A slab larger than the board reads as a wall clash once the clip keeps
-     overhangs: use the pieces' regions.
    - Heights estimated by footprint family are estimates.
    A stand-in run can say a design is broken; only the real STEP can say it
    is fine.

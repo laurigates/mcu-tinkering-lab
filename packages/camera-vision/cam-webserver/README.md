@@ -11,7 +11,7 @@ Live MJPEG video streaming web server for the ESP32-CAM (AI-Thinker) module.
 - MJPEG streaming at ~24 fps over HTTP (`/stream` endpoint)
 - Embedded HTML viewer at root (`/`) for browser access
 - OV2640 camera at SVGA (800x600) resolution
-- WiFi station mode with auto-reconnect (up to 5 retries)
+- WiFi station mode that keeps reconnecting ([`wifi-sta`](../../components/wifi-sta/README.md))
 - Brownout protection tuned for ESP32-CAM power characteristics
 - Reduced WiFi TX power to prevent brownout during initialization
 

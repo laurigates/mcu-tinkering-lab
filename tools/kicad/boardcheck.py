@@ -236,6 +236,7 @@ TABLE_KEYS = {
         "ref_positions",
         "ref_sizes",
         "rects",
+        "lines",
         "texts",
         "cut_lines",
         "module_outlines",
@@ -274,7 +275,7 @@ TABLE_KEYS = {
 TEXT_KEYS = {"text", "at", "size"}
 # A text's optional `for = "<ref>"`: an orientation mark for that footprint
 # (kicad.orientation checks that every module socket that fits wrong has one).
-TEXT_OPTIONAL_KEYS = {"for"}
+TEXT_OPTIONAL_KEYS = {"for", "side"}
 REGION_KEYS = {"net", "rect", "layers", "priority"}
 STITCH_KEYS = {"pitch_mm", "via_um", "exclude"}
 # How far a pour stops short of a [silk] cut line: the hand saw's kerf and the
@@ -297,7 +298,7 @@ LIST_TABLES = (
     "tracks",
     "vias",
 )
-SILK_LISTS = ("hidden_refs", "rects", "texts", "cut_lines")
+SILK_LISTS = ("hidden_refs", "rects", "lines", "texts", "cut_lines")
 SILK_TABLES = ("ref_positions", "ref_sizes")
 REQUIRED = ("outline", "placement", "net_classes", "signal", "pour")
 
@@ -1025,6 +1026,15 @@ def validate_config(
     for rect in silk.get("rects", []):
         if not _numbers(rect, 4):
             errors.append(f"{where}: [silk] rects: {rect!r} must be [x0, y0, x1, y1]")
+    for line in silk.get("lines", []):
+        side_ok = isinstance(line, list) and (len(line) == 4 or line[4:] == ["back"])
+        if not side_ok or not _numbers(line[:4], 4) or line[:2] == line[2:4]:
+            errors.append(
+                f"{where}: [silk] lines: {line!r} must be [x0, y0, x1, y1] "
+                'or [x0, y0, x1, y1, "back"], with a length'
+            )
+        elif size is not None and not _inside(line[:4], size):
+            errors.append(f"{where}: [silk] lines: {line!r} is not inside [outline]")
     cut_lines_ok = all(
         _numbers(line, 4) and line[:2] != line[2:] for line in silk.get("cut_lines", [])
     )
@@ -1091,7 +1101,18 @@ def validate_config(
         ):
             errors.append(
                 f"{where}: [silk] texts: {text!r} must be "
-                '{text, at = [x, y], size} with an optional for = "<ref>"'
+                '{text, at = [x, y], size} with an optional for = "<ref>" '
+                'and side = "back"'
+            )
+        elif "for" in text and "side" in text:
+            errors.append(
+                f"{where}: [silk] texts: {text['text']!r}: an orientation mark "
+                "(for) belongs on the front, where its socket is"
+            )
+        elif text.get("side", "back") != "back":
+            errors.append(
+                f"{where}: [silk] texts: {text['text']!r}: side is "
+                f'{text["side"]!r}; leave it out for the front, or "back"'
             )
         elif "for" in text and text["for"] not in refs:
             errors.append(
@@ -1160,6 +1181,20 @@ def validate_config(
         if not _positive(pour.get(k)):
             errors.append(f"{where}: [pour] {k} must be > 0")
     return errors
+
+
+def require_valid(
+    project: Path, cfg: paths.BoardConfig, repo_root: Path = REPO_ROOT
+) -> None:
+    """Raise KicadError listing every `validate_config` problem of `cfg`.
+
+    For a tool that runs on the strength of a check stamp: board.toml can have
+    been edited since, and the stamp does not cover it.
+    """
+    vendored = repo_root / library.VENDORED.relative_to(REPO_ROOT)
+    errors = validate_config(cfg, netlist.build(project, repo_root, vendored), vendored)
+    if errors:
+        raise KicadError("\n".join(errors))
 
 
 Point = tuple[float, float]

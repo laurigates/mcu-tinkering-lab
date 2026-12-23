@@ -427,6 +427,18 @@ add_executable(test_oled_status_core
 add_test(NAME oled_status_core COMMAND test_oled_status_core)
 
 # -----------------------------------------------------------------------------
+# oled_view_core (issue #962 — selectable OLED views)
+#
+# Pure C. Pins the `oled view` parser, the self-expiring choice across the
+# millisecond wrap, and every view's rows at their widest values.
+# -----------------------------------------------------------------------------
+add_executable(test_oled_view_core
+    "${MAIN_SRC_DIR}/oled_view_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_oled_view_core.c"
+)
+add_test(NAME oled_view_core COMMAND test_oled_view_core)
+
+# -----------------------------------------------------------------------------
 # voice_budget (the hands-free ration and the voice-turn spend ceiling)
 #
 # Pure C with an injected clock. Pins what a bench cannot stage: an hour of a
@@ -468,6 +480,31 @@ add_executable(test_quest_log_core
 )
 target_link_libraries(test_quest_log_core PRIVATE Threads::Threads m)
 add_test(NAME quest_log_core COMMAND test_quest_log_core)
+
+# memory_core: what people told Teuvo, its caps, expiry and file format (ADR-047)
+add_executable(test_memory_core
+    "${MAIN_SRC_DIR}/memory_core.c"
+    "${MAIN_SRC_DIR}/quest_log_core.c"   # quest_time_t, text cleaning
+    "${MAIN_SRC_DIR}/dialogue_style.c"   # repeat check
+    "${MAIN_SRC_DIR}/speech_tags.c"
+    "${MAIN_SRC_DIR}/sound_clips_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_memory_core.c"
+)
+target_link_libraries(test_memory_core PRIVATE Threads::Threads m)
+add_test(NAME memory_core COMMAND test_memory_core)
+
+# store_file: whole-file load and replace, and each state a power loss leaves
+add_executable(test_store_file
+    "${MAIN_SRC_DIR}/store_file.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_store_file.c"
+)
+add_test(NAME store_file COMMAND test_store_file)
+
+# console_args: words and ids of a console line
+add_executable(test_console_args
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_console_args.c"
+)
+add_test(NAME console_args COMMAND test_console_args)
 
 # quest_prompt: the planner's quest clause, its two tools and applying the
 # reply (ADR-039 §3)
@@ -678,6 +715,27 @@ add_executable(test_voice_preroll
 )
 target_link_libraries(test_voice_preroll PRIVATE Threads::Threads m)
 add_test(NAME voice_preroll COMMAND test_voice_preroll)
+
+# -----------------------------------------------------------------------------
+# mic_ring_core (issue #1346: a starved microphone reader keeps its audio)
+#
+# Order and continuity across readers, the overwrite count, and the stamps that
+# say what noise the robot was making when a sample was captured.
+# -----------------------------------------------------------------------------
+add_executable(test_mic_ring_core
+    "${MAIN_SRC_DIR}/mic_ring_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_mic_ring_core.c"
+)
+add_test(NAME mic_ring_core COMMAND test_mic_ring_core)
+
+# -----------------------------------------------------------------------------
+# core_load_core (issue #1346: what starves IDLE1)
+# -----------------------------------------------------------------------------
+add_executable(test_core_load_core
+    "${MAIN_SRC_DIR}/core_load_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_core_load_core.c"
+)
+add_test(NAME core_load_core COMMAND test_core_load_core)
 
 add_executable(test_voice_endpoint
     "${MAIN_SRC_DIR}/voice_endpoint.c"
@@ -1148,6 +1206,7 @@ foreach(_variant credentials_loader credentials_loader_no_mqtt)
     add_executable(test_${_variant}
         "${CREDENTIALS_LOADER_COPY_DIR}/credentials_loader.c"
         "${MAIN_SRC_DIR}/gemini_key_state.c"
+        "${MAIN_SRC_DIR}/wifi_networks_core.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/nvs_shim.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/test_credentials_loader.c"
     )
@@ -1188,6 +1247,20 @@ add_executable(test_net_supervisor_core
 add_test(NAME net_supervisor_core COMMAND test_net_supervisor_core)
 
 # -----------------------------------------------------------------------------
+# wifi_networks_core (issue #848 — several known networks, best one joined)
+#
+# Pure C with an injected clock. Pins the list (newest first, bounded, one
+# entry per SSID), its stored form at the widest values, and the search: no
+# scan with one network, strongest first with several, unseen ones last,
+# rounds that back off to a ceiling and never stop.
+# -----------------------------------------------------------------------------
+add_executable(test_wifi_networks_core
+    "${MAIN_SRC_DIR}/wifi_networks_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_wifi_networks_core.c"
+)
+add_test(NAME wifi_networks_core COMMAND test_wifi_networks_core)
+
+# -----------------------------------------------------------------------------
 # mqtt_logger client lifecycle (issue #1054 — OTA notify subscription dropped)
 #
 # mqtt_logger.c compiled UNMODIFIED over a recording esp-mqtt
@@ -1202,8 +1275,8 @@ configure_file("${CMAKE_CURRENT_SOURCE_DIR}/credentials_fixture.h"
                "${MQTT_LOGGER_FIXTURE_DIR}/credentials.h" COPYONLY)
 add_executable(test_mqtt_logger
     "${MAIN_SRC_DIR}/mqtt_logger.c"
-    "${MAIN_SRC_DIR}/mqtt_command.c"
     "${MAIN_SRC_DIR}/console_cmd_core.c"
+    "${MAIN_SRC_DIR}/mqtt_command.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/host_shims.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/test_mqtt_logger.c"
 )
@@ -1282,3 +1355,21 @@ add_executable(test_ambient_listener_core
 )
 target_link_libraries(test_ambient_listener_core PRIVATE Threads::Threads m)
 add_test(NAME ambient_listener_core COMMAND test_ambient_listener_core)
+
+# -----------------------------------------------------------------------------
+# Dev OTA and logs over MQTT (ADR-046, issue #956)
+#
+# ota_dev_core.c: the `ota dev <url> <sha256>` line and the trial a pushed
+# image has to pass. log_mqtt_core.c: packing log lines into messages.
+# -----------------------------------------------------------------------------
+add_executable(test_ota_dev_core
+    "${MAIN_SRC_DIR}/ota_dev_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_ota_dev_core.c"
+)
+add_test(NAME ota_dev_core COMMAND test_ota_dev_core)
+
+add_executable(test_log_mqtt_core
+    "${MAIN_SRC_DIR}/log_mqtt_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_log_mqtt_core.c"
+)
+add_test(NAME log_mqtt_core COMMAND test_log_mqtt_core)

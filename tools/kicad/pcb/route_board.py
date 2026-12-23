@@ -5,11 +5,13 @@ Run with KiCad's bundled Python (3.9) after build_board.py:
     $KICAD_PYTHON tools/kicad/pcb/route_board.py <board-input.json>
 
 ``just <project>::carrier-board`` writes the JSON (``python3 -m
-kicad.boardinput``) and runs both scripts. Steps: export Specctra DSN, rewrite
-its single net class into board.toml's width classes (dsn.py), run Freerouting
-headless (board.toml's ``[[tracks]]`` and ``[[vias]]`` reach it as the export's
-fixed wiring, each end snapped onto its pin's exact centre; each [fanout]
-in_pad pad leaves its net's pin list, since its in-pad via joins it to the
+kicad.boardinput``) and runs both scripts. Steps: stop on a fixed track too
+close to another net's copper and warn of a walled-in pad (precheck.py), export
+Specctra DSN, rewrite its single net class into board.toml's width classes
+(dsn.py), run Freerouting headless (board.toml's ``[[tracks]]`` and
+``[[vias]]`` reach it as the export's fixed wiring, each end snapped onto its
+pin's exact centre; each [fanout] in_pad pad leaves its net's pin list, since
+its in-pad via joins it to the
 pour), import the session, add the [fanout] vias, check every pad of
 each pour net has a routed track, then add a zone per board.toml ``[pour]``
 region on each of its layers
@@ -35,6 +37,7 @@ import pcbnew
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dsn
 import fanout as fanout_geom
+import precheck
 import stitch as stitch_geom
 
 
@@ -719,6 +722,11 @@ def route(spec):
             sys.exit(f"[pour] net {region['net']!r} is not on the board")
     layers = pour_layers(board, pour)
 
+    # What the placed board already shows, before minutes of routing (#1286)
+    conflicts = precheck.fixed_conflicts(board, spec)
+    if conflicts:
+        sys.exit("fixed tracks too close to another net:\n  " + "\n  ".join(conflicts))
+
     if not pcbnew.ExportSpecctraDSN(board, dsn_path):
         sys.exit("DSN export failed")
     with open(dsn_path) as f:
@@ -739,6 +747,9 @@ def route(spec):
             sys.exit(f"DSN rewrite: {e}")
     with open(dsn_path, "w") as f:
         f.write(text)
+    walled = precheck.walled_in(board, spec, precheck.net_rules(board, spec))
+    if walled:
+        print("WARNING: walled in before routing:\n  " + "\n  ".join(walled))
     print(f"snapped {snapped} fixed wire end(s) onto their pins' centres")
 
     if os.path.exists(ses_path):

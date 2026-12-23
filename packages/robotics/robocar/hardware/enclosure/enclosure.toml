@@ -19,8 +19,16 @@ region = [0.0, 0.0, 100.0, 100.0]
 quantity = 1
 # Pack (J3), buck lead (J4), motors (J5, J6), rangefinders (J7, J8), the head
 # ribbon (J1), servos and LEDs on the PCA9685's columns (A2), speaker (A4),
-# power button lead (J19), USB-C charge port (J20), pack balance lead (J21).
-openings = ["J1", "J3", "J4", "J5", "J6", "J7", "J8", "A2", "A4", "J19", "J20", "J21"]
+# power button lead (J19), USB-C charge port (J20), pack balance lead (J21),
+# OLED (J9), cliff sensors (J22, J23), headlights (J24, J25). J9, J21, J22 and
+# J23 stand 11 to 20 mm in from the edge: their leads run over the board to it.
+openings = [
+    "J1", "J3", "J4", "J5", "J6", "J7", "J8", "A2", "A4", "J19", "J20", "J21",
+    "J9", "J22", "J23", "J24", "J25",
+]
+# J22 is nearest the north wall, but the headlight plugs (J24, J25) stand
+# between: its lead leaves east, beside J23's.
+sides = { J22 = "east" }
 
 [heights]
 A1 = { above = 14.0, source = "estimate: SparkFun TB6612FNG breakout in female headers, 8.5 + 2.5 + 1.6 + ~1.4 parts" }
@@ -30,4 +38,11 @@ A4 = { above = 21.0, source = "estimate: Adafruit MAX98357A in female headers, 8
 A5 = { above = 14.0, source = "estimate: CJMCU-2317 in female headers, 8.5 + 2.5 + 1.6 + ~1.4 parts" }
 J3 = { above = 8.0, source = "estimate: AMASS XT30PW-M horizontal body" }
 J4 = { above = 12.0, source = "estimate: JST VH B4P-VH vertical header" }
-F1 = { above = 2.0, source = "estimate: 1812 PTC, BSMD1812 body under 2 mm" }
+F1 = { above = 2.0, source = "estimate: 2920 PTC, Bourns MF-LSMF body up to 1.6 mm; BSMD2920 not checked" }
+JP1 = { above = 0.5, outline = [66.45, 37.85, 68.75, 39.35], source = "estimate: solder across the two pads" }
+F2 = { above = 2.0, source = "estimate: 1812 PTC, BSMD1812 body under 2 mm" }
+# J20 is flush with the board edge, so the cable's overmould has to enter the
+# wall. Taken as 6.5 mm high (an estimate: measure the cable) and centred about
+# 1.6 mm over the board, it reaches 1.65 mm below the board's top: the window
+# goes 2.5 mm down.
+J20 = { above = 3.2, window_below = 2.5, source = "estimate: HRO TYPE-C-31-M-12 receptacle shell, about 3.2 mm" }

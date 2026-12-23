@@ -470,7 +470,7 @@ class LiveProjectTests(unittest.TestCase):
 
     def test_committed_files_are_current(self):
         layout = cli.generate(LIVE)
-        self.assertEqual((layout.parts, layout.wires, layout.nets), (19, 66, 25))
+        self.assertEqual((layout.parts, layout.wires, layout.nets), (20, 67, 26))
         for path, text in layout.outputs.items():
             with self.subTest(path=path.name):
                 self.assertEqual(

@@ -90,9 +90,11 @@ typedef struct {
     live_session_cfg_t cfg;
     uint32_t opened_ms;
     uint32_t last_activity_ms;
-    uint32_t playback_end_ms;
     bool was_playing;
-    bool played_once; /**< playback_end_ms is meaningful */
+
+    uint32_t heard_end_ms;  /**< Capture time of the first chunk after playback. */
+    bool heard_was_playing; /**< The previous chunk was captured under playback. */
+    bool heard_once;        /**< heard_end_ms is meaningful */
 
     bool model_speaking; /**< Between a turn's first audio and its end. */
     bool go_away;
@@ -131,10 +133,18 @@ void live_session_begin(live_session_t *s, const live_session_cfg_t *cfg, uint32
 /**
  * @brief May the mic chunk read now go upstream?
  *
- * Call once per chunk with the player's state; it also tracks the playback
- * edge for the hangover and counts sent and muted chunks.
+ * Call once per chunk, in capture order; it also counts sent and muted chunks.
+ * A chunk can have waited seconds in the microphone's ring (mic_ring_core.h),
+ * so whether it holds the robot's own voice, and how long after playback it
+ * was, come from its capture and not from the player's state now.
+ *
+ * @param playing           The amplifier is active now: nothing goes up over a
+ *                          reply, whatever the chunk holds.
+ * @param captured_playing  It was active while the chunk was captured.
+ * @param captured_ms       When the chunk was captured.
  */
-bool live_session_upstream_allowed(live_session_t *s, bool playing, uint32_t now_ms);
+bool live_session_upstream_allowed(live_session_t *s, bool playing, uint32_t now_ms,
+                                   bool captured_playing, uint32_t captured_ms);
 
 /** @brief A mic chunk held speech: the person is still talking. */
 void live_session_note_speech(live_session_t *s, uint32_t now_ms);

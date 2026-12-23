@@ -15,6 +15,7 @@ paths:
   - 'tools/check-typst-docs.py'
   - '.claude/skills/build-guide/**'
   - 'docs/decisions/ADR-021-*'
+wrong-claims: []
 ---
 # The Build-Guide Drift Guard: What May Feed It, and How to Verify a Change to It
 

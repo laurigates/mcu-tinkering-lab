@@ -1,0 +1,20 @@
+# Resettable PTC fuse, 2920. Hold/trip current and voltage per instance. The
+# pack-input size on the socketed robocar and balancebot carriers (#906): 3 A
+# and 4 A hold parts at 16 V and 24 V are ordinary in 2920 and scarce in 1812,
+# which polyfuse-1812 keeps for the smaller branches.
+[part]
+name = "PTC resettable fuse, 2920"
+source = "KiCad 10.0.6 library; body 6.73-7.98 x 4.80-5.44 mm per BHFUSE's BSMD2920 datasheet (revision 2025) fits the hand-solder pads"
+symbol = "Device:Polyfuse"
+footprint = "Fuse:Fuse_2920_7451Metric_Pad2.10x5.45mm_HandSolder"
+
+[stock]
+# The inventory has no fuse category. A PTC sold only as "3 A 24 V" says
+# neither hold nor trip, so it is reported as "rating unknown" (#1315).
+category = "other"
+package = "2920"
+needs = ["voltage", "hold_current", "trip_current"]
+
+[pins]
+"1" = 1
+"2" = 2
