@@ -1,6 +1,6 @@
 # Blueprint
 
-This directory contains [Blueprint Development](https://github.com/laurigates/claude-plugins/tree/main/blueprint-plugin) system state for this project.
+This directory contains [Blueprint Development](https://github.com/laurigates/claude-plugins/tree/main/plugins/blueprint-plugin) system state for this project.
 
 ## What is Blueprint?
 
