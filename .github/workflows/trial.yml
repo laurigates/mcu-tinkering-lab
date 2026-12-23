@@ -1,0 +1,21 @@
+name: apt failover trial
+'on':
+  push:
+    branches:
+    - claude/project-thread-bbqvu2
+permissions: {}
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+    - run: "cat /etc/apt/apt-mirrors.txt\npkgs=(gcc-arm-none-eabi libnewlib-arm-none-eabi\n\
+        \  libstdc++-arm-none-eabi-newlib cmake ninja-build)\nsudo apt-get update\n\
+        for attempt in 1 2 3; do\n  sudo timeout -k 10 $((attempt==1?5:150)) apt-get\
+        \ install -y --no-install-recommends \\\n    --download-only \"${pkgs[@]}\"\
+        \ && break\n  echo \"::warning::apt download attempt $attempt did not finish\"\
+        \n  # The file the image's apt sources name as their mirror list.\n  echo\
+        \ 'http://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt\n\
+        done\nsudo apt-get install -y --no-install-recommends \"${pkgs[@]}\"\n\ncat\
+        \ /etc/apt/apt-mirrors.txt; arm-none-eabi-gcc --version"
+
