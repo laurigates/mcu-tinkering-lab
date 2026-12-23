@@ -26,6 +26,7 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "pytest==9.2.0",
+    "pytest-cov==7.1.0",
     # The version the simulation pins, for the same reason (issue #515).
     "ty==0.0.115",
 ]
@@ -43,3 +44,12 @@ include = ["src"]
 [tool.pytest.ini_options]
 addopts = "--strict-markers --strict-config"
 testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["src"]
+
+[tool.coverage.report]
+# Measured 92 % with mosquitto, as in CI (2026-12-23). CI runs the suite with `--cov`;
+# raise this when coverage rises (#1364).
+fail_under = 88
+show_missing = true

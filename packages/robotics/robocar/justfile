@@ -451,8 +451,8 @@ live-play-devices:
 
 # Offline tests for the Live probe — no key, no network.
 [group: "test"]
-live-probe-test:
-    cd tools/live-probe && uv sync --quiet && uv run pytest -q
+live-probe-test *args:
+    cd tools/live-probe && uv sync --quiet && uv run pytest -q {{args}}
 
 ##########
 # Carrier PCB (hardware/carrier/, KiCad 10) — tools/kicad, ADR-027

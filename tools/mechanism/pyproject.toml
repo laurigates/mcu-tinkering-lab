@@ -18,6 +18,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest==9.2.0",
+    "pytest-cov==7.1.0",
 ]
 
 [tool.uv]
@@ -26,3 +27,12 @@ package = false
 [tool.pytest.ini_options]
 addopts = "--strict-markers --strict-config"
 testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["mechanism"]
+
+[tool.coverage.report]
+# Measured 79 % with libosmesa6, as in CI (2026-12-23). CI runs the suite with `--cov`;
+# raise this when coverage rises (#1364).
+fail_under = 75
+show_missing = true

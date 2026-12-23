@@ -15,8 +15,8 @@ test *args:
 typecheck:
     {{_uv}} ty check src
 
-# What CI runs
-check: typecheck test
+# What CI runs, with `--cov` for the coverage floor
+check *args: typecheck (test args)
 
 [doc("Start the service, the page and the tunnel in containers (needs service.env, page.env, tunnel.env, fees.toml)")]
 up:

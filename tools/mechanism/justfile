@@ -5,9 +5,9 @@
 _root := source_directory() / "../.."
 _run := "cd " + source_directory() + " && PYTHONPATH=" + source_directory() + ":" + _root + "/tools uv run --quiet"
 
-# Unit tests (pytest; the render test skips without off-screen VTK)
-test:
-    {{_run}} pytest -q
+# Unit tests (pytest; the render test skips without off-screen VTK); `--cov` checks the coverage floor, as CI does
+test *args:
+    {{_run}} pytest -q {{args}}
 
 # Mesa's off-screen GL for headless VTK renders (Debian/Ubuntu), and the venv
 setup:

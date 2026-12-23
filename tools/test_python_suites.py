@@ -30,6 +30,9 @@ that job's matrix. What these tests hold:
   through the suites job, a workflow that runs its command and lists its
   directory in its trigger paths, or a pre-commit hook (which `test.yml`'s
   Code Quality job runs on any `tools/**` change).
+- Coverage (#1364): every suite with a uv project runs with `--cov` and has a
+  floor in tools/test_pytest_config.py's COVERAGE_FLOORS, or is listed in
+  NO_COVERAGE with the reason. No `run` overrides the floor.
 - Component host suites (#1077): every `components/<name>/test/` directory
   under packages/ has a Makefile that `just components::test` finds, and a
   change anywhere in that component, or in the shared stubs, selects the
@@ -70,13 +73,22 @@ NOT_IN_CI: dict[str, str] = {
     "tools/switch-controller-usb-test": "a Raspberry Pi USB-gadget probe with no tests",
 }
 
+# Suites with a uv project that CI runs without `--cov`, and why.
+NO_COVERAGE: dict[str, str] = {
+    "robocar-twin-physics": "a few scenarios of the harness robocar-twin measures",
+}
+# Suites whose coverage settings are not in their `dir`'s pyproject.toml.
+COVERAGE_CONFIG: dict[str, str] = {
+    "cadstd": "tools/cadstd/coverage.toml",  # borrows tools/mechanism's venv
+}
+
 INSTALLERS_ONLY_IN_SETUP_ACTION = ("astral-sh/setup-uv", "taiki-e/install-action")
 FORBIDDEN_ACTIONS = ("extractions/setup-just",)
 
 
-def load_script():
+def load_script(name: str = "python-suites"):
     spec = importlib.util.spec_from_file_location(
-        "python_suites", REPO_ROOT / "tools" / "python-suites.py"
+        name.replace("-", "_"), REPO_ROOT / "tools" / f"{name}.py"
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -195,7 +207,7 @@ class Selection(unittest.TestCase):
                     {
                         "name": "glitchtip-bridge",
                         "dir": "tools/glitchtip/bridge",
-                        "run": "just glitchtip::test",
+                        "run": "just glitchtip::test --cov",
                         "apt": "",
                     }
                 ]
@@ -341,10 +353,10 @@ class Manifest(unittest.TestCase):
     def test_just_commands_name_real_recipes(self):
         modules = just_modules()
         for s in self.suites:
-            m = re.fullmatch(r"just ([\w-]+)::([\w-]+)", s["run"])
+            m = re.fullmatch(r"just ([\w-]+)::([\w-]+)( --cov)?", s["run"])
             if not m:
                 continue
-            module, recipe = m.groups()
+            module, recipe, _ = m.groups()
             with self.subTest(suite=s["name"]):
                 self.assertIn(
                     module, modules, f"no `mod {module}` in the root justfile"
@@ -353,6 +365,33 @@ class Manifest(unittest.TestCase):
                 self.assertIsNotNone(
                     body, f"{modules[module]}/justfile has no {recipe} recipe"
                 )
+
+
+class Coverage(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        suites = load_script().load_manifest(MANIFEST)
+        cls.uv_suites = {s["name"]: s for s in suites if "dir" in s}
+        cls.floors = load_script("test_pytest_config").COVERAGE_FLOORS
+
+    def test_every_uv_suite_is_measured_against_a_floor(self):
+        for name, s in self.uv_suites.items():
+            if name in NO_COVERAGE:
+                continue
+            with self.subTest(suite=name):
+                self.assertIn("--cov", s["run"].split())
+                config = COVERAGE_CONFIG.get(name, f"{s['dir']}/pyproject.toml")
+                self.assertIn(config, self.floors, "add a floor to COVERAGE_FLOORS")
+
+    def test_no_run_overrides_the_floor(self):
+        for name, s in self.uv_suites.items():
+            with self.subTest(suite=name):
+                self.assertNotIn("--cov-fail-under", s["run"])
+
+    def test_the_exceptions_name_real_suites(self):
+        for name in (*NO_COVERAGE, *COVERAGE_CONFIG):
+            with self.subTest(suite=name):
+                self.assertIn(name, self.uv_suites)
 
 
 class LockCurrency(unittest.TestCase):
@@ -505,7 +544,10 @@ class SetupAction(unittest.TestCase):
 
 class ToolSuiteCoverage(unittest.TestCase):
     def test_every_tool_test_recipe_runs_in_ci(self):
-        suite_runs = {s["run"] for s in load_script().load_manifest(MANIFEST)}
+        suite_runs = {
+            s["run"].removesuffix(" --cov")
+            for s in load_script().load_manifest(MANIFEST)
+        }
         workflows = {p.name: p.read_text() for p in WORKFLOWS.glob("*.yml")}
         pre_commit = PRE_COMMIT.read_text()
         for module, path in sorted(just_modules().items()):

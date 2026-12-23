@@ -2,7 +2,7 @@
   {
     "name": "enclosure",
     "dir": "tools/enclosure",
-    "run": "just enclosure::test",
+    "run": "just enclosure::test --cov",
     "apt": "libgl1",
     "paths": [
       "tools/enclosure/**",
@@ -14,7 +14,7 @@
   {
     "name": "mechanism",
     "dir": "tools/mechanism",
-    "run": "just mechanism::test",
+    "run": "just mechanism::test --cov",
     "apt": "libgl1 libosmesa6",
     "paths": [
       "tools/mechanism/**",
@@ -25,7 +25,7 @@
   {
     "name": "cadstd",
     "dir": "tools/mechanism",
-    "run": "just cadstd::test",
+    "run": "just cadstd::test --cov",
     "apt": "libgl1",
     "paths": [
       "tools/cadstd/**",
@@ -36,7 +36,7 @@
   {
     "name": "glitchtip-bridge",
     "dir": "tools/glitchtip/bridge",
-    "run": "just glitchtip::test",
+    "run": "just glitchtip::test --cov",
     "paths": [
       "tools/glitchtip/bridge/**",
       "tools/glitchtip/justfile"
@@ -45,7 +45,7 @@
   {
     "name": "robocar-twin",
     "dir": "packages/robotics/robocar/twin/harness",
-    "run": "just robocar-twin::test",
+    "run": "just robocar-twin::test --cov",
     "apt": "libcjson-dev",
     "paths": [
       "packages/robotics/robocar/twin/**",
@@ -73,7 +73,7 @@
   {
     "name": "robocar-concierge",
     "dir": "packages/robotics/robocar/concierge",
-    "run": "just robocar-concierge::check",
+    "run": "just robocar-concierge::check --cov",
     "apt": "mosquitto",
     "paths": [
       "packages/robotics/robocar/concierge/**"
@@ -82,7 +82,7 @@
   {
     "name": "live-probe",
     "dir": "packages/robotics/robocar/tools/live-probe",
-    "run": "cd packages/robotics/robocar/tools/live-probe && uv run pytest -q",
+    "run": "cd packages/robotics/robocar/tools/live-probe && uv run pytest -q --cov",
     "paths": [
       "packages/robotics/robocar/tools/live-probe/**",
       "packages/robotics/robocar/main/voice_persona_table.c",
@@ -101,7 +101,7 @@
   {
     "name": "tts-generator",
     "dir": "packages/audio/gamepad-synth/tools/tts",
-    "run": "just synth::tts-test",
+    "run": "just synth::tts-test --cov",
     "paths": [
       "packages/audio/gamepad-synth/tools/tts/**"
     ]

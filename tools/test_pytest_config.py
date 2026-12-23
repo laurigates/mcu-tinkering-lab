@@ -15,8 +15,8 @@ set only ``testpaths`` and docs/schematics had no pytest section (#1364). So:
   declaration does not hide a misspelling of it.
 - A project that measures coverage in CI holds a floor in its own
   ``[tool.coverage.report] fail_under``, so a local ``pytest --cov`` fails
-  where CI does: melody-detector training, and the robocar simulation since
-  #1408.
+  where CI does. tools/test_python_suites.py fails for a suite in
+  .github/python-suites.json that is not listed here.
 """
 
 from __future__ import annotations
@@ -29,10 +29,19 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 STRICT = ("--strict-markers", "--strict-config")
-# Projects whose CI step runs `pytest --cov` and the lowest floor allowed.
+# Coverage settings of what CI measures with `pytest --cov`, and the lowest
+# floor allowed in each. cadstd has no uv project, so it has a file of its own.
 COVERAGE_FLOORS = {
-    "packages/audio/melody-detector/training": 85,
-    "packages/robotics/robocar/simulation": 90,
+    "packages/audio/gamepad-synth/tools/tts/pyproject.toml": 48,
+    "packages/audio/melody-detector/training/pyproject.toml": 85,
+    "packages/robotics/robocar/concierge/pyproject.toml": 88,
+    "packages/robotics/robocar/simulation/pyproject.toml": 90,
+    "packages/robotics/robocar/tools/live-probe/pyproject.toml": 53,
+    "packages/robotics/robocar/twin/harness/pyproject.toml": 92,
+    "tools/cadstd/coverage.toml": 87,
+    "tools/enclosure/pyproject.toml": 55,
+    "tools/glitchtip/bridge/pyproject.toml": 72,
+    "tools/mechanism/pyproject.toml": 75,
 }
 # Markers pytest itself defines: using them needs no declaration.
 BUILTIN_MARKERS = {
@@ -115,9 +124,9 @@ class PytestConfigTest(unittest.TestCase):
                 self.assertEqual(sorted(declared - used - BUILTIN_MARKERS), [])
 
     def test_coverage_floor_lives_in_the_project(self):
-        for project, floor in COVERAGE_FLOORS.items():
-            with self.subTest(project=project):
-                config, _ = self.projects[project]
+        for path, floor in COVERAGE_FLOORS.items():
+            with self.subTest(config=path):
+                config = tomllib.loads((REPO_ROOT / path).read_text())
                 report = config.get("tool", {}).get("coverage", {}).get("report", {})
                 self.assertGreaterEqual(report.get("fail_under", 0), floor)
 

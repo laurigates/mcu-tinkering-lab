@@ -340,7 +340,7 @@ repos:
         entry: python3 -m unittest tools/test_python_suites.py
         language: system
         pass_filenames: false
-        files: '(^\.github/|^tools/(python-suites|test_python_suites)\.py$|(^|/)(uv\.lock|pyproject\.toml|justfile)$|^\.pre-commit-config\.yaml$|^renovate\.json$|^scripts/install_pkgs\.sh$|^packages/(.*/)?components/[^/]+/tests?/|^packages/components/host-test/)'
+        files: '(^\.github/|^tools/(python-suites|test_python_suites|test_pytest_config)\.py$|(^|/)(uv\.lock|pyproject\.toml|justfile)$|^\.pre-commit-config\.yaml$|^renovate\.json$|^scripts/install_pkgs\.sh$|^packages/(.*/)?components/[^/]+/tests?/|^packages/components/host-test/)'
 
       # Ruff accepts a key placed under the wrong TOML table without a warning
       # (issue #761: select and fixable sat inside [lint.per-file-ignores]).
@@ -354,11 +354,11 @@ repos:
       # pytest projects declare --strict-markers and --strict-config, use the
       # markers they declare, and keep a coverage floor CI measures (#1364).
       - id: pytest-config
-        name: pytest projects are strict about markers and config
+        name: pytest projects are strict about markers and config, and hold a coverage floor
         entry: python3 -m unittest tools/test_pytest_config.py
         language: system
         pass_filenames: false
-        files: '^(tools/test_pytest_config\.py|(.*/)?pyproject\.toml|(.*/)?(tests/.*|test_[^/]*|conftest)\.py)$'
+        files: '^(tools/test_pytest_config\.py|tools/cadstd/coverage\.toml|(.*/)?pyproject\.toml|(.*/)?(tests/.*|test_[^/]*|conftest)\.py)$'
 
       # install-dev-tools and CI install the pinned host tools (#1364).
       - id: dev-tools
