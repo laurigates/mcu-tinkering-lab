@@ -19,6 +19,7 @@
 #include "attention_core.h"
 #include "audio_clip.h"
 #include "audio_player.h"
+#include "auto_volume.h"
 #include "config.h"
 #include "console_handlers.h"
 #include "context.h"
@@ -57,6 +58,7 @@ static const char *TAG = "robocar";
  * `voice ration <n> <seconds>` — at most n hands-free voice-turn requests per window
  * `voice turns [<n>]`          — voice-turn spend; with n, the per-boot ceiling (0 = off)
  * `voice resume`               — reopen a tripped voice-turn ceiling and zero the counters
+ * `voice volume [<pct>|auto|max <pct>]` — hold a volume, follow the room again, its ceiling
  * `voice live [on|off|stop|idle <s>|cap <s>]` — hands-free turns as Gemini Live sessions (ADR-032)
  * `mic` / `mic dump <n>`       — microphone state; dump PCM frames to the console
  * `listen [seconds]`           — one push-to-talk voice turn (record, ask, answer)
@@ -239,8 +241,7 @@ void handle_voice_cmd(const char *buf)
             printf("  speech: allowed now\n");
         }
 
-        printf("  volume: %u%% of full scale (boot default %u%%)\n",
-               (unsigned)audio_player_volume_pct(), (unsigned)AUDIO_VOLUME_PCT);
+        auto_volume_print("  ");
         printf("  usage: voice <slug> | say <text> | name <VoiceName|-> | vary | said\n");
         printf("         voice quiet <s> | budget <n> <s> | repeat <pct> | scene <n>\n");
         printf("         voice loud <db> | sound <db> | vad on|off   (see also: mic)\n");
@@ -249,7 +250,7 @@ void handle_voice_cmd(const char *buf)
         printf("         voice trigger <band%%> <db> <ms>  what starts one (see `mic`)\n");
         printf("         voice ration <n> <s> | turns <n> | resume   what voice turns may spend\n");
         printf("         voice live on|off|stop | idle <s> | cap <s>   Gemini Live sessions\n");
-        printf("         voice volume <pct>   amplitude, not loudness: halving = -6 dB\n");
+        printf("         voice volume <pct> | auto | max <pct>   amplitude: halving = -6 dB\n");
         printf("         voice fx [on|off|body <10..200>|metal <0..85>|drive <10..400>]\n");
         printf(
             "                              retro-robot body resonance; body is TENTHS of a ms\n");
@@ -258,27 +259,27 @@ void handle_voice_cmd(const char *buf)
 
     if (strcmp(op, "volume") == 0) {
         unsigned pct = 0;
-        if (sscanf(buf, "voice volume %u", &pct) != 1 || pct > AUDIO_VOLUME_PCT_MAX) {
-            printf("voice: usage: voice volume <0..%u>  (now %u%%)\n",
-                   (unsigned)AUDIO_VOLUME_PCT_MAX, (unsigned)audio_player_volume_pct());
-            return;
+        char sub[8] = {0};
+        if (sscanf(buf, "voice volume max %u", &pct) == 1 && pct <= AUDIO_VOLUME_PCT_MAX) {
+            auto_volume_set_max((uint8_t)pct);
+        } else if (sscanf(buf, "voice volume %7s", sub) == 1 && strcmp(sub, "auto") == 0) {
+            auto_volume_release();
+        } else if (sscanf(buf, "voice volume %u", &pct) == 1 && pct <= AUDIO_VOLUME_PCT_MAX) {
+            auto_volume_hold((uint8_t)pct);
+        } else {
+            printf("voice: usage: voice volume <0..%u> | auto | max <0..%u>\n",
+                   (unsigned)AUDIO_VOLUME_PCT_MAX, (unsigned)AUDIO_VOLUME_PCT_MAX);
         }
-        audio_player_set_volume_pct((uint8_t)pct);
-        /* Reported as a ratio against the boot default rather than in dB: the
-         * dB would need log10() and a %f, and a float print is silently wrong
-         * if CONFIG_NEWLIB_NANO_FORMAT is ever turned on. The conversion worth
-         * remembering is fixed anyway and lives in the usage line — halving the
-         * percent is -6 dB, and an ear reads about -10 dB as half as loud. */
-        printf("voice: volume=%u%% of full scale (boot default %u%%, so %u/100 of it)\n",
-               (unsigned)audio_player_volume_pct(), (unsigned)AUDIO_VOLUME_PCT,
-               (unsigned)((audio_player_volume_pct() * 100U) / AUDIO_VOLUME_PCT));
+        /* Percent, not dB: %f is silently wrong under CONFIG_NEWLIB_NANO_FORMAT.
+         * Halving the percent is -6 dB; an ear reads about -10 dB as half as loud. */
+        auto_volume_print("voice: ");
         return;
     }
 
     /* The retro-robot body resonance. Every parameter is an INTEGER on the
      * console even though the effect is float internally: printing a float
      * needs %f, and %f is silently wrong under CONFIG_NEWLIB_NANO_FORMAT — the
-     * same reason `voice volume` reports a ratio rather than dB. Body is in
+     * same reason `voice volume` reports percent rather than dB. Body is in
      * tenths of a millisecond, the other two in percent.
      *
      * Not persisted, like every other knob here: a boot comes up at the

@@ -13,6 +13,7 @@
 #include "ambient_audio.h"
 #include "ambient_listener_core.h"
 #include "audio_player.h"
+#include "auto_volume.h"
 #include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -142,6 +143,7 @@ static void ambient_listener_task(void *arg)
 
         const ambient_listener_heard_t heard =
             ambient_listener_core_hear(&s_core, s_frame, got, NULL, t);
+        auto_volume_note(heard.floor_db, t);
 
         /* Per-frame logging is DEBUG only: this loop runs at ~15 Hz and an INFO
          * line per frame would bury every other message in the monitor. The

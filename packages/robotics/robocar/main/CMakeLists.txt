@@ -41,6 +41,8 @@ idf_component_register(
         "sound_clips_core.c"
         "sound_clips.c"
         "audio_player.c"
+        "auto_volume.c"
+        "auto_volume_core.c"
         "mic_pdm.c"
         "mic_ring_core.c"
         "core_load.c"

@@ -42,7 +42,8 @@ targeting).
 | `plan-wake-scene` | `PLAN_WAKE_SCENE` | 6 | 0..255 | `plan scene` |
 | `plan-wake-range-cm` | `PLAN_WAKE_RANGE_CM` | 20 | 0..255 | `plan range` |
 | `voice-scene-threshold` | `VOICE_SCENE_THRESHOLD` | 8 | 0..255 | `voice scene` |
-| `voice-volume-pct` | `VOICE_VOLUME_PCT` | 30 | 0..100 | `voice volume` |
+| `voice-volume-pct` (in a quiet room) | `VOICE_VOLUME_PCT` | 30 | 0..100 | `voice volume` |
+| `voice-volume-max-pct` (in a noisy one) | `VOICE_VOLUME_MAX_PCT` | 60 | 0..100 | `voice volume max` |
 | `voice-fx-body` | `VOICE_FX_BODY` (0.1 ms) | 65 | 10..200 | `voice fx body` |
 | `voice-fx-metal` | `VOICE_FX_METAL` (%) | 72 | 0..85 | `voice fx metal` |
 | `voice-fx-drive` | `VOICE_FX_DRIVE` (%) | 150 | 10..400 | `voice fx drive` |

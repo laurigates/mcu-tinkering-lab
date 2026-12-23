@@ -399,6 +399,19 @@ target_link_libraries(test_ambient_audio PRIVATE Threads::Threads m)
 add_test(NAME ambient_audio COMMAND test_ambient_audio)
 
 # -----------------------------------------------------------------------------
+# auto_volume_core (the volume follows the room's noise floor, issue #966)
+#
+# The owner's setting and ceiling as bounds, the console hold, and the inputs
+# that must not move the volume: a dropout, a dead microphone, a noisy boot.
+# -----------------------------------------------------------------------------
+add_executable(test_auto_volume_core
+    "${MAIN_SRC_DIR}/auto_volume_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_auto_volume_core.c"
+)
+target_link_libraries(test_auto_volume_core PRIVATE Threads::Threads m)
+add_test(NAME auto_volume_core COMMAND test_auto_volume_core)
+
+# -----------------------------------------------------------------------------
 # plan_budget (the hard ceiling on planner spend)
 #
 # Pure C with no clock at all. The cases worth pinning are the ones that only

@@ -168,6 +168,7 @@ One line per rule. Each group's doc has the full reasoning and the tests that ho
 - Speech travels through `speech_queue`, separate from `goal_t`.
 - Hands-free voice turns are rationed by `voice_budget`, which counts requests (#623).
 - Phrase-shaped flavour (openers, fillers) goes in the persona's `openers`/`shapes` pools; `text_brief` describes the register.
+- `audio_player_set_volume_pct()` has one caller, `auto_volume.c`: the console holds, a flag sets the bounds, and the room moves the volume only between them.
 - `voice_fx_core.c` is a full-bandwidth comb plus saturation, and the comb keeps its `(1-g)` input trim.
 - `tts_style` names audible traits (enunciation, tempo, held geminates), not an era.
 - To stop repetition, withhold the `speak` tool and re-check the reply against the recall ring.
