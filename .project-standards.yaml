@@ -8,7 +8,7 @@ last_audit: "2026-12-01"
 components:
   justfile: pass         # root help/test/build/clean recipes
   makefile: pass         # thin wrapper over just
-  pre-commit: warn       # clang-format v18 and ruff v0.16 behind upstream (Renovate dashboard)
+  pre-commit: warn       # ruff behind upstream (Renovate dashboard)
   linting: warn          # ruff pinned at three versions; two pyprojects don't extend ruff.toml; cppcheck advisory in CI
   formatting: warn       # two pyprojects override the root ruff format settings
   editor: pass
