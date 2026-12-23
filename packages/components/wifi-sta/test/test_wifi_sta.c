@@ -71,6 +71,13 @@ static void test_init_starts_the_radio_without_joining(void)
     fake_post(WIFI_EVENT, WIFI_EVENT_STA_START, NULL);
     TEST_ASSERT_EQUAL_INT(0, fake.connects);
 
+    /* The join refused before this is still owed an answer, until a new request. */
+    TEST_ASSERT_EQUAL_INT(ESP_FAIL, wifi_link_wait_connected(WIFI_LINK_WAIT_FOREVER));
+    fake.scan_err = ESP_FAIL;
+    TEST_ASSERT_EQUAL_INT(ESP_FAIL, wifi_link_scan_start());
+    fake.scan_err = ESP_OK;
+    TEST_ASSERT_FALSE(wifi_link_failed());
+
     int starts = fake.starts;
     TEST_ASSERT_EQUAL_INT(ESP_OK, wifi_link_init("my-box"));
     TEST_ASSERT_EQUAL_INT(starts, fake.starts);

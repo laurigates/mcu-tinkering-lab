@@ -325,6 +325,9 @@ esp_err_t wifi_link_wait_connected(uint32_t timeout_ms)
     if (!s_started) {
         return ESP_ERR_INVALID_STATE;
     }
+    if (s_refused) {
+        return ESP_FAIL;
+    }
     const TickType_t ticks =
         timeout_ms == WIFI_LINK_WAIT_FOREVER ? portMAX_DELAY : pdMS_TO_TICKS(timeout_ms);
     const EventBits_t bits =
@@ -340,6 +343,7 @@ esp_err_t wifi_link_scan_start(void)
     if (!s_started) {
         return ESP_ERR_INVALID_STATE;
     }
+    s_refused = false;
     if (s_scan_running) {
         return ESP_OK; /* its results serve this request too */
     }
