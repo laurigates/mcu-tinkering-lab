@@ -23,7 +23,7 @@ static const char *TAG = "mic_pdm";
  *  chunk. */
 #define MIC_DMA_DESC_NUM 8
 #define MIC_DMA_FRAME_NUM 512
-_Static_assert(MIC_DMA_DESC_NUM *MIC_DMA_FRAME_NUM * 1000 / MIC_SAMPLE_RATE_HZ ==
+_Static_assert(MIC_DMA_DESC_NUM * MIC_DMA_FRAME_NUM * 1000 / MIC_SAMPLE_RATE_HZ ==
                    MIC_PDM_BACKLOG_MS,
                "MIC_PDM_BACKLOG_MS must state the RX DMA depth as time");
 
