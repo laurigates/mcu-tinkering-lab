@@ -26,13 +26,7 @@
 #define CAMERA_JPEG_QUALITY 10            // 0-63 (lower = higher quality)
 #define CAMERA_CAPTURE_INTERVAL_MS 5000   // Capture every 5 seconds
 
-// Motor Control Configuration (Mock for testing)
-#define MOTOR_LEFT_FORWARD_PIN 12
-#define MOTOR_LEFT_BACKWARD_PIN 13
-#define MOTOR_RIGHT_FORWARD_PIN 14
-#define MOTOR_RIGHT_BACKWARD_PIN 15
-#define MOTOR_PWM_FREQUENCY 1000
-#define MOTOR_PWM_RESOLUTION 8
+// Motor control is simulated; no pins are assigned
 #define MOTOR_DEFAULT_SPEED 180  // 0-255
 
 // System Configuration
