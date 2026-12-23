@@ -33,7 +33,7 @@ typedef struct {
     link_session_stats_t session;
     uint32_t line_errors;  // framing, parity, break or overrun, per byte
     uint32_t overflow;     // bytes dropped because core 0 did not poll in time
-    uint32_t queue_full;   // commands core 1's queue had no room for
+    uint32_t queue_full;   // of session.commands, those core 1's queue had no room for
 } link_status_t;
 
 link_status_t link_uart_get_status(void);

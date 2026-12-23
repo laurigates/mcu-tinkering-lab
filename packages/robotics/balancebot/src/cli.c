@@ -1092,7 +1092,7 @@ static void cmd_link(const char *arg)
     print_link(&st);
     printf("commands: %lu to core 1; dropped: %lu link off, %lu not balancing, %lu stale, "
            "%lu queue full\n",
-           (unsigned long)st.session.commands, (unsigned long)st.session.ignored,
+           (unsigned long)(st.session.commands - st.queue_full), (unsigned long)st.session.ignored,
            (unsigned long)st.session.idle, (unsigned long)st.session.stale,
            (unsigned long)st.queue_full);
     printf("frames:   %lu ok, %lu corrupt, %lu oversize, %lu invalid, %lu refused, %lu lost\n",

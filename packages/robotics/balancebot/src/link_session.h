@@ -30,7 +30,7 @@ typedef enum {
 } link_peer_t;
 
 typedef struct {
-    uint32_t commands;  // handed to core 1
+    uint32_t commands;  // given to the caller to queue for core 1
     uint32_t ignored;   // received while the link is off
     uint32_t idle;      // DRIVE or STOP while not balancing
     uint32_t stale;     // DRIVE that ran out before core 0 read it
