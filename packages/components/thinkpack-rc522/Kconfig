@@ -1,0 +1,24 @@
+menu "RC522 NFC reader (thinkpack-rc522)"
+
+    choice THINKPACK_RC522_BOARD
+        prompt "Board the RC522 is wired to"
+        default THINKPACK_RC522_BOARD_UNSET
+        help
+            Selects the SPI and reset pins the driver claims. Every project
+            that uses the reader sets this in its sdkconfig.defaults, and a
+            project that includes thinkpack_rc522.h without setting it does
+            not compile. Projects that only find the component on their
+            component path leave it unset, and the driver is not built.
+
+        config THINKPACK_RC522_BOARD_UNSET
+            bool "Not set (no reader)"
+
+        config THINKPACK_RC522_BOARD_XIAO_ESP32S3
+            bool "XIAO ESP32-S3: SCK=7 MISO=8 MOSI=9 CS=5 RST=4"
+
+        config THINKPACK_RC522_BOARD_SUPERMINI
+            bool "ESP32-S3 SuperMini: SCK=12 MISO=13 MOSI=11 CS=10 RST=14"
+
+    endchoice
+
+endmenu
