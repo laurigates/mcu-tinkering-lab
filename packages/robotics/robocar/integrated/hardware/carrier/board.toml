@@ -28,7 +28,9 @@ paper = "A2"
 # The schematic's frames, in reading order (kicad.layout). `parts` lists
 # references, or a [blocks.<id>] of hardware.toml for all its parts; the first
 # part not yet drawn starts the next piece of the drawing. A part left out goes
-# to a frame of its own, "Other parts".
+# to a frame of its own, "Other parts". `width` is where a frame's pieces wrap, mm:
+# the amplifier's is set so that the frames fit A2 in this order. When they do
+# not fit, the writer packs them tallest first.
 [[schematic.groups]]
 title = "Pack input"
 parts = ["J3", "input", "R28", "R29", "C22"]
@@ -68,6 +70,7 @@ parts = ["U9", "J18", "C6"]
 [[schematic.groups]]
 title = "Speaker amplifier"
 parts = ["U8", "J19", "FB1", "C3", "C17", "C18"]
+width = 120.0
 
 [[schematic.groups]]
 title = "Buzzer"
