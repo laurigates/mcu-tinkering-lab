@@ -32,7 +32,7 @@ testpaths = ["tests"]
 source = ["mechanism"]
 
 [tool.coverage.report]
-# Measured 79 % with libosmesa6, as in CI (2026-12-23). CI runs the suite with `--cov`;
+# Measured 79 % with libosmesa6 and ffmpeg, as in CI (2026-12-23). CI runs the suite with `--cov`;
 # raise this when coverage rises (#1364).
 fail_under = 75
 show_missing = true

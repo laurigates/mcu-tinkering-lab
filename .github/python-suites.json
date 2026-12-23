@@ -15,7 +15,7 @@
     "name": "mechanism",
     "dir": "tools/mechanism",
     "run": "just mechanism::test --cov",
-    "apt": "libgl1 libosmesa6",
+    "apt": "libgl1 libosmesa6 ffmpeg",
     "paths": [
       "tools/mechanism/**",
       "tools/cadstd/**",
