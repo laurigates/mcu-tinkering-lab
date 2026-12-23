@@ -18,7 +18,18 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "anthropic==2.25.0",
+    "pillow==13.0.0",
     "pytest==9.2.0",
+]
+# The claude adapter and the judge (`just robocar-twin::matrix`). In `dev` too,
+# for the tests; a scripted run never imports it.
+live = [
+    "anthropic==2.25.0",
+]
+# Decoding the frame dumps in a serial log (`just robocar-twin::capture`).
+capture = [
+    "pillow==13.0.0",
 ]
 
 [project.scripts]
