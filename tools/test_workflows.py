@@ -1707,6 +1707,47 @@ class CppcheckGateTest(unittest.TestCase):
         slow = {k: v for k, v in jobs.items() if not isinstance(v, int) or v > 45}
         self.assertEqual(slow, {}, "set timeout-minutes on the job")
 
+    def run_toolchain_step(self, slow_attempts: int) -> list[str]:
+        """Run _ci-build-pico.yml's install step with a stub sudo whose first
+        ``slow_attempts`` downloads are cut off. Returns the sudo commands."""
+        steps = load("_ci-build-pico.yml")["jobs"]["build"]["steps"]
+        (step,) = [s for s in steps if s.get("name") == "Install ARM toolchain"]
+        with tempfile.TemporaryDirectory() as scratch:
+            stub = Path(scratch) / "sudo"
+            stub.write_text(
+                "#!/usr/bin/env bash\n"
+                'case "$1" in\n'
+                '  tee) echo "tee $2 $(cat)" >> "$STUB_LOG" ;;\n'
+                '  *) echo "$*" >> "$STUB_LOG" ;;\n'
+                "esac\n"
+                '[ "$1" != timeout ] ||\n'
+                '  [ "$(grep -c ^timeout "$STUB_LOG")" -gt "$STUB_SLOW" ] || exit 124\n'
+            )
+            stub.chmod(0o755)
+            log = Path(scratch) / "log"
+            proc = subprocess.run(
+                ["bash", "-e", "-c", step["run"]],
+                env={
+                    **os.environ,
+                    "PATH": f"{scratch}{os.pathsep}{os.environ['PATH']}",
+                    "STUB_LOG": str(log),
+                    "STUB_SLOW": str(slow_attempts),
+                },
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            return [line.split()[0] for line in log.read_text().splitlines()]
+
+    def test_a_slow_toolchain_download_moves_to_another_mirror(self):
+        # The runner's Azure mirror served one #1447 build at 100 kB/s through
+        # three attempts and the final install, so a retry there is no cure.
+        self.assertEqual(self.run_toolchain_step(0), ["apt-get", "timeout", "apt-get"])
+        self.assertEqual(
+            self.run_toolchain_step(1),
+            ["apt-get", "timeout", "tee", "timeout", "apt-get"],
+        )
+
     def test_the_report_uploads_on_failure_too(self):
         steps = load("test.yml")["jobs"]["lint-c"]["steps"]
         (upload,) = [s for s in steps if "upload-artifact" in str(s.get("uses", ""))]

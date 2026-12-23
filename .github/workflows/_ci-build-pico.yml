@@ -48,9 +48,10 @@ jobs:
           ref: ${{ inputs.ref }}
 
       - name: Install ARM toolchain
-        # 624 MB, one package of it 487 MB, and the mirror stalled on that one
-        # in three builds of #1447. Only the download is cut off and retried:
-        # apt resumes a partial file, and stopping an install could break dpkg.
+        # 624 MB, and the runner's Azure mirror stalled or ran at 100 kB/s in
+        # four builds of #1447, through every retry. So a slow download is cut
+        # off and moved to Ubuntu's own archive. Only the download: apt resumes
+        # a partial file, and stopping an install could break dpkg.
         run: |
           pkgs=(gcc-arm-none-eabi libnewlib-arm-none-eabi
             libstdc++-arm-none-eabi-newlib cmake ninja-build)
@@ -59,6 +60,8 @@ jobs:
             sudo timeout -k 10 150 apt-get install -y --no-install-recommends \
               --download-only "${pkgs[@]}" && break
             echo "::warning::apt download attempt $attempt did not finish"
+            # The file the image's apt sources name as their mirror list.
+            echo 'https://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt
           done
           sudo apt-get install -y --no-install-recommends "${pkgs[@]}"
 
