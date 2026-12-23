@@ -207,7 +207,7 @@ def check_drawing(path: Path) -> None:
         tag = element.tag.rpartition("}")[2]
         if tag not in SVG_ELEMENTS:
             raise PlanError(f"{path.name}: <{tag!a}> is not allowed in a drawing")
-        styles = [element.text or ""] if tag == "style" else []
+        styles = ["".join(element.itertext())] if tag == "style" else []
         for name, value in element.attrib.items():
             local = name.rpartition("}")[2].lower()
             if local.startswith("on") or (

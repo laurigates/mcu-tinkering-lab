@@ -238,6 +238,7 @@ class CheckTest(unittest.TestCase):
             ('<use x:href="https://x.example/a.svg#a"/>', "href"),
             ('<rect fill="url(https://x.example/a)"/>', "elsewhere"),
             ("<style>@import 'https://x.example'</style>", "elsewhere"),
+            ("<style><g/>@import 'https://x.example'</style>", "elsewhere"),
             ("<g>", "not valid"),
         ]:
             self.refuse("renders/x.svg", svg.format(body), words)
