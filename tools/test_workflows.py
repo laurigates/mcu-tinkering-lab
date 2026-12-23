@@ -35,7 +35,8 @@ What the tests hold:
   run here against the repo's own files, picks balancebot, skips an ESP-IDF
   component, and selects nothing for a tag older than project-matrix.json.
 - build-firmware.yml ends with a ``report-failure`` job that needs every
-  other job and runs on ``failure()``. Its step, run here with a stub ``gh``,
+  other job and runs when one fails or times out (a timed-out job ends
+  ``cancelled``, issue #1447). Its step, run here with a stub ``gh``,
   opens an issue naming the tag, the failed jobs and the run, or comments on
   the open issue with the same title (issue #1181).
 - release-please.yml calls the org's reusable workflow (issue #1364), under a
@@ -81,7 +82,8 @@ What the tests hold:
   ``.claude/hooks/``, any root file but Markdown) runs on a PR
   that changes only that file: test.yml's ``any-code`` filter covers the file,
   or an always-on job in test.yml runs the hook (issue #1089). Every job
-  reaches Test Summary's failure check, the C/C++ lint included: cppcheck
+  reaches Test Summary's failure check, which also fails on a job that timed
+  out (``cancelled``, issue #1447), the C/C++ lint included: cppcheck
   fails the job on a finding, as ``just lint-c`` does locally (#1364).
 - Each action is used at one version across the workflows and composite
   actions, read from the tag or from a SHA pin's ``# vX.Y.Z`` comment
@@ -593,7 +595,12 @@ class ReleaseFailureReportTest(unittest.TestCase):
         self.job = self.jobs[self.JOB]
 
     def test_it_runs_after_any_job_fails(self):
-        self.assertEqual(str(self.job.get("if")).strip(), "failure()")
+        # A job that hits its timeout-minutes ends "cancelled", which failure()
+        # does not see (#1447).
+        self.assertEqual(
+            str(self.job.get("if")).strip(),
+            "failure() || contains(needs.*.result, 'cancelled')",
+        )
         self.assertEqual(needs_of(self.job), set(self.jobs) - {self.JOB})
         self.assertEqual(
             self.job.get("permissions"), {"actions": "read", "issues": "write"}
@@ -651,6 +658,26 @@ class ReleaseFailureReportTest(unittest.TestCase):
         self.assertIn("Attach Pico SDK firmware to the release", body)
         self.assertIn("https://example.invalid/runs/42", body)
         self.assertFalse([c for c in calls if c[:2] == ["issue", "comment"]])
+
+    def test_it_names_a_job_that_timed_out(self):
+        (api,) = [c for c in self.run_report([]) if c[:1] == ["api"]]
+        jobs = [
+            {"name": "Build balancebot", "conclusion": "cancelled"},
+            {"name": "Build robocar", "conclusion": "failure"},
+            {"name": "Resolve tag", "conclusion": "success"},
+            {"name": "Attach firmware", "conclusion": "skipped"},
+        ]
+        proc = subprocess.run(
+            ["jq", "-r", api[api.index("--jq") + 1]],
+            input=json.dumps({"jobs": jobs}),
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        self.assertEqual(
+            proc.stdout.splitlines(),
+            ["Build balancebot (cancelled or timed out)", "Build robocar"],
+        )
 
     def test_a_repeat_failure_comments_on_the_open_issue(self):
         calls = self.run_report([])
@@ -1625,6 +1652,29 @@ class TestSuiteTest(unittest.TestCase):
                 gated = f"needs.{job_id}.result" in loop
                 self.assertEqual(gated, job_id not in ADVISORY_JOBS)
 
+    def test_the_summary_fails_on_a_job_that_failed_or_timed_out(self):
+        # A job that hits its timeout-minutes ends "cancelled", not "failure".
+        # Test Summary is the one required check, so letting that through
+        # would merge code the job never checked (#1447).
+        script = self.jobs["test-summary"]["steps"][-1]["run"]
+        for result, code in (
+            ("success", 0),
+            ("skipped", 0),
+            ("failure", 1),
+            ("cancelled", 1),
+        ):
+            with self.subTest(result=result), tempfile.TemporaryDirectory() as scratch:
+                run = script.replace("${{ needs.lint-c.result }}", result)
+                run = re.sub(r"\$\{\{ needs\.[\w-]+\.result \}\}", "success", run)
+                self.assertNotIn("${{", run)
+                proc = subprocess.run(
+                    ["bash", "-e", "-c", run],
+                    env={**os.environ, "GITHUB_STEP_SUMMARY": f"{scratch}/summary"},
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(proc.returncode, code, proc.stdout + proc.stderr)
+
 
 class CppcheckGateTest(unittest.TestCase):
     """test.yml's C/C++ Linting fails on a cppcheck finding (#1364). It ran
@@ -1734,6 +1784,8 @@ class ClangFormatPinTest(unittest.TestCase):
         ]
         c_code = yaml.safe_load(filter_step["with"]["filters"])["c-code"]
         self.assertIn(".pre-commit-config.yaml", c_code)
+        # cquality.sh hands cppcheck this library file.
+        self.assertIn("tools/cppcheck-esp-idf.cfg", c_code)
 
 
 class SimulationCoverageTest(unittest.TestCase):
