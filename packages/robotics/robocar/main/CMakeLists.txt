@@ -90,6 +90,7 @@ idf_component_register(
         "store_file.c"
         "memory_core.c"
         "memory_store.c"
+        "memory_voice_core.c"
         "wall_clock.c"
         "self_report.c"
         "credentials_loader.c"

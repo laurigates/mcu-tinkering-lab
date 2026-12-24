@@ -32,12 +32,12 @@
  *  the JSON skeleton: keys, the system prompt, the current prompt and the
  *  history replies. The system prompt is heap-built with no fixed cap; the
  *  longest persona's is about 1.5 kB with a 32-byte name (test_voice_prompts
- *  prints each). With a full history ring of SPEECH_TEXT_MAX replies and a
- *  2048-byte system prompt the skeleton prints to ~4.2 kB unescaped; this is
- *  nearly twice that, so escaped quotes and newlines still fit. test_request_body_peak_is_one_copy
- * checks that the unescaped worst case fits without the print buffer growing; the escaped case is
- * not tested, and overflowing the headroom costs peak memory, not correctness (cJSON grows the
- * buffer). */
+ *  prints each), and the told facts add up to 1.2 kB (memory_voice_core.h). With
+ *  a full history ring of SPEECH_TEXT_MAX replies and a 3072-byte system prompt
+ *  the skeleton prints to ~5.2 kB unescaped, which leaves room for escaped quotes and newlines.
+ * test_request_body_peak_is_one_copy checks that the unescaped worst case fits without the print
+ * buffer growing; the escaped case is not tested, and overflowing the headroom costs peak memory,
+ * not correctness (cJSON grows the buffer). */
 #define VOICE_HISTORY_BODY_HEADROOM (8 * 1024)
 
 typedef struct {
@@ -240,6 +240,13 @@ bool voice_history_build_contents(cJSON *contents, const char *prompt_text, cons
  */
 char *voice_history_build_system_prompt(const char *name, const char *text_brief,
                                         const char *tag_brief);
+
+/**
+ * @brief Append @p extra to a heap string, growing it.
+ * @return The grown string, or @p text unchanged when @p extra is NULL or
+ *         empty or memory runs out. NULL only for a NULL @p text.
+ */
+char *voice_history_append(char *text, const char *extra);
 
 char *voice_history_build_request_body(const char *name, const char *sys_prompt,
                                        const reactive_telemetry_t *tele, bool has_telemetry,

@@ -244,6 +244,21 @@ char *voice_history_build_system_prompt(const char *name, const char *text_brief
         brief, has_tags ? " " : "", has_tags ? tag_brief : "", robot_name);
 }
 
+char *voice_history_append(char *text, const char *extra)
+{
+    if (!text || !extra || extra[0] == '\0') {
+        return text;
+    }
+    const size_t len = strlen(text);
+    const size_t more = strlen(extra);
+    char *grown = realloc(text, len + more + 1);
+    if (!grown) {
+        return text;
+    }
+    memcpy(grown + len, extra, more + 1);
+    return grown;
+}
+
 /** Attach @p value under @p key WITHOUT copying it. The caller's string must
  *  outlive the tree; a reference item never frees what it points at. */
 static bool add_string_reference(cJSON *object, const char *key, const char *value)

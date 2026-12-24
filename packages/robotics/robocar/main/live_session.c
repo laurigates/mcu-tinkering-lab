@@ -52,6 +52,8 @@
 #include "live_proto.h"
 #include "live_session_core.h"
 #include "live_tools_core.h"
+#include "memory_store.h"
+#include "memory_voice_core.h"
 #include "mic_pdm.h"
 #include "model_select.h"
 #include "sdkconfig.h"
@@ -522,18 +524,21 @@ static char *build_setup(void)
     static EXT_RAM_BSS_ATTR char
         lines[CONTEXT_CLAUSE_MAX]; /* voice-turn task only; off its stack */
     if (context_lines(lines, sizeof(lines)) > 0u) {
-        static const char k_head[] =
+        instruction = voice_history_append(
+            instruction,
             "\nSaid near you in the last few minutes, oldest first (for context; do not "
-            "repeat it back): ";
-        const size_t len = strlen(instruction);
-        char *grown = realloc(instruction, len + sizeof(k_head) + strlen(lines));
-        if (grown != NULL) {
-            instruction = grown;
-            memcpy(instruction + len, k_head, sizeof(k_head));
-            strcat(instruction, lines);
-            ESP_LOGI(TAG, "setup carries recent context: %s", lines);
-        }
+            "repeat it back): ");
+        instruction = voice_history_append(instruction, lines);
+        /* Its length only: what people said must not reach GlitchTip with the
+         * last log lines (ADR-047 §7). `voice` prints the lines. */
+        ESP_LOGI(TAG, "setup carries recent context (%u B)", (unsigned)strlen(lines));
     }
+    /* What people told him in earlier conversations (ADR-047 §5). */
+    static EXT_RAM_BSS_ATTR char memory[MEMORY_CLAUSE_MAX]; /* voice-turn task only */
+    const size_t memory_len = memory_store_voice_clause(memory, sizeof(memory));
+    instruction = voice_history_append(instruction, MEMORY_NO_STORE_LINE);
+    instruction = voice_history_append(instruction, memory);
+    ESP_LOGI(TAG, "setup carries told facts (%u B)", (unsigned)memory_len);
     /* CONFIG_ROBOCAR_MODEL_LIVE, or the `model-live` flag (model_select.h). */
     char model[MODEL_ID_MAX];
     model_select_get(MODEL_ROLE_LIVE, model, sizeof(model));

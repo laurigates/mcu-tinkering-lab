@@ -38,6 +38,8 @@
 #include "gemini_parse.h"
 #include "http_timing.h"
 #include "live_session.h"
+#include "memory_store.h"
+#include "memory_voice_core.h"
 #include "mic_pdm.h"
 #include "model_select.h"
 #include "motor_controller.h"
@@ -448,7 +450,9 @@ static void run_turn(uint32_t window_ms, bool vad)
     }
 
     const uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000);
-    char *body = voice_turn_core_build_body(voice_persona_get(), b64, b64_jpeg, &tele,
+    static EXT_RAM_BSS_ATTR char memory[MEMORY_CLAUSE_MAX]; /* this task only; off its stack */
+    memory_store_voice_clause(memory, sizeof(memory));
+    char *body = voice_turn_core_build_body(voice_persona_get(), memory, b64, b64_jpeg, &tele,
                                             has_telemetry, &body_state, now_ms);
 
     /* The body now holds the only other copy (the cJSON tree only referenced

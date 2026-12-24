@@ -12,6 +12,7 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
+#include "memory_voice_core.h"
 #include "nvs.h"
 #include "quest_store.h"
 #include "store_file.h"
@@ -130,6 +131,16 @@ void memory_store_unlock(bool changed)
     if (wake) {
         quest_store_wake();
     }
+}
+
+size_t memory_store_voice_clause(char *out, size_t cap)
+{
+    memory_t *m = memory_store_enabled() ? memory_store_lock() : NULL;
+    const size_t n = memory_voice_clause(m, out, cap);
+    if (m != NULL) {
+        memory_store_unlock(false);
+    }
+    return n;
 }
 
 /* ---- quest_store's task -------------------------------------------------- */

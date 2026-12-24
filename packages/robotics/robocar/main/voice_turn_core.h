@@ -171,13 +171,15 @@ bool voice_turn_core_drop_if_too_little(bool vad, bool enough_speech);
  *        telemetry, body state, frame and clip (voice_history_build_*()).
  *
  * @param persona  The current persona; NULL speaks as "Robocar" with no brief.
+ * @param memory   The told facts (memory_voice_clause()), appended to the
+ *                 system prompt; NULL or empty for none.
  * @return Heap string the caller frees, or NULL on allocation failure. Takes
  *         ownership of nothing.
  */
-char *voice_turn_core_build_body(const voice_persona_t *persona, const char *b64_wav,
-                                 const char *b64_jpeg, const reactive_telemetry_t *tele,
-                                 bool has_telemetry, const voice_body_t *body_state,
-                                 uint32_t now_ms);
+char *voice_turn_core_build_body(const voice_persona_t *persona, const char *memory,
+                                 const char *b64_wav, const char *b64_jpeg,
+                                 const reactive_telemetry_t *tele, bool has_telemetry,
+                                 const voice_body_t *body_state, uint32_t now_ms);
 
 /**
  * @brief Charge one request against the voice budget, immediately before the

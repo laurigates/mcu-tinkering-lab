@@ -508,6 +508,19 @@ add_executable(test_memory_core
 target_link_libraries(test_memory_core PRIVATE Threads::Threads m)
 add_test(NAME memory_core COMMAND test_memory_core)
 
+# memory_voice_core: the facts in a voice conversation's instruction (ADR-047 §5)
+add_executable(test_memory_voice_core
+    "${MAIN_SRC_DIR}/memory_voice_core.c"
+    "${MAIN_SRC_DIR}/memory_core.c"
+    "${MAIN_SRC_DIR}/quest_log_core.c"
+    "${MAIN_SRC_DIR}/dialogue_style.c"
+    "${MAIN_SRC_DIR}/speech_tags.c"
+    "${MAIN_SRC_DIR}/sound_clips_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_memory_voice_core.c"
+)
+target_link_libraries(test_memory_voice_core PRIVATE Threads::Threads m)
+add_test(NAME memory_voice_core COMMAND test_memory_voice_core)
+
 # store_file: whole-file load and replace, and each state a power loss leaves
 add_executable(test_store_file
     "${MAIN_SRC_DIR}/store_file.c"

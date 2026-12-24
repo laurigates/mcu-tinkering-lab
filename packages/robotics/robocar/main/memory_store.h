@@ -46,6 +46,10 @@ bool memory_store_enabled(void);
 /** Set the switch, for this boot and in NVS. Not from a PSRAM-stack task. */
 esp_err_t memory_store_set_enabled(bool enabled);
 
+/** The facts as a voice conversation's instruction carries them
+ *  (memory_voice_clause()). Empty while memory is off, empty or unavailable. */
+size_t memory_store_voice_clause(char *out, size_t cap);
+
 /* ---- For quest_store.c's task only ---------------------------------------- */
 
 /** The mount succeeded, load the file; or it failed, stay unavailable. */
