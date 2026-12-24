@@ -1,10 +1,10 @@
 # ADR-047: Teuvo's Long-Term Memory: a Small Fact Store on the Robot, Archived Over MQTT
 
-**Status**: accepted, step 1 built (storage mix decided by Lauri, 2026-11-20, #955; what is
+**Status**: accepted, steps 1 to 3 built (storage mix decided by Lauri, 2026-11-20, #955; what is
 remembered about people, 2026-12-22)
 **Date**: 2026-12-22
 **Confidence**: 5/10 (design only. The caps and expiry times are guesses, and
-no Live session has been given a `remember` tool yet)
+`remember` has not been tried with a live model yet)
 **Extends**: [ADR-039](ADR-039-teuvo-quest-log.md) (moves §6's `remember` out
 of the quest log), [ADR-043](ADR-043-robocar-attention-state.md) (the Live
 setup snapshot)
@@ -253,8 +253,8 @@ Each step is one PR. An item becomes an issue when someone starts it
 - [x] 1. `memory_core.c` with host tests: caps, near-repeat refresh, expiry,
       eviction, tombstones, a file cut at every byte. The store, and the
       `memory` commands without `restore`. No model involvement.
-- [ ] 2. The memory clause in the Live setup and the old voice turn.
-- [ ] 3. `remember` and `forget` in Live, with the per-session cap, and
+- [x] 2. The memory clause in the Live setup and the old voice turn.
+- [x] 3. `remember` and `forget` in Live, with the per-session cap, and
       `live-probe` cases: stores when told, stays quiet in ordinary talk, says
       the fact back. `heard:` and `said:` move to debug level.
 - [ ] 4. The MQTT archive, tombstone clearing and `memory restore`.
@@ -292,11 +292,39 @@ What the text above left open or had differently:
 - **`memory off` changes nothing yet** besides the status line, since the tool,
   the clause and publishing are later steps.
 
+## Steps 2 and 3 as built (2026-12-24)
+
+- **The old voice turn sends a camera frame too**, so §2's reason for keeping
+  facts from the planner applies to it as well. §5 gives it the facts, and it
+  has them. The clause says that the notes do not tell who is here now and must
+  not be used to guess who is speaking or in view. That is an instruction, not a
+  control. The control would be to leave the frame or the facts out.
+- **A conversation that cannot store says so.** The old voice turn, and a Live
+  session with memory off, are told to refuse a "remember this" instead of
+  promising it.
+- **A correction is two calls**, `remember` and `forget`, often in one message.
+  The firmware used to read only the first call of a message and would have left
+  the model waiting for the other. Up to 8 calls are now answered together.
+- **`forget` takes only a note this session was shown** in the clause or stored
+  itself. Another id is a guess, and a deletion cannot be undone. The answer
+  quotes the deleted text, so the person can tell it again.
+- **The transcript can come after the tool call**: the API gives no order
+  between them. A memory call waits up to 1.5 s for the first transcript before
+  it is refused. The rule covers `forget` too.
+- **A repeat does not count** toward the 3 facts of a session.
+- **`heard:` and `said:` are compiled out** at the default log level. An INFO
+  line gives their lengths, and `voice` prints the last lines said. The "recent
+  context" line at session start printed the same words and now gives a length.
+- **Still logged at INFO:** what the old voice turn and the planner say, in
+  `listen: … reply=`, `spoke … ` and `Speech:`. An answer on the old path can
+  quote a fact, so §7 does not hold there. The twin's log converter reads those
+  lines.
+
 ## Open questions
 
 1. Do 48 facts, 180 days and 1 KB suit a real household? Set them from a month
    of use.
 2. Does the Live model call `remember` only when told something worth keeping?
-   Step 3's probe answers it. If it does not, offer the tool only after an
+   `just robocar::live-probe-memory` answers it; it has not been run. If it does not, offer the tool only after an
    explicit "remember this".
 3. Is persistence on in the home broker?
