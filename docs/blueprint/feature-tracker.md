@@ -22,27 +22,27 @@
 | FR-015 | ESP32 host-based unit tests | — | active | P2 | Host suites under packages/robotics/robocar/test, run by just robocar::test (54 ctest suites on 2026-11-09) and in CI |
 | FR-016 | SLAM / autonomous navigation | — | planned | P3 | Listed as future enhancement |
 | — | Multi-robot swarm coordination | — | planned | P3 | Listed as future enhancement; no FR-ID in feature-tracker.json (drift) |
-| FR-017 | Melody detector firmware (CV + ESP-DL + I2S) | PRD-011 | planned | P2 | XIAO ESP32-S3 Sense + MAX98357A; ROI classifier with INT8 CNN |
-| FR-018 | Melody detector training pipeline | PRD-011 | planned | P2 | PyTorch + ESP-PPQ; programmatic + diffusion synthetic data |
+| FR-017 | Melody detector firmware (CV + ESP-DL + I2S) | PRD-011 | in-progress | P2 | XIAO ESP32-S3 Sense + MAX98357A; ROI classifier with INT8 CNN |
+| FR-018 | Melody detector training pipeline | PRD-011 | in-progress | P2 | PyTorch + ESP-PPQ; programmatic + diffusion synthetic data |
 | FR-019 | Melody detector validation harness | PRD-011 | planned | P3 | Gemini Robotics-ER 1.6 oracle benchmark |
-| FR-020 | 1:1 printable perfboard drawing | PRD-013 | planned | P1 | perfboard-print.svg: mm-true, corner marks, 50 mm scale bar |
-| FR-021 | Perfboard continuity checklist | PRD-013 | planned | P1 | continuity.md from the netlist; rail isolation pairs |
-| FR-022 | Copper-foil test board | PRD-013 | planned | P2 | Portrait 2 knife-cut single-layer test board; bench results go in PRD-013 |
+| FR-020 | 1:1 printable perfboard drawing | PRD-013 | active | P1 | perfboard-print.svg: mm-true, corner marks, 50 mm scale bar |
+| FR-021 | Perfboard continuity checklist | PRD-013 | active | P1 | continuity.md from the netlist; rail isolation pairs |
+| FR-022 | Copper-foil test board | PRD-013 | in-progress | P2 | Portrait 2 knife-cut single-layer test board; bench results go in PRD-013 |
 | FR-023 | Stripboard mode for the perfboard generator | PRD-013 | planned | P3 | Strip router, pen-plotted track-cut map, breadboard preset |
 | FR-024 | Teuvo upgrade-request capture in the voice turn | PRD-014 | planned | P2 | __REQUEST__ sentinel + summary to teuvo/<id>/upgrade/request; desk off by default (#853) |
-| FR-025 | Order facts downlink and gated phrasing | PRD-014 | planned | P2 | Facts JSON with seq and concierge status LWT; model sees codes only; __ORDER__ templates; sentence filter; truncation fixes first (#853) |
-| FR-026 | Teuvo concierge service | PRD-014 | planned | P2 | packages/robotics/robocar/concierge: order state, fee table, phone gate, dispatch, order page (#854) |
-| FR-027 | Upgrade payment rail | PRD-014 | planned | P2 | Stripe sandbox, then per-order Payment Link; PAID only by Lauri or a verified webhook (#854) |
-| FR-028 | Gated planning workflow | PRD-014 | planned | P2 | teuvo-plan.yml: environment approval on main, OIDC federation, path-scoped Claude job + fixed PR job, draft PR (#855) |
-| FR-029 | Upgrade-plan template | PRD-014 | planned | P2 | packages/robotics/robocar/upgrades/<code>-<slug>/: parts, cost.csv, gate table, renders (#855) |
-| FR-030 | Upgrade link hand-off | PRD-014 | planned | P3 | Printed per-robot QR sticker + spoken order code; OLED QR later |
+| FR-025 | Order facts downlink and gated phrasing | PRD-014 | in-progress | P2 | Facts JSON with seq and concierge status LWT; model sees codes only; __ORDER__ templates; sentence filter; truncation fixes first (#853) |
+| FR-026 | Teuvo concierge service | PRD-014 | in-progress | P2 | packages/robotics/robocar/concierge: order state, fee table, phone gate, dispatch, order page (#854) |
+| FR-027 | Upgrade payment rail | PRD-014 | in-progress | P2 | Stripe sandbox, then per-order Payment Link; PAID only by Lauri or a verified webhook (#854) |
+| FR-028 | Gated planning workflow | PRD-014 | in-progress | P2 | teuvo-plan.yml: environment approval on main, OIDC federation, path-scoped Claude job + fixed PR job, draft PR (#855) |
+| FR-029 | Upgrade-plan template | PRD-014 | in-progress | P2 | packages/robotics/robocar/upgrades/<code>-<slug>/: parts, cost.csv, gate table, renders (#855) |
+| FR-030 | Upgrade link hand-off | PRD-014 | in-progress | P3 | Printed per-robot QR sticker + spoken order code; OLED QR later |
 | FR-031 | Lead-time calibration | PRD-014 | planned | P3 | lead-times.csv of real order dates; quoted bands until then |
 | FR-032 | Persona overlay in NVS | PRD-015 | planned | P2 | Name (nom + gen), preset personality, voice; prompt-budget host test (#852) |
 | FR-033 | Per-device identity | PRD-015 | planned | P2 | MQTT client id, topic root and mDNS from the device id (#851) |
 | FR-034 | Teuvo backend (Gemini proxy) | PRD-015 | planned | P3 | Paid key server-side; per-device token, monthly cap, kill switch, model remap |
 | FR-035 | Owner onboarding and notices | PRD-015 | planned | P3 | Adults only, privacy, AI disclosure, WiFi setup, reset |
 | FR-036 | Open-hardware build pack | PRD-015 | planned | P3 | Route A: build guide, BOM, fab files, own-key setup guide |
-| FR-037 | Teuvo network list with scan-and-pick | ADR-028 | planned | P1 | Up to 8 networks in NVS; all-channel scan; serial wifi commands; home flag gates MQTT (#848) |
+| FR-037 | Teuvo network list with scan-and-pick | ADR-028 | in-progress | P1 | Up to 8 networks in NVS; all-channel scan; serial wifi commands; home flag gates MQTT (#848) |
 | FR-038 | Network services armed on link-up | ADR-028 | in-progress | P0 | Done: non-blocking connect, OTA/MQTT start on link-up, Improv re-arm, requests skipped offline (#846), MQTT client at boot (#1054; bench check pending), first OTA check (#1055, #1126). Open: home-flag gating needs FR-037 |
 | FR-039 | Runtime Gemini credential in NVS | ADR-028 | active | P0 | gemini auth; fixes key dropped after Improv; 402/403 handling |
 | FR-040 | Offline voice clips and help request | ADR-028 | planned | P1 | Pre-rendered ADPCM persona lines embedded in the app image (#849) |
