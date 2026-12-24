@@ -129,9 +129,12 @@ reflash. Both matter for training, not at run time.
 - [ ] Front end and task: `log_mel_core.c` (host-tested against a NumPy
       reference), the listener's frame ring, the classifier task with a stub
       model that always returns "other"; read core time and PSRAM on the bench.
-- [ ] Alarm detector: `alarm_detect_core.c`, host-tested on synthesised T3 at
+- [x] Alarm detector: `alarm_detect_core.c`, host-tested on synthesised T3 at
       3.1 kHz, a 520 Hz square-wave T3, T4, a steady 3 kHz tone and music
       (ADR-045).
+      Built with 31 filters rather than two, so that a sounder a little off
+      3.1 kHz is heard: about 0.5 M filter steps a second while the room is
+      loud, an estimated 2 % of a core, and an energy sum when it is quiet.
 - [ ] Teacher pipeline on the host: YAMNet labels, distillation, int8
       export, the 96 × 64 input pinned against the firmware front end.
 - [ ] Student in firmware; measured MACs, time per inference, arena size.
