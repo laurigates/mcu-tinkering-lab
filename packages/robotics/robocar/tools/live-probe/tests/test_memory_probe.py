@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from urllib.parse import urlsplit
 
 import memory_probe as mp
 import pytest
@@ -50,8 +51,12 @@ def test_shipped_cases_name_real_tools_and_notes():
 
 def test_uri_comes_from_the_firmware_header():
     uri = mp.live_uri(mp.LIVE_PROTO_H.read_text(encoding="utf-8"))
-    assert uri.startswith("wss://generativelanguage.googleapis.com/")
-    assert uri.endswith("BidiGenerateContent")
+    parts = urlsplit(uri)
+    assert (parts.scheme, parts.hostname) == (
+        "wss",
+        "generativelanguage.googleapis.com",
+    )
+    assert parts.path.endswith("BidiGenerateContent")
 
 
 def test_uri_missing_from_the_header_is_fatal():
