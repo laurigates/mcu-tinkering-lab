@@ -266,7 +266,7 @@ Added 2026-11-29, after `gemini_request.c` was extracted (ADR-030 §2).
   verdict it logs.
 - **The key is the body's sha256.** `model_request` carries `body` and `key`
   beside the descriptor; the harness checks the key against the body, and
-  `RecordPort` sends the body byte for byte, so a cassette is keyed by what
+  the live port (`RecordPort` until #982, `LivePort` since) sends the body byte for byte, so a cassette is keyed by what
   Gemini received. Any change to the prompt, the tools, the persona, the gates
   or the frame is a new key. The trace keeps the descriptor and `body_bytes`,
   not the body.

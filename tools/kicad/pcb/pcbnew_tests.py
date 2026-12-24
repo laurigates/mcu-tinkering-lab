@@ -39,6 +39,14 @@ FANOUT = {
     "required": [],
 }
 
+POUR = {
+    "clearance_mm": 0.3,
+    "min_thickness_mm": 0.25,
+    "thermal_gap_mm": 0.3,
+    "spoke_mm": 0.35,
+    "stitch": {"pitch_mm": 5.0, "via_um": [600, 300]},
+}
+
 
 def mm(v):
     return pcbnew.FromMM(v)
@@ -424,6 +432,49 @@ class FanoutOwnPad(unittest.TestCase):
         b.part("U2", 20, 20, [("1", "A", 0, 1.2, 12, 1), ("2", "A", 0, -1.2, 12, 1)])
         b.part("U3", 20, 20, [("1", "A", 1.2, 0, 1, 12), ("2", "A", -1.2, 0, 1, 12)])
         self.assertEqual(self.fanout(b), (0, ["U1:1"]))
+
+
+class IslandVias(unittest.TestCase):
+    """A pocket of pour that a closed track fences off on F.Cu, B.Cu whole."""
+
+    def pocket(self, side, pads=()):
+        b = Layout(pour=POUR)
+        far = 10 + side
+        b.track("A", (10, 10), (far, 10), (far, far), (10, far), (10, 10))
+        b.part("U1", 0, 0, [("1", "GND", 35, 35, 1, 1), *pads])
+        return b
+
+    def islands(self, b):
+        zones = [
+            route_board.pour_zone(
+                b.board, layer, b.spec["pour"], "GND", (0, 0, mm(40), mm(40)), 0
+            )
+            for layer in (pcbnew.F_Cu, pcbnew.B_Cu)
+        ]
+        pcbnew.ZONE_FILLER(b.board).Fill(zones)
+        before = len(b.vias())
+        added = route_board.island_vias(b.board, b.spec, zones)
+        self.assertEqual(len(b.vias()), before + added)
+        return [
+            (pcbnew.ToMM(v.GetPosition().x), pcbnew.ToMM(v.GetPosition().y))
+            for v in b.vias()[before:]
+        ]
+
+    def test_a_pocket_with_a_pad_gets_one_via(self):
+        b = self.pocket(5, [("2", "GND", 12.5, 12.5, 1, 1)])
+        ((x, y),) = self.islands(b)
+        self.assertTrue(10.45 < x < 14.55 and 10.45 < y < 14.55, (x, y))
+
+    def test_the_via_stays_off_the_pads(self):
+        # the pad covers the pocket's top-left corner, where the scan starts
+        b = self.pocket(5, [("2", "GND", 11.75, 11.75, 2.5, 2.5)])
+        self.assertEqual(len(self.islands(b)), 1)
+        self.assertEqual(route_board.vias_in_pads(b.board, b.spec), [])
+
+    def test_no_room_no_via(self):
+        # a 2.5 mm pad fills the 2.1 mm wide pocket
+        b = self.pocket(3, [("2", "GND", 11.5, 11.5, 2.0, 2.0)])
+        self.assertEqual(self.islands(b), [])
 
 
 if __name__ == "__main__":

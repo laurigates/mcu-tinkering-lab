@@ -16,6 +16,7 @@ idf_component_register(
         "servo_controller.c"
         "buzzer.c"
         "camera.c"
+        "activity_led_core.c"
         "activity_trace.c"
         "frame_dump.c"
         "base64.c"

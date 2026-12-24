@@ -400,6 +400,14 @@ Tracks laid down before routing (`[[tracks]]`, locked on the board):
   the TB6612FNG's VM pins and C16.
 - **East 5V branch**, 1 mm from C20 to C7, then on to the LDO (U2) and up to
   the amplifier's ferrite (FB1).
+- **Head 5V**, 1.2 mm on F.Cu from FB1 straight north to the USB / BAT jumper
+  (JP1), with no via. The pack divider (R28, R29, C22) sits below J11 to leave it
+  the lane beside C6.
+  That makes PACK_SENSE, from the divider to the XIAO's ADC, 84 mm with 4 vias
+  instead of 28 mm with 2; check it for noise in the next layout review.
+- **Head ground**, on B.Cu under that feed: 1 mm from J18:1 to J14, then 1.2 mm
+  south to the unbroken plane at y 30.5. It ties the pour round the ribbon's
+  ground (J1:13, J15:1, J18:1) and J14 to the main plane.
 - **5V sense**, 0.25 mm from C20 to the feedback divider's top (R12), east of
   the input capacitors, carrying no load current.
 - **Bootstrap to switch node**, C12 straight down into L1, which leaves U10's
@@ -429,9 +437,11 @@ narrow side of its pad: from a 0.25 mm TQFN pin at 0.5 mm pitch a 0.4 mm
 stub's end cap alone came 0.175 mm from the next pin. `[pour] stitch` adds a
 GND via at each point of a 5 mm grid where both layers' pour holds one.
 `[[route_keepouts]]` (router-only) keep B.Cu GND under the 5 V trunk except
-where VBAT crosses it, keep Freerouting off the B.Cu under U8's exposed-pad
+for a gap where VBAT may cross it, keep GPB7's track off U9's pin 9, keep Freerouting off the B.Cu under U8's exposed-pad
 via and out from under head 3's screw heads (H9, H10), and hold room for
 U8:3's via.
+The one beside U9's pin 9 is not proven yet: on this board that track was moved
+10 µm by hand after routing, and no full route has been run with the keepout.
 Freerouting necks tracks down to 0.15 mm at some
 fine-pitch pads, so the `.kicad_pro` sets a 0.15 mm minimum track width (JLCPCB's
 two-layer minimum is 0.127 mm).
@@ -487,7 +497,7 @@ with layer-aware scripts (copper path length, vias, narrowest track):
 | B1: output capacitors not on L1 | L1 to C13: 75.1 mm, 2 vias, 0.45 mm | 4.6 mm, no via, 1 mm |
 | B1: feedback sense | R12 on the amplifier branch | its own 0.25 mm track from C20, 26.9 mm, no load current |
 | B2: pack input | J3 to F1 0.25 mm | J3:2 to Q1:5 3.48 mm at 1.2 mm, Q1:1 to F1:1 2.30 mm at 1.5 mm (N9) |
-| M1: 5 V through one 0.8/0.4 mm via | LDO 67.6 mm, FB1 45.2 mm, 2 vias each; VM1 and the servos through the same via | LDO (U2:3) 19.02 mm, FB1 31.57 mm, 1 mm, no via; VM1 (U7:24) 37.09 mm, 0.6 mm at its narrowest, no via; the servos (J20:2, J21:2) 69.92 / 66.12 mm, 0.6 mm at their narrowest, two vias each; JP1 (the head cable's feed) 123.70 mm, 0.6 mm at its narrowest, 3 vias, then 5.76 mm to D1. DC resistance: see the S4f row |
+| M1: 5 V through one 0.8/0.4 mm via | LDO 67.6 mm, FB1 45.2 mm, 2 vias each; VM1 and the servos through the same via | LDO (U2:3) 19.02 mm, FB1 31.57 mm, 1 mm, no via; VM1 (U7:24) 41.21 mm, 0.4 mm at its narrowest, no via; the servos (J20:2, J21:2) 68.72 / 64.92 mm, 0.4 mm at their narrowest, two vias each; JP1 (the head cable's feed) 76.71 mm, 1 mm at its narrowest, no via, then 5.76 mm to D1. DC resistance: see the S4f row |
 | M2: U10's GND pin had no via | nearest 4.3 mm, through C11 | its own, 0.92 mm away (`[fanout] own`) |
 | m1: C18 to the amplifier's VDD | 18.4 mm, 2 vias | 2.2 mm |
 | m2: C5 / C6 to their VCC pins | 9.5 mm / 11.7 mm, 2 vias | 4.93 mm / 2.99 mm, no via |
@@ -503,13 +513,14 @@ with layer-aware scripts (copper path length, vias, narrowest track):
 | S7: C15's GND to U7's GND pin | 20.6 mm | U7:18 to C16's GND pad and via on a fixed 0.3 mm track, 2.15 mm |
 | S1: silkscreen lines under JLCPCB's 0.15 mm | thinnest 0.100 mm, 83 parts under 0.15 mm (`carrier-review`); Gerber apertures 0.100/0.120/0.127 mm | thinnest 0.150 mm; F.Silkscreen apertures 0.150, 0.160, 0.504 mm (`pcb/silk.py`, rebuilt) |
 | S3: U8's ground to the plane | `cuts GND J3:1`: the via at (48.00, 49.00) alone cuts U8:2, 3, 11, 15, 17 | `cuts: none`; U8:3 takes its own via |
-| S4a: top-left GND piece | 141.7 mm² tracks-only piece at J7:4; U5:12 no via within 2.5 mm | J7:4 and J11:2 on the main plane (`plane`), and U5:12 has a fixed via; two other pieces are tracks-only (below) |
-| S4b: B.Cu under the 5 V trunk | VBAT ran under it on B.Cu, x 24.76, y 55.79-69.05 | kept GND by `[[route_keepouts]]`; VBAT crosses under it once, at y 57.40, and a second VBAT B.Cu run, (24.36, 51.38) to (21.91, 53.83), passes under the +5V branch just past the trunk's end |
-| S4d: VBAT, F1:2 to U10:3 (`path`, `resistance`) | 39.98 mm, 2 vias, 0.600 mm narrowest, ~28.2 mΩ | 21.10 mm, 2 vias, 0.600 mm narrowest, ~15.0 mΩ |
-| S4f: DC resistance from L1:2 (`resistance`) | D1 ~50.0 mΩ, J20:2 ~36.3, J21:2 ~34.0, U7:24 (VM1) ~15.9 | JP1:1 ~71.4 mΩ (123.70 mm, 3 vias) and ~6.5 on from JP1:2 to D1, J20:2 ~36.7, J21:2 ~34.5, U7:24 ~16.5 (37.09 mm, no via, necked to 0.6 mm) |
-| N1, SF2: servo GND piece (J20:3, J21:3, C1:2) | 85.3 mm² tracks-only, joined through one 0.25 mm F.Cu track; J20:3 ~12.50 mΩ from J3:1 on the board the seventh review read | J21:3 tied to U6's GND pin 1 by a fixed 0.8 mm F.Cu track; J20:3 ~7.43 mΩ, J21:3 ~6.64, C1:2 ~7.37 from J3:1 |
-| SF1: VBAT under L1 | 0.6 mm on B.Cu, (27.38, 69.38) to (37.71, 69.38) | that run 0.8 mm: the router keepout beside VBAT's input via stood 0.18 mm from an 0.8 mm track; 0.6 mm left near the input via (S4d) |
-| N-a: J11's GND to J3:1 | ~11.06 mΩ on the board the seventh review read (`resistance`) | ~4.9 mΩ from J11:2 and ~3.4 from J11:4, both on the main plane (J11 is 1x5 since #969, GND on 2 and 4) |
+| S4a: top-left GND piece | 141.7 mm² tracks-only piece at J7:4; U5:12 no via within 2.5 mm | J7:4 and J11:2 on the main plane (`plane`), and U5:12 has a fixed via; no tracks-only piece of 5 mm² or more is left (0 plane flags) |
+| S4b: B.Cu under the 5 V trunk | VBAT ran under it on B.Cu, x 24.76, y 55.79-69.05 | kept GND by `[[route_keepouts]]`; no VBAT under it, and one VBAT B.Cu run, (28.09, 51.48) to (20.73, 54.69), passes under C2's +5V pad just past the trunk's end |
+| S4d: VBAT, F1:2 to U10:3 (`path`, `resistance`) | 39.98 mm, 2 vias, 0.600 mm narrowest, ~28.2 mΩ | 27.55 mm, 2 vias, 0.800 mm narrowest, ~16.9 mΩ |
+| S4f: DC resistance from L1:2 (`resistance`) | D1 ~50.0 mΩ, J20:2 ~36.3, J21:2 ~34.0, U7:24 (VM1) ~15.9 | JP1:1 ~33.2 mΩ (76.71 mm, no via) and ~6.5 on from JP1:2 to D1, J20:2 ~36.0, J21:2 ~33.7, U7:24 ~19.5 (41.21 mm, no via, necked to 0.4 mm at the pins) |
+| Head ground and +5V feed (#1315), on the board before this route | J1:13 in a 196.2 mm² tracks-only piece, ~19.5 mΩ from J3:1; J14:2 in one of 10.3 mm²; JP1:1 ~71.4 mΩ from L1:2, 123.70 mm and 3 vias | both on the main plane, J1:13 ~8.2 mΩ and J14:2 ~2.7 (0.1 mm raster, as the before figure); JP1:1 ~33.2 mΩ |
+| N1, SF2: servo GND piece (J20:3, J21:3, C1:2) | 85.3 mm² tracks-only, joined through one 0.25 mm F.Cu track; J20:3 ~12.50 mΩ from J3:1 on the board the seventh review read | J21:3 tied to U6's GND pin 1 by a fixed 0.8 mm F.Cu track; J20:3 ~3.3 mΩ, J21:3 ~3.2, C1:2 ~4.3 from J3:1 |
+| SF1: VBAT under L1 | 0.6 mm on B.Cu, (27.38, 69.38) to (37.71, 69.38) | the router keepout beside VBAT's input via stood 0.18 mm from an 0.8 mm track; VBAT no longer runs under L1 and is 0.8 mm throughout (S4d) |
+| N-a: J11's GND to J3:1 | ~11.06 mΩ on the board the seventh review read (`resistance`) | ~3.0 mΩ from J11:2 and ~3.4 from J11:4, both on the main plane (J11 is 1x5 since #969, GND on 2 and 4) |
 | N7: copper under head 3's M2 screw heads | H10 0.563 mm to HEAD3_MOTOR_STBY, H9 0.640 mm to HEAD3_UART0_TX (`clearance-to-holes`) | nearest copper to each is HEAD3_GND pour at 0.250 mm; no track within the 4 mm router keepout square round either |
 | N9: reverse-polarity protection | none | Q1 DMP3018SFV between the XT30 and F1, gate to GND through R27 ([Design notes](#design-notes)) |
 
@@ -521,12 +532,8 @@ Freerouting `(via_at_smd off)`, a fanout via now clears its own net's SMD pads
 (U7:4's had landed in U7:3), and a route fails on any via left inside an SMD
 pad but `[fanout] in_pad`.
 
-Not changed: Freerouting still necks +5V to 0.6 mm in places; at U7's VM pins
-(13, 14, 24) the 0.8 mm track lands on the pins and ends 0.202 mm from the
-signal pins 15 and 23. VBAT still necks to 0.6 mm on its way to the input
-capacitors (S4d above: 0.600 mm narrowest, ~15.0 mΩ from F1:2 to U10:3, a
-`resistance` estimate, not a measurement), on F.Cu beside its input via; the
-run under L1 is 0.8 mm. R13's
+Not changed: Freerouting still necks +5V to 0.6 mm on its way to J11 and to
+0.4 mm over the last 1.5 mm into U7's VM pins (13, 14, 24). R13's
 ground goes to its own via on the B.Cu plane, not straight to U10's GND pin.
 The amplifier's exposed-pad via stays open, not filled and capped (a paid
 option on two layers; the MAX98357A dissipates about 0.2 W and its GND pins
@@ -537,19 +544,11 @@ line has 1.00 mm to the GND pour and 1.06 mm to J3's courtyard
 
 Still open:
 
-- Two pieces of GND pour are joined to the main plane only by tracks
-  (`carrier-measure plane`): 196.2 mm² at x 40.0-60.6, y 4.0-24.2, which holds
-  the head cable's ground J1:13, J15:1 and J18:1, and 10.3 mm² at J14:2.
-  J1:13 is ~20.0 mΩ from J3:1 (`resistance`), so 10 mV at 0.5 A. The route
-  with the #1315 changes caused this: before it the head's ground was on the
-  main plane, and the servo grounds J20:3 and J21:3 were ~3.2 and ~3.1 mΩ from
-  J3:1 against ~7.4 and ~6.6 now.
-- The +5V feed to the servos, J11 and the head cable goes through two
-  1.0/0.5 mm vias in series, (16.87, 41.49) and (9.80, 39.12) (`cuts`), and
-  the head cable's through a third at (44.15, 11.43). The feed to D1 grew from
-  ~56 to ~78 mΩ with the same route, plus JP1's solder; at 0.5 A that is about
-  40 mV of the XIAO's 5 V. A fixed track for it, and one tying the head's
-  ground to the main plane, are left for a later round.
+- The board has been re-routed since the seventh review (#1442, then #1315's
+  head feed and ground); have it reviewed again before an order.
+- The +5V feed to the servos goes through two 1.0/0.5 mm vias in series,
+  (16.75, 42.12) and (9.80, 39.12) (`cuts`). The head cable and J11 no longer
+  share them.
 - F1 (3 A hold) derates to about 2.55 A at 40 °C and 2.28 A at 50 °C
   (BSMD1812 datasheet), under the 2.4-3.1 A input at a 3 A load; the socketed
   carrier's review proposes the BSMD1812-400 (4 A hold).

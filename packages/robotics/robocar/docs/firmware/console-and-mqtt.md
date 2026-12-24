@@ -36,6 +36,39 @@ lines keep a bench session readable:
   keeps publishing `robocar/status`, and a non-retained subscribe returns on
   that status rather than on the new boot.
 
+## Recording a bench session
+
+**`just robocar::capture <seconds> <file>`** writes every byte of the USB
+console to a file and ends after that many seconds, whether the board prints,
+goes silent or drops off USB. A port that comes back is reopened; both moments
+are marked `!!!` in the file.
+
+- `--reset` resets the board first, so the file starts at the ROM's boot log.
+- `--send T:LINE` types a console line T seconds in, and can be repeated:
+  `just robocar::capture 80 boot.log --reset --send 20:power --send 75:voice`.
+  The line is written to the file as `>>> [20.0 s] power`, so store a key with
+  `just robocar::gemini-key`, not with this.
+- It exits 1, and keeps the file, when nothing was received, a line was not
+  sent, or the port stayed away.
+
+**`just robocar::watch [file]`** subscribes to `robocar/#` and leaves the USB port
+alone. The full stream goes to the file, one JSON object per message
+(`tmp/robocar/watch-<time>.jsonl` by default). The broker keeps no history, so
+start it before the thing to observe. It prints:
+
+| Line | When |
+| ---- | ---- |
+| `STATUS ...` | the `robocar/status` facts differ from the last ones |
+| `ONLINE` / `OFFLINE` | the robot connected to the broker, or the broker sent its last will |
+| `SILENT` / `RESUMED` | no `robocar/status` for 10 s, and the first one after that |
+| `EVENT level: message` | an error event on `robocar/events`, without the breadcrumbs |
+| `robocar/power ...` | the pack state changed, or a shutdown; not each voltage |
+| `<topic> ...` | anything on another topic, such as `robocar/commands` |
+
+`robocar/logs` goes to the file only; `just robocar::logs` prints it. Neither the
+broker's retained copy nor the last will counts as the robot being alive. A
+reboot that takes under 10 s shows as `ONLINE` alone.
+
 ## Serial console commands
 
 `execute_console_line()` in `main.c` chooses a handler from the console command

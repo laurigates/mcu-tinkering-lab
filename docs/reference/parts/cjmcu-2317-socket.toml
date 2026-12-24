@@ -7,6 +7,7 @@ source = "docs/reference/boards/cjmcu-2317.md: pin names read from the listing's
 symbol = "Connector_Generic:Conn_01x30"
 footprint = "Breakout_Sockets:CJMCU_2317_Socket"
 buy = "aliexpress:1000007373786"  # 2.54 mm 1x40 female strips, cut to length
+tariff = { code = "8536", origin = "CN", basis = "guessed" }
 # Pins 5 and 6 of the single column are NC on the MCP23017 (SO and CS on the
 # MCP23S17).
 no_connect = ["NC"]

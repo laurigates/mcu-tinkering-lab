@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "activity_led_core.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -18,18 +19,6 @@
 #include "pin_config.h"
 
 static const char *TAG = "trace";
-
-/** How long a success pulse stays lit, in ms. Long enough to catch by eye at a
- *  glance across a room, short enough that back-to-back TTS chunks still read as
- *  separate blinks rather than one continuous glow. */
-#define TRACE_PULSE_MS 180u
-
-/** Indicator task tick, in ms. Sets the granularity of a pulse's end, so it must
- *  be comfortably shorter than TRACE_PULSE_MS or a pulse would outlive itself by
- *  a visible margin. Nothing here is timing-critical; this task exists only so
- *  that the I2C write to the PCA9685 happens somewhere other than the planner's
- *  or the TTS task's critical path. */
-#define TRACE_TICK_MS 40u
 
 /** Bound on the counter mutex. Short and non-fatal on purpose: instrumentation
  *  that can block the path it measures changes the number it is reporting. On
@@ -86,16 +75,9 @@ static SemaphoreHandle_t s_lock;
 static bool s_started;
 static volatile bool s_leds_enabled = true;
 
-/* LED intent, written by the hot paths and read by the indicator task. Kept as
- * plain scalars rather than a struct so each is a single naturally-aligned word:
- * the task can read them without the mutex, and the worst a torn read can do is
- * show one frame of the wrong colour for 40 ms. */
-static volatile uint32_t s_cam_pulse_ms; /**< Clock at the last OK capture. */
-static volatile bool s_cam_failed;       /**< Last capture failed. */
-static volatile uint32_t s_net_pulse_ms; /**< Clock at the last completion. */
-static volatile int s_net_last_status;
-static volatile bool s_net_last_ok;
-static volatile uint32_t s_net_in_flight; /**< Requests currently outstanding. */
+/* What the LEDs are to show, written by the hot paths and read by the indicator
+ * task without the mutex (activity_led_core.h). */
+static activity_led_t s_led;
 
 static inline uint32_t now_ms(void)
 {
@@ -123,48 +105,23 @@ static void trace_unlock(void)
 /* Indicator task                                                               */
 /* -------------------------------------------------------------------------- */
 
-/** True while @p stamp is within TRACE_PULSE_MS of now. Unsigned difference, so
- *  it behaves across the uint32 millisecond wrap at day 49 rather than latching
- *  a pulse on for the rest of the cycle. */
-static bool pulse_active(uint32_t stamp)
+static rgb_color_t rgb(activity_led_color_t color)
 {
-    if (stamp == 0u) {
-        return false;
+    switch (color) {
+        case ACTIVITY_LED_WHITE:
+            return LED_COLOR_WHITE;
+        case ACTIVITY_LED_RED:
+            return LED_COLOR_RED;
+        case ACTIVITY_LED_BLUE:
+            return LED_COLOR_BLUE;
+        case ACTIVITY_LED_GREEN:
+            return LED_COLOR_GREEN;
+        case ACTIVITY_LED_YELLOW:
+            return LED_COLOR_YELLOW;
+        case ACTIVITY_LED_OFF:
+        default:
+            return LED_COLOR_OFF;
     }
-    return (uint32_t)(now_ms() - stamp) < TRACE_PULSE_MS;
-}
-
-/** Colour for the camera LED: a failure HOLDS (so a fault that happened while
- *  nobody was watching is still on the robot), a success only pulses. */
-static rgb_color_t camera_color(void)
-{
-    if (s_cam_failed) {
-        return LED_COLOR_RED;
-    }
-    if (pulse_active(s_cam_pulse_ms)) {
-        return LED_COLOR_WHITE;
-    }
-    return LED_COLOR_OFF;
-}
-
-/** Colour for the network LED. In-flight outranks everything else: a held blue
- *  is the whole point of the indicator, because a request that never returns is
- *  otherwise indistinguishable from an idle robot until its timeout expires. */
-static rgb_color_t network_color(void)
-{
-    if (s_net_in_flight > 0u) {
-        return LED_COLOR_BLUE;
-    }
-    if (!s_net_last_ok) {
-        /* Failures hold, for the same reason camera failures do. 429 is called
-         * out in its own colour because "you are asking too fast" and "the call
-         * broke" want different responses from whoever is watching. */
-        return (s_net_last_status == 429) ? LED_COLOR_YELLOW : LED_COLOR_RED;
-    }
-    if (pulse_active(s_net_pulse_ms)) {
-        return LED_COLOR_GREEN;
-    }
-    return LED_COLOR_OFF;
 }
 
 static bool color_equal(const rgb_color_t *a, const rgb_color_t *b)
@@ -244,10 +201,10 @@ ACTIVITY_TRACE_TICK_LINKAGE void activity_trace_tick(void)
      * ones that do not change: a held red for a failed capture, a held blue for
      * a request that never returned, a held yellow for a 429. */
     const uint32_t now = now_ms();
-    const rgb_color_t want_cam = camera_color();
+    const rgb_color_t want_cam = rgb(activity_led_camera_color(&s_led, now));
     refresh_led(LED_LEFT, &s_shadow_cam, &want_cam, now);
 
-    const rgb_color_t want_net = network_color();
+    const rgb_color_t want_net = rgb(activity_led_network_color(&s_led, now));
     refresh_led(LED_RIGHT, &s_shadow_net, &want_net, now);
 }
 
@@ -259,7 +216,7 @@ static void activity_trace_task(void *arg)
 
     for (;;) {
         activity_trace_tick();
-        vTaskDelay(pdMS_TO_TICKS(TRACE_TICK_MS));
+        vTaskDelay(pdMS_TO_TICKS(ACTIVITY_LED_TICK_MS));
     }
 }
 
@@ -281,8 +238,6 @@ esp_err_t activity_trace_init(void)
 
     memset(s_endpoint, 0, sizeof(s_endpoint));
     memset(&s_camera, 0, sizeof(s_camera));
-    /* Nothing has failed yet, so the network LED must not open showing red. */
-    s_net_last_ok = true;
 
     const BaseType_t ok =
         xTaskCreatePinnedToCore(activity_trace_task, "activity_trace", TRACE_TASK_STACK_SIZE, NULL,
@@ -304,10 +259,7 @@ void activity_trace_camera(bool ok, size_t bytes, uint32_t elapsed_ms)
 
     /* LED intent first, and outside the lock: it is what someone watching the
      * robot sees, and it must not be the thing that gets dropped on contention. */
-    s_cam_failed = !ok;
-    if (ok) {
-        s_cam_pulse_ms = (t == 0u) ? 1u : t; /* 0 is the "never" sentinel */
-    }
+    activity_led_camera(&s_led, ok, t);
 
     if (!trace_lock()) {
         return;
@@ -354,7 +306,7 @@ void activity_trace_http_begin(activity_endpoint_t ep)
 
     /* Counted outside the lock as well, so the LED still shows a request in
      * flight even on the tick where the counter update was dropped. */
-    s_net_in_flight++;
+    activity_led_http_begin(&s_led);
 
     /* The `>` half of a matched pair. A `>` with no `<` after it in a capture is
      * a hung request, and is the reason this is logged at all rather than only
@@ -370,12 +322,7 @@ void activity_trace_http_end(activity_endpoint_t ep, esp_err_t err, int status, 
     const uint32_t t = now_ms();
     const bool ok = (err == ESP_OK && status == 200);
 
-    if (s_net_in_flight > 0u) {
-        s_net_in_flight--;
-    }
-    s_net_last_ok = ok;
-    s_net_last_status = status;
-    s_net_pulse_ms = (t == 0u) ? 1u : t;
+    activity_led_http_end(&s_led, ok, status, t);
 
     if (trace_lock()) {
         endpoint_stats_t *st = &s_endpoint[ep];
@@ -489,11 +436,7 @@ void activity_trace_reset(void)
      * red for a fault it no longer counts would be lying. In-flight is NOT
      * cleared: a request that is genuinely outstanding stays outstanding, and
      * its end() will decrement this. */
-    s_cam_failed = false;
-    s_cam_pulse_ms = 0u;
-    s_net_last_ok = true;
-    s_net_last_status = 0;
-    s_net_pulse_ms = 0u;
+    activity_led_reset(&s_led);
 }
 
 void activity_trace_set_leds(bool enabled)
