@@ -89,13 +89,14 @@ unsigned live_session_note_server(live_session_t *s, const live_server_msg_t *m,
 {
     unsigned ev = 0;
     if (m->audio_parts > 0 || m->input_text[0] != '\0' || m->output_text[0] != '\0' ||
-        m->turn_complete || m->tool_call) {
+        m->turn_complete || m->tool_count > 0) {
         s->last_activity_ms = now_ms;
     }
 
     /* Before the audio: a message can carry the last words heard and the
      * first reply audio together, and those words belong to this reply. */
     if (m->input_text[0] != '\0') {
+        s->heard_any = s->heard_any || m->input_text[strspn(m->input_text, " \t\r\n")] != '\0';
         append_text(s->heard_text, sizeof(s->heard_text), m->input_text);
     }
     if (m->audio_parts > 0) {
@@ -122,13 +123,15 @@ unsigned live_session_note_server(live_session_t *s, const live_server_msg_t *m,
         ev |= LIVE_EV_TURN_END;
     }
 
-    if (m->tool_call) {
-        s->tool_pending = true;
-        memcpy(s->tool_id, m->tool_id, sizeof(s->tool_id));
-        memcpy(s->tool_name, m->tool_name, sizeof(s->tool_name));
-        memcpy(s->tool_arg, m->tool_arg, sizeof(s->tool_arg));
+    s->tools_dropped += (uint32_t)m->tools_dropped;
+    for (size_t i = 0; i < m->tool_count; i++) {
         ev |= LIVE_EV_TOOL;
-        if (strcmp(m->tool_name, LIVE_PROTO_WAIT_TOOL) == 0) {
+        if (s->tool_count < LIVE_PROTO_TOOL_CALLS_MAX) {
+            s->tools[s->tool_count++] = m->tools[i];
+        } else {
+            s->tools_dropped++;
+        }
+        if (strcmp(m->tools[i].name, LIVE_PROTO_WAIT_TOOL) == 0) {
             /* No reaction needed: those words are not part of any exchange. */
             s->heard_text[0] = '\0';
             s->waits++;
@@ -145,9 +148,12 @@ unsigned live_session_note_server(live_session_t *s, const live_server_msg_t *m,
     return ev;
 }
 
-void live_session_tool_sent(live_session_t *s)
+size_t live_session_take_tools(live_session_t *s, live_tool_call_t *out)
 {
-    s->tool_pending = false;
+    const size_t n = s->tool_count;
+    memcpy(out, s->tools, n * sizeof(*out));
+    s->tool_count = 0;
+    return n;
 }
 
 void live_session_tool_done(live_session_t *s, uint32_t now_ms)

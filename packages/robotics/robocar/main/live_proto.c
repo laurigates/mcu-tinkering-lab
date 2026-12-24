@@ -35,6 +35,30 @@ static const char k_describe_question[] =
     "What to find out from the picture, in a few words, such as 'what is on the table'.";
 static const char *const k_look_values[] = {"ahead", "left", "right", "up", "down"};
 
+/* The memory tools (ADR-047 §4). Device code cannot check a fact against speech
+ * it only has as a transcript, so the model says it back and the person hears a
+ * mishearing at once. */
+static const char k_remember_description[] =
+    "Store one short fact that someone in the room has just told you, so that you still know "
+    "it in later conversations: a name, what someone likes, where something is, how they want "
+    "you to behave. Use it when someone asks you to remember something, or tells you something "
+    "clearly worth knowing another day. Do not use it for small talk, for what you see, guess "
+    "or say yourself, or for anything about health, money, passwords or quarrels. If the fact "
+    "corrects one of your notes, also call 'forget' with that note's number. Afterwards say "
+    "back in a few words what you stored.";
+static const char k_remember_about[] =
+    "What the fact is about: a person, a thing, a place, or 'self' for how you should behave.";
+static const char k_remember_text[] =
+    "The fact as one short sentence in the speaker's own language, at most 20 words, naming "
+    "who or what it is about, such as 'Kasvin nimi on Pekka'. Never 'I' or 'you': if you do "
+    "not know the speaker's name, ask for it first.";
+static const char k_forget_description[] =
+    "Delete one of your notes for good. Use it when someone asks you to forget something, or "
+    "when they correct a note. Afterwards say in a few words what you forgot.";
+static const char k_forget_id[] = "The note's number: 12 for the note marked #12.";
+/* memory_core.c's names; test_live_proto.c holds them equal. */
+static const char *const k_about_values[] = {"person", "thing", "place", "self"};
+
 static cJSON *add_decl(cJSON *decls, const char *name, const char *description)
 {
     cJSON *d = cJSON_CreateObject();
@@ -44,22 +68,26 @@ static cJSON *add_decl(cJSON *decls, const char *name, const char *description)
     return d;
 }
 
-/** One required STRING parameter, optionally an enum. */
-static void add_string_param(cJSON *decl, const char *key, const char *description,
-                             const char *const *values, int n_values)
+/** One required parameter, optionally an enum. */
+static void add_param(cJSON *decl, const char *key, const char *type, const char *description,
+                      const char *const *values, int n_values)
 {
-    cJSON *params = cJSON_AddObjectToObject(decl, "parameters");
-    cJSON_AddStringToObject(params, "type", "OBJECT");
-    cJSON *props = cJSON_AddObjectToObject(params, "properties");
-    cJSON *p = cJSON_AddObjectToObject(props, key);
-    cJSON_AddStringToObject(p, "type", "STRING");
+    cJSON *params = cJSON_GetObjectItemCaseSensitive(decl, "parameters");
+    if (params == NULL) {
+        params = cJSON_AddObjectToObject(decl, "parameters");
+        cJSON_AddStringToObject(params, "type", "OBJECT");
+        cJSON_AddObjectToObject(params, "properties");
+        cJSON_AddArrayToObject(params, "required");
+    }
+    cJSON *p = cJSON_AddObjectToObject(cJSON_GetObjectItemCaseSensitive(params, "properties"), key);
+    cJSON_AddStringToObject(p, "type", type);
     cJSON_AddStringToObject(p, "description", description);
     if (values != NULL) {
         cJSON_AddStringToObject(p, "format", "enum");
         cJSON_AddItemToObject(p, "enum", cJSON_CreateStringArray(values, n_values));
     }
-    cJSON *required = cJSON_AddArrayToObject(params, "required");
-    cJSON_AddItemToArray(required, cJSON_CreateString(key));
+    cJSON_AddItemToArray(cJSON_GetObjectItemCaseSensitive(params, "required"),
+                         cJSON_CreateString(key));
 }
 
 /* The persona lines are the probe's (live_probe.py extract_persona()). */
@@ -120,7 +148,7 @@ char *live_proto_build_instruction(const char *name, const char *text_brief, con
 }
 
 char *live_proto_build_setup(const char *model, const char *voice, const char *instruction,
-                             bool body_tools)
+                             bool body_tools, bool memory_tools)
 {
     if (!model || !instruction) {
         return NULL;
@@ -161,11 +189,19 @@ char *live_proto_build_setup(const char *model, const char *voice, const char *i
     cJSON_AddItemToArray(decls, wait);
     if (body_tools) {
         cJSON *look = add_decl(decls, "look", k_look_description);
-        add_string_param(look, "direction", k_look_direction, k_look_values,
-                         (int)(sizeof(k_look_values) / sizeof(k_look_values[0])));
+        add_param(look, "direction", "STRING", k_look_direction, k_look_values,
+                  (int)(sizeof(k_look_values) / sizeof(k_look_values[0])));
         add_decl(decls, "stop", k_stop_description);
         cJSON *describe = add_decl(decls, "describe_view", k_describe_description);
-        add_string_param(describe, "question", k_describe_question, NULL, 0);
+        add_param(describe, "question", "STRING", k_describe_question, NULL, 0);
+    }
+    if (memory_tools) {
+        cJSON *remember = add_decl(decls, "remember", k_remember_description);
+        add_param(remember, "about", "STRING", k_remember_about, k_about_values,
+                  (int)(sizeof(k_about_values) / sizeof(k_about_values[0])));
+        add_param(remember, "text", "STRING", k_remember_text, NULL, 0);
+        cJSON *forget = add_decl(decls, "forget", k_forget_description);
+        add_param(forget, "id", "INTEGER", k_forget_id, NULL, 0);
     }
     cJSON_AddItemToArray(tools, tool);
 
@@ -210,40 +246,30 @@ const char *live_proto_audio_stream_end(void)
     return k_stream_end;
 }
 
-char *live_proto_build_tool_response(const char *id, const char *name)
+char *live_proto_build_tool_response(const live_tool_result_t *results, size_t n)
 {
-    if (!id || !name) {
+    if (!results || n == 0) {
         return NULL;
     }
     cJSON *root = cJSON_CreateObject();
     cJSON *tr = cJSON_AddObjectToObject(root, "tool_response");
     cJSON *list = cJSON_AddArrayToObject(tr, "functionResponses");
-    cJSON *fr = cJSON_CreateObject();
-    cJSON_AddStringToObject(fr, "scheduling", "SILENT");
-    cJSON_AddStringToObject(fr, "id", id);
-    cJSON_AddStringToObject(fr, "name", name);
-    cJSON *resp = cJSON_AddObjectToObject(fr, "response");
-    cJSON_AddStringToObject(resp, "result", "ok");
-    cJSON_AddItemToArray(list, fr);
-    char *out = cJSON_PrintUnformatted(root);
-    cJSON_Delete(root);
-    return out;
-}
-
-char *live_proto_build_tool_result(const char *id, const char *name, const char *result)
-{
-    if (!id || !name || !result) {
-        return NULL;
+    for (size_t i = 0; i < n; i++) {
+        const live_tool_result_t *r = &results[i];
+        if (!r->id || !r->name) {
+            cJSON_Delete(root);
+            return NULL;
+        }
+        cJSON *fr = cJSON_CreateObject();
+        if (!r->text) {
+            cJSON_AddStringToObject(fr, "scheduling", "SILENT");
+        }
+        cJSON_AddStringToObject(fr, "id", r->id);
+        cJSON_AddStringToObject(fr, "name", r->name);
+        cJSON *resp = cJSON_AddObjectToObject(fr, "response");
+        cJSON_AddStringToObject(resp, "result", r->text ? r->text : "ok");
+        cJSON_AddItemToArray(list, fr);
     }
-    cJSON *root = cJSON_CreateObject();
-    cJSON *tr = cJSON_AddObjectToObject(root, "tool_response");
-    cJSON *list = cJSON_AddArrayToObject(tr, "functionResponses");
-    cJSON *fr = cJSON_CreateObject();
-    cJSON_AddStringToObject(fr, "id", id);
-    cJSON_AddStringToObject(fr, "name", name);
-    cJSON *resp = cJSON_AddObjectToObject(fr, "response");
-    cJSON_AddStringToObject(resp, "result", result);
-    cJSON_AddItemToArray(list, fr);
     char *out = cJSON_PrintUnformatted(root);
     cJSON_Delete(root);
     return out;
@@ -352,6 +378,27 @@ static void parse_server_content(const cJSON *sc, live_server_msg_t *out, base64
     }
 }
 
+static const char *string_field(const cJSON *obj, const char *key)
+{
+    return cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(obj, key));
+}
+
+static void parse_tool_call(const cJSON *fc, live_tool_call_t *out)
+{
+    static const char *const k_arg_keys[] = {"direction", "question", "text"};
+    copy_text(out->id, sizeof(out->id), string_field(fc, "id"));
+    copy_text(out->name, sizeof(out->name), string_field(fc, "name"));
+    const cJSON *args = cJSON_GetObjectItemCaseSensitive(fc, "args");
+    const char *arg = NULL;
+    for (size_t i = 0; !arg && i < sizeof(k_arg_keys) / sizeof(k_arg_keys[0]); i++) {
+        arg = string_field(args, k_arg_keys[i]);
+    }
+    copy_text(out->arg, sizeof(out->arg), arg);
+    copy_text(out->about, sizeof(out->about), string_field(args, "about"));
+    const uint32_t note_id = uint_field(args, "id");
+    out->note_id = note_id <= UINT16_MAX ? (uint16_t)note_id : 0;
+}
+
 int live_proto_parse_server(const char *json, size_t len, live_server_msg_t *out,
                             base64_sink_fn sink, void *ctx)
 {
@@ -376,19 +423,17 @@ int live_proto_parse_server(const char *json, size_t len, live_server_msg_t *out
     }
 
     const cJSON *tc = cJSON_GetObjectItemCaseSensitive(root, "toolCall");
-    const cJSON *fc = cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(tc, "functionCalls"), 0);
-    if (cJSON_IsObject(fc)) {
-        out->tool_call = true;
-        copy_text(out->tool_id, sizeof(out->tool_id),
-                  cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(fc, "id")));
-        copy_text(out->tool_name, sizeof(out->tool_name),
-                  cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(fc, "name")));
-        const cJSON *args = cJSON_GetObjectItemCaseSensitive(fc, "args");
-        const char *arg = cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(args, "direction"));
-        if (!arg) {
-            arg = cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(args, "question"));
+    const cJSON *fc = NULL;
+    cJSON_ArrayForEach(fc, cJSON_GetObjectItemCaseSensitive(tc, "functionCalls"))
+    {
+        if (!cJSON_IsObject(fc)) {
+            continue;
         }
-        copy_text(out->tool_arg, sizeof(out->tool_arg), arg);
+        if (out->tool_count >= LIVE_PROTO_TOOL_CALLS_MAX) {
+            out->tools_dropped++;
+            continue;
+        }
+        parse_tool_call(fc, &out->tools[out->tool_count++]);
     }
 
     const cJSON *ga = cJSON_GetObjectItemCaseSensitive(root, "goAway");

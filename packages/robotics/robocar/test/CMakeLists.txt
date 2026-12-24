@@ -508,7 +508,8 @@ add_executable(test_memory_core
 target_link_libraries(test_memory_core PRIVATE Threads::Threads m)
 add_test(NAME memory_core COMMAND test_memory_core)
 
-# memory_voice_core: the facts in a voice conversation's instruction (ADR-047 §5)
+# memory_voice_core: the facts in a voice conversation's instruction, and its
+# `remember` and `forget` (ADR-047 §4, §5)
 add_executable(test_memory_voice_core
     "${MAIN_SRC_DIR}/memory_voice_core.c"
     "${MAIN_SRC_DIR}/memory_core.c"
@@ -665,12 +666,40 @@ if(CJSON_FOUND)
     add_executable(test_live_proto
         "${MAIN_SRC_DIR}/live_proto.c"
         "${MAIN_SRC_DIR}/base64.c"
+        "${MAIN_SRC_DIR}/memory_core.c"  # the `about` names the tool declares
+        "${MAIN_SRC_DIR}/quest_log_core.c"
+        "${MAIN_SRC_DIR}/dialogue_style.c"
+        "${MAIN_SRC_DIR}/speech_tags.c"
+        "${MAIN_SRC_DIR}/sound_clips_core.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/test_live_proto.c"
     )
     target_include_directories(test_live_proto PRIVATE ${CJSON_INCLUDE_DIRS})
     target_link_directories(test_live_proto PRIVATE ${CJSON_LIBRARY_DIRS})
     target_link_libraries(test_live_proto PRIVATE ${CJSON_LIBRARIES} Threads::Threads m)
     add_test(NAME live_proto COMMAND test_live_proto)
+
+    # The robot's Live setup and memory tools as a line-driven program, for
+    # tools/live-probe/memory_probe.py (ADR-047 step 3).
+    add_executable(live_memory_host
+        "${MAIN_SRC_DIR}/live_proto.c"
+        "${MAIN_SRC_DIR}/base64.c"
+        "${MAIN_SRC_DIR}/memory_voice_core.c"
+        "${MAIN_SRC_DIR}/memory_core.c"
+        "${MAIN_SRC_DIR}/quest_log_core.c"
+        "${MAIN_SRC_DIR}/dialogue_style.c"
+        "${MAIN_SRC_DIR}/speech_tags.c"
+        "${MAIN_SRC_DIR}/sound_clips_core.c"
+        "${MAIN_SRC_DIR}/voice_history.c"
+        "${MAIN_SRC_DIR}/voice_persona_table.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/live_memory_host.c"
+    )
+    target_include_directories(live_memory_host PRIVATE ${CJSON_INCLUDE_DIRS})
+    target_link_directories(live_memory_host PRIVATE ${CJSON_LIBRARY_DIRS})
+    target_link_libraries(live_memory_host PRIVATE ${CJSON_LIBRARIES} Threads::Threads m)
+    add_test(NAME live_memory_host COMMAND sh -c
+        "printf 'told\\tthing\\tKasvin nimi on Pekka\\nsetup\\nforget\\t1\\t1\\n' | $<TARGET_FILE:live_memory_host>")
+    set_tests_properties(live_memory_host PROPERTIES PASS_REGULAR_EXPRESSION
+        "about thing: Kasvin nimi on Pekka.*\"remember\".*Forgot note #1")
 
     # The Live session's decisions on an injected clock: half-duplex mute,
     # close rules, turns, frame reassembly, session gain.

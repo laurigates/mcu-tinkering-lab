@@ -113,10 +113,14 @@ typedef struct {
      *  turn_text on LIVE_EV_TURN_END. */
     char turn_heard[LIVE_SESSION_TURN_TEXT_MAX];
 
-    bool tool_pending;
-    char tool_id[LIVE_PROTO_TOOL_ID_MAX];
-    char tool_name[LIVE_PROTO_TOOL_NAME_MAX];
-    char tool_arg[LIVE_PROTO_TOOL_ARG_MAX];
+    /** Any input transcript has arrived in this session. Without one nothing
+     *  shows that a person spoke, and no fact is stored (ADR-047 §4). */
+    bool heard_any;
+
+    /** Calls waiting for live_session_take_tools(), in the order they came. */
+    live_tool_call_t tools[LIVE_PROTO_TOOL_CALLS_MAX];
+    size_t tool_count;
+    uint32_t tools_dropped; /**< No room: never answered. */
 
     uint32_t chunks_sent;
     uint32_t chunks_muted;
@@ -152,8 +156,9 @@ void live_session_note_speech(live_session_t *s, uint32_t now_ms);
 /** @brief Apply one parsed server message. @return LIVE_EV_* flags. */
 unsigned live_session_note_server(live_session_t *s, const live_server_msg_t *m, uint32_t now_ms);
 
-/** @brief The pending tool response was sent. */
-void live_session_tool_sent(live_session_t *s);
+/** @brief Move the waiting calls to @p out (LIVE_PROTO_TOOL_CALLS_MAX of them).
+ *  @return how many. */
+size_t live_session_take_tools(live_session_t *s, live_tool_call_t *out);
 
 /** @brief A blocking tool call finished at @p now_ms (it may have held the
  *  loop for seconds): counts as activity, so the idle close starts from here. */

@@ -12,7 +12,6 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
-#include "memory_voice_core.h"
 #include "nvs.h"
 #include "quest_store.h"
 #include "store_file.h"
@@ -133,14 +132,52 @@ void memory_store_unlock(bool changed)
     }
 }
 
-size_t memory_store_voice_clause(char *out, size_t cap)
+/* ---- Voice conversations -------------------------------------------------- */
+
+static memory_t *lock_if_enabled(void)
 {
-    memory_t *m = memory_store_enabled() ? memory_store_lock() : NULL;
-    const size_t n = memory_voice_clause(m, out, cap);
-    if (m != NULL) {
-        memory_store_unlock(false);
+    return s_enabled ? memory_store_lock() : NULL;
+}
+
+bool memory_store_voice_clause(memory_session_t *session, char *out, size_t cap)
+{
+    memory_t *m = lock_if_enabled();
+    memory_voice_clause(m, session, out, cap);
+    if (m == NULL) {
+        return false;
     }
-    return n;
+    memory_store_unlock(false);
+    return true;
+}
+
+void memory_store_voice_remember(memory_session_t *session, const char *about, const char *text,
+                                 bool heard, char *result, size_t cap)
+{
+    memory_t *m = lock_if_enabled();
+    const memory_voice_did_t did =
+        memory_voice_remember(m, session, about, text, heard, wall_clock_now(), result, cap);
+    if (m != NULL) {
+        memory_store_unlock(did.changed);
+    }
+    if (did.id == 0) {
+        ESP_LOGI(TAG, "remember: refused");
+    } else if (did.evicted_id != 0) {
+        ESP_LOGI(TAG, "remember: #%u, dropped #%u to make room", (unsigned)did.id,
+                 (unsigned)did.evicted_id);
+    } else {
+        ESP_LOGI(TAG, "remember: #%u", (unsigned)did.id);
+    }
+}
+
+void memory_store_voice_forget(memory_session_t *session, uint16_t id, bool heard, char *result,
+                               size_t cap)
+{
+    memory_t *m = lock_if_enabled();
+    const memory_voice_did_t did = memory_voice_forget(m, session, id, heard, result, cap);
+    if (m != NULL) {
+        memory_store_unlock(did.changed);
+    }
+    ESP_LOGI(TAG, "forget: #%u%s", (unsigned)id, did.changed ? "" : " refused");
 }
 
 /* ---- quest_store's task -------------------------------------------------- */

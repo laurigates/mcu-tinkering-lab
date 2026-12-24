@@ -1,6 +1,6 @@
 /**
  * @file memory_voice_core.c
- * @brief The memory clause of a voice conversation. See memory_voice_core.h.
+ * @brief The memory clause and tools of a voice conversation. See memory_voice_core.h.
  */
 
 #include "memory_voice_core.h"
@@ -19,7 +19,24 @@ static const char k_head[] =
 /** Room kept for the line that counts the notes left out. */
 #define LEFT_OUT_RESERVE 48u
 
-size_t memory_voice_clause(const memory_t *m, char *out, size_t cap)
+static bool knows(const memory_session_t *s, uint16_t id)
+{
+    for (size_t i = 0; i < s->known_count; i++) {
+        if (s->known[i] == id) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void note_known(memory_session_t *s, uint16_t id)
+{
+    if (s != NULL && !knows(s, id) && s->known_count < sizeof(s->known) / sizeof(s->known[0])) {
+        s->known[s->known_count++] = id;
+    }
+}
+
+size_t memory_voice_clause(const memory_t *m, memory_session_t *session, char *out, size_t cap)
 {
     if (out == NULL || cap == 0u) {
         return 0u;
@@ -49,6 +66,7 @@ size_t memory_voice_clause(const memory_t *m, char *out, size_t cap)
             } else {
                 len += (size_t)n;
                 shown++;
+                note_known(session, f->id);
             }
         }
     }
@@ -62,4 +80,76 @@ size_t memory_voice_clause(const memory_t *m, char *out, size_t cap)
         len += n > 0 ? (size_t)n : 0u;
     }
     return len;
+}
+
+/** The refusals both tools share. @return false when the call may go on. */
+static bool refused(const memory_t *m, bool heard, char *result, size_t cap)
+{
+    if (m == NULL) {
+        snprintf(result, cap, "Your memory is not available now. Nothing was changed; say so.");
+        return true;
+    }
+    if (!heard) {
+        /* A call with no words behind it: a phantom turn (#1209). */
+        snprintf(result, cap,
+                 "You heard no clear words, so nothing was changed. Ask them to say it again.");
+        return true;
+    }
+    return false;
+}
+
+memory_voice_did_t memory_voice_remember(memory_t *m, memory_session_t *session, const char *about,
+                                         const char *text, bool heard, quest_time_t now,
+                                         char *result, size_t cap)
+{
+    memory_voice_did_t did = {0};
+    if (refused(m, heard, result, cap)) {
+        return did;
+    }
+    if (session->stored >= MEMORY_STORES_PER_SESSION) {
+        snprintf(result, cap,
+                 "Not stored: you have already stored %d facts in this conversation, which is the "
+                 "most you can. Ask them to tell you another time.",
+                 MEMORY_STORES_PER_SESSION);
+        return did;
+    }
+    memory_about_t kind;
+    memory_told_t told;
+    if (!memory_about_from_name(about, &kind) ||
+        memory_core_tell(m, kind, text, now, &told) != MEMORY_OK) {
+        snprintf(result, cap,
+                 "Not stored: 'about' must be person, thing, place or self, and 'text' a "
+                 "sentence.");
+        return did;
+    }
+    did.changed = true;
+    did.id = told.id;
+    did.evicted_id = told.evicted_id;
+    session->stored += told.refreshed ? 0u : 1u;
+    note_known(session, told.id);
+    snprintf(result, cap, "%s note #%u: \"%s\". Say it back in a few words.",
+             told.refreshed ? "You already had this as" : "Stored as", (unsigned)told.id,
+             memory_core_find(m, told.id)->text);
+    return did;
+}
+
+memory_voice_did_t memory_voice_forget(memory_t *m, memory_session_t *session, uint16_t id,
+                                       bool heard, char *result, size_t cap)
+{
+    memory_voice_did_t did = {0};
+    if (refused(m, heard, result, cap)) {
+        return did;
+    }
+    const memory_fact_t *f = knows(session, id) ? memory_core_find(m, id) : NULL;
+    if (f == NULL) {
+        snprintf(result, cap, "You have no note #%u in this conversation. Nothing was forgotten.",
+                 (unsigned)id);
+        return did;
+    }
+    /* Before the deletion, which clears the text. */
+    snprintf(result, cap, "Forgot note #%u: \"%s\". Say in a few words what you forgot.",
+             (unsigned)id, f->text);
+    did.changed = memory_core_forget(m, id) == MEMORY_OK;
+    did.id = id;
+    return did;
 }
