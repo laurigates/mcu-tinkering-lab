@@ -495,9 +495,9 @@ ADR-028.
     lets API products serve minors under conditions, and
     [Anthropic](https://support.claude.com/en/articles/9307344-responsible-use-of-anthropic-s-models-guidelines-for-organizations-serving-minors)
     publishes conditions for organizations, not for individuals. Their
-    consumer-use terms were not checked. It needs a request adapter as well as FR-034's base-URL
-    change, because the other providers' request formats differ, and a second
-    prompt budget and offline voice.
+    consumer-use terms were not checked. It needs a request adapter as well as
+    FR-034's base-URL change, because the other providers' request formats
+    differ, and a second prompt budget and offline voice.
 - Route A only, or also B? With per-robot projects, or the recipient's own
   project? Would route C ever be worth a lab quote?
 - Which billing topology carries route B and the proxy? One fleet account

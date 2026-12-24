@@ -825,9 +825,9 @@ Phase 0 demo by hand) and the Phase 0 issue that carries it.
   The desk is stricter on its own account: UCPD bars pitching to children, and
   only an adult can order. Options: the owner confirms at the serial enable
   step that orders come from adults, which adds a step to enabling; or, if
-  children talk to him regularly, a non-Gemini backend, which needs a request adapter as well
-  as FR-034's base-URL change (PRD-015 Open Questions) and changes the model
-  and its terms for every turn, not only the desk.
+  children talk to him regularly, a non-Gemini backend, which needs a request
+  adapter as well as FR-034's base-URL change (PRD-015 Open Questions) and
+  changes the model and its terms for every turn, not only the desk.
 - **Languages.** Finnish only, or English as well? Each language needs its own
   filter stems and templates. Options: v1 Finnish-only, stated on the order
   page and the setup page (PRD-015 FR-035); or a `lang` field in the facts
