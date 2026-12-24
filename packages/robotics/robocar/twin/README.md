@@ -306,10 +306,9 @@ does not fail.
 
 **The horn.** When a reflex stops a drive the executor asks for the horn, at
 most every `SOUND_REFLEX_COOLDOWN_MS` (`sound_clips_reflex_due()`), and the
-idle TTS task takes it within 50 ms. That step is in `reactive_task()`'s device
-loop and not in the host tick the twin runs, so `twin_exec.c` `horn_due()`
-repeats it from outside: a trip counter that rose, a fresh goal that moves the
-wheels, and for the front reflex both wheels on the brake.
+idle TTS task takes it within 50 ms. The trigger is `reflex_horn()` in
+`reactive_controller.c`, which the device loop and the host tick share;
+`twin_exec.c` supplies the `sound_clips_request()` it calls.
 
 **Console lines** the twin acts on, through `console_cmd_lookup()` and the
 same calls as `console_voice.c` and `console_planner.c`: `listen [1..8]`,
@@ -427,9 +426,6 @@ image, so its requests are keyed by the descriptor and cannot be recorded.
   voice request carries is that signal, not words.
 - **When he speaks is an estimate.** A scenario asserts the start and end of a
   spoken line only within wide bounds. Clips are exact.
-- **The horn's trigger is a copy.** `horn_due()` repeats step 6b of
-  `reactive_task()` ([The voice path](#the-voice-path)); a change there does
-  not reach the twin until the host tick shares the step.
 - **Not modelled:** TTS requests that fail, manual leases, MQTT commands, the
   shared context ring (`context.c`), Gemini Live sessions, failed microphone reads, the `voice endpoint` and
   `voice trigger` knobs, and the camera frame in a voice request (the body

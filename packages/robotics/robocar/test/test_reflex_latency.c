@@ -24,6 +24,7 @@
 #include "goal_state.h"
 #include "motor_controller.h"
 #include "reactive_controller.h"
+#include "sound_clips.h"
 #include "ultrasonic.h"
 #include "ultrasonic_core.h"
 
@@ -36,6 +37,12 @@ void motor_stub_reset(void);
 int motor_stub_get_last_call(void);
 #define MOTOR_CALL_BRAKE 2
 #define MOTOR_CALL_DRIVE 3
+
+/* The reflex horn has its tests in test_reactive_controller.c. */
+void sound_clips_request(sound_clip_t clip)
+{
+    (void)clip;
+}
 
 /* From reactive_controller.c (host-test build) */
 void reactive_controller_tick_for_test(void);
