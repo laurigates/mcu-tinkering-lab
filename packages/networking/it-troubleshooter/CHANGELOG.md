@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.16](https://github.com/laurigates/mcu-tinkering-lab/compare/it-troubleshooter-v0.1.15...it-troubleshooter-v0.1.16) (2026-12-23)
+
+
+### Documentation
+
+* follow the claude-plugins move into plugins/ ([#1450](https://github.com/laurigates/mcu-tinkering-lab/issues/1450)) ([118d677](https://github.com/laurigates/mcu-tinkering-lab/commit/118d677fc688335c8b424a0bb71dfcf0f576b4d0))
+
 ## [0.1.15](https://github.com/laurigates/mcu-tinkering-lab/compare/it-troubleshooter-v0.1.14...it-troubleshooter-v0.1.15) (2026-12-22)
 
 
