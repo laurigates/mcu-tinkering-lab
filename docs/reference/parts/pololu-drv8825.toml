@@ -5,6 +5,7 @@ source = "KiCad 10.0.6 library symbol and footprint; matches the fitted HW-216 c
 symbol = "Driver_Motor:Pololu_Breakout_DRV8825"
 footprint = "Module:Pololu_Breakout-16_15.2x20.3mm"
 buy = "aliexpress:1000007373786"  # 2.54 mm 1x40 female strips, cut to length
+tariff = { code = "8536", origin = "CN", basis = "guessed" }
 no_connect = ["FAULT"]
 
 # hardware.toml pin name (the carrier's silkscreen) -> symbol pin number(s).

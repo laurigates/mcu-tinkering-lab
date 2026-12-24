@@ -9,6 +9,7 @@ symbol = "Transistor_FET:DMP3013SFV"
 footprint = "Package_SON:Diodes_PowerDI3333-8"
 value = "DMP3013SFV"
 lcsc = "C264098"
+tariff = { code = "8541", origin = "CN", basis = "guessed" }
 
 [pins]
 S = [1, 2, 3]

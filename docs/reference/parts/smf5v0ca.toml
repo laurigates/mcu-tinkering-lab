@@ -8,6 +8,7 @@ symbol = "Device:D_TVS"
 footprint = "Diode_SMD:D_SOD-123"
 value = "SMF5.0CA"
 lcsc = "C435453"
+tariff = { code = "8541", origin = "CN", basis = "guessed" }
 
 [pins]
 A1 = 1
