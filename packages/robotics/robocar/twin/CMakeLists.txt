@@ -98,6 +98,10 @@ add_executable(robocar-twin
     "${MAIN_SRC_DIR}/speech_trigger.c"
     "${MAIN_SRC_DIR}/voice_preroll.c"
     "${MAIN_SRC_DIR}/voice_endpoint.c"
+    # Sound events (ADR-045 step 1): the alarm detector on the microphone's
+    # frames, and the event rules on scripted classifier scores.
+    "${MAIN_SRC_DIR}/alarm_detect_core.c"
+    "${MAIN_SRC_DIR}/sound_event_core.c"
     # The attended window on every Gemini request, over the reset reason and the
     # NVS integers in src/twin_gate.c.
     "${MAIN_SRC_DIR}/gemini_gate.c"

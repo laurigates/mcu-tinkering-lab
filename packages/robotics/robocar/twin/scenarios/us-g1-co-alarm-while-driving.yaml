@@ -1,0 +1,29 @@
+# US-G1: a CO alarm sounds while he drives. T4 is four 0.1 s pulses and a 5 s
+# pause, so it takes 5.8 s to recognise.
+#
+# Woken at 5 s, planned at 15 s, driving from 16 s for at most
+# MOTION_BOUND_CAP_MS (3 s): the wheels turn under the alarm's first group.
+# Frames under driving are kept from the model, not from the alarm detector.
+id: us-g1-co-alarm-while-driving
+stories: [US-G1]
+seed: 7
+duration: 40s
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: hallway}}
+  - {at: 0s, range: 200}
+  - {at: 5s, console: status}
+  - {at: 17s, alarm: {pattern: t4, band: 3100, dur: 18s}}
+models:
+  planner: inline
+default:
+  status: 200
+  latency: 1s
+  call: drive
+  args: {heading_deg: 0, distance_cm: 100, speed_pct: 40}
+expect:
+  - wheels_at: {at: 17s, left: forward, right: forward}
+  - alarm: {edge: started, pattern: t4, band: high, between: [22.8s, 23.1s], count: 1}
+  - sound_state_at: {at: 23.1s, wheels_held: true, speech_withheld: true}
+  # The hold spans the 5 s pauses.
+  - sound_state: {wheels_held: false, between: [23.1s, 40s], count: 0}

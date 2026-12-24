@@ -1,0 +1,25 @@
+# US-G6: in shadow, the default, the same sounds are events in the trace and
+# ask for nothing. The scenario sets no mode, so it also holds the default.
+id: us-g6-shadow-changes-nothing
+stories: [US-G6]
+seed: 7
+duration: 60s
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: sofa}}
+  - {at: 0s, range: 120}
+  - {at: 10s, sound_event: {class: crash, score: 950, dur: 300ms}}
+  - {at: 15s, sound_event: {class: scream, score: 950, dur: 3s}}
+  - {at: 20s, sound_event: {class: crying, score: 800, dur: 6s}}
+  - {at: 30s, sound_event: {class: laughter, score: 900, dur: 3s}}
+  - {at: 40s, sound_event: {class: dog, score: 900, dur: 3s}}
+models:
+  planner: inline
+default: {status: 200, latency: 1s, call: stop}
+expect:
+  - sound_event: {class: crash, acts: none, count: 1}
+  - sound_event: {class: scream, acts: none, count: 1}
+  - sound_event: {class: crying, acts: none, count: 1}
+  - sound_event: {class: laughter, acts: none, count: 1}
+  - sound_event: {class: dog, acts: none, count: 1}
+  - sound_state: {count: 0}
