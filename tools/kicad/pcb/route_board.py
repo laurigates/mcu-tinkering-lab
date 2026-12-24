@@ -662,18 +662,27 @@ def island_vias(board, spec, zones):
                     continue
                 chain = polys.Outline(i)
                 box = chain.BBox()
+                near = [p for p in smd if p.GetBoundingBox().Intersects(box)]
                 found = None
                 y = box.GetTop() + reach
                 while found is None and y <= box.GetBottom() - reach:
                     x = box.GetLeft() + reach
                     while x <= box.GetRight() - reach:
                         at = pcbnew.VECTOR2I(int(x), int(y))
+                        x += step
+                        # Cheapest test first: a 196 mm2 island is 78,000
+                        # points, and testing every pad at each took 10 min.
+                        if not chain.PointInside(at) or any(
+                            (at.x - c.x) ** 2 + (at.y - c.y) ** 2
+                            < (drill + gap + r) ** 2
+                            for c, r in holes
+                        ):
+                            continue
                         pts = ring(at)
                         # Same-net fill covers its SMD pads (U5's exposed
                         # pad): a via there drains the pad's paste.
                         if (
-                            not any(p.HitTest(pt) for p in smd for pt in pts)
-                            and all(
+                            all(
                                 chain.PointInside(pt) and polys.Contains(pt)
                                 for pt in pts
                             )
@@ -681,15 +690,10 @@ def island_vias(board, spec, zones):
                                 all(any(f.Contains(pt) for f in fl) for pt in pts)
                                 for fl in others
                             )
-                            and not any(
-                                (at.x - c.x) ** 2 + (at.y - c.y) ** 2
-                                < (drill + gap + r) ** 2
-                                for c, r in holes
-                            )
+                            and not any(p.HitTest(pt) for p in near for pt in pts)
                         ):
                             found = at
                             break
-                        x += step
                     y += step
                 if found is None:
                     continue

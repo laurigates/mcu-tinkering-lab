@@ -88,7 +88,9 @@ only the scripted files to do without it.
 | `tests/test_twin_playback.c` | ctest for the speaker's timing rules, the full queue among them, which no scenario can reach |
 | `tests/drift_guard.py`, `tests/test_drift_guard.py` | The drift guard (issue #981), run by ctest and the `robocar-twin-drift-guard` pre-commit hook: a `main/` file the twin compiles (the sources in `CMakeLists.txt` and the `main/` headers they include, in the branches the twin's definitions select) includes no FreeRTOS header and nothing that resolves only in ESP-IDF, and reads no `CONFIG_` symbol the twin's `sdkconfig.h` lacks; and every `main/*_core.c` is built here or in `../test/CMakeLists.txt` |
 | `harness/` | uv project: scenario loader, model ports, plant ports, runner, assertions, scorecard ([harness README](harness/README.md)) |
-| `scenarios/*.yaml` | one file per user story |
+| `scenarios/*.yaml` | one file per user story, and converted captures |
+| `models.yaml`, `rubrics/*.md` | the models a live run compares, the judge and the ceilings; what the judge scores by |
+| `fixtures/<id>/` | a captured scenario's frames: the JPEG and its 40x30 luma thumbnail |
 | `arenas/*.yaml` | the arenas the physics scenarios name; the schema is the plant's ([simulation README](../simulation/README.md)) |
 
 ## Protocol
@@ -98,10 +100,10 @@ time order, then `{"t":"run"}`.
 
 | Direction | Records |
 |---|---|
-| harness → twin, before `run` | `config` (`seed`, `duration_ms`, `planner_period_ms`, optional `plan_budget_max_requests`, `plan_budget_max_tokens`, `head`, `cliff`, `attended_boot`, `plant`, `persona`); world events `frame`, `range`, `range_fail`, `floor`, `sound` (`peak_db`, `dur_ms`), `speech` (`peak_db`, `dur_ms`), `voice_turn` (optional `record_ms`), `console` (`line`), `link`, `flag` (`key`, `value`: `toy-greetings` only, driving the latch `feature_flags.c` uses), each with `at_ms` |
-| twin → harness | `model_request` (`id`, `at_ms`, `kind`: `plan` or `voice_turn`, `descriptor`, `key`, and `body` for a voice turn and against a rendered frame), after which the twin blocks for one `model_response` (`id`, `status`, `latency_ms`, `body`) |
+| harness → twin, before `run` | `config` (`seed`, `duration_ms`, `planner_period_ms`, optional `plan_budget_max_requests`, `plan_budget_max_tokens`, `head`, `cliff`, `attended_boot`, `plant`, `persona`); world events `frame` (`scene`, `pose`, and for a captured picture `luma` and `jpeg`, both base64), `range`, `range_fail`, `floor`, `sound` (`peak_db`, `dur_ms`), `speech` (`peak_db`, `dur_ms`), `voice_turn` (optional `record_ms`), `console` (`line`), `link`, `flag` (`key`, `value`: `toy-greetings` only, driving the latch `feature_flags.c` uses), each with `at_ms` |
+| twin → harness | `model_request` (`id`, `at_ms`, `kind`: `plan` or `voice_turn`, `descriptor`, `key`, and `body` for a voice turn and for a frame with a picture), after which the twin blocks for one `model_response` (`id`, `status`, `latency_ms`, `body`) |
 | twin → harness, with `"plant":"external"` | `plant_request` (`id`, `at_ms`, `dt_ms`, `left`, `right`) after every executor tick, after which the twin blocks for one `plant_response` (`id`, `range_cm`, `floor`); and `render_request` (`id`, `at_ms`, `pan_deg`, `tilt_deg`) at every planner tick, answered by one `render_response` (`id`, `luma`, optional `jpeg`); see [The plant](#the-plant) |
-| twin → harness, trace | `cycle`, `goal`, `force_stop`, `utterance`, `suppressed`, `announce`, `backoff`, `speak_not_offered`, `note_offered`, `note`, `note_not_offered`, `toy_greeting` (`verdict`, `toy`), `wheels`, `head`, `voice_request`, `voice_turn`, `vad`, `playback` ([The voice path](#the-voice-path)), and a final `done`. A planner `utterance` carries `speakers` (2 for a toy banter transcript); a planner `model_request`'s descriptor carries `toy`, the mode `greet_toy` was declared under |
+| twin → harness, trace | `cycle`, `goal`, `force_stop`, `utterance`, `suppressed`, `announce`, `backoff`, `speak_not_offered`, `note_offered`, `note`, `note_not_offered`, `toy_greeting` (`verdict`, `toy`), `wheels`, `head`, `led`, `voice_request`, `voice_turn`, `vad`, `playback` ([The voice path](#the-voice-path)), and a final `done`. A planner `utterance` carries `speakers` (2 for a toy banter transcript); a planner `model_request`'s descriptor carries `toy`, the mode `greet_toy` was declared under |
 
 World events whose `at_ms` falls inside a reply's latency window are applied
 before the reply is handled, which is what lets a scenario put a voice turn in
@@ -306,10 +308,9 @@ does not fail.
 
 **The horn.** When a reflex stops a drive the executor asks for the horn, at
 most every `SOUND_REFLEX_COOLDOWN_MS` (`sound_clips_reflex_due()`), and the
-idle TTS task takes it within 50 ms. That step is in `reactive_task()`'s device
-loop and not in the host tick the twin runs, so `twin_exec.c` `horn_due()`
-repeats it from outside: a trip counter that rose, a fresh goal that moves the
-wheels, and for the front reflex both wheels on the brake.
+idle TTS task takes it within 50 ms. The trigger is `reflex_horn()` in
+`reactive_controller.c`, which the device loop and the host tick share;
+`twin_exec.c` supplies the `sound_clips_request()` it calls.
 
 **Console lines** the twin acts on, through `console_cmd_lookup()` and the
 same calls as `console_voice.c` and `console_planner.c`: `listen [1..8]`,
@@ -341,6 +342,21 @@ its charge reached the ceiling (`tripped`) and whether it woke the planner.
 (`source`: `line` or `reflex`), with what became of its words (`tts`: `ok`,
 `no_words`, `no_key`, `no_link`, `gated`), its `clip` and when it is on the
 speaker (`-1` when nothing plays).
+
+### The activity LEDs
+
+`activity_led_core.c` decides what the two LEDs show and `activity_trace.c`
+only writes it, so the twin runs the same rule. It notes each capture, each
+planner request and each voice turn's request, looks every 40 ms as the
+indicator task does, and writes a record when a colour changes:
+
+```json
+{"t":"led","at_ms":30040,"camera":"white","network":"blue"}
+```
+
+`camera` is `off`, `white` or `red`; `network` is `off`, `blue`, `green`,
+`yellow` or `red` ([activity-trace.md](../docs/firmware/activity-trace.md)).
+A TTS request also lights the network LED on the robot and does not here.
 
 ### The attended window
 
@@ -390,7 +406,8 @@ bodies are raw `generateContent` JSON parsed by the firmware's
 `gemini_parse_response()`. `models.voice` binds the voice turn's requests the
 same way (`voice_responses:` for inline, with a `reply:` text shorthand),
 parsed by `gemini_parse_voice_reply()`. The scenarios all use `inline`; there
-are no recorded cassettes yet.
+are no recorded cassettes yet. A live run writes them
+([Live and judged runs](#live-and-judged-runs)).
 
 A voice turn's request always carries the body the firmware sends:
 `voice_turn_core_build_body()` around the recorded clip (the scenario's
@@ -404,18 +421,89 @@ plant's JPEG, with the speech inputs from `planner_cycle_speak_inputs()`, the
 rangefinder clause from the executor's telemetry and the scenario's
 `persona` (default `fi-1950`, the firmware's default). Quests are not
 modelled. The key is the body's SHA-256, so a changed prompt, tool, persona,
-gate or frame is a new cassette. Recording (`RecordPort`, behind
-`GEMINI_API_KEY` and a spend guard) sends that body byte for byte. The trace
-keeps the descriptor and `body_bytes`, not the body. A scripted frame has no
-image, so its requests are keyed by the descriptor and cannot be recorded.
+gate or frame is a new cassette. The trace
+keeps the descriptor and `body_bytes`, not the body. A scripted frame with a
+`jpeg` carries a body in the same way. One that is only a scene name has no
+image, so its requests are keyed by the descriptor and cannot go to a model.
+
+## Live and judged runs
+
+These run by hand and never in CI, and they inform; they gate nothing
+(ADR-030 §6). `matrix` runs every scenario that has a `live:` block against
+each model in [`models.yaml`](models.yaml):
+
+```sh
+just robocar-twin::matrix --dry-run          # what it would send and cost; sends nothing
+just robocar-twin::matrix                    # SENDS PAID REQUESTS
+just robocar-twin::matrix --only opus --no-judge
+just robocar-twin::matrix --offline          # from committed cassettes only
+just robocar-twin::rate                      # rate the judged lines by hand
+just robocar-twin::matrix-diff               # against baselines/matrix.json on origin/main
+just robocar-twin::matrix-baseline           # make this run the baseline, then commit it
+```
+
+- **Keys.** The Gemini models read `GEMINI_API_KEY`. The Claude models and the
+  judge use the Anthropic SDK's own credentials (`ant auth login`, or
+  `ANTHROPIC_API_KEY`).
+- **Ceilings.** `limits` in `models.yaml` bounds a run's requests and tokens,
+  the judge's included. The guard reserves the most a request can use before it
+  goes out, and one that could pass a ceiling is not sent: the run stops,
+  writes a partial scorecard and exits 3. `--max-requests` and `--max-tokens`
+  override the limits.
+- **Cassettes.** Each reply is written to `cassettes/` under the model it came
+  from, and a request that has one is not sent again. A changed prompt, frame
+  or tool is a new key.
+- **Adapters.** `gemini` sends the firmware's body as it is. `claude` translates
+  it and translates the reply back to `functionCall` parts. The robot gives up
+  on a request after 15 s, and so does a live run.
+- **The scorecard** is `build/matrix/matrix.json`: per model the pass rate over
+  `live.expect`, the judge's mean and spread, p50 and p95 latency, tokens and
+  cost. A model whose price nobody has checked (`prices: null`) has an unknown
+  cost.
+- **The judge** scores each [rubric](rubrics/) from 1 to 5, three times, from the
+  frames and lines alone, without the model's name. Its scores are marked
+  uncalibrated until a person has rated 20 runs with `rate`, for the same
+  judge and rubric version.
+
+A live run covers the planner. A voice turn's clip in the twin is a synthetic
+signal and not words, so live voice turns wait for speech fixtures.
+
+## A bench capture as a scenario
+
+```sh
+just robocar::capture 600 bench.log --reset --send 20:snap   # record the robot
+just robocar-twin::capture bench.log my-bench-run            # convert and run
+```
+
+`capture` reads the serial log and writes `scenarios/<id>.yaml`, with the world
+the log shows, the model's replies as inline responses, and what the robot did
+as expectations. It then runs it. A failure is a place where the twin and the
+robot differ, or something the log does not hold, and either is worth a look.
+The header of the file lists what was lost or stood in for:
+
+- A frame is the robot's own picture only at a tick with a `snap` dump (the
+  first three after boot, and one per `snap`). Other frames are named scenes,
+  with a new name when `still:` passed its threshold.
+- A goal's arguments are not logged, so a `drive`, `rotate` or `track` gets
+  stand-in ones. Edit them if the scenario is about where he goes.
+- A range is known only where the front reflex trips and clears.
+- Notes, quests, toy greetings, cliff trips and Live goals are counted and not
+  converted.
+
+Before committing one, look at its frames: they are pictures of a real room.
+Give it a `stories:` list, and a `live:` block if every frame has a picture.
+`scenarios/bench-synthetic.yaml` is **not** a bench run. It converts a log
+written by hand in the firmware's formats
+(`harness/tests/captures/synthetic-bench.txt`), so that CI covers the
+converter until a real capture is committed.
 
 ## Limitations
 
-- **A scripted frame's request key is a proxy.** It is the SHA-256 of a
+- **A named scene's request key is a proxy.** It is the SHA-256 of a
   canonical descriptor the twin builds (`gate`, `kind`, `pose`, `scene`,
   `speak_allowed`, `note`, `toy`; sorted keys, no whitespace), not of a request body, since a
-  scripted frame has no image. Against the physics plant the key is the body
-  hash (ADR-041 §7).
+  scene name has no image. With a picture, rendered or captured, the key is the
+  body hash (ADR-041 §7).
 - **The planner frame is a render of estimates.** The JPEG is the plant's
   ray cast of the arena at QVGA, in the arena's estimated colours, at an
   estimated IJG quality; a
@@ -427,10 +515,7 @@ image, so its requests are keyed by the descriptor and cannot be recorded.
   voice request carries is that signal, not words.
 - **When he speaks is an estimate.** A scenario asserts the start and end of a
   spoken line only within wide bounds. Clips are exact.
-- **The horn's trigger is a copy.** `horn_due()` repeats step 6b of
-  `reactive_task()` ([The voice path](#the-voice-path)); a change there does
-  not reach the twin until the host tick shares the step.
-- **Not modelled:** TTS requests that fail, manual leases, MQTT commands, the
+- **Not modelled:** the OLED, TTS requests that fail, manual leases, MQTT commands, the
   shared context ring (`context.c`), Gemini Live sessions, failed microphone reads, the `voice endpoint` and
   `voice trigger` knobs, and the camera frame in a voice request (the body
   carries none, as when `camera_capture()` fails).

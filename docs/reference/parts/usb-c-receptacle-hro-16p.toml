@@ -22,6 +22,7 @@ symbol = "Connector:USB_C_Receptacle_USB2.0_16P"
 footprint = "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12"
 value = "TYPE-C-31-M-12"
 lcsc = "C165948"
+tariff = { code = "8536", origin = "CN", basis = "guessed" }
 # Data and sideband pins of a charge-only port: nothing connects to them.
 no_connect = ["DP", "DN", "SBU1", "SBU2"]
 

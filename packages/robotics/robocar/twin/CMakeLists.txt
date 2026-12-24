@@ -102,6 +102,8 @@ add_executable(robocar-twin
     # NVS integers in src/twin_gate.c.
     "${MAIN_SRC_DIR}/gemini_gate.c"
     "${MAIN_SRC_DIR}/gemini_gate_core.c"
+    # Which colour the activity LEDs show (US-C3).
+    "${MAIN_SRC_DIR}/activity_led_core.c"
     # Which console handler a line reaches (`listen`, `voice`, `plan`).
     "${MAIN_SRC_DIR}/console_cmd_core.c"
     # The executor, compiled unmodified (ADR-036 §1). main/ultrasonic.c is left

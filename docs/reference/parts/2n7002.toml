@@ -9,6 +9,7 @@ symbol = "Transistor_FET:Q_NMOS_GSD"
 footprint = "Package_TO_SOT_SMD:SOT-23"
 value = "2N7002"
 lcsc = "C8545"
+tariff = { code = "8541", origin = "CN", basis = "guessed" }
 
 [pins]
 G = 1

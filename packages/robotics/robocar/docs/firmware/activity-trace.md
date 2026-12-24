@@ -57,7 +57,8 @@ stale indicator reads as "nothing happening", which is the opposite of what it
 means. A failed write invalidates the shadow rather than being remembered as
 displayed, and `trace led off` still means off — the refresh does not resume
 writing. Pinned by `test_activity_trace.c`, including the uint32 millisecond
-wrap at day 49.
+wrap at day 49. Which colour is shown is decided in `activity_led_core.c`, which
+the behaviour twin runs too (`us-c3-leds-show-the-work`).
 
 Indicators may never cost the path they measure: the hot paths only stamp a few
 words, all PCA9685 traffic happens on the indicator task (priority 2, below

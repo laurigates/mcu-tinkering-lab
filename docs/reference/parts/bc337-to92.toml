@@ -13,6 +13,7 @@ symbol = "Transistor_BJT:Q_NPN_CBE"
 footprint = "Package_TO_SOT_THT:TO-92_Inline"
 value = "BC337"
 buy = "owned:NPN transistor assortment (BC337, BC547, 2N2222, S8050), eBay 2018-04"
+tariff = { code = "8541", origin = "CN", basis = "guessed" }
 
 [stock]
 mpn = "BC337"
