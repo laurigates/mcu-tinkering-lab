@@ -1423,3 +1423,25 @@ add_executable(test_log_mqtt_core
     "${CMAKE_CURRENT_SOURCE_DIR}/test_log_mqtt_core.c"
 )
 add_test(NAME log_mqtt_core COMMAND test_log_mqtt_core)
+
+# -----------------------------------------------------------------------------
+# Sound events (ADR-044, ADR-045 step 1)
+#
+# alarm_detect_core.c: the T3 and T4 rhythms on synthesised PCM, and what must
+# not match: a steady tone, music, noise, a rhythm with a gap in it.
+# sound_event_core.c: which frames and windows count, k-of-n, cooldowns, what
+# each class may do, the modes, and the millisecond wrap at day 49.
+# The behaviour twin compiles both.
+# -----------------------------------------------------------------------------
+add_executable(test_alarm_detect_core
+    "${MAIN_SRC_DIR}/alarm_detect_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_alarm_detect_core.c"
+)
+target_link_libraries(test_alarm_detect_core PRIVATE m)
+add_test(NAME alarm_detect_core COMMAND test_alarm_detect_core)
+
+add_executable(test_sound_event_core
+    "${MAIN_SRC_DIR}/sound_event_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_sound_event_core.c"
+)
+add_test(NAME sound_event_core COMMAND test_sound_event_core)
