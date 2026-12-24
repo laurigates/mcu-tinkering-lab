@@ -83,7 +83,7 @@ memory_voice_did_t memory_voice_remember(memory_t *m, memory_session_t *session,
  * Any other id is refused, even one in the store: the model has not seen that
  * note, so the number is a guess, and a deletion cannot be undone.
  */
-memory_voice_did_t memory_voice_forget(memory_t *m, memory_session_t *session, uint16_t id,
+memory_voice_did_t memory_voice_forget(memory_t *m, const memory_session_t *session, uint16_t id,
                                        bool heard, char *result, size_t cap);
 
 #ifdef __cplusplus

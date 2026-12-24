@@ -133,7 +133,7 @@ memory_voice_did_t memory_voice_remember(memory_t *m, memory_session_t *session,
     return did;
 }
 
-memory_voice_did_t memory_voice_forget(memory_t *m, memory_session_t *session, uint16_t id,
+memory_voice_did_t memory_voice_forget(memory_t *m, const memory_session_t *session, uint16_t id,
                                        bool heard, char *result, size_t cap)
 {
     memory_voice_did_t did = {0};

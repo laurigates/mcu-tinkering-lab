@@ -320,7 +320,7 @@ TEST(test_body_carries_the_told_facts_and_says_it_cannot_store)
     char *body = voice_turn_core_build_body(NULL, "- #1 about thing: Kasvin nimi on Pekka\n",
                                             "QQ==", NULL, NULL, false, NULL, 1000);
     ASSERT(body != NULL && strstr(body, "Kasvin nimi on Pekka") != NULL);
-    ASSERT(strstr(body, "cannot store anything") != NULL);
+    ASSERT(body != NULL && strstr(body, "cannot store anything") != NULL);
     free(body);
     body = voice_turn_core_build_body(NULL, "", "QQ==", NULL, NULL, false, NULL, 1000);
     ASSERT(body != NULL && strstr(body, "cannot store anything") != NULL);
