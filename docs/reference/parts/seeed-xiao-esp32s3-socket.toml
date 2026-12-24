@@ -5,6 +5,7 @@ source = "Seeed-Studio/OSHW-XIAO-Series @ cc7f3bb (MIT), footprint XIAO-ESP32-S3
 symbol = "Seeed_XIAO:XIAO-ESP32-S3-Socket"
 footprint = "Seeed_XIAO:XIAO-ESP32-S3-Socket"
 buy = "aliexpress:1000007373786"  # 2.54 mm 1x40 female strips, cut to length
+tariff = { code = "8536", origin = "CN", basis = "guessed" }
 # Symbol pin numbers follow the board page's Side/Pos, counter-clockwise like a
 # DIP: L pos n is pin n, R pos n is pin 2N+1-n (N pads per side). An unused GPIO
 # pad is a no-connect without being listed (a spare I/O); a power pad (5V, GND,

@@ -36,6 +36,10 @@ just robocar::cmd "report test"   # needs MQTT full-access credentials
 just glitchtip::issues robocar "report test"
 ```
 
+If it does not arrive, `just robocar::watch` prints each event as the robot
+publishes it (`EVENT error: ...`), which tells a robot that sent nothing from a
+bridge that dropped it.
+
 No robot: `just glitchtip::send reset-brownout` (also `crash`, `planner-note`).
 
 ## 2. List, then read
@@ -105,7 +109,10 @@ New events symbolicate once the ELF exists; old ones stay as they were.
    moved; line numbers belong to that build.
 3. Reproduce off the robot where the code allows: host suites
    (`just robocar::test`) for `*_core.c` logic, the behaviour twin
-   (`just robocar-twin::test`) for planner decisions.
+   (`just robocar-twin::test`) for planner decisions. On the robot,
+   `just robocar::watch` reports resets as they happen, and
+   `just robocar::capture <seconds> <file> --reset` records the USB console,
+   which is where the panic output goes.
 4. After the fix ships, the issue should stop collecting events for the new
    release. Hardware behaviour needs the bench; say so instead of claiming it.
 

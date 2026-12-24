@@ -88,6 +88,7 @@
 #include "motion_bound_core.h"
 #include "motor_controller.h"
 #include "servo_controller.h"
+#include "sound_clips.h"
 #include "ultrasonic.h"
 
 _Static_assert(HEAD_AIM_TICK_MS == REACTIVE_LOOP_PERIOD_MS,
@@ -888,6 +889,33 @@ static wheels_motion_t apply_wheels(const wheel_layers_t *w, const goal_t *goal,
     return motion;
 }
 
+/* The reflex horn's cooldown state; only the executor touches it. */
+static uint32_t s_reflex_honk_ms = 0;
+static bool s_reflex_honked = false;
+
+/**
+ * Step 6b of the executor, shared by reactive_task() and the host-test tick
+ * like apply_wheels(): the polite horn when a reflex stops a drive. Only when
+ * a reflex is holding back motion somebody asked for (a robot standing still
+ * does not honk at whoever walks up), and not more than once per
+ * SOUND_REFLEX_COOLDOWN_MS. The *_tripped flags are true on a trip's first
+ * tick only; motion and braked are apply_wheels()'s. A request flag, not
+ * speech_queue_post(): the executor has under 1 kB of stack headroom.
+ */
+static void reflex_horn(bool reflex_tripped, bool cliff_tripped, wheels_motion_t motion,
+                        bool braked, uint32_t now_ms)
+{
+    if (!reflex_tripped && !cliff_tripped) {
+        return;
+    }
+    const bool blocking = motion != WHEELS_NONE && (braked || cliff_tripped);
+    if (sound_clips_reflex_due(now_ms, s_reflex_honk_ms, s_reflex_honked, blocking)) {
+        sound_clips_request(SOUND_CLIP_HORN);
+        s_reflex_honk_ms = now_ms;
+        s_reflex_honked = true;
+    }
+}
+
 /** Copy the cliff state into telemetry; caller holds whatever lock it needs. */
 static void cliff_telemetry(reactive_telemetry_t *t, cliff_action_t act, bool refused)
 {
@@ -909,14 +937,9 @@ static void cliff_telemetry(reactive_telemetry_t *t, cliff_action_t act, bool re
 #include "freertos/FreeRTOS.h"
 #include "freertos/portmacro.h"
 #include "freertos/task.h"
-#include "sound_clips.h"
 #include "voice_turn.h"
 
 static const char *TAG = "reactive_ctrl";
-
-/* The reflex horn's cooldown state; only the executor task touches it. */
-static uint32_t s_reflex_honk_ms = 0;
-static bool s_reflex_honked = false;
 
 /* -------------------------------------------------------------------------
  * Module state
@@ -1105,20 +1128,8 @@ static void reactive_task(void *arg)
         const wheels_motion_t motion =
             apply_wheels(&layers, &goal, wheels_fresh, head_mode, body, &braked, &cliff_refused);
 
-        /* ---- 6b. Polite horn when a reflex stops a drive ----
-         * Only when a reflex is holding back motion somebody asked for (a
-         * robot standing still does not honk at whoever walks up), and not
-         * more than once per SOUND_REFLEX_COOLDOWN_MS. A request flag, not
-         * speech_queue_post(): this task has under 1 kB of stack headroom. */
-        if (reflex_tripped || cliff_tripped) {
-            const bool blocking = motion != WHEELS_NONE && (braked || cliff_tripped);
-            const uint32_t now_ms = (uint32_t)(now_us / 1000);
-            if (sound_clips_reflex_due(now_ms, s_reflex_honk_ms, s_reflex_honked, blocking)) {
-                sound_clips_request(SOUND_CLIP_HORN);
-                s_reflex_honk_ms = now_ms;
-                s_reflex_honked = true;
-            }
-        }
+        /* ---- 6b. Polite horn when a reflex stops a drive ---- */
+        reflex_horn(reflex_tripped, cliff_tripped, motion, braked, (uint32_t)(now_us / 1000));
 
         /* ---- 7. Telemetry ---- */
         loop_count++;
@@ -1516,8 +1527,11 @@ void reactive_controller_tick_for_test(void)
     const uint16_t dist = s_rangers.front_cm;
 
     const bool reflex = rangers_reflex(&s_rangers);
+    const bool reflex_tripped = reflex && !s_telemetry.reflex_active;
 
+    const uint32_t cliff_trips_before = s_cliff.trips;
     const cliff_action_t cliff_act = cliff_tick(s_ticks * REACTIVE_LOOP_PERIOD_MS, reflex);
+    const bool cliff_tripped = s_cliff.trips != cliff_trips_before;
 
     const bool manual_active = (s_manual_ticks_left > 0);
     if (manual_active) {
@@ -1565,11 +1579,14 @@ void reactive_controller_tick_for_test(void)
     bool cliff_refused = false;
     const bool wheels_fresh =
         goal_wheels_fresh(&goal, fresh, goal_seq, s_ticks * REACTIVE_LOOP_PERIOD_MS);
-    (void)apply_wheels(&layers, &goal, wheels_fresh, head_mode, body, &braked, &cliff_refused);
+    const wheels_motion_t motion =
+        apply_wheels(&layers, &goal, wheels_fresh, head_mode, body, &braked, &cliff_refused);
+
+    reflex_horn(reflex_tripped, cliff_tripped, motion, braked, s_ticks * REACTIVE_LOOP_PERIOD_MS);
 
     s_telemetry.distance_cm = dist;
     s_telemetry.distance_valid = s_rangers.front_seen;
-    if (reflex && !s_telemetry.reflex_active) {
+    if (reflex_tripped) {
         s_telemetry.reflex_trips++;
     }
     s_telemetry.reflex_active = reflex;
@@ -1605,6 +1622,8 @@ esp_err_t reactive_controller_init(void)
     memset(&s_cliff, 0, sizeof(s_cliff));
     motion_bound_reset(&s_motion_bound);
     s_goal_elapsed_ms = 0;
+    s_reflex_honk_ms = 0;
+    s_reflex_honked = false;
     s_running = true;
     ultrasonic_init();
     return ESP_OK;

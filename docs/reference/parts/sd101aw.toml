@@ -9,6 +9,7 @@ symbol = "Device:D_Schottky"
 footprint = "Diode_SMD:D_SOD-123"
 value = "SD101AW"
 lcsc = "C3031887"
+tariff = { code = "8541", origin = "CN", basis = "guessed" }
 
 [stock]
 mpn = "SD101AW"

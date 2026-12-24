@@ -23,13 +23,12 @@
 #include "driver/gpio.h"
 #include "esp_err.h"
 #include "esp_timer.h"
-#include "goal_state.h"
 #include "i2c_bus.h"
 #include "motor_controller.h"
 #include "pin_config.h"
 #include "reactive_controller.h"
 #include "servo_controller.h"
-#include "sound_clips_core.h"
+#include "sound_clips.h"
 
 /** test/servo_controller_stub.c: the servo_controller.h subset the executor
  *  uses. The stub has no header; this is its reset. */
@@ -238,11 +237,8 @@ static uint32_t s_last_move_ms;
 static int s_moved_pan;
 static int s_moved_tilt;
 
-/* The trip counters after the last tick, for the horn. */
-static uint32_t s_reflex_trips;
-static uint32_t s_cliff_trips;
-static bool s_honked;
-static uint32_t s_honk_ms;
+/* Set by sound_clips_request() during a tick. */
+static bool s_horn_requested;
 
 static bool wheel_differs(const twin_wheel_t *a, const twin_wheel_t *b)
 {
@@ -293,35 +289,11 @@ uint32_t servo_last_move_ms(void)
     return s_last_move_ms;
 }
 
-/**
- * reactive_task() step 6b (reactive_controller.c), which the host tick does not
- * have: the horn when a reflex stops a drive. The telemetry's trip counters
- * give the rising edges the task sees. `blocking` is rebuilt from outside the
- * executor: a fresh goal that moves the wheels, which a cliff trip always
- * holds, and which the front reflex holds when it left both wheels on the
- * brake. Manual leases are not modelled.
- */
-static bool horn_due(const reactive_telemetry_t *tele, const twin_exec_report_t *r, uint32_t now_ms)
+/** main/sound_clips.c: the executor asks for the horn here when a reflex stops
+ *  a drive. The tick reports it, and the playback model takes it. */
+void sound_clips_request(sound_clip_t clip)
 {
-    const bool reflex_tripped = tele->reflex_trips != s_reflex_trips;
-    const bool cliff_tripped = tele->cliff_trips != s_cliff_trips;
-    s_reflex_trips = tele->reflex_trips;
-    s_cliff_trips = tele->cliff_trips;
-    if (!reflex_tripped && !cliff_tripped) {
-        return false;
-    }
-    goal_t goal = {0};
-    bool fresh = false;
-    const bool wants_to_move =
-        goal_state_read(&goal, &fresh) == ESP_OK && goal_moves_wheels(&goal, fresh);
-    const bool braked = strcmp(r->left.drive, "brake") == 0 && strcmp(r->right.drive, "brake") == 0;
-    if (!sound_clips_reflex_due(now_ms, s_honk_ms, s_honked,
-                                wants_to_move && (braked || cliff_tripped))) {
-        return false;
-    }
-    s_honk_ms = now_ms;
-    s_honked = true;
-    return true;
+    s_horn_requested = clip == SOUND_CLIP_HORN;
 }
 
 void twin_exec_tick(bool voice_busy, twin_exec_report_t *out)
@@ -331,7 +303,9 @@ void twin_exec_tick(bool voice_busy, twin_exec_report_t *out)
     /* reactive_controller.c head_face_forward() returns voice_turn_is_busy()
      * on the robot (reactive_controller.c:891); the host path reads this flag. */
     reactive_controller_set_face_forward_for_test(voice_busy);
+    s_horn_requested = false;
     reactive_controller_tick_for_test();
+    out->horn = s_horn_requested;
     s_ticks++;
 
     twin_exec_wheels(&out->left, &out->right);
@@ -343,7 +317,6 @@ void twin_exec_tick(bool voice_busy, twin_exec_report_t *out)
     const uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000);
     reactive_telemetry_t tele = {0};
     (void)reactive_controller_get_telemetry(&tele);
-    out->horn = horn_due(&tele, out, now_ms);
 
     if (!s_head) {
         return;

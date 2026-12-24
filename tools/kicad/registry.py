@@ -12,6 +12,7 @@ the KiCad symbol's pin numbers, and names the symbol and footprint:
     value       = "..."            # optional default Value
     lcsc        = "C123"           # optional default LCSC
     buy         = "aliexpress:123" # optional default hand-assembly source (kicad.sourcing)
+    tariff      = { code = "8533", origin = "CN", basis = "guessed" }  # optional: customs
     no_connect  = ["FAULT"]        # pin names allowed to stay unconnected
     pin_numbers = "board-dip-ccw"  # instead of [pins]: numbers from a board page
 
@@ -76,11 +77,15 @@ PART_KEYS = frozenset(
         "lcsc",
         "buy",
         "quote",
+        "tariff",
         "no_connect",
         "pin_numbers",
     }
 )
 PERFBOARD_KEYS = frozenset({"footprint", "value", "height", "body"})
+TARIFF_KEYS = frozenset({"code", "origin", "basis"})
+# "declared": read off a customs invoice. "guessed": anything else.
+TARIFF_BASES = ("declared", "guessed")
 STOCK_KEYS = frozenset({"mpn", "category", "package", "needs"})
 # The inventory's item categories, copied from parts-stock/inv/schema.py
 # (CATEGORIES, schema v1), a separate repo; keep the two in step.
@@ -109,6 +114,8 @@ CONVENTIONS: dict[str, dict[str, str]] = {"Device:C_Polarized": {"+": "1", "-": 
 
 _SLUG = re.compile(r"[a-z0-9][a-z0-9.-]*")
 _LCSC = re.compile(r"C[0-9]+")
+_HS_CODE = re.compile(r"[0-9]{4}(?:[0-9]{2})?")
+_COUNTRY = re.compile(r"[A-Z]{2}")
 
 
 @dataclass(frozen=True)
@@ -133,6 +140,18 @@ class StockSpec:
 
 
 @dataclass(frozen=True)
+class TariffSpec:
+    """The customs goods item a part belongs to (PRD-016 R1, FR-045).
+
+    Lines of one parcel with the same code and origin are one goods item.
+    """
+
+    code: str  # HS code: 6 digits, or the 4-digit heading for a guess
+    origin: str  # ISO 3166-1 alpha-2: "CN"
+    basis: str  # one of TARIFF_BASES
+
+
+@dataclass(frozen=True)
 class PartSpec:
     slug: str
     path: Path
@@ -151,6 +170,7 @@ class PartSpec:
     perfboard: PerfboardSpec
     stock: StockSpec | None = None  # None: the entry has no [stock] table
     quote: Quote | None = None  # what `buy`, else `lcsc`, cost, and when
+    tariff: TariffSpec | None = None  # None: no code recorded
 
 
 def entry_path(slug: str, repo_root: Path = REPO_ROOT) -> Path:
@@ -243,6 +263,7 @@ def parse(data: dict[str, Any], slug: str, path: Path) -> PartSpec:
         perfboard=_perfboard(path, data.get("perfboard", {}), footprint),
         stock=_stock(path, data["stock"]) if "stock" in data else None,
         quote=quote,
+        tariff=_tariff(path, part["tariff"]) if "tariff" in part else None,
     )
 
 
@@ -353,6 +374,23 @@ def _stock(path: Path, table: Any) -> StockSpec:
     if len(set(needs)) != len(needs):
         raise KicadError(f"{where}: needs lists a spec twice: {needs}")
     return StockSpec(mpn=mpn, category=category, package=package, needs=tuple(needs))
+
+
+def _tariff(path: Path, table: Any) -> TariffSpec:
+    where = f"{path} [part] tariff"
+    _keys(path, "[part] tariff", table, TARIFF_KEYS)
+    code = _string(where, table, "code", required=True)
+    origin = _string(where, table, "origin", required=True)
+    basis = _string(where, table, "basis", required=True)
+    if not _HS_CODE.fullmatch(code):
+        raise KicadError(f"{where}: code {code!r} must be 4 or 6 digits")
+    if not _COUNTRY.fullmatch(origin):
+        raise KicadError(f"{where}: origin {origin!r} must be a country code like CN")
+    if basis not in TARIFF_BASES:
+        raise KicadError(f"{where}: basis {basis!r}; allowed: {list(TARIFF_BASES)}")
+    if basis == "declared" and len(code) != 6:
+        raise KicadError(f"{where}: a declared code has all 6 digits, got {code!r}")
+    return TariffSpec(code=code, origin=origin, basis=basis)
 
 
 def validate(spec: PartSpec, vendored: Path = library.VENDORED) -> None:

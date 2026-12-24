@@ -19,6 +19,7 @@
 #include "motor_controller.h"
 #include "reactive_controller.h"
 #include "scene_change.h"
+#include "sound_clips.h"
 #include "ultrasonic.h"
 
 #include <assert.h>
@@ -48,6 +49,15 @@ int servo_stub_writes(void);
 int servo_stub_out_of_limit_attempts(void);
 void servo_stub_set_enabled(bool pan, bool tilt);
 void servo_stub_set_limits(int16_t pan_min, int16_t pan_max, int16_t tilt_min, int16_t tilt_max);
+
+/* sound_clips.c: one request slot, counted here. */
+static int s_horn_requests;
+void sound_clips_request(sound_clip_t clip)
+{
+    if (clip == SOUND_CLIP_HORN) {
+        s_horn_requests++;
+    }
+}
 
 /* =========================================================================
  * Test harness
@@ -97,6 +107,7 @@ static void setup(void)
     goal_state_init();
     goal_state_force_stop(); /* clear any prior goal */
     motor_stub_reset();
+    s_horn_requests = 0;
     /* No servos by default: the tests above the head section pin the
      * wheel-only behaviour, which is exactly what a board without a working
      * pan/tilt head must keep doing. Head tests re-reset with servos present. */
@@ -1845,6 +1856,99 @@ static void test_cliff_read_failure_holds(void)
     ASSERT(motor_stub_get_last_call() == MOTOR_CALL_BRAKE);
 }
 
+/* =========================================================================
+ * The reflex horn (step 6b)
+ * ========================================================================= */
+
+/** Clear the way until the reflex has released, then block it again. */
+static void trip_again(void)
+{
+    prime_distance(100);
+    prime_distance(10);
+}
+
+/* Once per trip, not once per braked tick. */
+static void test_horn_when_the_reflex_stops_a_drive(void)
+{
+    setup();
+    prime_distance(100);
+    ASSERT(goal_state_write(&CLIFF_DRIVE, 60000) == ESP_OK);
+    tick_n(2);
+    ASSERT(s_horn_requests == 0);
+    prime_distance(10);
+    ASSERT(motor_stub_get_last_call() == MOTOR_CALL_BRAKE);
+    ASSERT(s_horn_requests == 1);
+}
+
+/* A robot standing still does not honk at whoever walks up. */
+static void test_no_horn_when_nothing_asked_for_motion(void)
+{
+    setup();
+    prime_distance(100);
+    prime_distance(10);
+    ASSERT(motor_stub_get_last_call() == MOTOR_CALL_BRAKE);
+    ASSERT(s_horn_requests == 0);
+}
+
+/* The front reflex lets a turn in place run, so it stops nothing. */
+static void test_no_horn_when_the_motion_is_allowed(void)
+{
+    setup();
+    prime_distance(100);
+    const goal_t rotate = {.kind = GOAL_KIND_ROTATE, .params.rotate = {.angle_deg = 90}};
+    ASSERT(goal_state_write(&rotate, 60000) == ESP_OK);
+    tick_n(1);
+    prime_distance(10);
+    ASSERT(motor_stub_get_last_call() != MOTOR_CALL_BRAKE);
+    ASSERT(s_horn_requests == 0);
+}
+
+/* A manual lease is somebody asking, too. */
+static void test_horn_when_the_reflex_stops_a_manual_lease(void)
+{
+    setup();
+    prime_distance(100);
+    ASSERT(reactive_controller_manual(REACTIVE_MANUAL_FORWARD, 120, 5000) == ESP_OK);
+    prime_distance(10);
+    ASSERT(s_horn_requests == 1);
+}
+
+static void test_horn_keeps_its_cooldown(void)
+{
+    setup();
+    prime_distance(100);
+    ASSERT(reactive_controller_manual(REACTIVE_MANUAL_FORWARD, 120, 60000) == ESP_OK);
+    prime_distance(10);
+    ASSERT(s_horn_requests == 1);
+    trip_again();
+    ASSERT(s_horn_requests == 1);
+    tick_n(ms_ticks(SOUND_REFLEX_COOLDOWN_MS));
+    ASSERT(s_horn_requests == 1); /* still latched: no new trip */
+    trip_again();
+    ASSERT(s_horn_requests == 2);
+}
+
+/* A cliff trip backs him off rather than leaving him braked; it honks when it
+ * interrupts a drive and stays silent when he was standing still. */
+static void test_horn_when_a_cliff_stops_a_drive(void)
+{
+    setup();
+    prime_distance(100);
+    ASSERT(goal_state_write(&CLIFF_DRIVE, 60000) == ESP_OK);
+    cliff_on_floor();
+    ASSERT(s_horn_requests == 0);
+    cliff_sensor_test_set(true, true, false, true);
+    tick_n(CLIFF_TRIP_SAMPLES + 5);
+    ASSERT(s_horn_requests == 1);
+
+    setup();
+    prime_distance(100);
+    cliff_on_floor();
+    cliff_sensor_test_set(true, true, false, true);
+    tick_n(CLIFF_TRIP_SAMPLES + 5);
+    ASSERT(s_horn_requests == 0);
+}
+
 int main(void)
 {
     printf("=== reactive_controller host tests ===\n\n");
@@ -1937,6 +2041,14 @@ int main(void)
     test_run("cliff_reverses_through_obstacle_reflex", test_cliff_reverses_through_obstacle_reflex);
     test_run("cliff_off_disarms", test_cliff_off_disarms);
     test_run("cliff_read_failure_holds", test_cliff_read_failure_holds);
+
+    test_run("horn_when_the_reflex_stops_a_drive", test_horn_when_the_reflex_stops_a_drive);
+    test_run("no_horn_when_nothing_asked_for_motion", test_no_horn_when_nothing_asked_for_motion);
+    test_run("no_horn_when_the_motion_is_allowed", test_no_horn_when_the_motion_is_allowed);
+    test_run("horn_when_the_reflex_stops_a_manual_lease",
+             test_horn_when_the_reflex_stops_a_manual_lease);
+    test_run("horn_keeps_its_cooldown", test_horn_keeps_its_cooldown);
+    test_run("horn_when_a_cliff_stops_a_drive", test_horn_when_a_cliff_stops_a_drive);
 
     printf("\n=== Results ===\n");
     printf("Passed: %d / %d\n", test_pass, test_count);

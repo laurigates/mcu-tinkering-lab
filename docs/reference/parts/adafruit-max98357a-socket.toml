@@ -6,6 +6,7 @@ source = "docs/reference/boards/adafruit-max98357a.md (Adafruit's Eagle board fi
 symbol = "Connector_Generic:Conn_01x07"
 footprint = "Breakout_Sockets:Adafruit_MAX98357A_Socket"
 buy = "aliexpress:1000007373786"  # 2.54 mm 1x40 female strips, cut to length
+tariff = { code = "8536", origin = "CN", basis = "guessed" }
 # Both may float by design: SD floating mixes (L+R)/2, GAIN floating is 9 dB.
 no_connect = ["SD", "GAIN"]
 

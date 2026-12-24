@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.7](https://github.com/laurigates/mcu-tinkering-lab/compare/xbox-switch-bridge-v0.1.6...xbox-switch-bridge-v0.1.7) (2026-12-23)
+
+
+### Documentation
+
+* **blueprint:** upgrade nested blueprints and accept the built decisions ([#1428](https://github.com/laurigates/mcu-tinkering-lab/issues/1428)) ([5164c38](https://github.com/laurigates/mcu-tinkering-lab/commit/5164c382423d2327a4390b8240a72133adfee52c))
+
 ## [0.1.6](https://github.com/laurigates/mcu-tinkering-lab/compare/xbox-switch-bridge-v0.1.5...xbox-switch-bridge-v0.1.6) (2026-11-14)
 
 

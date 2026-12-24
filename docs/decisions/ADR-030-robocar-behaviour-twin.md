@@ -170,6 +170,13 @@ packages/robotics/robocar/twin/
 - **Emulate the whole firmware in QEMU (ESP32-S3)**: runs the real binary,
   but the camera, PDM microphone, I2S and PCA9685 are not emulated, time is
   not virtual, and a 30 min scenario takes 30 min.
+  Checked again for timing, heap and core affinity (2026-12-23, #982):
+  Espressif's QEMU lists the S3's two cores and octal PSRAM as supported, and
+  I2C, I2S, Wi-Fi, LEDC, RMT, USB and the GPIO matrix as not
+  ([feature table](https://github.com/espressif/esp-toolchain-docs/blob/main/qemu/README.md),
+  a copy of 2026-11-20). It does not list the camera interface. The robocar image
+  would start without its bus, network, audio or frames, so its heap and timing
+  there would not be the robot's. A QEMU build of single modules stays possible.
 - **Bench only, with log analysis**: the current state; slow, spends the
   robot's own quota, and cannot compare models on identical inputs.
 
@@ -187,12 +194,14 @@ packages/robotics/robocar/twin/
 
 ## Open questions
 
-1. Judge model and provider for T3 (Opus, Gemini Pro, or a PAL consensus of
-   several), and whether Lauri rates a calibration set first.
+1. Judge model and provider for T3, and whether Lauri rates a calibration set
+   first. Decided 2026-11-20 (#982): a pinned Claude model, and about 20 runs
+   rated by Lauri before its scores count. `twin/models.yaml` pins it.
 2. Whether T2/T3 run on a schedule in CI with a Gemini key secret, or only
-   locally.
-3. Speech fixtures for live voice turns: record real utterances, or synthesise
-   them once with Gemini TTS and commit the WAVs.
+   locally. Decided 2026-11-20: only locally, under ceilings. CI keeps the
+   scripted and cassette tiers and holds no key.
+3. Speech fixtures for live voice turns. Decided 2026-11-20: synthesised once
+   with Gemini TTS and committed. Not made yet.
 4. Whether `packages/robotics/robocar/simulation` is retired once the twin exists.
    Answered by [ADR-036](ADR-036-robocar-twin-plant-port.md): it is kept and
    cut down to the plant behind the twin's plant port.
