@@ -225,3 +225,11 @@ All PRs must pass:
   re-resolving. A new uv project with tests gets an entry there; the
   `python-suites` pre-commit hook (`tools/test_python_suites.py`) fails
   until it has one.
+- Each uv suite's coverage floor (#1364): CI passes `--cov`, which checks
+  `fail_under` in the project's `pyproject.toml` (cadstd's is in
+  `tools/cadstd/coverage.toml`), 2 to 4 points below what CI measured. Check
+  it locally with the same flag, e.g. `just glitchtip::test --cov`; without
+  the flag a partial run has no floor to miss. Raise the floor with the
+  coverage, there and in `COVERAGE_FLOORS` in `tools/test_pytest_config.py`.
+  `robocar-twin-physics` is not measured: it runs a few scenarios of the
+  harness that `robocar-twin` measures

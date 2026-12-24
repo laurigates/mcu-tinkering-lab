@@ -1,0 +1,12 @@
+# Coverage settings for `just cadstd::test --cov`. cadstd has no uv project of
+# its own: the suite runs in tools/mechanism's venv, from that directory.
+[tool.coverage.run]
+# Not mechanism's .coverage: runs of both suites at once would mix their data.
+data_file = "../cadstd/.coverage"
+source_pkgs = ["cadstd"]
+omit = ["*/test_*.py"]
+
+[tool.coverage.report]
+# Measured 91 % (2026-12-23); raise this when coverage rises (#1364).
+fail_under = 87
+show_missing = true

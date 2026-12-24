@@ -6,9 +6,9 @@
 _root := source_directory() / "../.."
 _run := "cd " + source_directory() + " && PYTHONPATH=" + _root + "/tools:" + source_directory() + " uv run --quiet"
 
-# Unit and board tests (pytest)
-test:
-    {{_run}} pytest -q
+# Unit and board tests (pytest); `--cov` checks the coverage floor, as CI does
+test *args:
+    {{_run}} pytest -q {{args}}
 
 # Generate tray and box for a project, e.g. packages/robotics/balancebot.
 # Fails on a clash, a thin wall, a board that cannot be put in, or a board

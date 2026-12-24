@@ -21,6 +21,7 @@ dev = [
     "anthropic==2.25.0",
     "pillow==13.0.0",
     "pytest==9.2.0",
+    "pytest-cov==7.1.0",
 ]
 # The claude adapter and the judge (`just robocar-twin::matrix`). In `dev` too,
 # for the tests; a scripted run never imports it.
@@ -46,3 +47,12 @@ filterwarnings = ["error"]
 markers = [
     "physics: runs a scenario against the robocar_sim plant process (just robocar-twin::test-physics)",
 ]
+
+[tool.coverage.run]
+source = ["src"]
+
+[tool.coverage.report]
+# Measured 94 % without the physics scenarios (2026-12-23). CI runs the suite with `--cov`;
+# raise this when coverage rises (#1364).
+fail_under = 92
+show_missing = true

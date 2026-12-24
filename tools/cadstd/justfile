@@ -12,9 +12,9 @@ _run := "cd " + _root + "/tools/mechanism && PYTHONPATH=" + _root + "/tools uv r
 default:
     @just --list
 
-# Every test, shapes included (fails, not skips, without build123d)
-test:
-    cd {{_root}}/tools/mechanism && CADSTD_REQUIRE_BUILD123D=1 PYTHONPATH={{_root}}/tools uv run --quiet python -m unittest discover -s {{_root}}/tools/cadstd -t {{_root}}/tools
+# Every test, shapes included (fails, not skips, without build123d); `--cov` checks the coverage floor, as CI does
+test *args:
+    cd {{_root}}/tools/mechanism && CADSTD_REQUIRE_BUILD123D=1 PYTHONPATH={{_root}}/tools uv run --quiet pytest -q -c pyproject.toml --cov-config={{_root}}/tools/cadstd/coverage.toml {{_root}}/tools/cadstd {{args}}
 
 # The stdlib tests only: what the pre-commit hook runs
 test-core:

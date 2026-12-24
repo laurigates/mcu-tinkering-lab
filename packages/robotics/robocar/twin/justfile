@@ -18,10 +18,10 @@ build:
     cmake -S {{_dir}} -B {{_build}} >/dev/null
     cmake --build {{_build}}
 
-# Build the twin, run its ctest suite, then the harness unit tests and every scripted scenario (never starts the plant)
-test: build
+# Build the twin, run its ctest suite, then the harness unit tests and every scripted scenario (never starts the plant); args such as --cov go to pytest
+test *args: build
     ctest --test-dir {{_build}} --output-on-failure
-    {{_harness}} pytest -m "not physics"
+    {{_harness}} pytest -m "not physics" {{args}}
 
 # Build the plant's environment from the simulation's uv.lock, so that a stale lock fails here and no scenario's timeout covers an install
 _plant:
