@@ -34,12 +34,18 @@ bool ctrl_switch_request(ctrl_switch_t *sw, ctrl_mode_t want, bool lqr_k_valid, 
     return true;
 }
 
+float ctrl_pid_lean_setpoint(pid_t *vel_pid, float speed_ref_sps, float wheel_rate_sps,
+                             float vel_dt)
+{
+    return -pid_update(vel_pid, speed_ref_sps, wheel_rate_sps, NAN, vel_dt);
+}
+
 float ctrl_switch_resume_pid(ctrl_switch_t *sw, pid_t *angle_pid, pid_t *vel_pid,
                              float speed_ref_sps, float wheel_rate_sps, float pitch_deg,
                              float gyro_dps, float dt, float vel_dt, float last_accel_sps2)
 {
     pid_reset(vel_pid);
-    float setpoint = pid_update(vel_pid, speed_ref_sps, wheel_rate_sps, NAN, vel_dt);
+    float setpoint = ctrl_pid_lean_setpoint(vel_pid, speed_ref_sps, wheel_rate_sps, vel_dt);
     pid_set_integral(angle_pid, pid_bumpless_integral(angle_pid, setpoint, pitch_deg, gyro_dps, dt,
                                                       last_accel_sps2));
     sw->pid_bumpless_pending = false;

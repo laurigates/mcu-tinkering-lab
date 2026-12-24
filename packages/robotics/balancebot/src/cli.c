@@ -12,6 +12,7 @@
 #include "hardware/adc.h"
 #include "hardware/gpio.h"
 #include "imu_cal.h"
+#include "link_uart.h"
 #include "log.h"
 #include "log_record.h"
 #include "log_store.h"
@@ -547,6 +548,9 @@ static void cmd_ctrl(const char *arg)
         case CLI_CTRL_APPLIED:
             mirror->ctrl_mode = s.ctrl_mode;
             printf("OK ctrl = %s ('save' to keep)\n", ctrl_name(mode));
+            if (mode == CTRL_PID && mirror->angle_ki == 0.0f) {
+                printf("note: ki is 0, so a switch from the LQR while balancing is not bumpless\n");
+            }
             return;
         case CLI_CTRL_REFUSED:
             mirror->ctrl_mode = s.ctrl_mode;
@@ -1049,6 +1053,59 @@ static void print_fault(const balance_snapshot_t *s)
     }
 }
 
+// One line on the companion (ADR-048), for `stat` and `link`.
+static void print_link(const link_status_t *st)
+{
+    printf("link:     %s, ", st->enabled ? "on" : "OFF (companion's commands ignored)");
+    switch (st->peer) {
+        case LINK_PEER_OK:
+            printf("companion fw %u.%u.%u, last frame %lu ms ago\n", st->hello.fw_major,
+                   st->hello.fw_minor, st->hello.fw_patch, (unsigned long)st->heard_ms);
+            break;
+        case LINK_PEER_SILENT:
+            printf("companion silent for %lu s\n", (unsigned long)(st->heard_ms / 1000u));
+            break;
+        case LINK_PEER_INCOMPATIBLE:
+            printf("companion fw %u.%u.%u speaks protocol %u, this firmware %u: only STOP and "
+                   "DISARM count; update the older one\n",
+                   st->hello.fw_major, st->hello.fw_minor, st->hello.fw_patch, st->hello.protocol,
+                   LINK_PROTOCOL_VERSION);
+            break;
+        case LINK_PEER_NONE:
+        default:
+            printf("no companion heard\n");
+            break;
+    }
+}
+
+static void cmd_link(const char *arg)
+{
+    if (arg != NULL && strcmp(arg, "on") == 0) {
+        link_uart_set_enabled(true);
+    } else if (arg != NULL && strcmp(arg, "off") == 0) {
+        link_uart_set_enabled(false);
+    } else if (arg != NULL) {
+        printf("usage: link [on|off]\n");
+        return;
+    }
+    const link_status_t st = link_uart_get_status();
+    print_link(&st);
+    printf("commands: %lu to core 1; dropped: %lu link off, %lu not balancing, %lu stale, "
+           "%lu queue full\n",
+           (unsigned long)(st.session.commands - st.queue_full), (unsigned long)st.session.ignored,
+           (unsigned long)st.session.idle, (unsigned long)st.session.stale,
+           (unsigned long)st.queue_full);
+    printf("frames:   %lu ok, %lu corrupt, %lu oversize, %lu invalid, %lu refused, %lu lost\n",
+           (unsigned long)st.rx.accepted, (unsigned long)st.rx.corrupt,
+           (unsigned long)st.rx.oversize, (unsigned long)st.rx.invalid,
+           (unsigned long)st.rx.refused, (unsigned long)st.rx.lost);
+    printf("bytes:    %lu line errors, %lu overflowed\n", (unsigned long)st.line_errors,
+           (unsigned long)st.overflow);
+    balance_snapshot_t s;
+    balance_control_get_snapshot(&s);
+    printf("steps:    left %ld, right %ld since boot\n", (long)s.steps_left, (long)s.steps_right);
+}
+
 static void cmd_stat(void)
 {
     balance_snapshot_t s;
@@ -1118,6 +1175,8 @@ static void cmd_stat(void)
                (unsigned long)s.arm_refusals, (double)s.arm_refused_up_g);
     }
     printf("stream:   %s\n", telemetry_is_enabled() ? "on" : "off");
+    const link_status_t link = link_uart_get_status();
+    print_link(&link);
     print_log_status(false);
     if (boot_note[0] != '\0') {
         printf("note:     %s\n", boot_note);
@@ -1152,6 +1211,8 @@ static void cmd_help(void)
     printf("                       left wheel +turn, right -turn (drive 0 0.1 spins);\n");
     printf("                       stops after %.0f s by default\n", (double)DRIVE_DEFAULT_S);
     printf("  drive stop           ramp speed and turn to 0\n");
+    printf("  link [on|off]        companion link status and counters; off ignores its\n");
+    printf("                       commands until `link on` or a reset\n");
     printf("  rate <l|r> <sps>     open-loop motor test (disarmed only)\n");
     printf("  cal                  gyro bias calibration (robot still!)\n");
     printf("  trim [capture]       show the pitch trim, or set it from 2 s held still\n");
@@ -1200,6 +1261,8 @@ static void handle_line(char *l)
     } else if (strcmp(tok, "log") == 0) {
         const char *arg = strtok(NULL, " \t");
         cmd_log(arg, strtok(NULL, " \t"));
+    } else if (strcmp(tok, "link") == 0) {
+        cmd_link(strtok(NULL, " \t"));
     } else if (strcmp(tok, "arm") == 0) {
         cmd_arm();
     } else if (strcmp(tok, "drive") == 0) {

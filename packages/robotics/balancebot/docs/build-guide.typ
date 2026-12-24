@@ -150,7 +150,7 @@ wired as a mirror image of the left, so firmware inverts its DIR line.
   ([5V], [—], [Buck converter output], [Not the battery pads]),
   ([GND], [—], [Common ground], []),
   ([D0], [—], [Pack sense, carrier PCB only], [R2/R3 divider; firmware \#747]),
-  ([D1–D2], [—], [Expansion header J6, carrier rev3 only], [ADC-capable; unused by firmware]),
+  ([D1–D2], [—], [Expansion header J6, carrier rev3 only], [Link to the ESP32-S3 companion (ADR-048)]),
   aligns: (left, left, left, left),
 )
 
@@ -350,6 +350,7 @@ come from `src/cli.c`:
   ([`mount [up|down]`], [Show or set the GY-521 mounting: `down` for a module fitted component side down (turned 180° about the axle), disarmed only; `save` keeps it]),
   ([`stream on|off [hz]`], [CSV telemetry, default 25 Hz]),
   ([`arm` · `disarm`], [Start / stop balancing]),
+  ([`link [on|off]`], [ESP32-S3 companion (ADR-048): status and counters; `off` ignores its commands]),
   ([`rate <l|r> <sps>`], [Open-loop motor test, disarmed only]),
   ([`cal`], [Gyro bias calibration — keep the robot still]),
   ([`save` · `load`], [Persist / reload parameters (flash), disarmed only]),
@@ -402,15 +403,17 @@ a robot that balances on the PID has the LQR's sign right too.
 
 == 10.1 · PID
 
-The angle loop starts from `kp` 28, `ki` 0, `kd` 1.2; the velocity loop from
-`vkp` 0.004, `vki` 0.0005 (defaults in `src/config.h`). Tune tethered over USB:
+The angle loop starts from `kp` 3700, `ki` 1000, `kd` 530; the velocity loop from
+`vkp` 0.00065, `vki` 0.00042 (defaults in `src/config.h`). They come from the LQR
+gains of a robot with 65 mm wheels and have been tried on its model only. For
+other wheels scale `kp` and `kd` by 65 mm / diameter, `vkp` and `vki` by the
+inverse. Tune tethered over USB:
 
 + Bench-check with `rate l 800` / `rate r 800`: both wheels spin smoothly, and
   `rate l 0` stops.
-+ Set `ki`, `vkp` and `vki` to 0. Raise `kp` until the robot visibly fights the
-  fall; fast oscillation means it is too high.
-+ Raise `kd` to damp the oscillation.
-+ Restore small `vkp` / `vki` so it holds station instead of wandering.
++ Arm on the floor. If the wheels jitter, lower `kp` and `kd` together.
++ If it rocks slowly and wider each time, raise `kd`.
++ If it wanders, raise `vkp` and `vki` together.
 + `save` to persist the gains (disarmed only; `stat` reports whether it worked).
 
 == 10.2 · LQR

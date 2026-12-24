@@ -31,12 +31,11 @@
 // as absent (#747).
 #define PIN_PACK_SENSE 26  // XIAO D0, ADC0
 
-// Carrier PCB only (rev3): the expansion header J6 (5V, GND, D2, D1), each
-// GPIO behind a 1 kOhm series resistor, for a cable to an ESP-NOW companion
-// XIAO (#960), a servo's PWM or an ADC input. Both are ADC-capable. Firmware
-// does not use them yet; the hand-wired harness leaves them free. TX and RX
-// are on different UARTs (uart0 TX; uart1 RX via GPIO_FUNC_UART_AUX): a
-// hardware-UART link initialises both at one baud rate, or uses a PIO UART.
+// The companion link (ADR-048, link_uart.c), on the carrier PCB (rev3) through
+// the expansion header J6 (5V, GND, D2, D1), each GPIO behind a 1 kOhm series
+// resistor. TX and RX are on different UARTs, so each UART carries one
+// direction. With nothing connected, D2 still sends a short HELLO every second.
+// Both are ADC-capable; the hand-wired harness leaves them free.
 #define PIN_EXP_D1 27  // XIAO D1, ADC1; UART1 RX (GPIO function F11)
 #define PIN_EXP_D2 28  // XIAO D2, ADC2; UART0 TX (GPIO function F2)
 

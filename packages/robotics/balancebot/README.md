@@ -84,6 +84,8 @@ stat                 # firmware, state, gains, maxrate, model, calibration, angl
 stream on 50         # CSV telemetry at 50 Hz (plot with any serial plotter)
 log                  # run log: on/off, rate, last save, the run stored in flash (see "Untethered run log")
 log list             # the runs kept in flash (newest six), newest first
+link                 # companion link (ADR-048): who is there, commands and frame counts, wheel steps
+link off             # ignore the companion's commands until `link on` or a reset
 log dump             # print the newest run as CSV (disarmed only); `log dump <n>` prints run n
 set kp 30            # live PID gain changes
 set l_eff_m 0.14     # LQR model/weight change: re-solves K, prints K, rho, residual
@@ -257,17 +259,31 @@ counts the refusals.
 
 ### Tuning procedure (PID)
 
-The default `kp` (28) is far below the roughly 970–1340 (steps/s²)/° it takes
-to catch a fall with 90–65 mm wheels (#742), and the rev1 robot was tuned on
-the LQR instead ("Tuning loop" below). The PID procedure, untested on the
-robot:
+The default gains are the rev1 robot's LQR gains in the PID's units (#742):
+
+| `kp` | `ki` | `kd` | `vkp` | `vki` |
+|---|---|---|---|---|
+| 3700 | 1000 | 530 | 0.00065 | 0.00042 |
+
+They balance the robot's model on the host (`tests/host/test_pid_balance.c`)
+but have not been tried on the robot, which was tuned on the LQR ("Tuning loop"
+below). Gravity alone needs `kp` above about 1340 (steps/s²)/° with 65 mm wheels
+and 970 with 90 mm ones. For other wheels scale `kp` and `kd` by
+0.065 / diameter, and `vkp` and `vki` by the inverse.
+
+**A robot with saved gains keeps them**, and firmware up to 0.1.21 saved a `kp` of
+28, which cannot catch a fall. Set the new ones once:
+
+```bash
+just balancebot::cli "set kp 3700" "set ki 1000" "set kd 530" "set vkp 0.00065" "set vki 0.00042"
+```
 
 1. Bench-check: `rate l 800` / `rate r 800` — both wheels spin smoothly,
    `rate l 0` stops. `stream on`, tilt the frame — angle tracks.
-2. Set `ki`/`vkp`/`vki` to 0. Raise `kp` until the robot visibly fights
-   the fall (fast oscillation = too high).
-3. Raise `kd` to damp the oscillation.
-4. Restore small `vkp`/`vki` so it holds station instead of wandering.
+2. Arm on the floor. If the wheels jitter, lower `kp` and `kd` together. If it
+   rocks slowly and wider each time, raise `kd`.
+3. If it wanders, raise `vkp` and `vki` together.
+4. Keep `ki` above 0: `ctrl pid` from the LQR is bumpless only then.
 5. `save`.
 
 ### LQR
@@ -291,7 +307,7 @@ solve fails is rejected and leaves both the parameter and K unchanged. The
 LQR settings, `alpha` and `trim` can all change while armed: core 1 takes the
 new gains on the next tick, as a step (unlike the bumpless `ctrl` switch).
 Only `save` needs the robot disarmed. `ctrl pid` switches back to the PID;
-that switch is bumpless only with `ki` ≠ 0. `save` stores the mode and the
+that switch is bumpless only with `ki` ≠ 0 (the default is 1000). `save` stores the mode and the
 model; K is re-solved at boot, and if that solve fails the robot runs the
 PID and says so.
 
@@ -373,6 +389,24 @@ the commanded one means they turned slower than told. `push-sim` (numpy and
 scipy through uv) sweeps q_x and maxrate on the point-mass model with the
 acceleration and speed clamps, and prints K for q_x 400 to compare with `stat`.
 
+### Companion link
+
+An ESP32-S3 on J6 (D1 and D2) can drive the robot and read its state over a
+serial link ([ADR-048](../../../docs/decisions/ADR-048-balancebot-esp32-s3-companion.md);
+cable in [WIRING.md](WIRING.md)). Its own firmware does not exist yet. The robot
+runs the same with nothing connected.
+
+- The companion can send a speed and turn, a stop, and a disarm. It cannot arm
+  the robot, change a gain or write flash.
+- A drive command lasts at most 300 ms unless it is renewed. If the cable comes
+  out or the companion crashes, the robot ramps to a stop and keeps balancing.
+- The console's `drive` and the companion share one drive, and the latest
+  command wins. `link off` ignores the companion for a tuning session.
+- `stat` shows one `link:` line. If the two boards speak different protocol
+  versions it says so, and only stop and disarm work until both are updated.
+- `link` adds counters. `corrupt` frames or `line errors` that keep growing mean
+  a bad cable or ground. A few when the companion starts are its boot text.
+
 ### Choosing r
 
 `just balancebot::lqr-sweep <l_eff_m> <wheel_diam_m> [r...]` prints K, the
@@ -417,7 +451,7 @@ wheels and the 40 000 steps/s² clamp.
 | Where | What |
 |-------|------|
 | Core 1 | 500 Hz loop: IMU burst read → complementary filter → angle PID or LQR (output = wheel **acceleration**) → integrate to step rate → PIO periods. Tilt cutoff, watchdog, flash saves. |
-| Core 0 | USB CDC CLI, CSV telemetry, status LED, battery ADC, LQR gain solve. |
+| Core 0 | USB CDC CLI, CSV telemetry, status LED, battery ADC, LQR gain solve, companion link. |
 | PIO0 SM0/SM1 | STEP pulse trains, 30–20 000 steps/s, cycle-accurate, hold-last-rate between updates. |
 
 Core 0 → core 1: lock-free command queue. Core 1 → core 0: seqlock

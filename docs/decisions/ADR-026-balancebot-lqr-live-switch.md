@@ -119,10 +119,11 @@ integrating the commanded step rate.
   one. The stepper's acceleration slew in `stepper_set_rate()` also sits
   between the command and the wheel, and the model does not include it.
 - The LQR → PID transfer is bumpless only when the angle PID has `ki ≠ 0`. With
-  the default `ki = 0` the integral cannot absorb the difference. The output
-  then steps to the PID's proportional and derivative value, while the wheel
-  rate (the integral of that output) stays continuous. The transfer also falls
-  short when the required integral exceeds `ANGLE_INTEGRAL_MAX`.
+  `ki = 0` the integral cannot absorb the difference. The output then steps to
+  the PID's proportional and derivative value, while the wheel rate (the
+  integral of that output) stays continuous. The transfer also falls short when
+  it needs an I term above `ANGLE_I_TERM_MAX_SPS2`. The default `ki` was 0 until
+  2026-12-23 ("Update" below).
 - The model treats `u` as the wheel's ground acceleration and ignores the
   motor's reaction torque on the body. The stepper command is relative to the
   body, so the true ground acceleration is `u + r·θ̈`. A verification
@@ -135,6 +136,31 @@ integrating the commanded step rate.
   until the robot is built and measured.
 - The command queue grows from 16 to 32 items so that `load` can send every
   parameter, K and the controller in one burst.
+
+## Update 2026-12-23: PID defaults from the LQR (#742)
+
+Written out, the PID cascade is the LQR's state feedback plus an integral on the
+angle: `kp` and `kd` act on angle and angle rate, `vkp` on wheel speed, and
+`vki`, integrating wheel speed, on position. So the PID defaults are now the
+rev1 robot's tuned LQR gains in the PID's units (`src/config.h` has the
+conversion). That also makes the two laws nearly equal at a switch.
+
+- **The velocity loop's sign was wrong.** It leaned the robot further the way it
+  was already rolling. With `θ = −pitch` (this ADR's sign rule, which the robot
+  confirmed by balancing on the LQR), the wheels' speed has to raise the pitch
+  setpoint, not lower it. On the model the robot falls within 3 s with the old
+  sign for every `kp` tried (1500 to 20 000), and `drive` under the PID falls
+  too.
+- **`ki` is 1000, not 0**, which settles the switch: the back-calculation always
+  has something to scale. The console says so when `ctrl pid` runs with `ki` 0.
+- `ki`'s term is limited to 8000 steps/s² instead of the integral to 10 000
+  degree-seconds, which with this `ki` would have been no limit.
+
+`tests/host/test_pid_balance.c` closes the loop around this ADR's model: it
+catches 3° of lean with `L_eff` from 0.15 to 0.30 m, drives both ways, and takes
+over from the LQR in mid-catch. **The PID has not balanced the robot yet**
+(bench line on #1293). Gains saved in a robot's flash are kept, so an existing
+robot needs the new ones set by hand.
 
 ## Alternatives Considered
 

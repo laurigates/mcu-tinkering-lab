@@ -18,6 +18,7 @@
 #include "pico/stdlib.h"
 #include "pico/util/queue.h"
 #include "pid.h"
+#include "step_count.h"
 #include "stepper.h"
 
 // ---- shared state ----------------------------------------------------------
@@ -47,11 +48,12 @@ static bool lqr_k_valid;
 static float steps_per_m;  // from steps_per_rev and wheel_diam_m
 static drive_t drive;      // speed/turn references; zeroed on every state change
 static float open_loop_sps[STEPPER_COUNT];
-static uint32_t gesture_ticks;     // consecutive ticks satisfying arm/clear condition
-static arm_gate_t arm_gate;        // last raw sample and CMD_ARM's gravity gate
-static bool pack_low;              // core 0's pack cutoff latch (CMD_SET_PACK_LOW)
-static fault_cause_t fault_cause;  // why the last FAULT was entered; cleared on arming
-static float fault_pitch_deg;      // the pitch in that tick
+static step_count_t step_count[STEPPER_COUNT];  // since boot
+static uint32_t gesture_ticks;                  // consecutive ticks satisfying arm/clear condition
+static arm_gate_t arm_gate;                     // last raw sample and CMD_ARM's gravity gate
+static bool pack_low;                           // core 0's pack cutoff latch (CMD_SET_PACK_LOW)
+static fault_cause_t fault_cause;               // why the last FAULT was entered; cleared on arming
+static float fault_pitch_deg;                   // the pitch in that tick
 static bool save_ok;
 static uint32_t save_count;
 static bool watchdog_started;
@@ -78,6 +80,7 @@ static void apply_gains(void)
     angle_pid.kp = params.angle_kp;
     angle_pid.ki = params.angle_ki;
     angle_pid.kd = params.angle_kd;
+    pid_limit_i_term(&angle_pid, ANGLE_I_TERM_MAX_SPS2);  // integral_max follows ki
     vel_pid.kp = params.vel_kp;
     vel_pid.ki = params.vel_ki;
     pid_limit_i_term(&vel_pid, MAX_LEAN_OFFSET_DEG);  // integral_max follows vki
@@ -165,6 +168,8 @@ static void publish(uint32_t tick, bool imu_ok, float pitch, float gyro, float l
     snapshot.drive_turn_sps = drive.turn_ref_sps;
     snapshot.drive_remaining_s = drive.remaining_s;
     snapshot.imu_mount = (uint8_t)params.imu_mount;
+    snapshot.steps_left = step_count[STEPPER_LEFT].steps;
+    snapshot.steps_right = step_count[STEPPER_RIGHT].steps;
     snapshot.gravity = arm_gate.check;
     snapshot.arm_refusals = arm_gate.refusals;
     snapshot.arm_refused_up_g = arm_gate.refused_up_g;
@@ -411,10 +416,11 @@ void balance_control_core1_main(void)
     stepper_init();
 
     imu_filter_init(&filter, params.filter_alpha);
-    pid_init(&angle_pid, params.angle_kp, params.angle_ki, params.angle_kd, ANGLE_INTEGRAL_MAX,
+    pid_init(&angle_pid, params.angle_kp, params.angle_ki, params.angle_kd, 0.0f,
              ANGLE_PID_OUT_MAX);
-    // MAX_LEAN_OFFSET_DEG bounds the I term (deg), not the raw integral
-    // (steps/s * s), which pid_limit_i_term() scales by vki.
+    pid_limit_i_term(&angle_pid, ANGLE_I_TERM_MAX_SPS2);
+    // Both limits bound the I term, not the raw integral, which
+    // pid_limit_i_term() scales by ki.
     pid_init(&vel_pid, params.vel_kp, params.vel_ki, 0.0f, 0.0f, MAX_LEAN_OFFSET_DEG);
     pid_limit_i_term(&vel_pid, MAX_LEAN_OFFSET_DEG);
 
@@ -512,7 +518,8 @@ void balance_control_core1_main(void)
                     } else {
                         // Outer loop (100 Hz): lean against wheel velocity to
                         // hold the drive speed (0 at rest = hold station).
-                        // Wheel rate above it = drifting forward -> lean back.
+                        // Wheel rate above it = drifting forward -> lean back,
+                        // which is a positive pitch (ctrl_switch.h).
                         if (ctrl_sw.pid_bumpless_pending) {
                             // LQR -> PID: the velocity PI restarts from a zero
                             // integral, then the angle integral is loaded so
@@ -522,8 +529,8 @@ void balance_control_core1_main(void)
                                 pitch, gyro_rate, dt, dt * VELOCITY_LOOP_DIV, last_accel_sps2);
                         } else if (tick % VELOCITY_LOOP_DIV == 0) {
                             angle_setpoint =
-                                pid_update(&vel_pid, drive.speed_ref_sps, wheel_rate_sps, NAN,
-                                           dt * VELOCITY_LOOP_DIV);
+                                ctrl_pid_lean_setpoint(&vel_pid, drive.speed_ref_sps,
+                                                       wheel_rate_sps, dt * VELOCITY_LOOP_DIV);
                         }
                         // Inner loop: PID output is wheel acceleration
                         // (steps/s^2), integrated into a step rate.
@@ -580,6 +587,10 @@ void balance_control_core1_main(void)
                     gesture_ticks = 0;
                 }
                 break;
+        }
+
+        for (int i = 0; i < STEPPER_COUNT; i++) {
+            step_count_add(&step_count[i], stepper_get_rate((stepper_id_t)i), dt);
         }
 
         if (watchdog_started) {

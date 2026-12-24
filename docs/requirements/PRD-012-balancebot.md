@@ -52,12 +52,12 @@ available and otherwise idle.
 ## Non-Goals
 
 - No remote control or driving around in v1 (balance in place only)
-- No wireless connectivity — the XIAO RP2350 has no radio; a radio
-  module or companion board is a possible v2
+- No wireless connectivity — the XIAO RP2350 has no radio; v2 adds a
+  companion board ("Version 2" below)
 - No wheel encoders — steppers are trusted not to skip within the
   commanded acceleration envelope
 - No RISC-V (Hazard3) build — Cortex-M33 only in v1
-- No OTA updates — firmware loads over USB (UF2 / picotool)
+- No OTA updates in v1 — firmware loads over USB (UF2 / picotool)
 
 ## User Stories
 
@@ -182,6 +182,23 @@ drifting.
 
 **FR-5.04**: Host-side unit tests for `pid.c`, `imu_filter.c`, and the
 parameter-store CRC, run in CI.
+
+## Version 2: companion board
+
+A XIAO ESP32-S3 on its own board adds WiFi, audio and game sensors
+([ADR-048](../decisions/ADR-048-balancebot-esp32-s3-companion.md)). The features
+it makes possible are listed on #1216. What version 2 requires of the balance
+controller:
+
+- **FR-6.01**: it accepts speed and turn commands from the companion over a
+  framed, checksummed UART link, and reports its state, angle, wheel steps and
+  pack voltage at 50 Hz.
+- **FR-6.02**: a lost, silent or incompatible companion stops the robot within
+  the drive's own time limit and never cuts the motors.
+- **FR-6.03**: the companion cannot arm the robot, change a gain or write its
+  flash while it runs.
+- **FR-6.04**: the robot balances and the USB console works with the companion
+  unplugged.
 
 ## Constraints
 
