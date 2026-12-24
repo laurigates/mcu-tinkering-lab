@@ -287,6 +287,9 @@ JP1 = [45.9, 15.3, 0]
 # The pack divider below J11's VBAT pin, so that the 0.8 mm VBAT feed ends
 # there; only PACK_SENSE runs on to J1's pin 9. West of the head's 5V feed
 # (x 38.85), which passes between it and C6.
+# This makes PACK_SENSE long: 84 mm and 4 vias on this route, 28 mm and 2 vias
+# before, and C22 filters it at the divider, not at the ADC. Look at it in the
+# next layout review: noise on the battery reading is the risk.
 R28 = [36.0, 23.5, 0]
 R29 = [36.0, 25.45, 180]
 C22 = [36.0, 27.4, 180]
@@ -671,6 +674,8 @@ rect = [45.15, 48.75, 46.1, 49.75]
 # A sliver beside U9's pin 9 (+3V3). Freerouting took GPB7 (pin 8) past that pin's
 # corner on a track necked under 0.15 mm, which route_board.py's widening to 0.15
 # mm put 0.1976 mm from the pin, under the 0.2 mm clearance, in two routes of two.
+# Not yet proven: the committed track was moved 10 um off the pin by hand in
+# Freerouting's output, and no full route has been run with this keepout.
 [[route_keepouts]]
 name = "beside U9's pin 9"
 layer = "F.Cu"

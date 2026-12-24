@@ -403,6 +403,8 @@ Tracks laid down before routing (`[[tracks]]`, locked on the board):
 - **Head 5V**, 1.2 mm on F.Cu from FB1 straight north to the USB / BAT jumper
   (JP1), with no via. The pack divider (R28, R29, C22) sits below J11 to leave it
   the lane beside C6.
+  That makes PACK_SENSE, from the divider to the XIAO's ADC, 84 mm with 4 vias
+  instead of 28 mm with 2; check it for noise in the next layout review.
 - **Head ground**, on B.Cu under that feed: 1 mm from J18:1 to J14, then 1.2 mm
   south to the unbroken plane at y 30.5. It ties the pour round the ribbon's
   ground (J1:13, J15:1, J18:1) and J14 to the main plane.
@@ -438,6 +440,8 @@ GND via at each point of a 5 mm grid where both layers' pour holds one.
 for a gap where VBAT may cross it, keep GPB7's track off U9's pin 9, keep Freerouting off the B.Cu under U8's exposed-pad
 via and out from under head 3's screw heads (H9, H10), and hold room for
 U8:3's via.
+The one beside U9's pin 9 is not proven yet: on this board that track was moved
+10 µm by hand after routing, and no full route has been run with the keepout.
 Freerouting necks tracks down to 0.15 mm at some
 fine-pitch pads, so the `.kicad_pro` sets a 0.15 mm minimum track width (JLCPCB's
 two-layer minimum is 0.127 mm).
