@@ -226,7 +226,19 @@
       },
       "defaultVariant": null,
       "metadata": {
-        "description": "Output gain, % of full scale. Kconfig CONFIG_ROBOCAR_VOICE_VOLUME_PCT (30), range 0..100; console `voice volume`. defaultVariant null: the firmware's Kconfig default."
+        "description": "Output gain in a quiet room, % of full scale; room noise raises it up to voice-volume-max-pct. Kconfig CONFIG_ROBOCAR_VOICE_VOLUME_PCT (30), range 0..100; console `voice volume`. defaultVariant null: the firmware's Kconfig default."
+      }
+    },
+    "voice-volume-max-pct": {
+      "state": "ENABLED",
+      "variants": {
+        "fixed": 0,
+        "normal": 60,
+        "loud": 80
+      },
+      "defaultVariant": null,
+      "metadata": {
+        "description": "Ceiling for the gain in a noisy room, % of full scale. At or below voice-volume-pct (such as `fixed`) noise does not change the volume. Kconfig CONFIG_ROBOCAR_VOICE_VOLUME_MAX_PCT (60), range 0..100; console `voice volume max`. defaultVariant null: the firmware's Kconfig default."
       }
     },
     "voice-fx": {

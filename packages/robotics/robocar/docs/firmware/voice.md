@@ -71,7 +71,25 @@ Goal: STOP | latency: 1188 ms | scene: 3/8 | loud: 4/12 dB | sound: 2/6 dB | flo
 
 Only *generated* lines are screened for repetition. `voice say` is an audition and is meant to repeat on demand; a self-report whose facts have not changed is supposed to read the same.
 
-Output gain is a console knob too — `voice volume <pct>`, boot default `AUDIO_VOLUME_PCT`. It scales the PCM linearly before the DMA, because the MAX98357A has no volume control, and the setter **clamps at 100**: `mono_to_stereo()` casts the scaled sample to `int16`, so an unclamped 200 wraps a full-scale peak to the opposite rail and the output inverts into noise rather than clipping. Percent is amplitude, not loudness — halving it is −6 dB, and an ear reads roughly −10 dB as half as loud, so expect the first guess to be wrong and adjust in the room. Pinned by `test_audio_player.c`.
+Output gain scales the PCM linearly before the DMA, because the MAX98357A has no volume control, and the setter **clamps at 100**: `mono_to_stereo()` casts the scaled sample to `int16`, so an unclamped 200 wraps a full-scale peak to the opposite rail and the output inverts into noise rather than clipping (`test_audio_player.c`). Percent is amplitude, not loudness: halving it is −6 dB, and an ear reads roughly −10 dB as half as loud.
+
+### Volume follows the room
+
+`auto_volume_core.c` raises the volume in steady noise (#966). The owner sets two numbers, and nothing the robot decides leaves the range between them:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `voice-volume-pct` | 30 | The volume in a quiet room. The robot never goes below it by itself |
+| `voice-volume-max-pct`, `voice volume max <pct>` | 60 | The most it raises to. At or below the first number, the volume is fixed |
+
+- **Noise is relative to the quietest room heard since boot.** No capture says what this microphone reads in a quiet room, so there is no absolute threshold to get wrong. The cost: a robot booted in a noisy room speaks at the quiet-room volume until that room has gone quiet once.
+- **Rule:** 0.5 dB of volume per dB of noise past the first 6 dB. The input is `ambient_audio`'s floor, followed at 0.5 dB/s both ways after 60 s of listening. The volume moves in steps of at least 2 dB.
+- **The robot does not hear itself here.** The listener drops frames of its own playback, the start cue and head moves. Wheel noise does count.
+- **The console wins.** `voice volume <pct>` holds a volume, also outside the range, until `voice volume auto`, a reboot, or a changed `voice-volume-pct` flag: that is the owner's newer word, as for every tunable.
+- **During a Live session or a voice turn the volume stays put**, because the listener does not have the microphone then.
+- Nothing is persisted. Each change logs `auto_volume: volume 30% -> 38%: the room got noisier (…)`, and `voice volume` prints the state.
+
+These constants were set by reasoning and host tests, not by ear.
 
 **Teuvo sounds like a robot because of a filter, not a prompt.** `voice_fx_core.c`
 adds a feedback comb (the metal body) and a soft saturation (the amplifier inside
