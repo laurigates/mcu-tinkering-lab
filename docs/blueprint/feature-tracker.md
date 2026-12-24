@@ -40,7 +40,7 @@
 | FR-032 | Persona overlay in NVS | PRD-015 | planned | P2 | Name (nom + gen), preset personality, voice; prompt-budget host test (#852) |
 | FR-033 | Per-device identity | PRD-015 | planned | P2 | MQTT client id, topic root and mDNS from the device id (#851) |
 | FR-034 | Teuvo backend (Gemini proxy) | PRD-015 | planned | P3 | Paid key server-side; per-device token, monthly cap, kill switch, model remap |
-| FR-035 | Owner onboarding and notices | PRD-015 | planned | P3 | Adults only, privacy, AI disclosure, WiFi setup, reset |
+| FR-035 | Owner onboarding and notices | PRD-015 | planned | P3 | For adults, privacy, AI disclosure, WiFi setup, reset |
 | FR-036 | Open-hardware build pack | PRD-015 | planned | P3 | Route A: build guide, BOM, fab files, own-key setup guide |
 | FR-037 | Teuvo network list with scan-and-pick | ADR-028 | planned | P1 | Up to 8 networks in NVS; all-channel scan; serial wifi commands; home flag gates MQTT (#848) |
 | FR-038 | Network services armed on link-up | ADR-028 | in-progress | P0 | Done: non-blocking connect, OTA/MQTT start on link-up, Improv re-arm, requests skipped offline (#846), MQTT client at boot (#1054; bench check pending), first OTA check (#1055, #1126). Open: home-flag gating needs FR-037 |

@@ -61,7 +61,7 @@ read on 2026-10-23.
 | No VAT is due while turnover is at most €20,000 in the current and previous year | No VAT on invoices until then. The threshold counts all of Lauri's business turnover, not only this desk's, and resold parts count toward it | Vero VH/1581/00.01.00/2024 |
 | The repo is public | No names, contact details, invoices or payment references in issues, PRs, dispatch inputs or Actions logs | REST API: `visibility: public` |
 | No direct exhortation to children to buy | Teuvo never pitches upgrades. He answers an explicit request from an adult, and the feature is off unless switched on | UCPD 2005/29/EC Annex I point 28 |
-| Gemini API, two age clauses: whoever uses the API must be 18 or older, and the product may not be "directed towards or … likely to be accessed by" under-18s | The first binds the account holder (Lauri). The second binds Teuvo, by who is likely to talk to him, whatever this PRD does. PRD-015 "The two age clauses" has the reading; who talks to Teuvo is an open question below | Gemini API Additional Terms (effective 2026-03-23, re-read 2026-12-23) |
+| Gemini API, two age clauses: whoever uses the API must be 18 or older, and the product may not be "directed towards or … likely to be accessed by" under-18s | The first binds the account holder (Lauri). The second binds Teuvo, by who he is made for and who his expected users are, whatever this PRD does. PRD-015 "The two age clauses" has the reading; who talks to Teuvo is an open question below | Gemini API Additional Terms (effective 2026-03-23, re-read 2026-12-24) |
 | Developers building products or services "should use API key authentication", and customers offering Claude Code in their services "may not pay for, resell, or intermediate Claude usage on their end users' behalf" | Customer-paid runs bill to a Console organisation, preferably through OIDC federation, otherwise through an API key held only as an environment secret (FR-028). *Interpretation:* whether a run Lauri performs for a paying requester counts as intermediating is open. Confirm with Anthropic sales before Phase 1 | code.claude.com/docs/en/legal-and-compliance |
 | Free and open-source software that its manufacturer monetises can count as supplied "in the course of a commercial activity" | The upgrade desk is **off by default** in every published image and enabled per robot over serial. *Interpretation:* off by default narrows the commercial-activity reading but does not remove it. Whether enabling the desk for a paying requester makes the published firmware a commercial supply is open (PRD-015 Open Questions), and a legal opinion (PRD-015 Route C item 9) comes before enabling it on a unit Lauri supplied or changing the default. Payment happens on the payer's phone, never on the robot. This also keeps Teuvo outside RED 3(3)(f), which covers equipment that "enables the holder or user to transfer money" (interpretation) | CRA 2024/2847 recital 15; RED Delegated Reg. 2022/30 Art 1(3) |
 
@@ -819,13 +819,13 @@ Phase 0 demo by hand) and the Phase 0 issue that carries it.
 - **Publicity.** Is it acceptable that approved requests and plans are public
   in this repo, or should plans live in a private repo? That needs a paid
   GitHub plan for environment approvals.
-- **Who talks to Teuvo.** Will people under 18 talk to Teuvo? The Gemini terms
-  bar a product "likely to be accessed by" under-18s, whether or not the desk
-  is on, and an adult account holder does not change that (PRD-015, "The two
-  age clauses"). UCPD separately bars pitching to children.
-  Options: an adult-only household as a precondition for enabling the desk,
-  with the owner's attestation at the serial enable step, which adds a step
-  to enabling; or a non-Gemini backend, which needs a request adapter as well
+- **Who talks to Teuvo.** Will people under 18 talk to Teuvo regularly? PRD-015
+  ("The two age clauses") reads the Gemini terms as allowing a robot made for
+  and used by adults, also in a home with children; that is interpretation.
+  The desk is stricter on its own account: UCPD bars pitching to children, and
+  only an adult can order. Options: the owner confirms at the serial enable
+  step that orders come from adults, which adds a step to enabling; or, if
+  children talk to him regularly, a non-Gemini backend, which needs a request adapter as well
   as FR-034's base-URL change (PRD-015 Open Questions) and changes the model
   and its terms for every turn, not only the desk.
 - **Languages.** Finnish only, or English as well? Each language needs its own
