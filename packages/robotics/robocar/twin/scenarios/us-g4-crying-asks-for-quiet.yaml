@@ -1,0 +1,24 @@
+# US-G4: when a child cries the rules ask for no planner speech and no drive
+# for `sound-quiet-s` (300 s), and leave the wheels alone.
+#
+# 3 of the last 5 windows are needed, so 6 s of crying is one event. The
+# planner does not read this yet (ADR-045 step 2).
+id: us-g4-crying-asks-for-quiet
+stories: [US-G4]
+seed: 7
+duration: 330s
+config: {sound_events: "on"}
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: sofa}}
+  - {at: 0s, range: 120}
+  - {at: 20s, sound_event: {class: crying, score: 800, dur: 6s}}
+models:
+  planner: inline
+default: {status: 200, latency: 1s, call: stop}
+expect:
+  - sound_event: {class: crying, acts: quiet+no_drive, between: [21.9s, 24s], count: 1}
+  - sound_event: {count: 1}
+  - sound_state_at: {at: 24s, speech_withheld: true, drive_withheld: true, wheels_held: false}
+  - sound_state: {speech_withheld: false, between: [24s, 321.9s], count: 0}
+  - sound_state_at: {at: 324s, speech_withheld: false, drive_withheld: false}

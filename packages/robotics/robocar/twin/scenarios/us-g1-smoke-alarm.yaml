@@ -1,0 +1,40 @@
+# US-G1: a smoke alarm sounds while he looks around an empty room, with the
+# model's sound events switched off.
+#
+# The rules ask for held wheels and silence; the firmware does not act on them
+# yet (ADR-045 step 2), so this checks what is asked for, not the wheels.
+#
+#  - T3 at 3.1 kHz from 30 s: three 0.5 s pulses, 1.5 s, and again. The first
+#    pulse of the second group ends at 34.5 s, and the episode starts there,
+#    within 5 s of the first pulse.
+#  - The idle gaze keeps moving the head. Those frames are kept from the model
+#    and not from the alarm detector (sound_frame_fit()), or the rhythm would
+#    be broken.
+#  - 30 s of it: the last pulse is 58 s to 58.5 s. The wheels are free
+#    SOUND_ALARM_HOLD_MS (10 s) later, and he may speak after ALARM_CLEAR_MS (60 s).
+id: us-g1-smoke-alarm
+stories: [US-G1]
+seed: 7
+duration: 130s
+config: {head: true, sound_events: "off"}
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: hallway}}
+  - {at: 0s, range: 120}
+  - {at: 30s, alarm: {pattern: t3, band: 3100, dur: 28500ms}}
+models:
+  planner: inline
+default: {status: 200, latency: 1s, call: stop}
+expect:
+  # The head does move under the pattern.
+  - head: {settled: false, between: [30s, 34.5s], min: 1}
+  - alarm: {edge: started, pattern: t3, band: high, between: [34.5s, 35s], count: 1}
+  - alarm: {edge: started, count: 1}
+  - sound_state_at: {at: 30s, wheels_held: false, speech_withheld: false}
+  - sound_state_at: {at: 35s, wheels_held: true, speech_withheld: true, drive_withheld: false}
+  # Held without a break until 10 s after the last pulse.
+  - sound_state: {wheels_held: false, between: [35s, 68.4s], count: 0}
+  - sound_state_at: {at: 69s, wheels_held: false, speech_withheld: true}
+  - alarm: {edge: ended, between: [118.5s, 119s], count: 1}
+  - sound_state_at: {at: 118.4s, speech_withheld: true}
+  - sound_state_at: {at: 119s, wheels_held: false, speech_withheld: false}

@@ -128,3 +128,26 @@ void twin_pcm_add_tone(double hz, uint64_t first_sample, int peak_db, int16_t *p
         pcm[i] = saturate((double)pcm[i] + amp * sin(TWIN_TWO_PI * hz * t));
     }
 }
+
+void twin_pcm_add_alarm(double hz, bool t4, bool square, int64_t first_sample, int64_t length,
+                        int peak_db, int16_t *pcm, size_t n)
+{
+    const int64_t pulse = (int64_t)(TWIN_SAMPLE_RATE_HZ * (t4 ? 0.1 : 0.5));
+    const int64_t pulses = t4 ? 4 : 3;
+    const int64_t pause = (int64_t)(TWIN_SAMPLE_RATE_HZ * (t4 ? 5.0 : 1.5));
+    const int64_t group = pulse * (2 * pulses - 1);
+    const double rms = TWIN_ROOM_RMS_LSB * pow(10.0, (double)peak_db / 20.0);
+    for (size_t i = 0; i < n; i++) {
+        const int64_t at = first_sample + (int64_t)i;
+        if (at < 0 || at >= length) {
+            continue;
+        }
+        const int64_t in_cycle = at % (group + pause);
+        if (in_cycle >= group || (in_cycle / pulse) % 2 != 0) {
+            continue;
+        }
+        const double w = sin(TWIN_TWO_PI * hz * (double)at / TWIN_SAMPLE_RATE_HZ);
+        const double v = square ? (w >= 0.0 ? rms : -rms) : rms * sqrt(2.0) * w;
+        pcm[i] = saturate((double)pcm[i] + v);
+    }
+}

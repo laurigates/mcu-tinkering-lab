@@ -100,10 +100,10 @@ time order, then `{"t":"run"}`.
 
 | Direction | Records |
 |---|---|
-| harness → twin, before `run` | `config` (`seed`, `duration_ms`, `planner_period_ms`, optional `plan_budget_max_requests`, `plan_budget_max_tokens`, `head`, `cliff`, `attended_boot`, `plant`, `persona`); world events `frame` (`scene`, `pose`, and for a captured picture `luma` and `jpeg`, both base64), `range`, `range_fail`, `floor`, `sound` (`peak_db`, `dur_ms`), `speech` (`peak_db`, `dur_ms`), `voice_turn` (optional `record_ms`), `console` (`line`), `link`, `flag` (`key`, `value`: `toy-greetings` only, driving the latch `feature_flags.c` uses), each with `at_ms` |
+| harness → twin, before `run` | `config` (`seed`, `duration_ms`, `planner_period_ms`, optional `plan_budget_max_requests`, `plan_budget_max_tokens`, `head`, `cliff`, `attended_boot`, `plant`, `persona`, `sound_events`); world events `frame` (`scene`, `pose`, and for a captured picture `luma` and `jpeg`, both base64), `range`, `range_fail`, `floor`, `sound` (`peak_db`, `dur_ms`), `speech` (`peak_db`, `dur_ms`), `sound_event` (`class`, `score`, `dur_ms`), `alarm` (`pattern`, `band`, `peak_db`, `dur_ms`), `voice_turn` (optional `record_ms`), `console` (`line`), `link`, `flag` (`key`, `value`: `toy-greetings` only, driving the latch `feature_flags.c` uses), each with `at_ms` |
 | twin → harness | `model_request` (`id`, `at_ms`, `kind`: `plan` or `voice_turn`, `descriptor`, `key`, and `body` for a voice turn and for a frame with a picture), after which the twin blocks for one `model_response` (`id`, `status`, `latency_ms`, `body`) |
 | twin → harness, with `"plant":"external"` | `plant_request` (`id`, `at_ms`, `dt_ms`, `left`, `right`) after every executor tick, after which the twin blocks for one `plant_response` (`id`, `range_cm`, `floor`); and `render_request` (`id`, `at_ms`, `pan_deg`, `tilt_deg`) at every planner tick, answered by one `render_response` (`id`, `luma`, optional `jpeg`); see [The plant](#the-plant) |
-| twin → harness, trace | `cycle`, `goal`, `force_stop`, `utterance`, `suppressed`, `announce`, `backoff`, `speak_not_offered`, `note_offered`, `note`, `note_not_offered`, `toy_greeting` (`verdict`, `toy`), `wheels`, `head`, `led`, `voice_request`, `voice_turn`, `vad`, `playback` ([The voice path](#the-voice-path)), and a final `done`. A planner `utterance` carries `speakers` (2 for a toy banter transcript); a planner `model_request`'s descriptor carries `toy`, the mode `greet_toy` was declared under |
+| twin → harness, trace | `cycle`, `goal`, `force_stop`, `utterance`, `suppressed`, `announce`, `backoff`, `speak_not_offered`, `note_offered`, `note`, `note_not_offered`, `toy_greeting` (`verdict`, `toy`), `wheels`, `head`, `led`, `voice_request`, `voice_turn`, `vad`, `playback` ([The voice path](#the-voice-path)), `alarm`, `sound_window`, `sound_event`, `sound_state` ([Sound events](#sound-events)), and a final `done`. A planner `utterance` carries `speakers` (2 for a toy banter transcript); a planner `model_request`'s descriptor carries `toy`, the mode `greet_toy` was declared under |
 
 World events whose `at_ms` falls inside a reply's latency window are applied
 before the reply is handled, which is what lets a scenario put a voice turn in
@@ -240,6 +240,27 @@ The virtual clock is 64-bit milliseconds, like `esp_timer`; firmware modules
 take their own `uint32` casts, so a run can cross the day-49 wrap. The
 field-level details are in the [harness README](harness/README.md) and in
 `src/twin_main.c`.
+
+### Sound events
+
+`alarm_detect_core.c` and `sound_event_core.c` (ADR-045 step 1) run on the
+frames the listener reads. The firmware does not call them yet, so **nothing
+here acts on them**: `sound_state` records what the rules ask for (hold the
+wheels, withhold speech, offer no drive), and the executor, the planner and the
+speech gates do not read it. The US-G scenarios check those requests. When the
+firmware is wired (step 2) the glue moves with it and the scenarios gain the
+wheels, the requests and the utterances.
+
+The alarm detector hears real PCM: an `alarm` event is added to the microphone's
+frames sample by sample. The classifier is not here. A `sound_event` says what
+it would have scored, in every 0.96 s window the event overlaps.
+
+| Record | Fields |
+|---|---|
+| `alarm` | `edge` (`started`, `ended`), `pattern` (`t3`, `t4`), `band` (`high`, `low`) |
+| `sound_window` | `verdict` (`listening`, `blind`), for windows a `sound_event` overlaps |
+| `sound_event` | `class`, `score`, `acts` (`none` in shadow) |
+| `sound_state` | `wheels_held`, `speech_withheld`, `drive_withheld`, when one changes |
 
 ### The voice path
 

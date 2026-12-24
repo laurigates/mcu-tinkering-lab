@@ -1,0 +1,36 @@
+# US-G2: glass breaks, and the wheels are held for 5 s.
+#
+# The first crash falls inside a drive (from 16 s, at most 3 s). Windows under
+# driving are blind (ADR-045 section 4), so it is not heard: the story as written,
+# "a crash while he drives stops him", does not hold with that gate. The second
+# comes when he stands still. The third is inside the cooldown (30 s).
+id: us-g2-crash-holds-the-wheels
+stories: [US-G2]
+seed: 7
+duration: 50s
+config: {sound_events: "on"}
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: hallway}}
+  - {at: 0s, range: 200}
+  - {at: 5s, console: status}
+  - {at: 17s, sound_event: {class: crash, score: 950, dur: 300ms}}
+  - {at: 25s, sound_event: {class: crash, score: 950, dur: 300ms}}
+  - {at: 40s, sound_event: {class: crash, score: 950, dur: 300ms}}
+models:
+  planner: inline
+responses:
+  - status: 200
+    latency: 1s
+    call: drive
+    args: {heading_deg: 0, distance_cm: 100, speed_pct: 40}
+default: {status: 200, latency: 1s, call: stop}
+expect:
+  - wheels_at: {at: 17s, left: forward, right: forward}
+  - sound_window: {verdict: blind, between: [17s, 19s], min: 1}
+  - sound_event: {class: crash, between: [0s, 24.9s], count: 0}
+  - sound_event: {class: crash, acts: hold, between: [25s, 26s], count: 1}
+  - sound_event: {count: 1}
+  - sound_state_at: {at: 26s, wheels_held: true, speech_withheld: false, drive_withheld: false}
+  - sound_state: {wheels_held: false, between: [30s, 31.1s], count: 1}
+  - sound_state: {count: 2}

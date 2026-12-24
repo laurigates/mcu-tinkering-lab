@@ -1,0 +1,33 @@
+# US-G5: a classifier that takes his own voice for a crash changes nothing.
+#
+# The planner's reply at 16 s is a line, which he speaks. The crash scores
+# scripted under it fall in blind windows: playback mutes the frames
+# (ambient_listener_core_screen()). From 60 s the score is there again with
+# the `self` class over its threshold: heard, and suppressed. At 80 s the
+# same score alone is an event: the control.
+id: us-g5-his-own-noise-is-not-an-event
+stories: [US-G5]
+seed: 7
+duration: 90s
+config: {sound_events: "on"}
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: sofa}}
+  - {at: 0s, range: 120}
+  - {at: 5s, console: status}
+  - {at: 18.5s, sound_event: {class: crash, score: 950, dur: 1500ms}}
+  - {at: 60s, sound_event: {class: crash, score: 950, dur: 2s}}
+  - {at: 60s, sound_event: {class: self, score: 700, dur: 2s}}
+  - {at: 80s, sound_event: {class: crash, score: 950, dur: 300ms}}
+models:
+  planner: inline
+responses:
+  - {status: 200, latency: 1s, call: stop, speak: "Well now, that is a fine sofa you have there."}
+default: {status: 200, latency: 1s, call: stop}
+expect:
+  - playback: {source: line, tts: ok, start_ms: [17000, 18500], end_ms: [20000, 22000], count: 1}
+  - sound_window: {verdict: blind, between: [18.5s, 21.5s], min: 2}
+  - sound_window: {verdict: listening, between: [18.5s, 21.5s], count: 0}
+  - sound_window: {verdict: listening, between: [60s, 63s], min: 2}
+  - sound_event: {between: [0s, 79.9s], count: 0}
+  - sound_event: {class: crash, acts: hold, between: [80s, 81s], count: 1}
