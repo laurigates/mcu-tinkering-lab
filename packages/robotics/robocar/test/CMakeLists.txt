@@ -1271,6 +1271,33 @@ add_executable(test_wifi_networks_core
 add_test(NAME wifi_networks_core COMMAND test_wifi_networks_core)
 
 # -----------------------------------------------------------------------------
+# wifi_join over wifi_manager and the shared wifi-sta component (issue #1081)
+#
+# All unmodified, on the component's own faked ESP-IDF calls. Pins that the
+# choices above reach the driver and its events come back as the right inputs:
+# boot with one network, a lost link starting a search, strongest first, a scan
+# that never ends, and an Improv join in the middle of it. The component's
+# fakes come before test/include, whose shims of the same names differ.
+# -----------------------------------------------------------------------------
+set(WIFI_STA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../components/wifi-sta")
+add_executable(test_wifi_join
+    "${MAIN_SRC_DIR}/wifi_join.c"
+    "${MAIN_SRC_DIR}/wifi_manager.c"
+    "${MAIN_SRC_DIR}/wifi_networks_core.c"
+    "${WIFI_STA_DIR}/wifi_sta.c"
+    "${WIFI_STA_DIR}/wifi_sta_retry.c"
+    "${WIFI_STA_DIR}/test/fakes/fakes.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_wifi_join.c"
+)
+target_include_directories(test_wifi_join BEFORE PRIVATE
+    "${WIFI_STA_DIR}/test/fakes"
+    "${WIFI_STA_DIR}/include"
+    "${WIFI_STA_DIR}"
+    "${WIFI_STA_DIR}/../host-test"
+)
+add_test(NAME wifi_join COMMAND test_wifi_join)
+
+# -----------------------------------------------------------------------------
 # mqtt_logger client lifecycle (issue #1054 — OTA notify subscription dropped)
 #
 # mqtt_logger.c compiled UNMODIFIED over a recording esp-mqtt

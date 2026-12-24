@@ -152,6 +152,7 @@ idf_component_register(
         "app_update"
         "mbedtls"
         "improv-wifi"
+        "wifi-sta"
         "esp_driver_usb_serial_jtag"
         "esp_timer"
         "espcoredump"

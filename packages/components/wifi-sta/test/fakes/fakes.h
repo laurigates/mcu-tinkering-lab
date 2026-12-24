@@ -30,6 +30,13 @@ typedef struct {
     esp_err_t start_err; /**< returned by esp_wifi_start */
     esp_err_t config_err;
     esp_err_t connect_err;
+    int64_t now_us; /**< returned by esp_timer_get_time */
+    int scans;
+    int scan_stops;
+    esp_err_t scan_err;
+    const wifi_ap_record_t *aps; /**< what the scan finds, and how many are left */
+    int ap_count;
+    int ap_clears;
 } fake_wifi_t;
 extern fake_wifi_t fake;
 void fake_post(esp_event_base_t base, int32_t id, void *data);

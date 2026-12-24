@@ -36,7 +36,7 @@ CONFIG_ESP_WIFI_AMPDU_TX_ENABLED=y
 CONFIG_ESP_WIFI_AMPDU_RX_ENABLED=y
 CONFIG_ESP_WIFI_AMSDU_TX_ENABLED=y
 CONFIG_ESP_WIFI_NVS_ENABLED=y
-# Station only (wifi_manager.c sets WIFI_MODE_STA), so no SoftAP code.
+# Station only (components/wifi-sta sets WIFI_MODE_STA), so no SoftAP code.
 CONFIG_ESP_WIFI_SOFTAP_SUPPORT=n
 # Keep the WiFi driver's hot paths in flash. On the S3, IRAM code comes out of
 # the same SRAM as the heap; with these on, internal free sat near 14 kB and
