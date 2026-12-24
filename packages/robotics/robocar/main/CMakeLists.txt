@@ -51,6 +51,8 @@ idf_component_register(
         "mic_dump.c"
         "ambient_listener.c"
         "ambient_listener_core.c"
+        "alarm_detect_core.c"
+        "sound_event_core.c"
         "audio_clip.c"
         "voice_preroll.c"
         "voice_endpoint.c"
