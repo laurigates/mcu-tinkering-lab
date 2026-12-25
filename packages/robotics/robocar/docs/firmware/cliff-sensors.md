@@ -50,6 +50,21 @@ the robot moving toward that sensor rather than letting it drive blind.
   the wheels do.
 - Shield the sensor from the side if daylight reaches it.
 
+Printed brackets for this are in
+[`hardware/sensor-mounts/`](../../hardware/sensor-mounts/README.md) (not
+printed or fitted yet):
+
+- `foot_narrow` with `reflective_slider`, one at the front and one at the rear,
+  holds this sensor 3 to 10 mm above the floor with a 1.5 mm rim round its
+  face. The front rangefinder can share the foot.
+- `foot` with `tof_slider_left` and `tof_slider_right` puts the VL53L4CD pair in
+  front of the front tyres (ADR-040).
+
+Slide the foot forward as far as it goes: on the simulation plant's estimates
+the mounts put the sensor 61 to 85 mm ahead of the front wheels' contact
+points, and a stop from full duty takes about 120 mm. Keep the speed down near
+edges until the stopping distance is measured.
+
 ## Behaviour
 
 Every executor tick (~33 ms) the firmware reads both pins.
