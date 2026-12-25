@@ -79,6 +79,8 @@ class Coupon(unittest.TestCase):
             for name, part in coupon.coupon(process).items():
                 self.assertTrue(part.is_valid, (process, name))
                 self.assertEqual(len(part.solids()), 1, (process, name))
+                # One shell: no sealed cavity to trap powder or resin.
+                self.assertEqual(len(part.shells()), 1, (process, name))
 
     def test_insert_holes_only_on_processes_that_take_them(self):
         """Inserts add two through holes; resin's plate keeps that material."""
@@ -97,9 +99,58 @@ class Coupon(unittest.TestCase):
     def test_coupon_passes_the_wall_gate(self):
         """It is ordered like any part, so JLC3DP must not flag it."""
         thinnest = _thinnest()
-        for process in ("fdm", "mjf"):  # the two back-row variants
+        for process in fits.PROCESSES:
             t = thinnest(coupon.plate(process))
             self.assertGreaterEqual(t.mm, fits.MIN_WALL - 0.05, (process, t.where))
+
+    def test_ladder_holds_both_candidate_running_gaps_for_mjf(self):
+        """ADR-035 leaves 0.5 or 0.6 open; the ladder must be able to answer."""
+        self.assertIn(0.5, coupon.LADDER)
+        self.assertIn(0.6, coupon.LADDER)
+        for p in fits.PROCESSES.values():
+            for kind, f in p.fits.items():
+                self.assertIn(f.gap, coupon.LADDER, (p.name, kind))
+
+    def test_every_process_has_a_nominal_and_a_wider_m2_pilot(self):
+        """A 1.6 hole near resin's 1.5 minimum may close up; 1.8 is the retry."""
+        for process in fits.PROCESSES:
+            p = coupon.plate(process)
+            row = [label for label, _ in coupon.back_row(process)]
+            for d in coupon.M2_PILOTS:
+                edge = row.index(f"M2 pilot {d}") * grid.PITCH + d / 2
+                for dx, solid in ((-0.01, False), (0.01, True)):
+                    at = Vector(edge + dx, grid.PITCH, coupon.THICKNESS - 1)
+                    self.assertEqual(p.is_inside(at), solid, (process, d))
+        self.assertEqual(coupon.M2_PILOTS[0], M2.pilot)
+
+    def test_peg_goes_through_the_plate_and_has_a_grip(self):
+        """The `running` test turns it by hand, and JLC3DP's smallest MJF part
+        is 5 x 5 x 5 mm."""
+        size = coupon.peg().bounding_box().size
+        self.assertGreater(min(size.X, size.Y, size.Z), 5.0)
+        self.assertGreater(coupon.GRIP_D, coupon.PEG_D + 2 * max(coupon.LADDER))
+        self.assertGreater(coupon.SHANK, coupon.THICKNESS)
+
+    def test_the_sheet_lists_what_the_plate_has(self):
+        """COUPON.md is read beside the print, so its hole order and sizes must
+        be the plate's."""
+        text = (Path(coupon.__file__).parent / "COUPON.md").read_text()
+        rows = [
+            [c.strip() for c in line.strip("|").split("|")]
+            for line in text.splitlines()
+            if line.startswith("|")
+        ]
+        ladder = [(r[1], r[2]) for r in rows if r[0].startswith("F")]
+        self.assertEqual(
+            ladder,
+            [(f"{coupon.PEG_D + 2 * g:.1f}", f"{g:.2f}") for g in coupon.LADDER],
+        )
+        back = [r for r in rows if r[0].startswith("B") and r[0][1:].isdigit()]
+        for i, process in enumerate(("fdm", "sla", "mjf"), start=1):
+            listed = [r[i] for r in back if r[i] != "none"]
+            self.assertEqual(
+                listed, [label for label, _ in coupon.back_row(process)], process
+            )
 
 
 if __name__ == "__main__":

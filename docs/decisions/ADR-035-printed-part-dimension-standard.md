@@ -84,9 +84,11 @@ part gets a hole that nothing will fill.
 ### 3. The calibration coupon measures a process
 
 `just cadstd::coupon <process>` writes a plate and a peg. The plate has a
-ladder of seven holes for the 4 mm peg, at per-side gaps from 0.05 to 0.5,
-and a row of hardware features: M3 clearance hole and slot, M3 and M2 pilots,
-an M3 nut pocket, and the process's insert holes. Both rows sit on the grid
+ladder of eight holes for the 4 mm peg, at per-side gaps from 0.05 to 0.6,
+and a row of hardware features: M3 clearance hole and slot, an M3 pilot, M2
+pilots at 1.6 and 1.8, an M3 nut pocket, and the process's insert holes.
+[`COUPON.md`](../../tools/cadstd/COUPON.md) says what to try and which value
+each reading sets. Both rows sit on the grid
 pitch. Printing peg and plate on the same process measures the print-on-print
 fit that printed assemblies have. A measured value goes into
 `fits.PROCESSES` with `measured=True`. The coupon passes the wall gate it is
@@ -172,11 +174,12 @@ Values left where they are:
 - **Running gap on MJF.** JLC3DP's guideline gives 0.6 mm between moving
   parts in MJF and 0.5 in SLA and FDM. The pan-tilt (and so `running`) uses
   0.5. JLC's figure is for parts printed in place; separately printed parts
-  may need less. The coupon decides; until then 0.5 stays, so the ordered
-  pan-tilt is unchanged.
+  may need less. The coupon decides (its ladder has both); until then 0.5
+  stays, so the ordered pan-tilt is unchanged, and `mechanism.check` lists
+  moving pairs under 0.6 mm as `near_misses` without failing on them.
 - **M2 pilot in resin.** 1.6 mm is just above JLC3DP's 1.5 mm resin minimum
-  hole, with about 0.3 mm shrink (C3 in the reference). The coupon has an M2
-  pilot; the `sla` coupon tests it.
+  hole, with about 0.3 mm shrink (C3 in the reference). The coupon has M2
+  pilots at 1.6 and 1.8; the `sla` coupon tests them.
 - ~~**`mechanism.check` reports the thinnest wall but does not fail on it**~~.
   Resolved by #1051: `check` fails a printed part under the design's floor,
   `MIN_WALL` unless `design.py` sets `WALL_FLOOR` with a `WALL_FLOOR_REASON`
