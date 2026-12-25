@@ -270,3 +270,14 @@ info:
     @echo "             STEP L/R=GPIO2/3 (PIO0), DIR L/R=GPIO4/0, nENABLE=GPIO1"
     @echo "  Tuning:    USB CDC CLI — 'just balancebot::monitor' then 'help'"
     @echo "  Port:      {{port}}"
+
+##########
+# Board mount (hardware/mount/, printed) — tools/mechanism, ADR-035
+##########
+
+_repo := source_directory() / "../../.."
+
+# Test the printed board mount against the carrier's layout (build and check it with `just mechanism::...`)
+[group: "mount"]
+mount-test:
+    cd {{_repo}}/tools/mechanism && PYTHONPATH={{_repo}}/tools/mechanism:{{_repo}}/tools uv run --quiet pytest -q -c pyproject.toml {{_repo}}/packages/robotics/balancebot/hardware/mount

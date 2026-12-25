@@ -1,0 +1,28 @@
+{
+  "entry": "mount",
+  "parts": {
+    "mount_plate": {
+      "volume_cm3": 26.748,
+      "bbox_mm": [
+        94.0,
+        66.0,
+        9.0
+      ],
+      "thinnest_mm": 2.3,
+      "thinnest_at": [
+        -41.5,
+        -28.62,
+        7.01
+      ],
+      "valid": true
+    }
+  },
+  "wall_floor": {
+    "mm": 2.0,
+    "reason": "cadstd.MIN_WALL"
+  },
+  "thin_walls": {},
+  "clashes": {},
+  "excused": [],
+  "grid_off": {}
+}
