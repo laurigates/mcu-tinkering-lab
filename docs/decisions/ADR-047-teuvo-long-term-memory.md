@@ -145,8 +145,8 @@ The Live model writes, through `remember(about, text)`. The firmware decides:
 
 `forget(id)` is the second tool. The model picks the id from the memory clause, so a
 fact left out of the clause (§5) is deleted with the console command instead.
-The old voice turn (`listen`, `voice live off`) reads facts and cannot write
-them.
+The old voice turn (`listen`, `voice live off`) can neither read nor write
+facts (§5).
 
 Discoveries keep going to the quest log through `log_discovery`. `remember`
 no longer needs the standing `talked` quest.
@@ -156,7 +156,7 @@ no longer needs the standing `talked` quest.
 | Request | Gets facts | Why |
 |---|---|---|
 | Live session setup | yes | It is where people ask |
-| Old voice turn | yes | Same, on the fallback path |
+| Old voice turn | no | It sends a camera frame (§2) |
 | Quest curator, when built | yes | "Find the ball Aino lost" needs them |
 | Planner | no | It has the camera image (§2), and its prompt is a fixed stack buffer that is already divided up |
 | Text to speech | no | It speaks a finished line |
@@ -253,7 +253,7 @@ Each step is one PR. An item becomes an issue when someone starts it
 - [x] 1. `memory_core.c` with host tests: caps, near-repeat refresh, expiry,
       eviction, tombstones, a file cut at every byte. The store, and the
       `memory` commands without `restore`. No model involvement.
-- [x] 2. The memory clause in the Live setup and the old voice turn.
+- [x] 2. The memory clause in the Live setup.
 - [x] 3. `remember` and `forget` in Live, with the per-session cap, and
       `live-probe` cases: stores when told, stays quiet in ordinary talk, says
       the fact back. `heard:` and `said:` move to debug level.
@@ -294,11 +294,13 @@ What the text above left open or had differently:
 
 ## Steps 2 and 3 as built (2026-12-24)
 
-- **The old voice turn sends a camera frame too**, so §2's reason for keeping
-  facts from the planner applies to it as well. §5 gives it the facts, and it
-  has them. The clause says that the notes do not tell who is here now and must
-  not be used to guess who is speaking or in view. That is an instruction, not a
-  control. The control would be to leave the frame or the facts out.
+- **The old voice turn gets no facts** (changed 2026-12-25). It sends a camera
+  frame, so §2's reason for keeping facts from the planner applies to it too. §5
+  first gave it the facts. An instruction not to guess who is in view would not
+  have been a control, so the frame stays and the facts are left out.
+- **What is said can still reach a request with a frame.** The context ring
+  keeps the last lines of a Live conversation for up to 5 minutes, and the
+  planner reads them (ADR-043). An answer that quotes a fact is one of them.
 - **A conversation that cannot store says so.** The old voice turn, and a Live
   session with memory off, are told to refuse a "remember this" instead of
   promising it.
@@ -316,9 +318,8 @@ What the text above left open or had differently:
   line gives their lengths, and `voice` prints the last lines said. The "recent
   context" line at session start printed the same words and now gives a length.
 - **Still logged at INFO:** what the old voice turn and the planner say, in
-  `listen: … reply=`, `spoke … ` and `Speech:`. An answer on the old path can
-  quote a fact, so §7 does not hold there. The twin's log converter reads those
-  lines.
+  `listen: … reply=`, `spoke … ` and `Speech:`. Neither has the facts, but they
+  can repeat what someone just said. The twin's log converter reads those lines.
 
 ## Open questions
 

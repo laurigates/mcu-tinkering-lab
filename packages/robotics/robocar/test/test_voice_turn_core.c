@@ -287,7 +287,7 @@ TEST(test_body_carries_the_persona_and_the_payloads)
 {
     const voice_persona_t persona = {.name = "Teuvo", .text_brief = "Puhu suomea."};
     const voice_body_t body_state = {0};
-    char *body = voice_turn_core_build_body(&persona, NULL, "V0FWREFUQQ==", "SlBFRw==", NULL, false,
+    char *body = voice_turn_core_build_body(&persona, "V0FWREFUQQ==", "SlBFRw==", NULL, false,
                                             &body_state, 1000);
     ASSERT(body != NULL);
     if (body) {
@@ -302,27 +302,22 @@ TEST(test_body_carries_the_persona_and_the_payloads)
 
 TEST(test_body_without_a_persona_speaks_as_robocar)
 {
-    char *body = voice_turn_core_build_body(NULL, NULL, "QQ==", NULL, NULL, false, NULL, 1000);
+    char *body = voice_turn_core_build_body(NULL, "QQ==", NULL, NULL, false, NULL, 1000);
     ASSERT(body != NULL);
     if (body) {
         ASSERT(strstr(body, "Robocar") != NULL);
     }
     free(body);
     const voice_persona_t unnamed = {.name = ""};
-    body = voice_turn_core_build_body(&unnamed, NULL, "QQ==", NULL, NULL, false, NULL, 1000);
+    body = voice_turn_core_build_body(&unnamed, "QQ==", NULL, NULL, false, NULL, 1000);
     ASSERT(body != NULL && strstr(body, "Robocar") != NULL);
     free(body);
 }
 
-/* ADR-047 §5: this path reads the facts and has no tool to store one. */
-TEST(test_body_carries_the_told_facts_and_says_it_cannot_store)
+/* ADR-047 §5: this path has no tool to store a fact. */
+TEST(test_body_says_it_cannot_store_a_fact)
 {
-    char *body = voice_turn_core_build_body(NULL, "- #1 about thing: Kasvin nimi on Pekka\n",
-                                            "QQ==", NULL, NULL, false, NULL, 1000);
-    ASSERT(body != NULL && strstr(body, "Kasvin nimi on Pekka") != NULL);
-    ASSERT(body != NULL && strstr(body, "cannot store anything") != NULL);
-    free(body);
-    body = voice_turn_core_build_body(NULL, "", "QQ==", NULL, NULL, false, NULL, 1000);
+    char *body = voice_turn_core_build_body(NULL, "QQ==", NULL, NULL, false, NULL, 1000);
     ASSERT(body != NULL && strstr(body, "cannot store anything") != NULL);
     free(body);
 }
@@ -331,8 +326,8 @@ TEST(test_the_same_inputs_build_the_same_body)
 {
     /* The twin keys its model cassette on this body's hash. */
     const voice_persona_t persona = {.name = "Teuvo", .text_brief = "Puhu."};
-    char *a = voice_turn_core_build_body(&persona, NULL, "QQ==", NULL, NULL, false, NULL, 1000);
-    char *b = voice_turn_core_build_body(&persona, NULL, "QQ==", NULL, NULL, false, NULL, 1000);
+    char *a = voice_turn_core_build_body(&persona, "QQ==", NULL, NULL, false, NULL, 1000);
+    char *b = voice_turn_core_build_body(&persona, "QQ==", NULL, NULL, false, NULL, 1000);
     ASSERT(a && b && strcmp(a, b) == 0);
     free(a);
     free(b);
@@ -341,7 +336,7 @@ TEST(test_the_same_inputs_build_the_same_body)
 TEST(test_history_reaches_the_next_body)
 {
     ASSERT(voice_turn_core_reply_text("Olen robotti.", false, 1000) == VOICE_TURN_REPLY_SPEAK);
-    char *body = voice_turn_core_build_body(NULL, NULL, "QQ==", NULL, NULL, false, NULL, 2000);
+    char *body = voice_turn_core_build_body(NULL, "QQ==", NULL, NULL, false, NULL, 2000);
     ASSERT(body != NULL && strstr(body, "Olen robotti.") != NULL);
     free(body);
 }
@@ -456,7 +451,7 @@ int main(void)
     run_test_enough_speech_or_listen_is_never_dropped();
     run_test_body_carries_the_persona_and_the_payloads();
     run_test_body_without_a_persona_speaks_as_robocar();
-    run_test_body_carries_the_told_facts_and_says_it_cannot_store();
+    run_test_body_says_it_cannot_store_a_fact();
     run_test_the_same_inputs_build_the_same_body();
     run_test_history_reaches_the_next_body();
     run_test_charge_counts_the_request_and_reports_the_ceiling_trip();

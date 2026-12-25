@@ -605,10 +605,9 @@ static void test_request_body_peak_is_one_copy(void)
     for (uint32_t i = 0; i < VOICE_HISTORY_MAX_TURNS; i++) {
         voice_history_record(reply, 1000 + i);
     }
-    /* 3072 bytes: above the longest persona's prompt (about 1.5 kB with a
-     * 32-byte name, printed by test_voice_prompts) plus the told facts
-     * (MEMORY_CLAUSE_MAX and the no-store line), with room to grow. */
-    char sys_prompt[3072];
+    /* 2048 bytes: above the longest persona's prompt (about 1.5 kB with a
+     * 32-byte name, printed by test_voice_prompts), with room for it to grow. */
+    char sys_prompt[2048];
     memset(sys_prompt, 's', sizeof(sys_prompt) - 1);
     sys_prompt[sizeof(sys_prompt) - 1] = '\0';
 

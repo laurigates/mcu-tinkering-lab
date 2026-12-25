@@ -5,13 +5,13 @@ Short facts a person told him, kept on the robot
 What he finds himself goes to the quest log instead
 ([planner.md](planner.md#quest-log)).
 
-Voice conversations read the facts, and a Live session stores and deletes them.
-There is no archive on the broker yet (step 4), and the planner never gets them.
+Only a Live session reads, stores and deletes them. The planner and the old voice
+turn send a camera frame, so they never get them. There is no archive on the
+broker yet (step 4).
 
 ## In a conversation
 
-- **The clause** (`memory_voice_clause()`) is part of the Live setup and of the
-  old voice turn's system prompt: `self` facts first, then the rest, most
+- **The clause** (`memory_voice_clause()`) is part of the Live setup: `self` facts first, then the rest, most
   recently told first, whole lines up to 1 kB, then how many were left out. It
   labels them as notes that may be wrong and that do not say who is present.
 - **`remember(about, text)`** and **`forget(id)`** are declared in the Live setup

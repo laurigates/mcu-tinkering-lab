@@ -134,10 +134,10 @@ bool voice_turn_core_drop_if_too_little(bool vad, bool enough_speech)
     return true;
 }
 
-char *voice_turn_core_build_body(const voice_persona_t *persona, const char *memory,
-                                 const char *b64_wav, const char *b64_jpeg,
-                                 const reactive_telemetry_t *tele, bool has_telemetry,
-                                 const voice_body_t *body_state, uint32_t now_ms)
+char *voice_turn_core_build_body(const voice_persona_t *persona, const char *b64_wav,
+                                 const char *b64_jpeg, const reactive_telemetry_t *tele,
+                                 bool has_telemetry, const voice_body_t *body_state,
+                                 uint32_t now_ms)
 {
     const char *name =
         (persona && persona->name && persona->name[0] != '\0') ? persona->name : "Robocar";
@@ -149,9 +149,9 @@ char *voice_turn_core_build_body(const voice_persona_t *persona, const char *mem
     if (!sys_prompt) {
         return NULL;
     }
-    /* This path has no tools, so it reads the facts and cannot change them. */
+    /* No told facts here: this request carries the camera frame (ADR-047 §2).
+     * It has no tool to store one either, and says so. */
     sys_prompt = voice_history_append(sys_prompt, MEMORY_NO_STORE_LINE);
-    sys_prompt = voice_history_append(sys_prompt, memory);
 
     char *body = voice_history_build_request_body(name, sys_prompt, tele, has_telemetry, body_state,
                                                   b64_jpeg, b64_wav, now_ms);

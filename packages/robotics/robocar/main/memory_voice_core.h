@@ -3,9 +3,9 @@
  * @brief What a voice conversation sees of the told facts (ADR-047 §5), and the
  *        Live session's `remember` and `forget` (§4).
  *
- * The clause goes into the Live setup and into the old voice turn's system
- * prompt, never into the planner's: that request carries the camera image, and
- * a model holding names and a picture guesses who is in view (ADR-047 §2).
+ * The clause goes into the Live setup only. The planner's request and the old
+ * voice turn's carry the camera image, and a model holding names and a picture
+ * guesses who is in view (ADR-047 §2).
  *
  * Pure C; the caller holds the store's lock. Host-tested in
  * test/test_memory_voice_core.c.
@@ -50,7 +50,7 @@ typedef struct {
  * `self` facts first, then the rest, each most recently told first, as whole
  * lines until the next one does not fit; then how many were left out.
  *
- * @param session Records the notes shown; NULL for a path without the tools.
+ * @param session Records the notes shown; may be NULL.
  * @return bytes written without the NUL; 0 and an empty string when there are
  *         no facts, @p m is NULL, or @p cap cannot hold one.
  */

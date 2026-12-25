@@ -1936,7 +1936,7 @@ static void voice_post(void)
         body_state.pan_deg = pos.pan_angle;
         body_state.tilt_deg = pos.tilt_angle;
     }
-    char *body = voice_turn_core_build_body(voice_persona_at(s_cfg.persona), NULL, b64, NULL, &tele,
+    char *body = voice_turn_core_build_body(voice_persona_at(s_cfg.persona), b64, NULL, &tele,
                                             has_telemetry, &body_state, now);
     free(b64);
     if (!body) {
