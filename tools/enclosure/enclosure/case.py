@@ -3,7 +3,9 @@
 The board screws down onto short standoffs at its mounting holes: a
 self-tapping screw from above into a blind pilot hole (resin takes a thread
 well; it does not take a heat-set insert). The case itself bolts to the
-chassis through two floor tabs. The box lid hangs a tab inside each long
+chassis through two floor tabs, its bolts a whole number of ADR-035 grid
+pitches apart and one hole slotted. The lid has slots over the parts that run
+hot (`vents`); the cable windows let the air in. The box lid hangs a tab inside each long
 wall near each end, and a screw goes through the wall into each tab from
 outside, so nothing in the base stands over the board: the board drops in
 and every board screw can be driven before the lid goes on. Case
@@ -13,11 +15,23 @@ underside; the board's bottom face sits at `z_board`.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
-from build123d import Align, Box, Compound, Cylinder, Part, Pos, Rot
-from cadstd import M2, M3, fit
+from build123d import (
+    Align,
+    Box,
+    Compound,
+    Cylinder,
+    Part,
+    Pos,
+    Rot,
+    SlotOverall,
+    extrude,
+)
+from cadstd import M2, M3, fit, grid
 from cadstd import MIN_WALL as _MIN_WALL
+from cadstd.shapes import clearance_hole, slot
 
 from .board import EnclosureError, Piece, Rect, model_owner, split_step
 from .board import Part as BoardPart
@@ -38,7 +52,7 @@ SCREWS = {
     3.2: (M3.name, M3.pilot, M3.pilot + 2 * MIN_WALL),
     2.2: (M2.name, M2.pilot, M2.pilot + 2 * MIN_WALL),
 }
-CHASSIS_CLEARANCE = M3.clearance  # the floor tabs' holes
+CHASSIS_CLEARANCE = grid.SCREW.clearance  # the floor tabs' holes
 LID_PILOT, LID_CLEARANCE = M3.pilot, M3.clearance  # M3 self-tapping lid screws, M3 x 6
 SKIN = MIN_WALL  # material left under a blind pilot hole (the floor, a boss end)
 MIN_THREAD = 4.0  # thread engagement a lid screw needs in its tab
@@ -50,6 +64,15 @@ TAB_T = MIN_THREAD
 TAB_W = 8.0
 TAB_DROP = MIN_WALL + LID_CLEARANCE / 2 + LID_PILOT / 2 + MIN_WALL
 LIP_FIT = fit("slide", PROCESS)  # lip and tab to wall, per side
+LIP_H = 3.0  # how far the lid's locating lip hangs inside the walls
+# Vent slots in the lid: MIN_WALL ribs between them, over the hot part's
+# courtyard and VENT_MARGIN round it. A rib is at most ten times as long as it
+# is thick (JLC3DP's length to thickness limit, given for nylon; resin is the
+# more brittle of the two).
+VENT_SLOT = 3.0
+VENT_MARGIN = 2.0
+VENT_LONGEST = 10 * MIN_WALL
+VENT_SHORTEST = 1.5 * VENT_SLOT
 
 
 @dataclass(frozen=True)
@@ -64,7 +87,7 @@ class Params:
     lid_clearance: float = 2.0  # above the tallest part
     plug: float = 6.0  # a mated plug's height over its header, opening refs only
     opening_margin: float = 1.0  # each side of an opening's courtyard
-    tab: float = 10.0  # chassis tab length beyond the wall
+    tab: float = 10.0  # shortest chassis tab beyond the wall; its hole is tab/2 in
     tab_width: float = 12.0
 
     @classmethod
@@ -77,6 +100,13 @@ class Params:
             if getattr(params, name) < MIN_WALL:
                 raise EnclosureError(
                     f"[case] {name} = {getattr(params, name)} is under {MIN_WALL} mm"
+                )
+        # The slotted hole's outline needs MIN_WALL round it.
+        for name, hole in (("tab", grid.slot_length()), ("tab_width", M3.clearance)):
+            if getattr(params, name) < hole + 2 * MIN_WALL:
+                raise EnclosureError(
+                    f"[case] {name} = {getattr(params, name)} is under "
+                    f"{hole + 2 * MIN_WALL} mm: no wall round the chassis bolt hole"
                 )
         return params
 
@@ -185,18 +215,27 @@ def _standoffs(f: Frame, body: Part) -> Part:
     return body
 
 
+def chassis_holes(f: Frame) -> list[tuple[float, float]]:
+    """The west (round) and east (slotted) bolt holes: the fewest grid pitches
+    apart that leave half a `tab` between each hole's centre and its wall."""
+    cells = math.ceil((f.length + f.p.tab) / grid.PITCH - 1e-9)
+    out = (cells * grid.PITCH - f.length) / 2
+    return [(-out, f.width / 2), (f.length + out, f.width / 2)]
+
+
 def _tabs(f: Frame, body: Part) -> Part:
-    """Two floor tabs, one off each short end, each with a chassis bolt hole."""
+    """Two floor tabs, west and east, each with a chassis bolt hole; the east
+    one is a slot along the joint, for print error and the plate's own."""
     if not f.piece.mount_tabs:
         return body
     p = f.p
     y0 = (f.width - p.tab_width) / 2
-    for x0 in (-p.tab, f.length):
-        body += Pos(x0, y0, 0) * Box(p.tab, p.tab_width, p.floor, align=A)
-        cx = x0 + p.tab / 2
-        body -= Pos(cx, f.width / 2, -1) * Cylinder(
-            CHASSIS_CLEARANCE / 2, p.floor + 2, align=C
-        )
+    (wx, wy), (ex, ey) = chassis_holes(f)
+    length = p.tab / 2 - wx  # wall to tab end
+    for x0 in (-length, f.length):
+        body += Pos(x0, y0, 0) * Box(length, p.tab_width, p.floor, align=A)
+    body -= Pos(wx, wy, -1) * clearance_hole(grid.SCREW, p.floor + 2)
+    body -= Pos(ex, ey, -1) * slot(grid.SCREW, p.floor + 2)
     return body
 
 
@@ -393,6 +432,114 @@ def _tabs_on(f: Frame, pair: tuple[str, str]) -> tuple[float, list[Tab]]:
     return wall_top, tabs
 
 
+def _lip_inner(f: Frame) -> float:
+    """From the case's outside to the inner face of the lid's lip."""
+    return f.p.wall + LIP_FIT + MIN_WALL
+
+
+def _tab_plan(tab: Tab, grow: float) -> Rect:
+    """A lid tab's plan in case coordinates, grown on every side."""
+    w, d = (TAB_W, TAB_T) if tab.normal[0] == 0 else (TAB_T, TAB_W)
+    a, b = w / 2 + grow, d / 2 + grow
+    return Rect(tab.x - a, tab.y - b, tab.x + a, tab.y + b)
+
+
+def _lid_window(f: Frame, ref: str) -> Rect | None:
+    """A lid window in case coordinates, clipped inside the locating lip."""
+    part = next(q for q in f.piece.parts if q.ref == ref)
+    x, y, w, h = f.rect(part.courtyard)
+    m, i = f.p.opening_margin, _lip_inner(f)
+    x0, y0 = max(x - m, i), max(y - m, i)
+    x1, y1 = min(x + w + m, f.length - i), min(y + h + m, f.width - i)
+    return Rect(x0, y0, x1, y1) if x1 > x0 and y1 > y0 else None
+
+
+def _grown(r: Rect, d: float) -> Rect:
+    return Rect(r.x0 - d, r.y0 - d, r.x1 + d, r.y1 + d)
+
+
+def _free_spans(lo: float, hi: float, taken: list[tuple[float, float]]):
+    """What is left of lo..hi, in pieces no longer than VENT_LONGEST with
+    MIN_WALL between them; pieces under VENT_SHORTEST are dropped."""
+    free, at = [], lo
+    for a, b in [*sorted(taken), (hi, hi)]:
+        if a > at:
+            free.append((at, min(a, hi)))
+        at = max(at, b)
+    out = []
+    for a, b in free:
+        n = math.ceil((b - a + MIN_WALL) / (VENT_LONGEST + MIN_WALL) - 1e-9)
+        size = (b - a + MIN_WALL) / n - MIN_WALL
+        if size >= VENT_SHORTEST:
+            starts = [a + k * (size + MIN_WALL) for k in range(n)]
+            out += [(s, s + size) for s in starts]
+    return out
+
+
+def vents(f: Frame, tabs: list[Tab]) -> list[Rect]:
+    """The lid's vent slots in case coordinates: a row over each part in the
+    piece's `vents`, each slot running the short way across the part, clear of
+    the lip, the lid tabs, the lid windows and the slots of parts named before
+    it, which count as its own where they reach over it."""
+    if f.piece.vents and not f.piece.openings:
+        raise EnclosureError(
+            f"{f.piece.name}: vents {f.piece.vents} but no wall opening to let air in"
+        )
+    i = _lip_inner(f)
+    windows = [_lid_window(f, ref) for ref in f.piece.lid_windows]
+    taken = [_grown(w, MIN_WALL) for w in windows if w]
+    taken += [_tab_plan(t, MIN_WALL) for t in tabs]
+    out: list[Rect] = []
+    for ref in f.piece.vents:
+        part = next(q for q in f.piece.parts if q.ref == ref)
+        x, y, w, h = f.rect(part.courtyard)
+        m = VENT_MARGIN
+        x0, x1 = max(x - m, i), min(x + w + m, f.length - i)
+        y0, y1 = max(y - m, i), min(y + h + m, f.width - i)
+        along_x = x1 - x0 <= y1 - y0
+        (lo, hi), (c0, c1) = ((x0, x1), (y0, y1)) if along_x else ((y0, y1), (x0, x1))
+        pitch = VENT_SLOT + MIN_WALL
+        n = max(0, math.floor((c1 - c0 + MIN_WALL) / pitch + 1e-9))
+        first = (c0 + c1 - (n * pitch - MIN_WALL)) / 2
+        row = []
+        for k in range(n):
+            a, b = first + k * pitch, first + k * pitch + VENT_SLOT
+            strip = Rect(lo, a, hi, b) if along_x else Rect(a, lo, b, hi)
+            spans = [
+                (t.x0, t.x1) if along_x else (t.y0, t.y1)
+                for t in taken
+                if t.overlaps(strip)
+            ]
+            for s, e in _free_spans(lo, hi, spans):
+                row.append(Rect(s, a, e, b) if along_x else Rect(a, s, b, e))
+        # A neighbour's slots may already be over this part; they count.
+        reach = Rect(x0, y0, x1, y1)
+        if not any(s.overlaps(reach) for s in out + row):
+            raise EnclosureError(f"{f.piece.name}: no room for a vent over {ref}")
+        out += row
+        taken += [_grown(r, MIN_WALL) for r in row]
+    return out
+
+
+def airflow(f: Frame) -> dict[str, float]:
+    """Open area of the box in mm²: its lid vents, and the cable windows that
+    let air in (gross: the plugs and leads in them take some of it)."""
+    wall_top, tabs = lid_tabs(f)
+    ends = (1 - math.pi / 4) * VENT_SLOT**2  # what a slot's round ends leave
+    return {
+        "vent_mm2": sum(s.width * s.height - ends for s in vents(f, tabs)),
+        "inlet_mm2": sum(
+            (w.hi - w.lo) * (w.z1 - w.z0) for w in windows(f, wall_top, closed=True)
+        ),
+    }
+
+
+def _slot_cut(s: Rect, z: float, depth: float) -> Part:
+    size, turn = max(s.width, s.height), 0 if s.width >= s.height else 90
+    at = Pos((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, z)
+    return at * Rot(0, 0, turn) * extrude(SlotOverall(size, VENT_SLOT), depth)
+
+
 def _along_normal(radius: float, length: float, normal) -> Part:
     """A cylinder centred on the origin with its axis along a wall's normal."""
     rot = Rot(90, 0, 0) if normal[0] == 0 else Rot(0, 90, 0)
@@ -423,13 +570,12 @@ def box(f: Frame) -> tuple[Part, Part]:
 
     lid = Pos(0, 0, wall_top) * Box(f.length, f.width, p.lid, align=A)
     t = LIP_FIT
-    lip_h = 3.0
-    inner = p.wall + t + MIN_WALL
-    ring = Pos(p.wall + t, p.wall + t, wall_top - lip_h) * Box(
-        f.length - 2 * (p.wall + t), f.width - 2 * (p.wall + t), lip_h, align=A
+    inner = _lip_inner(f)
+    ring = Pos(p.wall + t, p.wall + t, wall_top - LIP_H) * Box(
+        f.length - 2 * (p.wall + t), f.width - 2 * (p.wall + t), LIP_H, align=A
     )
-    ring -= Pos(inner, inner, wall_top - lip_h - 1) * Box(
-        f.length - 2 * inner, f.width - 2 * inner, lip_h + 2, align=A
+    ring -= Pos(inner, inner, wall_top - LIP_H - 1) * Box(
+        f.length - 2 * inner, f.width - 2 * inner, LIP_H + 2, align=A
     )
     lid += ring
     for tab in tabs:
@@ -441,27 +587,21 @@ def box(f: Frame) -> tuple[Part, Part]:
         lid -= Pos(tab.x, tab.y, tab.z) * _along_normal(
             LID_PILOT / 2, TAB_T + 2, tab.normal
         )
+    z, depth = wall_top - LIP_H - 1, LIP_H + p.lid + 2
     for ref in f.piece.lid_windows:
-        part = next(q for q in f.piece.parts if q.ref == ref)
-        x, y, w, h = f.rect(part.courtyard)
-        m = p.opening_margin
-        # Clip the window inside the locating lip and notch it round the lid
-        # screws: a window cut into either leaves a fin no printer holds
-        # (0.15 mm on head 1, found by the thickness check, not by JLC3DP).
-        x0, y0 = max(x - m, inner), max(y - m, inner)
-        x1 = min(x + w + m, f.length - inner)
-        y1 = min(y + h + m, f.width - inner)
-        if x1 > x0 and y1 > y0:
-            cut = Pos(x0, y0, wall_top - lip_h - 1) * Box(
-                x1 - x0, y1 - y0, lip_h + p.lid + 2, align=A
-            )
-            for tab in tabs:
-                w = (TAB_W, TAB_T) if tab.normal[0] == 0 else (TAB_T, TAB_W)
-                grow = 2 * (t + MIN_WALL)
-                cut -= Pos(tab.x, tab.y, wall_top - lip_h - 2) * Box(
-                    w[0] + grow, w[1] + grow, lip_h + p.lid + 4, align=C
-                )
-            lid -= cut
+        # Clipped inside the locating lip and notched round the lid screws: a
+        # window cut into either leaves a fin no printer holds (0.15 mm on
+        # head 1, found by the thickness check, not by JLC3DP).
+        r = _lid_window(f, ref)
+        if r is None:
+            continue
+        cut = Pos(r.x0, r.y0, z) * Box(r.width, r.height, depth, align=A)
+        for tab in tabs:
+            k = _tab_plan(tab, t + MIN_WALL)
+            cut -= Pos(k.x0, k.y0, z - 1) * Box(k.width, k.height, depth + 2, align=A)
+        lid -= cut
+    for s in vents(f, tabs):
+        lid -= _slot_cut(s, z, depth)
     return base, lid
 
 

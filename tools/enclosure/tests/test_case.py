@@ -4,13 +4,14 @@ from pathlib import Path
 
 import pytest
 from build123d import Align, Box, Pos, Vector
+from cadstd import grid
 from enclosure import case
 from enclosure.board import Hole, Part, Piece, Rect
 
 A = (Align.MIN,) * 3
 
 
-def piece(parts=None, openings=(), holes=None, lid_windows=()) -> Piece:
+def piece(parts=None, openings=(), holes=None, lid_windows=(), vents=()) -> Piece:
     return Piece(
         project=Path("synthetic"),
         name="p",
@@ -34,6 +35,7 @@ def piece(parts=None, openings=(), holes=None, lid_windows=()) -> Piece:
         ],
         openings=list(openings),
         lid_windows=list(lid_windows),
+        vents=list(vents),
     )
 
 
@@ -44,7 +46,8 @@ def frame(p: Piece) -> case.Frame:
 def test_tray_outline_is_region_plus_wall_and_gap():
     f = frame(piece())
     bb = case.tray(f).bounding_box()
-    assert pytest.approx(60 + 2 * (2.0 + 0.5) + 2 * f.p.tab) == bb.size.X  # tabs
+    # 65 long: bolts 80 apart (the grid), and half a tab beyond each.
+    assert pytest.approx(80 + f.p.tab) == bb.size.X
     assert pytest.approx(40 + 2 * (2.0 + 0.5)) == bb.size.Y
     assert pytest.approx(f.z_top + 3.0) == bb.size.Z
 
@@ -74,9 +77,13 @@ def test_chassis_tabs_with_holes_unless_the_piece_opts_out():
     f = frame(piece())
     tray = case.tray(f)
     bb = tray.bounding_box()
-    assert pytest.approx(f.length + 2 * f.p.tab) == bb.size.X
-    assert not tray.is_inside(Vector(-f.p.tab / 2, f.width / 2, f.p.floor / 2))
-    assert tray.is_inside(Vector(-f.p.tab / 2 + 4, f.width / 2, f.p.floor / 2))
+    z = f.p.floor / 2
+    west, east = case.chassis_holes(f)
+    assert pytest.approx(west[0] - f.p.tab / 2) == bb.min.X
+    assert pytest.approx(east[0] + f.p.tab / 2) == bb.max.X
+    for x, y in (west, east):
+        assert not tray.is_inside(Vector(x, y, z)), "no bolt hole"
+        assert tray.is_inside(Vector(x, y + case.CHASSIS_CLEARANCE / 2 + 0.5, z))
     p = piece()
     p.mount_tabs = False
     assert pytest.approx(f.length) == case.tray(frame(p)).bounding_box().size.X
@@ -448,3 +455,143 @@ def test_no_thin_post_between_two_windows():
         _, y = f.xy(0, 17.1)
         assert not body.is_inside(Vector(f.length - 1, y, f.z_top + 1))
         assert thickness.thinnest(body).mm >= case.MIN_WALL - 0.05
+
+
+@pytest.mark.parametrize("width", [55.0, 60.0, 64.5, 65.0, 90.0, 100.0])
+def test_chassis_bolts_are_a_whole_number_of_grid_pitches_apart(width):
+    """ADR-035: the bolts sat wherever the board's length put them, 105 mm
+    apart on the balancebot, so no grid plate took both."""
+    p = piece(holes=[])
+    p.region = Rect(0, 0, width, 40)
+    f = frame(p)
+    west, east = case.chassis_holes(f)
+    assert grid.off_grid([west, east]) == []
+    # No further out than the next pitch, and never nearer the wall than the
+    # half tab a pan head and the slot's float need.
+    out = -west[0]
+    assert out == pytest.approx(east[0] - f.length)
+    assert f.p.tab / 2 - 1e-9 <= out < (f.p.tab + grid.PITCH) / 2
+
+
+def test_one_chassis_bolt_hole_is_slotted_along_the_joint():
+    f = frame(piece())
+    tray = case.tray(f)
+    west, east = case.chassis_holes(f)
+    reach = case.CHASSIS_CLEARANCE / 2 + grid.FLOAT - 0.1
+    z = f.p.floor / 2
+    for s in (-1, 1):
+        assert tray.is_inside(Vector(west[0] + s * reach, west[1], z)), "west slotted"
+        assert not tray.is_inside(Vector(east[0] + s * reach, east[1], z)), "no slot"
+        assert tray.is_inside(Vector(east[0], east[1] + s * reach, z)), "slot too wide"
+
+
+def test_a_tab_too_small_for_its_slot_is_refused():
+    for key in ("tab", "tab_width"):
+        with pytest.raises(case.EnclosureError, match=f"{key} = 7.0"):
+            case.Params.from_toml({key: 7.0})
+
+
+def jack() -> Part:
+    return Part("J1", "fp", "top", Rect(50, 14, 59, 26), above=5.0, height_source="t")
+
+
+def driver(rect=None) -> Part:
+    return Part(
+        "A1", "fp", "top", rect or Rect(12, 10, 28, 30), above=10.0, height_source="t"
+    )
+
+
+def test_a_vent_opens_the_lid_over_its_part_and_nowhere_else():
+    f = frame(piece(parts=[driver(), jack()], openings=["J1"], vents=["A1"]))
+    _, lid = case.box(f)
+    top, tabs = case.lid_tabs(f)
+    slots = case.vents(f, tabs)
+    assert slots
+    x, y, w, h = f.rect(driver().courtyard)
+    m = case.VENT_MARGIN + 1e-6
+    for s in slots:
+        assert x - m <= s.x0 and s.x1 <= x + w + m, s
+        assert y - m <= s.y0 and s.y1 <= y + h + m, s
+        mid = Vector((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, top + 1.0)
+        assert not lid.is_inside(mid), "slot not cut"
+    # Most of the lid over the part is open.
+    assert sum(s.width * s.height for s in slots) > 0.5 * w * h
+    assert lid.is_inside(Vector(*f.xy(40, 20), top + 1.0)), "cut beyond the part"
+
+
+def test_a_piece_without_vents_keeps_a_solid_lid():
+    f = frame(piece(parts=[driver(), jack()], openings=["J1"]))
+    assert case.vents(f, case.lid_tabs(f)[1]) == []
+
+
+def test_no_vent_slot_is_longer_than_ten_times_its_rib():
+    # 45 x 30: the short way across, grown by the margin, is over 20 mm.
+    big = driver(Rect(2, 4, 47, 34))
+    f = frame(piece(parts=[big, jack()], openings=["J1"], vents=["A1"], holes=[]))
+    slots = case.vents(f, case.lid_tabs(f)[1])
+    assert max(max(s.width, s.height) for s in slots) <= 10 * case.MIN_WALL
+
+
+def test_vents_keep_the_minimum_wall_from_tabs_lip_windows_and_each_other():
+    from enclosure import thickness
+
+    # Under a lid tab on the north wall, into the corner, beside a lid window,
+    # and overlapping a second vented part.
+    a1 = driver(Rect(1, 1, 30, 20))
+    a2 = Part("A2", "fp", "top", Rect(22, 14, 44, 38), above=8.0, height_source="t")
+    cam = Part("U1", "fp", "top", Rect(34, 3, 46, 12), above=9.0, height_source="t")
+    f = frame(
+        piece(
+            parts=[a1, a2, cam, jack()],
+            openings=["J1"],
+            lid_windows=["U1"],
+            vents=["A1", "A2"],
+            holes=[],
+        )
+    )
+    assert len(case.vents(f, case.lid_tabs(f)[1])) > 4
+    _, lid = case.box(f)
+    assert len(lid.solids()) == 1
+    assert thickness.thinnest(lid).mm >= case.MIN_WALL - 0.05
+
+
+def test_a_vent_with_no_room_is_refused():
+    f = frame(
+        piece(
+            parts=[driver(), jack()],
+            openings=["J1"],
+            lid_windows=["A1"],
+            vents=["A1"],
+        )
+    )
+    with pytest.raises(case.EnclosureError, match="no room for a vent over A1"):
+        case.box(f)
+
+
+def test_a_vented_box_needs_a_way_in_for_the_air():
+    f = frame(piece(parts=[driver()], vents=["A1"]))
+    with pytest.raises(case.EnclosureError, match="no wall opening"):
+        case.box(f)
+
+
+def test_vent_and_inlet_areas():
+    f = frame(piece(parts=[driver(), jack()], openings=["J1"], vents=["A1"]))
+    area = case.airflow(f)
+    _, lid = case.box(f)
+    plain = piece(parts=[driver(), jack()], openings=["J1"])
+    _, solid = case.box(frame(plain))
+    assert area["vent_mm2"] == pytest.approx(
+        (solid.volume - lid.volume) / f.p.lid, abs=0.5
+    )
+    # The jack's window: 14 mm wide, from 0.5 below the board's top to
+    # MIN_WALL under the wall's, which is 2 mm over the 5 + 6 mm plug.
+    assert area["inlet_mm2"] == pytest.approx(14 * 11.5, abs=0.5)
+
+
+def test_a_part_under_its_neighbours_slots_needs_none_of_its_own():
+    # The FET beside the fuse: A1's slots leave it no room, and cover it.
+    fet = Part("Q1", "fp", "top", Rect(20, 18, 24, 22), above=1.0, height_source="t")
+    f = frame(piece(parts=[driver(), fet, jack()], openings=["J1"], vents=["A1", "Q1"]))
+    alone = frame(piece(parts=[driver(), jack()], openings=["J1"], vents=["A1"]))
+    tabs = case.lid_tabs(f)[1]
+    assert case.vents(f, tabs) == case.vents(alone, tabs)
