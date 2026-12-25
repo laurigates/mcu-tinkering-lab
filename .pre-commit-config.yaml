@@ -417,6 +417,14 @@ repos:
         files: '(^tools/kicad/|^tools/hardware/|hardware\.toml$|src/pin_config\.h$|main/[^/]+\.h$|^docs/reference/(boards|parts|blocks)/|/hardware/(carrier|perfboard)/|/docs/perfboard-steps\.typ$)'
         pass_filenames: false
 
+      # The pan-tilt's cradle is built on head 1's holes, header and socket pins.
+      - id: pan-tilt-head
+        name: The pan-tilt's head model matches the committed head boards
+        entry: python3 -m unittest packages/robotics/robocar/hardware/pan-tilt/tests/test_head1.py
+        language: system
+        files: '(^packages/robotics/robocar/hardware/pan-tilt/(common|tests)/|^packages/robotics/robocar/(head|integrated)/hardware/carrier/.*\.kicad_pcb$|^tools/kicad/(boardcheck|sexpr)\.py$)'
+        pass_filenames: false
+
       - id: check-doc-facts
         name: Hand-written docs agree with the firmware
         entry: uv run --no-project --with pyyaml==6.0.3 python tools/check-doc-facts.py
