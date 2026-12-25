@@ -1,5 +1,5 @@
 ---
-reviewed: 2026-11-01
+reviewed: 2026-12-25
 paths:
   - 'tools/enclosure/**'
   - 'packages/**/hardware/enclosure/**'
@@ -8,8 +8,8 @@ wrong-claims: []
 # Carrier Cases: Use the `enclosure-cad` Skill
 
 Cases are generated from the committed board by `tools/enclosure`
-(build123d). The workflow, the two gates and the traps are in the
-`enclosure-cad` skill (`.claude/skills/enclosure-cad/`). Three matter at edit
+(build123d). The workflow, the gates and the traps are in the
+`enclosure-cad` skill (`.claude/skills/enclosure-cad/`). Four matter at edit
 time:
 
 1. **Never import build123d under `tools/kicad`.** Its tests run on
@@ -21,3 +21,5 @@ time:
    wall under 2.0 mm, a board that no lift or tilt gets into the case, or a
    board screw no screwdriver can reach; JLC3DP's own upload check is not a
    substitute. `just enclosure::sequence` animates the motions it found.
+4. **Name the parts that run hot in `vents`.** The case resin softens at about
+   50–65 °C; the skill's "Heat" section says what to vent and measure.
