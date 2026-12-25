@@ -29,6 +29,12 @@ openings = [
 # J22 is nearest the north wall, but the headlight plugs (J24, J25) stand
 # between: its lead leaves east, beside J23's.
 sides = { J22 = "east" }
+# Lid slots over what runs hot: the motor driver (A1), the 3V3 regulator (U2),
+# the charger (U5, about 0.45 W), and the pack fuse (F1) with the latch FETs
+# beside it (Q1, Q2). F1 holds 4 A at 23 °C but 3.0 A at 50 °C, so a warm case
+# can trip it (carrier README). The resin softens at 50-65 °C: the
+# enclosure-cad skill, "Heat".
+vents = ["A1", "U2", "U5", "F1", "Q1", "Q2"]
 
 [heights]
 A1 = { above = 14.0, source = "estimate: SparkFun TB6612FNG breakout in female headers, 8.5 + 2.5 + 1.6 + ~1.4 parts" }
