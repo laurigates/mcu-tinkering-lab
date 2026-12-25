@@ -32,7 +32,8 @@ from mechanism.servos import (  # noqa: F401 (re-exported for entries)
 )
 
 # --- Head board (robocar head 1) ------------------------------------
-# The tournament's reading of hardware/carrier/board.toml: a 29.5 x 29.5 mm square, 1.6 mm FR-4; M2 holes
+# The tournament's reading of the head board. hardware/carrier/board.toml:
+# a 29.5 x 29.5 mm square, 1.6 mm FR-4; M2 holes
 # (2.2 mm) at 4.0 and 26.5 mm from the left edge, 3.05 mm below the top edge;
 # the XIAO ESP32-S3 Sense centred 15.25 mm from the left, 12.7 mm below the top,
 # USB-C toward the top edge; J2 (2x7 2.0 mm header, back face) centred 21.25 mm
