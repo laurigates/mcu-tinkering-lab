@@ -34,6 +34,19 @@
     ]
   },
   {
+    "name": "balancebot-mount",
+    "dir": "tools/mechanism",
+    "run": "just balancebot::mount-test",
+    "apt": "libgl1",
+    "paths": [
+      "packages/robotics/balancebot/hardware/mount/**",
+      "packages/robotics/balancebot/hardware/carrier/balancebot-carrier/balancebot-carrier.kicad_pcb",
+      "tools/cadstd/**",
+      "tools/mechanism/pyproject.toml",
+      "tools/mechanism/uv.lock"
+    ]
+  },
+  {
     "name": "glitchtip-bridge",
     "dir": "tools/glitchtip/bridge",
     "run": "just glitchtip::test --cov",
