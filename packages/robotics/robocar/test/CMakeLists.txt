@@ -201,6 +201,7 @@ add_executable(test_reactive_controller
     "${MAIN_SRC_DIR}/idle_gaze.c"
     "${MAIN_SRC_DIR}/scene_change.c"
     "${MAIN_SRC_DIR}/reactive_controller.c"
+    "${MAIN_SRC_DIR}/sound_clips_core.c"
     "${MAIN_SRC_DIR}/cliff_core.c"
     "${MAIN_SRC_DIR}/cliff_sensor.c"
     "${MAIN_SRC_DIR}/motion_bound_core.c"
@@ -228,6 +229,7 @@ add_executable(test_reflex_latency
     "${MAIN_SRC_DIR}/idle_gaze.c"
     "${MAIN_SRC_DIR}/scene_change.c"
     "${MAIN_SRC_DIR}/reactive_controller.c"
+    "${MAIN_SRC_DIR}/sound_clips_core.c"
     "${MAIN_SRC_DIR}/cliff_core.c"
     "${MAIN_SRC_DIR}/cliff_sensor.c"
     "${MAIN_SRC_DIR}/motion_bound_core.c"
@@ -397,6 +399,19 @@ add_executable(test_ambient_audio
 )
 target_link_libraries(test_ambient_audio PRIVATE Threads::Threads m)
 add_test(NAME ambient_audio COMMAND test_ambient_audio)
+
+# -----------------------------------------------------------------------------
+# auto_volume_core (the volume follows the room's noise floor, issue #966)
+#
+# The owner's setting and ceiling as bounds, the console hold, and the inputs
+# that must not move the volume: a dropout, a dead microphone, a noisy boot.
+# -----------------------------------------------------------------------------
+add_executable(test_auto_volume_core
+    "${MAIN_SRC_DIR}/auto_volume_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_auto_volume_core.c"
+)
+target_link_libraries(test_auto_volume_core PRIVATE Threads::Threads m)
+add_test(NAME auto_volume_core COMMAND test_auto_volume_core)
 
 # -----------------------------------------------------------------------------
 # plan_budget (the hard ceiling on planner spend)
@@ -905,6 +920,7 @@ add_test(NAME servo_controller COMMAND test_servo_controller)
 # a held red or blue indicator dark with nothing to correct it.
 # -----------------------------------------------------------------------------
 add_executable(test_activity_trace
+    "${MAIN_SRC_DIR}/activity_led_core.c"
     "${MAIN_SRC_DIR}/activity_trace.c"
     "${MAIN_SRC_DIR}/gemini_key_state.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/host_shims.c"
@@ -913,6 +929,13 @@ add_executable(test_activity_trace
 target_compile_definitions(test_activity_trace PRIVATE ACTIVITY_TRACE_HOST_TEST=1)
 target_link_libraries(test_activity_trace PRIVATE Threads::Threads m)
 add_test(NAME activity_trace COMMAND test_activity_trace)
+
+# activity_led_core: which colour each LED shows (PRD-017 US-C3).
+add_executable(test_activity_led_core
+    "${MAIN_SRC_DIR}/activity_led_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_activity_led_core.c"
+)
+add_test(NAME activity_led_core COMMAND test_activity_led_core)
 
 # -----------------------------------------------------------------------------
 # i2c_bus activity counters
@@ -1259,6 +1282,33 @@ add_executable(test_wifi_networks_core
     "${CMAKE_CURRENT_SOURCE_DIR}/test_wifi_networks_core.c"
 )
 add_test(NAME wifi_networks_core COMMAND test_wifi_networks_core)
+
+# -----------------------------------------------------------------------------
+# wifi_join over wifi_manager and the shared wifi-sta component (issue #1081)
+#
+# All unmodified, on the component's own faked ESP-IDF calls. Pins that the
+# choices above reach the driver and its events come back as the right inputs:
+# boot with one network, a lost link starting a search, strongest first, a scan
+# that never ends, and an Improv join in the middle of it. The component's
+# fakes come before test/include, whose shims of the same names differ.
+# -----------------------------------------------------------------------------
+set(WIFI_STA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../components/wifi-sta")
+add_executable(test_wifi_join
+    "${MAIN_SRC_DIR}/wifi_join.c"
+    "${MAIN_SRC_DIR}/wifi_manager.c"
+    "${MAIN_SRC_DIR}/wifi_networks_core.c"
+    "${WIFI_STA_DIR}/wifi_sta.c"
+    "${WIFI_STA_DIR}/wifi_sta_retry.c"
+    "${WIFI_STA_DIR}/test/fakes/fakes.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_wifi_join.c"
+)
+target_include_directories(test_wifi_join BEFORE PRIVATE
+    "${WIFI_STA_DIR}/test/fakes"
+    "${WIFI_STA_DIR}/include"
+    "${WIFI_STA_DIR}"
+    "${WIFI_STA_DIR}/../host-test"
+)
+add_test(NAME wifi_join COMMAND test_wifi_join)
 
 # -----------------------------------------------------------------------------
 # mqtt_logger client lifecycle (issue #1054 — OTA notify subscription dropped)

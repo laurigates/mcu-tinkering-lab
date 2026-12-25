@@ -217,6 +217,20 @@ repos:
         files: '^tools/(serial-send\.py|test_serial_send\.py)$'
         pass_filenames: false
 
+      - id: serial-capture-tests
+        name: serial-capture unit tests (CSV mode, raw timing, send schedule)
+        entry: python3 -m unittest tools/test_serial_capture.py
+        language: system
+        files: '^tools/(serial-capture\.py|test_serial_capture\.py)$'
+        pass_filenames: false
+
+      - id: robocar-mqtt-watch-tests
+        name: robocar mqtt-watch unit tests (filter, silence, topics match the firmware)
+        entry: python3 -m unittest packages/robotics/robocar/tools/test_mqtt_watch.py
+        language: system
+        files: '^packages/robotics/robocar/(tools/(mqtt-watch|test_mqtt_watch)\.py|main/config\.h)$'
+        pass_filenames: false
+
       - id: robocar-ota-dev-tests
         name: robocar ota-dev unit tests (follow a push, limits match the firmware)
         entry: python3 -m unittest packages/robotics/robocar/tools/test_ota_dev.py
@@ -340,7 +354,7 @@ repos:
         entry: python3 -m unittest tools/test_python_suites.py
         language: system
         pass_filenames: false
-        files: '(^\.github/|^tools/(python-suites|test_python_suites)\.py$|(^|/)(uv\.lock|pyproject\.toml|justfile)$|^\.pre-commit-config\.yaml$|^renovate\.json$|^scripts/install_pkgs\.sh$|^packages/(.*/)?components/[^/]+/tests?/|^packages/components/host-test/)'
+        files: '(^\.github/|^tools/(python-suites|test_python_suites|test_pytest_config)\.py$|(^|/)(uv\.lock|pyproject\.toml|justfile)$|^\.pre-commit-config\.yaml$|^renovate\.json$|^scripts/install_pkgs\.sh$|^packages/(.*/)?components/[^/]+/tests?/|^packages/components/host-test/)'
 
       # Ruff accepts a key placed under the wrong TOML table without a warning
       # (issue #761: select and fixable sat inside [lint.per-file-ignores]).
@@ -354,11 +368,11 @@ repos:
       # pytest projects declare --strict-markers and --strict-config, use the
       # markers they declare, and keep a coverage floor CI measures (#1364).
       - id: pytest-config
-        name: pytest projects are strict about markers and config
+        name: pytest projects are strict about markers and config, and hold a coverage floor
         entry: python3 -m unittest tools/test_pytest_config.py
         language: system
         pass_filenames: false
-        files: '^(tools/test_pytest_config\.py|(.*/)?pyproject\.toml|(.*/)?(tests/.*|test_[^/]*|conftest)\.py)$'
+        files: '^(tools/test_pytest_config\.py|tools/cadstd/coverage\.toml|(.*/)?pyproject\.toml|(.*/)?(tests/.*|test_[^/]*|conftest)\.py)$'
 
       # install-dev-tools and CI install the pinned host tools (#1364).
       - id: dev-tools

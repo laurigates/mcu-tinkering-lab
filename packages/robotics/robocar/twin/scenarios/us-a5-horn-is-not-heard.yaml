@@ -6,7 +6,7 @@
 #
 #  - 17.326 s: something 14 cm ahead. The reflex trips on the tick at 17.622 s
 #    and holds back a drive that was asked for, so it requests the horn
-#    (reactive_task() step 6b; in the twin, twin_exec.c horn_due()). The idle
+#    (reactive_controller.c reflex_horn()). The idle
 #    TTS task looks for a requested clip every 50 ms, so it plays from 17.65 s
 #    for 900 ms, the length of main/sounds/horn.pcm: no words, so no request.
 #  - The horn is loud and in the voice band at his microphone. Heard, it would

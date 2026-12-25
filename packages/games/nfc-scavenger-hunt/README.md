@@ -10,8 +10,8 @@ Goals and requirements: [PRD-006](../../../docs/requirements/PRD-006-nfc-scaveng
 
 ## Hardware
 
-- **Board**: XIAO ESP32-S3 in every build today. The source also carries an
-  ESP32-S3 SuperMini pin set that nothing selects; see
+- **Board**: XIAO ESP32-S3. The source also carries an ESP32-S3 SuperMini pin
+  set, selected by one line of `sdkconfig.defaults`; see
   [WIRING.md](WIRING.md#board).
 - **Peripherals**: RC522 NFC reader (SPI), MAX98357A I2S amplifier, a push
   button and a status LED.

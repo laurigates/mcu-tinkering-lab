@@ -5,6 +5,7 @@ source = "this repo's cable convention (#750): motor terminal 1 on connector pin
 symbol = "Connector_Generic:Conn_01x02"
 footprint = "Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical"
 buy = "aliexpress:1005009919435223"  # JST-XH set: header, housing, crimps
+tariff = { code = "8536", origin = "CN", basis = "guessed" }
 
 # The terminal names hardware.toml's [[outputs]] load_pins use.
 [pins]

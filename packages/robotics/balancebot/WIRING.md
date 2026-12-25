@@ -98,10 +98,22 @@ DRV8825 nSLEEP/nRESET/M0/M1 straps (see below) and the nENABLE pull-up; **5V**
 takes the buck converter's output; **GND** is the common ground. D0
 (GPIO26, `PIN_PACK_SENSE`) carries the carrier PCB's pack-voltage divider
 (R2/R3/C3); the hand-wired harness leaves it free, and `stat` then says
-`pack: absent`. Set `pack_r_kohm` to the board's R3 (27 delivered, 22 rev3). D1–D2 (GPIO27–28) are ADC-capable; the carrier PCB (rev3)
-brings them out on its expansion header J6, each through a 1 kΩ resistor
-([`hardware/carrier/README.md`](hardware/carrier/README.md#headers)), and the
-hand-wired harness leaves them free.
+`pack: absent`. Set `pack_r_kohm` to the board's R3 (27 delivered, 22 rev3). D1–D2 (GPIO27–28) are the link to the ESP32-S3 companion
+([ADR-048](../../../docs/decisions/ADR-048-balancebot-esp32-s3-companion.md)):
+D2 transmits, D1 receives, 460800 baud. The carrier PCB (rev3) brings them out
+on its expansion header J6, each through a 1 kΩ resistor
+([`hardware/carrier/README.md`](hardware/carrier/README.md#headers)). The
+hand-wired harness leaves them free, and the firmware runs the same without a
+companion. To connect one:
+
+| J6 pin | Balance controller | Companion (XIAO ESP32-S3) |
+|---|---|---|
+| 2 | GND | GND |
+| 3 | D2, transmits | D7 (RX) |
+| 4 | D1, receives | D6 (TX) |
+
+Leave J6 pin 1 (5V) out of the cable: the companion has its own 5 V lead from
+the buck.
 
 The GY-521 MPU6050 breakout has an onboard 3.3 V regulator, and it works
 fed from 3V3. The regulator is not bypassed: VCC is its input, so the chip

@@ -274,6 +274,7 @@
  *  quieter but not "half as loud" to an ear (roughly -10 dB). Judge it in the
  *  room, not from the number.
  *
+ *  This is the volume in a quiet room; auto_volume_core.h raises it in noise.
  *  Adjustable at runtime with `voice volume <pct>`, and deliberately NOT
  *  persisted: a boot comes up at this documented default rather than at
  *  whatever last night's experiment left behind — same convention as

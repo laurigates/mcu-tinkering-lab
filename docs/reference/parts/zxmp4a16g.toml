@@ -7,6 +7,7 @@ symbol = "Transistor_FET:ZXMP4A16G"
 footprint = "Package_TO_SOT_SMD:SOT-223-3_TabPin2"
 value = "ZXMP4A16G"
 lcsc = "C141324"
+tariff = { code = "8541", origin = "CN", basis = "guessed" }
 
 [stock]
 mpn = "ZXMP4A16GTA"  # LCSC C141324

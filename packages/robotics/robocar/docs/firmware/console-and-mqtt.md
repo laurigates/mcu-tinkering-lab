@@ -36,6 +36,39 @@ lines keep a bench session readable:
   keeps publishing `robocar/status`, and a non-retained subscribe returns on
   that status rather than on the new boot.
 
+## Recording a bench session
+
+**`just robocar::capture <seconds> <file>`** writes every byte of the USB
+console to a file and ends after that many seconds, whether the board prints,
+goes silent or drops off USB. A port that comes back is reopened; both moments
+are marked `!!!` in the file.
+
+- `--reset` resets the board first, so the file starts at the ROM's boot log.
+- `--send T:LINE` types a console line T seconds in, and can be repeated:
+  `just robocar::capture 80 boot.log --reset --send 20:power --send 75:voice`.
+  The line is written to the file as `>>> [20.0 s] power`, so store a key with
+  `just robocar::gemini-key`, not with this.
+- It exits 1, and keeps the file, when nothing was received, a line was not
+  sent, or the port stayed away.
+
+**`just robocar::watch [file]`** subscribes to `robocar/#` and leaves the USB port
+alone. The full stream goes to the file, one JSON object per message
+(`tmp/robocar/watch-<time>.jsonl` by default). The broker keeps no history, so
+start it before the thing to observe. It prints:
+
+| Line | When |
+| ---- | ---- |
+| `STATUS ...` | the `robocar/status` facts differ from the last ones |
+| `ONLINE` / `OFFLINE` | the robot connected to the broker, or the broker sent its last will |
+| `SILENT` / `RESUMED` | no `robocar/status` for 10 s, and the first one after that |
+| `EVENT level: message` | an error event on `robocar/events`, without the breadcrumbs |
+| `robocar/power ...` | the pack state changed, or a shutdown; not each voltage |
+| `<topic> ...` | anything on another topic, such as `robocar/commands` |
+
+`robocar/logs` goes to the file only; `just robocar::logs` prints it. Neither the
+broker's retained copy nor the last will counts as the robot being alive. A
+reboot that takes under 10 s shows as `ONLINE` alone.
+
 ## Serial console commands
 
 `execute_console_line()` in `main.c` chooses a handler from the console command
@@ -50,7 +83,7 @@ the boot steps they use.
 | --------- | -------- |
 | `F` `B` `L` `R` `C` `W` `S` | Manual drive / rotate / stop — a ~1 s lease via `reactive_controller_manual()`, still subject to the obstacle reflex |
 | `gpio …` | MCP23017 expander (see above) |
-| `voice …` | Persona / TTS voice switching and auditioning; `voice vary` shows a drawn variation directive, `voice said` the recall ring, `voice quiet`/`budget`/`repeat`/`scene` the gates on speaking, `voice vad on\|off` toggles VAD auto-triggering (on at boot), `voice trigger <band%> <db> <ms>` what starts a VAD turn, `voice endpoint <ms> <db>` when it stops recording, `voice ration <n> <s>`/`turns <n>`/`resume` what voice turns may spend, `voice volume <pct>` the output gain |
+| `voice …` | Persona / TTS voice switching and auditioning; `voice vary` shows a drawn variation directive, `voice said` the recall ring, `voice quiet`/`budget`/`repeat`/`scene` the gates on speaking, `voice vad on\|off` toggles VAD auto-triggering (on at boot), `voice trigger <band%> <db> <ms>` what starts a VAD turn, `voice endpoint <ms> <db>` when it stops recording, `voice ration <n> <s>`/`turns <n>`/`resume` what voice turns may spend, `voice volume <pct>` holds an output gain, `voice volume auto` follows the room again, `voice volume max <pct>` its ceiling |
 | `snap [n]` | Dump the next `n` planner frames over the console as base64 JPEG — see "Seeing what the camera sends" |
 | `listen [ms]` / `listen clear` | Record and answer a conversational turn (or clear conversational history) |
 | `cam …` | Read live sensor gain/exposure; `cam gainceiling 0-6`, `cam ae -2..2`, `cam brightness -2..2` tune exposure without a reflash |

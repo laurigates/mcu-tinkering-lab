@@ -4,10 +4,11 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "sdkconfig.h"
 
 static const char *TAG = "led";
 
-#if defined(BOARD_SUPERMINI)
+#if CONFIG_THINKPACK_RC522_BOARD_SUPERMINI
 /*
  * SuperMini uses WS2812 RGB LED on GPIO48.
  * For simplicity in v1, we treat it as a simple on/off GPIO.

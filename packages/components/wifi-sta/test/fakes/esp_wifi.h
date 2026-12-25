@@ -46,8 +46,22 @@ typedef union {
 typedef struct {
     uint8_t reason;
 } wifi_event_sta_disconnected_t;
-enum { WIFI_EVENT_STA_START = 2, WIFI_EVENT_STA_DISCONNECTED = 5 };
 enum {
+    WIFI_EVENT_SCAN_DONE = 1,
+    WIFI_EVENT_STA_START = 2,
+    WIFI_EVENT_STA_CONNECTED = 4,
+    WIFI_EVENT_STA_DISCONNECTED = 5
+};
+#define ESP_ERR_WIFI_STATE 0x3006
+typedef struct {
+    uint8_t ssid[33];
+    int8_t rssi;
+} wifi_ap_record_t;
+typedef struct {
+    int unused;
+} wifi_scan_config_t;
+enum {
+    WIFI_REASON_ASSOC_LEAVE = 8,
     WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT = 15,
     WIFI_REASON_BEACON_TIMEOUT = 200,
     WIFI_REASON_NO_AP_FOUND = 201,
@@ -65,3 +79,7 @@ esp_err_t esp_wifi_set_config(wifi_interface_t ifx, wifi_config_t *cfg);
 esp_err_t esp_wifi_start(void);
 esp_err_t esp_wifi_connect(void);
 esp_err_t esp_wifi_disconnect(void);
+esp_err_t esp_wifi_scan_start(const wifi_scan_config_t *config, bool block);
+esp_err_t esp_wifi_scan_stop(void);
+esp_err_t esp_wifi_scan_get_ap_record(wifi_ap_record_t *record);
+esp_err_t esp_wifi_clear_ap_list(void);

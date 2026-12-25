@@ -1,0 +1,55 @@
+# US-C2: a ball in view: his head follows it, and the wheels follow the head
+# once the ball is further round than the head should reach (ADR-025).
+#
+# A box offset becomes an angle over the camera's 60 degree view (head_aim.h,
+# HEAD_CAMERA_HFOV_DEG, unmeasured), so a box centred on x = 900 of 1000 is
+# 24 degrees to the right of where the head pointed at capture. The body turns
+# once the bearing passes 48 degrees: HEAD_PAN_ENGAGE_PCT, 80 %, of the pan
+# limit, 60. A console line every 5 s keeps every 15 s tick warranted. Each
+# reply takes 1 s.
+#
+#   - 15 s: captured with the head at centre (the gaze is back there from
+#     13.332 s; the seed draws where it goes, us-c1-idle-gaze). The bearing is
+#     24: the head turns to it in four ticks at 6 degrees each and the wheels
+#     stay still. The bearing is latched when the goal is written, so the head
+#     then holds. Read again every tick, the same box would walk it on to the
+#     end stop.
+#   - 30 s: captured with the head at 24, the ball further right (27 degrees):
+#     51 in all, past 48. The body turns right, the head gives way as the
+#     estimated heading catches up, and both stop with the ball nearly ahead.
+#   - 45 s: the ball in the middle of the frame. The wheels do not steer; they
+#     creep straight at 40 %, duty 1638, until the goal is replaced.
+id: us-c2-head-leads-wheels-follow
+stories: [US-C2]
+seed: 7
+duration: 59s
+config: {head: true}
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: ball}}
+  - {at: 5s, every: 5s, until: 55s, console: status}
+models:
+  planner: inline
+responses:
+  - {status: 200, latency: 1s, call: track, args: {box_2d: [400, 850, 600, 950], max_speed_pct: 0}}
+  - {status: 200, latency: 1s, call: track, args: {box_2d: [400, 900, 600, 1000], max_speed_pct: 0}}
+default: {status: 200, latency: 1s, call: track, args: {box_2d: [400, 450, 600, 550], max_speed_pct: 40}}
+expect:
+  - requests: {count: 3}
+  - goals: {sequence: [track, track, track]}
+  - model_request: {pose: C, between: [15s, 15s], count: 1}
+  # The head alone, once, to the latched bearing.
+  - head_at: {at: 16.104s, pan: 24, tilt: 0, mode: aim}
+  - head: {between: [16.105s, 31s], pan: [-60, 60], mode: aim, settled: true, count: 1}
+  - head: {between: [16.105s, 31s], count: 1}
+  - wheels: {between: [0s, 31s], count: 0}
+  # The wheels follow: right in place, the head coming back meanwhile.
+  - wheels_at: {at: 31.185s, left: forward, right: reverse, left_duty: 2457, right_duty: 2457}
+  - head: {mode: turn, between: [31s, 32s], min: 5}
+  - head: {pan: [49, 60], count: 0}
+  - wheels_at: {at: 32s, left: coast, right: coast}
+  - head_at: {at: 32s, pan: [0, 5], mode: aim, settled: true}
+  - wheels: {between: [32s, 46s], count: 0}
+  # Ahead of him: both wheels alike.
+  - wheels_at: {at: 47s, left: forward, right: forward, left_duty: 1638, right_duty: 1638}
+  - wheels: {right: reverse, between: [46s, 59s], count: 0}

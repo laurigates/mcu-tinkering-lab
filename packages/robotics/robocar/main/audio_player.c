@@ -155,11 +155,11 @@ static esp_err_t i2s_setup(void)
 /* ------------------------------------------------------------------ */
 
 /** Live output gain, percent of full scale. Seeded from AUDIO_VOLUME_PCT and
- *  moved by `voice volume`, because how loud is right depends on the room, the
+ *  moved by auto_volume.c, because how loud is right depends on the room, the
  *  speaker fitted and the hour of the day — none of which the firmware can see,
  *  and all of which a reflash per trial is far too slow a loop for.
  *
- *  Single writer (the console task), read per sample by the player task. A
+ *  Written by auto_volume.c under its lock, read by the player task. A
  *  32-bit aligned load either sees the old value or the new one, so the worst
  *  case is one chunk rendered at the previous gain — inaudible, and cheaper
  *  than taking a lock in the hot loop. */

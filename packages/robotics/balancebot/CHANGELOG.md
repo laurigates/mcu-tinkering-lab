@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.22](https://github.com/laurigates/mcu-tinkering-lab/compare/balancebot-v0.1.21...balancebot-v0.1.22) (2026-12-24)
+
+
+### Features
+
+* **balancebot:** companion link on the controller, and a PID that can balance ([#1463](https://github.com/laurigates/mcu-tinkering-lab/issues/1463)) ([af26b15](https://github.com/laurigates/mcu-tinkering-lab/commit/af26b15e53758bc6c44e5a69bbb2f648ec2c7693))
+
 ## [0.1.21](https://github.com/laurigates/mcu-tinkering-lab/compare/balancebot-v0.1.20...balancebot-v0.1.21) (2026-12-22)
 
 

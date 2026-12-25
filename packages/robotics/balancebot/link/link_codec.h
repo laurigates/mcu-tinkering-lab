@@ -38,6 +38,8 @@
 // What the callers do:
 // - Send HELLO with reply_wanted at start, and again until the peer's HELLO
 //   arrives; answer one that has reply_wanted set with one that has not.
+// - The controller also asks for a HELLO after 1 s without a frame, to see that
+//   the companion is still there. So a HELLO does not mean the sender restarted.
 // - Repeat STOP and DISARM until STATE shows the result. Frames can be lost.
 // - Treat EVENT as a hint and STATE as the truth, for the same reason.
 #ifndef BALANCEBOT_LINK_CODEC_H

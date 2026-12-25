@@ -30,6 +30,15 @@ void ctrl_switch_on_run(ctrl_switch_t *sw);
 bool ctrl_switch_request(ctrl_switch_t *sw, ctrl_mode_t want, bool lqr_k_valid, float steps_per_m,
                          bool running, float wheel_pos_steps, float *angle_setpoint);
 
+// The PID cascade's outer loop: the angle setpoint (deg) that brings the wheels
+// to speed_ref_sps. Pitch counts the other way from the wheels: a robot leaning
+// towards +steps, the way a positive wheel rate drives it, reads a NEGATIVE
+// pitch (lqr.h). To speed up it must lean that way, so a wheel rate below the
+// reference gives a negative setpoint. Until 2026-12 the sign was the other way
+// round and the loop pushed the robot over (#742).
+float ctrl_pid_lean_setpoint(pid_t *vel_pid, float speed_ref_sps, float wheel_rate_sps,
+                             float vel_dt);
+
 // The first PID tick after LQR->PID, in place of the velocity loop's update:
 // the velocity PI restarts from a zero integral, and the angle integral is
 // loaded so that pid_update(angle_pid, <returned setpoint>, pitch, gyro_dps,

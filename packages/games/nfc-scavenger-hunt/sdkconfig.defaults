@@ -58,3 +58,6 @@ CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
 
 # Flash size (match board: 4MB SuperMini, 8MB XIAO)
 CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+
+# Board: the RC522, I2S and status LED pins all follow this choice (WIRING.md)
+CONFIG_THINKPACK_RC522_BOARD_XIAO_ESP32S3=y

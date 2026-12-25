@@ -19,9 +19,8 @@ like Finderbox is tight:
 
 With those out, the SPI bus for the RC522 is placed on the HSPI-capable
 group (`SPI2_HOST` / FSPI on S3): SCK=12, MISO=13, MOSI=11, CS=10,
-RST=14. This matches the existing battle-tested `BOARD_SUPERMINI` pins
-in the nfc-scavenger-hunt driver. `SPI3_HOST` is left free in case a
-second SPI peripheral is added later.
+RST=14. `SPI3_HOST` is left free in case a second SPI peripheral is added
+later.
 
 ## Pin table
 
@@ -36,9 +35,10 @@ second SPI peripheral is added later.
 | 13   | RC522 MISO      | Input     | SPI2_HOST MISO                       |
 | 14   | RC522 RST       | Output    | Hardware reset pulse at boot         |
 
-Build with `-DBOARD_SUPERMINI` to select this pin group (the default in
-`rc522_driver.c` is the XIAO ESP32-S3 set: SCK=7, MISO=8, MOSI=9, CS=5,
-RST=4).
+`CONFIG_THINKPACK_RC522_BOARD_SUPERMINI=y` in `sdkconfig.defaults` selects
+the RC522 pins. Firmware up to 1.1.8 was built with the XIAO ESP32-S3 set
+instead (SCK=7, MISO=8, MOSI=9, CS=5, RST=4), which put the reader's reset on
+the LED ring's GPIO4 and could not read a reader wired as below (#1173).
 
 ## MFRC522 module
 
@@ -66,5 +66,4 @@ Not yet tested on hardware. The RC522 driver timing (SPI clock, reset
 timing, TPrescaler) is inherited from the driver nfc-scavenger-hunt
 carried in its `main/rc522_driver.c` before it moved onto
 `packages/components/thinkpack-rc522`; that driver is known working. The
-SuperMini pin allocation mirrors the `BOARD_SUPERMINI` branch from that
-driver.
+SuperMini pins are not: no build used them before #1173.

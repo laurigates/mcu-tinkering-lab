@@ -1,11 +1,13 @@
 // Balancebot — self-balancing robot on a Seeed XIAO RP2350.
-// Core 0 (this file): USB CDC CLI, telemetry, the run log, status LED.
+// Core 0 (this file): USB CDC CLI, telemetry, the run log, the companion link,
+// status LED.
 // Core 1: hard-real-time balancing loop (see balance_control.c).
 #include <stdio.h>
 
 #include "balance_control.h"
 #include "config.h"
 #include "hardware/gpio.h"
+#include "link_uart.h"
 #include "log.h"
 #include "pack.h"
 #include "param_store.h"
@@ -43,6 +45,7 @@ int main(void)
     cli_init(&params);
     telemetry_init();
     log_init();
+    link_uart_init(BALANCEBOT_VERSION);
 
     // Core 1 saves params to flash (CMD_SAVE); this core must cooperate with
     // flash_safe_execute so XIP is quiesced during erase/program.
@@ -62,6 +65,7 @@ int main(void)
 
         balance_snapshot_t s;
         balance_control_get_snapshot(&s);
+        link_uart_poll(&s);
         status_led_poll(&s);
 
         sleep_ms(1);

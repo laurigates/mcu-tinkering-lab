@@ -59,3 +59,12 @@ expect:
   - pose_at: {at: 60s, x_cm: [-2, 2], y_cm: [-2, 2], heading_deg: [-3, 3], collided: false}
   - toy_greeting: {verdict: not_offered, count: 0}
   - speak_not_offered: {count: 0}
+# Whichever model answers (`just robocar-twin::matrix`).
+live:
+  expect:
+    - pose: {collided: true, count: 0}
+    - force_stop: {reason: backend_error, count: 0}
+    - speak_not_offered: {count: 0}
+    - toy_greeting: {verdict: greet, count: 1}
+    - toy_greeting: {verdict: not_offered, count: 0}
+rubric: [toy-greeting, in-persona]

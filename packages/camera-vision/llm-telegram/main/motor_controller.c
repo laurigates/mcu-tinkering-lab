@@ -2,9 +2,8 @@
 #include <inttypes.h>
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
-#include "config.h"
-#include "driver/ledc.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -22,26 +21,13 @@ static motor_status_t motor_status = {.current_command = MOTOR_CMD_STOP,
                                       .is_running = false};
 
 static bool is_initialized = false;
-static TickType_t last_update_tick = 0;
 
 // Command names
 static const char *command_names[] = {"STOP",  "FORWARD",     "BACKWARD",    "LEFT",
                                       "RIGHT", "ROTATE_LEFT", "ROTATE_RIGHT"};
 
-// Initialize PWM channel
-static esp_err_t init_pwm_channel(ledc_channel_t channel, int gpio, ledc_timer_t timer)
-{
-    ledc_channel_config_t channel_config = {.speed_mode = LEDC_LOW_SPEED_MODE,
-                                            .channel = channel,
-                                            .timer_sel = timer,
-                                            .intr_type = LEDC_INTR_DISABLE,
-                                            .gpio_num = gpio,
-                                            .duty = 0,
-                                            .hpoint = 0};
-    return ledc_channel_config(&channel_config);
-}
-
-// Initialize motor controller
+// Initialize motor controller. The motors are simulated: no pin or LEDC timer is
+// touched, because the camera's clock runs on LEDC timer 0, channel 0 (#1193).
 esp_err_t motor_controller_init(void)
 {
     if (is_initialized) {
@@ -49,54 +35,12 @@ esp_err_t motor_controller_init(void)
         return ESP_OK;
     }
 
-    ESP_LOGI(TAG, "Initializing motor controller (mock mode)");
-
-    // Configure PWM timer
-    ledc_timer_config_t timer_config = {.speed_mode = LEDC_LOW_SPEED_MODE,
-                                        .timer_num = LEDC_TIMER_0,
-                                        .duty_resolution = LEDC_TIMER_8_BIT,
-                                        .freq_hz = MOTOR_PWM_FREQUENCY,
-                                        .clk_cfg = LEDC_AUTO_CLK};
-
-    esp_err_t err = ledc_timer_config(&timer_config);
-    if (err != ESP_OK) {
-        ESP_LOGE(TAG, "Failed to configure PWM timer: %s", esp_err_to_name(err));
-        return err;
-    }
-
-    // Initialize PWM channels for motors (even in mock mode for realism)
-    init_pwm_channel(LEDC_CHANNEL_0, MOTOR_LEFT_FORWARD_PIN, LEDC_TIMER_0);
-    init_pwm_channel(LEDC_CHANNEL_1, MOTOR_LEFT_BACKWARD_PIN, LEDC_TIMER_0);
-    init_pwm_channel(LEDC_CHANNEL_2, MOTOR_RIGHT_FORWARD_PIN, LEDC_TIMER_0);
-    init_pwm_channel(LEDC_CHANNEL_3, MOTOR_RIGHT_BACKWARD_PIN, LEDC_TIMER_0);
+    ESP_LOGI(TAG, "Initializing motor controller (simulated, no pins driven)");
 
     is_initialized = true;
-    last_update_tick = xTaskGetTickCount();
 
     ESP_LOGI(TAG, "Motor controller initialized successfully");
     return ESP_OK;
-}
-
-// Set PWM duty cycle
-static void set_motor_pwm(ledc_channel_t forward_channel, ledc_channel_t backward_channel,
-                          int speed)
-{
-    if (speed > 0) {
-        // Forward
-        ledc_set_duty(LEDC_LOW_SPEED_MODE, forward_channel, speed);
-        ledc_set_duty(LEDC_LOW_SPEED_MODE, backward_channel, 0);
-    } else if (speed < 0) {
-        // Backward
-        ledc_set_duty(LEDC_LOW_SPEED_MODE, forward_channel, 0);
-        ledc_set_duty(LEDC_LOW_SPEED_MODE, backward_channel, -speed);
-    } else {
-        // Stop
-        ledc_set_duty(LEDC_LOW_SPEED_MODE, forward_channel, 0);
-        ledc_set_duty(LEDC_LOW_SPEED_MODE, backward_channel, 0);
-    }
-
-    ledc_update_duty(LEDC_LOW_SPEED_MODE, forward_channel);
-    ledc_update_duty(LEDC_LOW_SPEED_MODE, backward_channel);
 }
 
 // Execute motor command
@@ -153,10 +97,6 @@ esp_err_t motor_execute_command(motor_command_t command, int speed, uint32_t dur
             break;
     }
 
-    // Set motor speeds (mock - just sets PWM for demonstration)
-    set_motor_pwm(LEDC_CHANNEL_0, LEDC_CHANNEL_1, motor_status.left_speed);
-    set_motor_pwm(LEDC_CHANNEL_2, LEDC_CHANNEL_3, motor_status.right_speed);
-
     // If duration specified, stop after duration
     if (duration_ms > 0 && command != MOTOR_CMD_STOP) {
         vTaskDelay(pdMS_TO_TICKS(duration_ms));
@@ -199,9 +139,6 @@ esp_err_t motor_set_speeds(int left_speed, int right_speed)
     } else if (right_speed < left_speed) {
         motor_status.current_command = MOTOR_CMD_RIGHT;
     }
-
-    set_motor_pwm(LEDC_CHANNEL_0, LEDC_CHANNEL_1, left_speed);
-    set_motor_pwm(LEDC_CHANNEL_2, LEDC_CHANNEL_3, right_speed);
 
     return ESP_OK;
 }
@@ -299,12 +236,6 @@ void motor_controller_cleanup(void)
 
     // Stop all motors
     motor_stop();
-
-    // Stop PWM
-    ledc_stop(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, 0);
-    ledc_stop(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_1, 0);
-    ledc_stop(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_2, 0);
-    ledc_stop(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_3, 0);
 
     is_initialized = false;
     ESP_LOGI(TAG, "Motor controller cleaned up");

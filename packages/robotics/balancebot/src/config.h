@@ -26,11 +26,23 @@
 // reading the robot's own back-and-forth acceleration as tilt, drive a ~1 Hz
 // rock on the rev1 robot (2026-11-23 captures: angle RMS 1.40 -> 0.23 deg).
 #define DEFAULT_FILTER_ALPHA 0.996f
-#define DEFAULT_ANGLE_KP 28.0f  // (steps/s^2) per degree
-#define DEFAULT_ANGLE_KI 0.0f
-#define DEFAULT_ANGLE_KD 1.2f
-#define DEFAULT_VEL_KP 0.004f  // degrees of lean per (steps/s) of wheel velocity error
-#define DEFAULT_VEL_KI 0.0005f
+// The PID cascade written out is the LQR's state feedback plus an integral on
+// the angle, so four of its gains are the rev1 robot's LQR gains in other units
+// (K = [-27.0 -3.86 -1.56 -2.42]: l_eff_m 0.21, wheel_diam_m 0.065, r 10, tuned
+// 2026-11-23), rounded:
+//   kp = -K0 * spm * pi/180    kd = -K1 * spm * pi/180    (spm = steps per metre)
+//   vkp = K3/K0 * 180/pi / spm    vki = K2/K0 * 180/pi / spm
+// Gravity alone needs kp above 1341 with 65 mm wheels; the 28 used until
+// 2026-12 could not catch any lean (#742). Other wheels: scale kp and kd by
+// 0.065 / diameter, vkp and vki by the inverse.
+// ki is not needed to balance. It is there so that LQR -> PID is bumpless
+// (ctrl_switch.h), and slow enough (kp / ki = 3.7 s) not to matter otherwise.
+// tests/host/test_pid_balance.c closes the loop with these.
+#define DEFAULT_ANGLE_KP 3700.0f  // (steps/s^2) per degree
+#define DEFAULT_ANGLE_KI 1000.0f
+#define DEFAULT_ANGLE_KD 530.0f
+#define DEFAULT_VEL_KP 0.00065f  // degrees of lean per (steps/s) of wheel velocity error
+#define DEFAULT_VEL_KI 0.00042f
 #define DEFAULT_MAX_RATE_SPS 4000.0f  // step-rate clamp (steps/s), 2.5 rev/s at 1/8 ustep
 #define DEFAULT_PITCH_TRIM_DEG 0.0f   // PARAM_VERSION 4; subtracted from the filtered pitch
 #define PITCH_TRIM_MAX_DEG 10.0f      // |trim| above this is refused (CLI) or defaulted (flash)
@@ -53,11 +65,14 @@
 #define PACK_POLL_MS 100  // one pack reading per poll; the cutoff clock counts these
 
 // Fixed limits (not runtime-tunable)
-#define MAX_ACCEL_SPS2 40000.0f      // acceleration clamp (steps/s^2)
-#define MIN_RATE_SPS 30.0f           // below this the PIO SM is parked
-#define MAX_LEAN_OFFSET_DEG 3.0f     // velocity loop authority over the angle setpoint
-#define ANGLE_PID_OUT_MAX 40000.0f   // angle PID (and LQR) output clamp (steps/s^2)
-#define ANGLE_INTEGRAL_MAX 10000.0f  // anti-windup clamp
+#define MAX_ACCEL_SPS2 40000.0f     // acceleration clamp (steps/s^2)
+#define MIN_RATE_SPS 30.0f          // below this the PIO SM is parked
+#define MAX_LEAN_OFFSET_DEG 3.0f    // velocity loop authority over the angle setpoint
+#define ANGLE_PID_OUT_MAX 40000.0f  // angle PID (and LQR) output clamp (steps/s^2)
+// The angle PID's I term, ki * integral. About 2 deg of lean at the default kp,
+// inside the 3 deg the velocity loop can answer it with, so a robot held off
+// balance while armed does not charge it past what the loop can work off.
+#define ANGLE_I_TERM_MAX_SPS2 8000.0f
 
 // Driving (drive.c). At the default 0.09 m wheel and 1600 steps/rev there are
 // ~5660 steps per metre, so the 4000 steps/s rate clamp is ~0.71 m/s.
@@ -126,7 +141,7 @@
 // The log's flash region, ending where the param sector begins: LOG_SLOTS
 // slots, each one header sector then the rows of one run, 65 sectors (260 KB).
 // The newest LOG_SLOTS runs are kept; a save overwrites the oldest (#1277).
-// Six slots are 1560 KB, from 0x78000; the image ends near 0x1F700. The top
+// Six slots are 1560 KB, from 0x78000; the image ends near 0x21000. The top
 // slot sits where the single-run log was, so a log saved before #1277 reads
 // as one of the six.
 #define LOG_SLOT_SIZE (4096u + LOG_CAPACITY_ROWS * 32u)

@@ -18,10 +18,10 @@ build:
     cmake -S {{_dir}} -B {{_build}} >/dev/null
     cmake --build {{_build}}
 
-# Build the twin, run its ctest suite, then the harness unit tests and every scripted scenario (never starts the plant)
-test: build
+# Build the twin, run its ctest suite, then the harness unit tests and every scripted scenario (never starts the plant); args such as --cov go to pytest
+test *args: build
     ctest --test-dir {{_build}} --output-on-failure
-    {{_harness}} pytest -m "not physics"
+    {{_harness}} pytest -m "not physics" {{args}}
 
 # Build the plant's environment from the simulation's uv.lock, so that a stale lock fails here and no scenario's timeout covers an install
 _plant:
@@ -68,3 +68,40 @@ view *scenarios: build _plant
 # Remove the CMake build directory
 clean:
     rm -rf {{_build}}
+
+# Compare models on the live scenarios. SENDS PAID REQUESTS unless given --dry-run or --offline (e.g. `matrix --dry-run`, `matrix --only er2,opus`)
+matrix *args: build _plant
+    cd {{_dir}}/harness && uv run --locked --quiet --group live python -m robocar_twin matrix --scenarios {{_dir}}/scenarios/*.yaml --out {{_build}}/matrix {{args}}
+
+# Compare the last matrix with the baseline committed on origin/main, as Markdown for a PR
+matrix-diff base="origin/main":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd {{_dir}}
+    old=$(mktemp)
+    trap 'rm -f "$old"' EXIT
+    if ! git show "{{base}}:./baselines/matrix.json" >"$old" 2>/dev/null; then
+        echo "{{base}} has no baselines/matrix.json; commit one with 'just robocar-twin::matrix-baseline'" >&2
+        exit 2
+    fi
+    {{_harness}} python -m robocar_twin diff "$old" {{_build}}/matrix/matrix.json
+
+# Make the last matrix the baseline (commit the file)
+matrix-baseline:
+    mkdir -p {{_dir}}/baselines
+    cp {{_build}}/matrix/matrix.json {{_dir}}/baselines/matrix.json
+
+# Turn a serial log (`just robocar::capture`) into scenarios/<id>.yaml with its frames, then run it against the twin (e.g. `capture boot.log my-bench-run`)
+[positional-arguments]
+capture log id *flags: build
+    #!/usr/bin/env bash
+    set -euo pipefail
+    log="$1"; id="$2"; shift 2
+    [ "${log#/}" != "$log" ] || log="{{invocation_directory()}}/$log"
+    cd {{_dir}}/harness
+    uv run --locked --quiet --group capture python -m robocar_twin capture "$log" --id "$id" "$@"
+    uv run --locked --quiet python -m robocar_twin run --scenarios "{{_dir}}/scenarios/$id.yaml" --out {{_build}}/capture.json
+
+# Rate the last matrix's judged lines by hand, to calibrate the judge
+rate:
+    {{_harness}} python -m robocar_twin rate --evidence {{_build}}/matrix/evidence

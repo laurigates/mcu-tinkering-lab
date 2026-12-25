@@ -16,6 +16,7 @@ play = [
 [dependency-groups]
 dev = [
     "pytest==9.2.0",
+    "pytest-cov==7.1.0",
 ]
 
 [tool.uv]
@@ -25,3 +26,13 @@ package = false
 addopts = "--strict-markers --strict-config"
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.coverage.run]
+source = ["."]
+omit = ["tests/*"]
+
+[tool.coverage.report]
+# Measured 57 % (2026-12-23). CI runs the suite with `--cov`;
+# raise this when coverage rises (#1364).
+fail_under = 53
+show_missing = true
