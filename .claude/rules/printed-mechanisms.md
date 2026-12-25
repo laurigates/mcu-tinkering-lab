@@ -1,5 +1,5 @@
 ---
-reviewed: 2026-10-25
+reviewed: 2026-12-25
 paths:
   - 'tools/mechanism/**'
   - 'tools/cadstd/**'
@@ -18,7 +18,8 @@ checklist and the traps are in the `printed-mechanism` skill
 
 1. **Gate over the travel, not at rest.** `just mechanism::check` sweeps every
    pose and must exit 0; read the `excused` list in `check.json`, since an
-   `allow` can hide a clash.
+   `allow` can hide a clash, and `near_misses`, since a gap too small to
+   print passes the gate.
 2. **Give fasteners and cables their own groups.** Bodies in one group are
    never checked against each other, so a screw grouped with its servo, or a
    lead grouped with the part it runs along, can clash unseen.

@@ -1,4 +1,4 @@
-"""Gates for a printed mechanism: clash over its travel, and thinnest wall.
+"""Gates for a printed mechanism: clash over its travel, thinnest wall, cavities.
 
 A design is a ``design.py`` exposing
 
@@ -18,7 +18,11 @@ A design is a ``design.py`` exposing
 - optionally ``WALL_FLOOR`` (mm) with ``WALL_FLOOR_REASON``: the thinnest
   wall any printed part may have. The default is ``cadstd.MIN_WALL``
   (2.0 mm); a design under it must say why (an MJF web the servo's own
-  drawing sets, say). Not ``MIN_WALL``: designs import that name from cadstd.
+  drawing sets, say). Not ``MIN_WALL``: designs import that name from cadstd;
+- optionally ``PROCESS``: the cadstd process the parts are printed on. A
+  sealed cavity fails a part unless this is ``fdm``: powder (MJF) or liquid
+  resin (SLA) stays inside one. Only a cavity with no opening at all is
+  found; whether an opening is wide enough to empty it is not checked.
 
 Bodies in the same ``group`` move together and may touch or overlap (a servo
 in its own pocket, a horn screwed to its arm), so only pairs from different
@@ -28,9 +32,16 @@ stays visible. A group is also the unit the exploded render lifts, so give
 loose hardware its own group when it should be checked against what it
 fastens.
 
+The report also lists ``near_misses``: pairs from different groups that move
+against each other somewhere in the sweep and come closer than
+``NEAR_MISS_MM``, each at its closest pose, closest first (0.0 is contact). A
+pair whose relative place never changes is an assembled fit and is left out,
+as is an ``allow``ed or clashing pair. They do not fail the gate: whether 0.5
+or 0.6 mm is the limit is an open question in ADR-035.
+
 Run: ``python -m mechanism.check <design dir>``; writes
-``<design dir>/output/check.json`` and exits 1 on any clash, off-grid hole or
-printed wall under the design's floor.
+``<design dir>/output/check.json`` and exits 1 on any clash, off-grid hole,
+sealed cavity or printed wall under the design's floor.
 """
 
 from __future__ import annotations
@@ -42,8 +53,11 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from build123d import Part
+import numpy as np
+from build123d import Part, Solid
 from cadstd import MIN_WALL, grid
+from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeSolid
+from OCP.BRepClass3d import BRepClass3d
 
 PAN_SWEEP = [-90, -60, -30, 0, 30, 60, 90]
 TILT_SWEEP = [-45, -30, 0, 30, 45]
@@ -52,6 +66,9 @@ DEFAULT_REST = (0, 0)
 DEFAULT_JOINTS = ("pan", "tilt")
 DEFAULT_POSES = [("corner-pan60-tilt30", (60, 30))]  # extra showcase views
 CLASH_TOL_MM3 = 0.01
+# JLC3DP's gap between moving parts in MJF; 0.5 in SLA and FDM. The wider one,
+# so the report shows what either limit would catch (ADR-035, open question).
+NEAR_MISS_MM = 0.6
 WALL_TOLERANCE = 0.05  # thinnest() samples on a grid; tools/enclosure's figure
 
 
@@ -90,16 +107,19 @@ def rest(mod) -> tuple:
     return tuple(getattr(mod, "REST", DEFAULT_REST))
 
 
-def _apart(a: Part, b: Part) -> bool:
-    p, q = a.bounding_box(), b.bounding_box()
+def _boxes_apart(p, q, by: float = 0.0) -> bool:
     return (
-        p.max.X < q.min.X
-        or q.max.X < p.min.X
-        or p.max.Y < q.min.Y
-        or q.max.Y < p.min.Y
-        or p.max.Z < q.min.Z
-        or q.max.Z < p.min.Z
+        p.max.X + by < q.min.X
+        or q.max.X + by < p.min.X
+        or p.max.Y + by < q.min.Y
+        or q.max.Y + by < p.min.Y
+        or p.max.Z + by < q.min.Z
+        or q.max.Z + by < p.min.Z
     )
+
+
+def _apart(a: Part, b: Part) -> bool:
+    return _boxes_apart(a.bounding_box(), b.bounding_box())
 
 
 def overlaps(bodies: list[Body]) -> list[tuple[Body, Body, Part, float]]:
@@ -124,14 +144,109 @@ def clashes(bodies: list[Body]) -> list[dict]:
     ]
 
 
-def sweep(mod, at: list[tuple] | None = None) -> dict[str, list[dict]]:
-    """Clashes at every pose, keyed by the pose."""
-    results = {}
+def _gap(a: Part, b: Part) -> tuple[float, tuple[float, float, float]]:
+    """The distance between two parts, and the point midway across it."""
+    mm, p, q = a.distance_to_with_closest_points(b)
+    m = (p + q) / 2
+    return mm, (round(m.X, 2), round(m.Y, 2), round(m.Z, 2))
+
+
+@dataclass(frozen=True)
+class _Mark:
+    """Enough of a body at one pose to tell whether two bodies have moved
+    against each other: a few vertices, and the volume in case a body is
+    rebuilt per pose. A turning cylinder counts: its seam's vertices turn."""
+
+    points: np.ndarray
+    shape: tuple[int, float]
+
+    @classmethod
+    def of(cls, part: Part) -> _Mark:
+        v = part.vertices()
+        some = [v[i] for i in np.linspace(0, len(v) - 1, min(len(v), 8), dtype=int)]
+        return cls(np.array([(p.X, p.Y, p.Z) for p in some]), (len(v), part.volume))
+
+
+@dataclass(frozen=True)
+class _Relative:
+    """How two bodies sit against each other, whatever they do together."""
+
+    spans: np.ndarray
+    shapes: tuple[float, ...]
+
+    @classmethod
+    def of(cls, a: _Mark, b: _Mark) -> _Relative:
+        spans = np.linalg.norm(a.points[:, None] - b.points[None], axis=2)
+        return cls(spans, (*a.shape, *b.shape))
+
+    def same(self, other: _Relative) -> bool:
+        return (
+            self.spans.shape == other.spans.shape
+            and np.allclose(self.spans, other.spans, rtol=0, atol=1e-4)
+            and np.allclose(self.shapes, other.shapes, rtol=1e-6)
+        )
+
+
+class NearMisses:
+    """The smallest gap per pair over the poses it is shown."""
+
+    def __init__(self) -> None:
+        self._marks: list[dict[str, _Mark]] = []
+        self._measured: dict[tuple[str, str], list[_Relative]] = {}
+        self._closest: dict[tuple[str, str], dict] = {}
+
+    def see(self, bodies: list[Body], pose: str) -> None:
+        marks = {b.name: _Mark.of(b.part) for b in bodies}
+        self._marks.append(marks)
+        boxes = {b.name: b.part.bounding_box() for b in bodies}
+        for a, b in itertools.combinations(bodies, 2):
+            if a.group == b.group or b.name in a.allow or a.name in b.allow:
+                continue
+            if _boxes_apart(boxes[a.name], boxes[b.name], NEAR_MISS_MM):
+                continue
+            pair = (a.name, b.name)
+            now = _Relative.of(marks[a.name], marks[b.name])
+            before = self._measured.setdefault(pair, [])
+            if any(now.same(r) for r in before):
+                continue  # the distance query is slow, and this one is known
+            before.append(now)
+            mm, at = _gap(a.part, b.part)
+            # Equal gaps differ in the last digits; keep the first pose of those.
+            if pair not in self._closest or mm < self._closest[pair]["mm"] - 1e-4:
+                self._closest[pair] = {"mm": mm, "pose": pose, "at": list(at)}
+
+    def _moves(self, pair: tuple[str, str]) -> bool:
+        a, b = pair
+        rel = [_Relative.of(m[a], m[b]) for m in self._marks if a in m and b in m]
+        return any(not rel[0].same(r) for r in rel[1:])
+
+    def report(self, clashing: set[tuple[str, str]]) -> list[dict]:
+        return [
+            {"a": pair[0], "b": pair[1], **c, "mm": round(c["mm"], 3)}
+            for pair, c in sorted(self._closest.items(), key=lambda i: i[1]["mm"])
+            # A gap drawn at the limit reads a hair either side of it.
+            if c["mm"] < NEAR_MISS_MM - 1e-3
+            and pair not in clashing
+            and self._moves(pair)
+        ]
+
+
+def walk(mod, at: list[tuple] | None = None) -> tuple[dict, list[dict]]:
+    """Clashes keyed by pose, and near misses, building each pose once."""
+    results, near = {}, NearMisses()
     for pose in at if at is not None else poses(mod):
-        c = clashes(mod.assembly(*pose))
+        bodies = mod.assembly(*pose)
+        c = clashes(bodies)
         if c:
             results[label(mod, pose)] = c
-    return results
+        near.see(bodies, label(mod, pose))
+    clashing = {(c["a"], c["b"]) for found in results.values() for c in found}
+    return results, near.report(clashing)
+
+
+def sweep(mod, at: list[tuple] | None = None) -> dict[str, list[dict]]:
+    """Clashes at every pose, keyed by the pose."""
+    return walk(mod, at)[0]
 
 
 def excused(bodies: list[Body]) -> list[str]:
@@ -171,8 +286,35 @@ def thin_walls(parts: dict, floor: dict) -> dict[str, float]:
     return {n: p["thinnest_mm"] for n, p in parts.items() if p["thinnest_mm"] < limit}
 
 
+def cavities(part: Part) -> list[dict]:
+    """Voids with no way out: each solid's shells other than its outer one."""
+    out = []
+    for solid in part.solids():
+        outer = BRepClass3d.OuterShell_s(solid.wrapped)
+        for shell in solid.shells():
+            if shell.wrapped.IsSame(outer):
+                continue
+            void = Solid(BRepBuilderAPI_MakeSolid(shell.wrapped).Solid())
+            c = void.center()
+            out.append(
+                {
+                    "mm3": round(abs(void.volume), 3),
+                    "at": [round(v, 2) + 0.0 for v in (c.X, c.Y, c.Z)],
+                }
+            )
+    return out
+
+
+def sealed_cavities(mod, parts: dict) -> dict[str, list[dict]]:
+    """Cavities that trap powder or resin, by part; none on ``fdm``."""
+    if getattr(mod, "PROCESS", None) == "fdm":
+        return {}
+    return {n: p["cavities"] for n, p in parts.items() if p.get("cavities")}
+
+
 def failed(r: dict) -> bool:
-    return bool(r["clashes"]) or bool(r.get("grid_off")) or bool(r.get("thin_walls"))
+    gates = ("clashes", "grid_off", "thin_walls", "sealed_cavities")
+    return any(r.get(g) for g in gates)
 
 
 def _enclosure_thickness():
@@ -200,12 +342,18 @@ def report(design_dir: Path) -> dict:
             "thinnest_at": t.where,
             "valid": part.is_valid,
         }
+        if found := cavities(part):
+            parts[name]["cavities"] = found
+    clashing, near = walk(mod)
     r = {
         "entry": design_dir.name,
         "parts": parts,
         "wall_floor": floor,
         "thin_walls": thin_walls(parts, floor),
-        "clashes": sweep(mod),
+        "sealed_cavities": sealed_cavities(mod, parts),
+        "clashes": clashing,
+        "near_miss_limit_mm": NEAR_MISS_MM,
+        "near_misses": near,
         "excused": excused(mod.assembly(*rest(mod))),
     }
     off = grid_report(mod)
