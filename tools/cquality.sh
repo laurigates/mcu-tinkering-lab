@@ -58,8 +58,10 @@ CPPCHECK_FLAGS=(
 # PATH formats differently (18.1.3 reports 27 errors in a clean tree), so it is
 # used only when it matches; otherwise uvx fetches the pinned one.
 _resolve_clang_format() {
-    local pinned
-    pinned="$(sed -n '/mirrors-clang-format/,/rev:/s/^[[:space:]]*rev:[[:space:]]*"\{0,1\}v\{0,1\}\([0-9][0-9.]*\).*/\1/p' .pre-commit-config.yaml | head -1)"
+    local pinned config
+    # From the script's own location: the post-edit hook runs in any directory.
+    config="$(dirname "${BASH_SOURCE[0]}")/../.pre-commit-config.yaml"
+    pinned="$(sed -n '/mirrors-clang-format/,/rev:/s/^[[:space:]]*rev:[[:space:]]*"\{0,1\}v\{0,1\}\([0-9][0-9.]*\).*/\1/p' "$config" | head -1)"
     [ -n "$pinned" ] || { echo "Error: no mirrors-clang-format rev in .pre-commit-config.yaml" >&2; exit 1; }
     if command -v clang-format >/dev/null 2>&1 &&
         [[ "$(clang-format --version)" == *"version ${pinned}"* ]]; then
@@ -122,8 +124,8 @@ case "$cmd" in
         ;;
     format-file)
         f="${1:?usage: cquality.sh format-file FILE}"
-        command -v clang-format >/dev/null 2>&1 &&
-            clang-format -i --style=file "$f"
+        _resolve_clang_format
+        "${CLANG_FORMAT[@]}" -i --style=file "$f"
         ;;
     *)
         echo "usage: cquality.sh {lint [--advisory]|format|format-check|lint-file FILE|format-file FILE}" >&2
