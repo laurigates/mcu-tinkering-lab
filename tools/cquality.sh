@@ -53,6 +53,23 @@ CPPCHECK_FLAGS=(
     "--library=$(dirname "${BASH_SOURCE[0]}")/cppcheck-esp-idf.cfg"
 )
 
+# Set CLANG_FORMAT to the clang-format pre-commit and CI run: the
+# mirrors-clang-format rev in .pre-commit-config.yaml. A different version on
+# PATH formats differently (18.1.3 reports 27 errors in a clean tree), so it is
+# used only when it matches; otherwise uvx fetches the pinned one.
+_resolve_clang_format() {
+    local pinned
+    pinned="$(sed -n '/mirrors-clang-format/,/rev:/s/^[[:space:]]*rev:[[:space:]]*"\{0,1\}v\{0,1\}\([0-9][0-9.]*\).*/\1/p' .pre-commit-config.yaml | head -1)"
+    [ -n "$pinned" ] || { echo "Error: no mirrors-clang-format rev in .pre-commit-config.yaml" >&2; exit 1; }
+    if command -v clang-format >/dev/null 2>&1 &&
+        [[ "$(clang-format --version)" == *"version ${pinned}"* ]]; then
+        CLANG_FORMAT=(clang-format)
+    else
+        _require uvx "just install-dev-tools"
+        CLANG_FORMAT=(uvx "clang-format@${pinned}")
+    fi
+}
+
 # Print NUL-delimited list of in-scope C/C++ files under packages/.
 _c_files() {
     local find_args=(packages -type f
@@ -89,13 +106,13 @@ case "$cmd" in
         echo "C/C++ lint complete"
         ;;
     format)
-        _require clang-format "brew install clang-format"
-        _c_files | xargs -0 clang-format -i --style=file
+        _resolve_clang_format
+        _c_files | xargs -0 "${CLANG_FORMAT[@]}" -i --style=file
         echo "C/C++ code formatted"
         ;;
     format-check)
-        _require clang-format "brew install clang-format"
-        _c_files | xargs -0 clang-format --dry-run --Werror --style=file
+        _resolve_clang_format
+        _c_files | xargs -0 "${CLANG_FORMAT[@]}" --dry-run --Werror --style=file
         echo "C/C++ formatting check passed"
         ;;
     lint-file)
