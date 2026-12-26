@@ -187,7 +187,110 @@
     "reason": "MJF ~1.0 mm minimum; the MG90D tab-hole web (README, Walls)"
   },
   "thin_walls": {},
+  "sealed_cavities": {},
   "clashes": {},
+  "near_miss_limit_mm": 0.6,
+  "near_misses": [
+    {
+      "a": "pan_bearing",
+      "b": "yoke",
+      "mm": 0.0,
+      "pose": "pan -90 tilt -45",
+      "at": [
+        12.5,
+        -0.0,
+        40.0
+      ]
+    },
+    {
+      "a": "pan_bearing",
+      "b": "keeper",
+      "mm": 0.0,
+      "pose": "pan -90 tilt -45",
+      "at": [
+        12.5,
+        -0.0,
+        36.0
+      ]
+    },
+    {
+      "a": "outrigger",
+      "b": "tilt_bearing",
+      "mm": 0.0,
+      "pose": "pan -90 tilt -45",
+      "at": [
+        -11.6,
+        -12.5,
+        80.35
+      ]
+    },
+    {
+      "a": "pan_servo",
+      "b": "pan_horn",
+      "mm": 0.0,
+      "pose": "pan -90 tilt -45",
+      "at": [
+        2.4,
+        -0.0,
+        34.5
+      ]
+    },
+    {
+      "a": "tilt_servo",
+      "b": "tilt_horn",
+      "mm": 0.0,
+      "pose": "pan -90 tilt -45",
+      "at": [
+        13.2,
+        -8.5,
+        82.75
+      ]
+    },
+    {
+      "a": "yoke",
+      "b": "ribbon_tilt_taut",
+      "mm": 0.245,
+      "pose": "pan -90 tilt 45",
+      "at": [
+        8.18,
+        19.36,
+        47.22
+      ]
+    },
+    {
+      "a": "ribbon_shelf",
+      "b": "ribbon_pan_taut",
+      "mm": 0.38,
+      "pose": "pan -90 tilt -45",
+      "at": [
+        -2.98,
+        26.27,
+        48.49
+      ]
+    },
+    {
+      "a": "yoke",
+      "b": "bearing_cap",
+      "mm": 0.5,
+      "pose": "pan -90 tilt -45",
+      "at": [
+        -13.0,
+        -17.5,
+        42.85
+      ]
+    },
+    {
+      "a": "pan_servo",
+      "b": "pan_horn1",
+      "mm": 0.5,
+      "pose": "pan -90 tilt -45",
+      "at": [
+        -0.0,
+        -2.2,
+        34.75
+      ]
+    }
+  ],
   "excused": [
     "keeper / pan_horn",
     "ribbon_tilt_taut / ribbon_pan_taut"
