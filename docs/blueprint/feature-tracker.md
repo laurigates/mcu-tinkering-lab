@@ -4,7 +4,7 @@
 |----|---------|-----|--------|----------|-------|
 | FR-001 | Robocar firmware on one XIAO ESP32-S3 Sense (robocar) | PRD-001 | active | P0 | Motors, servos, LEDs via PCA9685 behind a TCA9548A; OLED; the Heltec + ESP32-CAM pair is removed (ADR-013) |
 | FR-002 | Camera capture and Gemini vision planner | PRD-002 | active | P0 | OV3660 on the XIAO; Gemini Robotics-ER 2 planner (ADR-016); the ESP32-CAM board is removed (ADR-013) |
-| FR-003 | MQTT telemetry and logging | PRD-001 | active | P1 | robocar/status, robocar/events (ADR-033), remote commands; log forwarding open (#956); mDNS broker discovery proposed (ADR-034 §3) |
+| FR-003 | MQTT telemetry and logging | PRD-001 | active | P1 | robocar/status, robocar/events (ADR-033), remote commands; log lines forwarded over MQTT (#956, ADR-046); mDNS broker discovery proposed (ADR-034 §3) |
 | FR-004 | Pluggable AI backend (Claude / Ollama) | PRD-002 | deprecated | P1 | The claude_*/ollama_* backends are removed; Gemini only. A second backend would be a newly designed abstraction |
 | FR-005 | Pymunk 2D physics simulation | PRD-003 | active | P1 | Python 3.12; import package robocar_sim. The plant (robocar_sim.plant: motors, contacts, two rangefinders, two floor sensors) for the behaviour twin, plus the legacy demo (ADR-036). 194 passed, 6 skipped on the core and dev dependencies (uv run pytest tests/, 2026-11-13) |
 | FR-006 | WebSocket communication bridge | PRD-003 | deprecated | P2 | Removed by ADR-036, which withdraws PRD-003 R6-R8. The JSONL stepper python -m robocar_sim.plant is the simulation's external interface |
@@ -50,7 +50,7 @@
 | FR-042 | WiFi hunt game | ADR-028 | planned | P3 | Opt-in, supervised: QR sweep, known-AP RSSI climb, ask for help |
 | FR-043 | TTS migration off gemini-3.1-flash-tts-preview | ADR-028 | active | P0 | Earliest shutdown 2026-11-17; probe gemini-3.8-flash-tts (Finnish; not Flash-Lite) for streaming and style prefix (#844) |
 | FR-044 | Robot needs from hardware.toml and the parts registry | PRD-016 | planned | P1 | One list per robot; [[consumables]] for off-board parts |
-| FR-045 | Source records with tariff code and origin | PRD-016 | planned | P1 | Reuses the registry buy field; currency, quote date, lead time |
+| FR-045 | Source records with tariff code and origin | PRD-016 | in-progress | P1 | Reuses the registry buy field; currency, quote date, lead time |
 | FR-046 | Delivered-cost rules R1-R10 as tested functions | PRD-016 | planned | P0 | EU flat duty, DHL fee, AliExpress per-code charge, JLCPCB VAT/shipping/coupons |
 | FR-047 | Parcel planner minimising cash | PRD-016 | planned | P1 | Pack sizes, owned stock from one-page order history; consumed cost reported |
 | FR-048 | Cost per robot at N with labour | PRD-016 | planned | P1 | Hours in docs/reference/build-times.toml, estimates replaced by measurements |

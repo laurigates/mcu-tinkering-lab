@@ -12,7 +12,7 @@
     "docs/requirements/PRD-016-build-cost-model.md",
     "docs/decisions/ADR-028-teuvo-connectivity-resilience.md"
   ],
-  "last_synced_at": "2026-12-24T05:30:07Z",
+  "last_synced_at": "2026-12-26T19:32:29Z",
   "features": [
     {
       "id": "FR-001",
@@ -36,7 +36,7 @@
       "prd": "PRD-001",
       "status": "active",
       "priority": "P1",
-      "notes": "robocar/status, robocar/events (ADR-033), remote commands; log forwarding open (#956); mDNS broker discovery proposed (ADR-034 §3)"
+      "notes": "robocar/status, robocar/events (ADR-033), remote commands; log lines forwarded over MQTT (#956, ADR-046); mDNS broker discovery proposed (ADR-034 §3)"
     },
     {
       "id": "FR-004",
@@ -370,7 +370,7 @@
       "id": "FR-045",
       "name": "Source records with tariff code and origin",
       "prd": "PRD-016",
-      "status": "planned",
+      "status": "in-progress",
       "priority": "P1",
       "notes": "Reuses the registry buy field; currency, quote date, lead time"
     },
@@ -434,8 +434,8 @@
   "summary": {
     "total": 52,
     "active": 16,
-    "planned": 23,
-    "in_progress": 11,
+    "planned": 22,
+    "in_progress": 12,
     "blocked": 0,
     "deprecated": 2
   }
