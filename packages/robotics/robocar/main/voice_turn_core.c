@@ -14,6 +14,7 @@
 #include "attention_core.h"
 #include "audio_clip.h"
 #include "dialogue_style.h"
+#include "memory_voice_core.h"
 #include "plan_activity.h"
 #include "speech_budget.h"
 #include "voice_budget.h"
@@ -148,6 +149,9 @@ char *voice_turn_core_build_body(const voice_persona_t *persona, const char *b64
     if (!sys_prompt) {
         return NULL;
     }
+    /* No told facts here: this request carries the camera frame (ADR-047 §2).
+     * It has no tool to store one either, and says so. */
+    sys_prompt = voice_history_append(sys_prompt, MEMORY_NO_STORE_LINE);
 
     char *body = voice_history_build_request_body(name, sys_prompt, tele, has_telemetry, body_state,
                                                   b64_jpeg, b64_wav, now_ms);

@@ -57,7 +57,7 @@ Each subsystem's design notes, measurements and the reasoning behind the rules b
 | [head-aiming.md](docs/firmware/head-aiming.md) | How the executor satisfies `track` with the head, the wheels or both; head leases |
 | [activity-trace.md](docs/firmware/activity-trace.md) | LED colour meanings, `trace` counters, the I2C bus counter |
 | [planner.md](docs/firmware/planner.md) | Planner tools, dormancy ladder (`plan_activity`), spend fuse (`plan_budget`), planner notes to GlitchTip (`note_gate`), reading the planner log |
-| [memory.md](docs/firmware/memory.md) | What people told Teuvo (ADR-047): the fact store, its caps and expiry, the `memory` command, what is not built yet |
+| [memory.md](docs/firmware/memory.md) | What people told Teuvo (ADR-047): the fact store, its caps and expiry, what a voice conversation sees and may store, the `memory` command |
 | [camera-and-log.md](docs/firmware/camera-and-log.md) | Frame stats and `snap` dumps, the UART0 log mirror on J15 and the log over MQTT, why the sensor is an OV3660 |
 | [voice.md](docs/firmware/voice.md) | TTS streaming and preroll, personas and dialogue pools, speech gates (scene, ambient audio, budget), voice FX, sound clips (`[horn]`, the `sound` tool, the reflex horn), push-to-talk and VAD voice turns, voice budget, memory peak |
 | [cliff-sensors.md](docs/firmware/cliff-sensors.md) | Front and rear floor sensors on the MCP23017, the cliff reflex (brake, back off, refuse motion toward an edge), wiring, `cliff on\|off`, bench checks |
@@ -145,7 +145,7 @@ One line per rule. Each group's doc has the full reasoning and the tests that ho
 - A second AI backend is a newly designed abstraction; the removed `claude_*`/`ollama_*` code stays removed.
 - Per-cycle decision logic goes in `planner_cycle_core.c`, not `planner_task.c`, so the behaviour twin (`packages/robotics/robocar/twin`, ADR-030) runs it.
 - The quest log's records, caps and file format live in `quest_log_core.c`; `quest_store.c` rewrites the file whole through `log.new` and a rename (ADR-039).
-- Told facts live in `memory_core.c` and `memory_store.c` (ADR-047, [memory.md](docs/firmware/memory.md#dont)). Their text never reaches a log line: log ids, and log a console line through `console_cmd_log_text()`.
+- Told facts live in `memory_core.c` and `memory_store.c`, and what a conversation sees and may change in `memory_voice_core.c` (ADR-047, [memory.md](docs/firmware/memory.md#dont)). Only the Live setup carries them: the planner and the old voice turn send a camera frame. Their text never reaches a log line: log ids, and log a console line through `console_cmd_log_text()`.
 - `log_discovery` and `quest_done` are declared only when `quest_prompt_build()` offers them, and `quest_prompt_apply()` takes a reply only for the quest that is still active (ADR-039 §3).
 - Every Gemini request asks `gemini_gate_check()` (attended window, `gemini_gate_core.c`): `gemini_http_post()` and the Live connect do; a new endpoint goes through one of them. A console line and an authenticated MQTT command call `gemini_gate_note_presence()` beside `plan_activity_wake()`.
 - Planner tool declarations are rows of `k_tools` in `gemini_tools_core.c`, each with its gate; `build_tools()` maps the request's offers to the gate mask.
@@ -193,7 +193,7 @@ One line per rule. Each group's doc has the full reasoning and the tests that ho
 - TTS uses `:streamGenerateContent?alt=sse` at 24 kHz, decoded incrementally into the ring.
 - Playback waits for `AUDIO_PREROLL_BYTES` or the end of the fetch, and PCM is batched (`TTS_PCM_BATCH_BYTES`) before `audio_player_write()`.
 - `s_written_total` counts each successful `ring_send()`.
-- A Live session (on at boot, `voice live on|off`) sends nothing upstream from the first reply audio until the playback hangover ends, declares only the `wait` tool, and runs on the voice-turn task (ADR-032).
+- A Live session (on at boot, `voice live on|off`) sends nothing upstream from the first reply audio until the playback hangover ends, always declares the `wait` tool, answers every call of a message, and runs on the voice-turn task (ADR-032).
 - The attention state (`attention_core.c`, ADR-043) is reported by `voice_turn.c` and `planner_cycle_decide()` and read by `planner_cycle_speak_inputs()`: no planner `speak` or `greet_toy` while a session runs or within `ATTENTION_QUIET_AFTER_MS` of its end. Live replies do not spend `speech_budget`; an answered Live turn extends the attended window only through `gemini_gate_note_voice_presence()`, capped by `CONFIG_ROBOCAR_GEMINI_VOICE_PRESENCE_CAP_MIN`.
 - The shared context ring (`context_core.c`, ADR-043 step 2) takes only what happened: an answered Live turn's transcript and answer, posted planner lines and toy greetings; a `wait` turn leaves nothing. The planner clause and the Live snapshot both render it with `context_ring_lines()`, and the follow-up evidence is offered once per session.
 - Live body tools (`look`, `stop`, `describe_view`) are declared only with `CONFIG_ROBOCAR_LIVE_BODY_TOOLS`. `describe_view` goes through `gemini_backend_describe()`, which takes the planner's fuse, link, key and gate checks and charges `plan_budget`; the Live session stays audio-only.

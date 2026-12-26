@@ -85,6 +85,7 @@
     "run": "cd packages/robotics/robocar/tools/live-probe && uv run pytest -q --cov",
     "paths": [
       "packages/robotics/robocar/tools/live-probe/**",
+      "packages/robotics/robocar/main/live_proto.h",
       "packages/robotics/robocar/main/voice_persona_table.c",
       "packages/robotics/robocar/tools/make-style-sweep.py"
     ]

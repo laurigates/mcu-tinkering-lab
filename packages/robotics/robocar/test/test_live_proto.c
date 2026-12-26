@@ -17,6 +17,7 @@
 #include <string.h>
 
 #include "cJSON.h"
+#include "memory_core.h"
 
 static int test_count = 0;
 
@@ -55,7 +56,7 @@ static cJSON *path(cJSON *root, const char *const *keys)
 
 static void test_setup_has_the_sdk_shape(void)
 {
-    char *json = live_proto_build_setup(LIVE_PROTO_MODEL, "Schedar", "SYS", false);
+    char *json = live_proto_build_setup(LIVE_PROTO_MODEL, "Schedar", "SYS", false, false);
     ASSERT(json != NULL);
     cJSON *root = cJSON_Parse(json);
     ASSERT(root != NULL);
@@ -95,20 +96,20 @@ static void test_setup_has_the_sdk_shape(void)
 
 static void test_setup_without_voice_leaves_speech_config_out(void)
 {
-    char *json = live_proto_build_setup(LIVE_PROTO_MODEL, "", "SYS", false);
+    char *json = live_proto_build_setup(LIVE_PROTO_MODEL, "", "SYS", false, false);
     ASSERT(json != NULL);
     cJSON *root = cJSON_Parse(json);
     ASSERT(PATH(root, "setup", "generationConfig", "speechConfig") == NULL);
     cJSON_Delete(root);
     free(json);
-    ASSERT(live_proto_build_setup(NULL, "x", "SYS", false) == NULL);
-    ASSERT(live_proto_build_setup(LIVE_PROTO_MODEL, "x", NULL, false) == NULL);
+    ASSERT(live_proto_build_setup(NULL, "x", "SYS", false, false) == NULL);
+    ASSERT(live_proto_build_setup(LIVE_PROTO_MODEL, "x", NULL, false, false) == NULL);
 }
 
 static void test_setup_escapes_the_instruction(void)
 {
     const char *sys = "Rivi \"lainaus\"\nja kenoviiva \\ äö";
-    char *json = live_proto_build_setup(LIVE_PROTO_MODEL, "Kore", sys, false);
+    char *json = live_proto_build_setup(LIVE_PROTO_MODEL, "Kore", sys, false, false);
     cJSON *root = cJSON_Parse(json);
     ASSERT(root != NULL);
     cJSON *parts = PATH(root, "setup", "systemInstruction", "parts");
@@ -189,7 +190,8 @@ static void test_stream_end_and_tool_response(void)
     ASSERT(cJSON_IsTrue(PATH(end, "realtime_input", "audioStreamEnd")));
     cJSON_Delete(end);
 
-    char *json = live_proto_build_tool_response("fc-1", "wait");
+    const live_tool_result_t wait = {.id = "fc-1", .name = "wait"};
+    char *json = live_proto_build_tool_response(&wait, 1);
     cJSON *root = cJSON_Parse(json);
     cJSON *fr = cJSON_GetArrayItem(PATH(root, "tool_response", "functionResponses"), 0);
     ASSERT(strcmp(cJSON_GetStringValue(PATH(fr, "id")), "fc-1") == 0);
@@ -198,8 +200,17 @@ static void test_stream_end_and_tool_response(void)
     ASSERT(cJSON_IsObject(PATH(fr, "response")));
     cJSON_Delete(root);
     free(json);
-    ASSERT(live_proto_build_tool_response(NULL, "wait") == NULL);
+    const live_tool_result_t no_id = {.name = "wait"};
+    ASSERT(live_proto_build_tool_response(&no_id, 1) == NULL);
+    ASSERT(live_proto_build_tool_response(&wait, 0) == NULL);
 }
+
+typedef struct {
+    uint8_t buf[64];
+    size_t len;
+    bool fail;
+} sink_acc_t;
+static int parse(const char *json, live_server_msg_t *m, sink_acc_t *a);
 
 static cJSON *find_decl(cJSON *decls, const char *name)
 {
@@ -215,7 +226,7 @@ static cJSON *find_decl(cJSON *decls, const char *name)
 
 static void test_setup_with_body_tools_declares_look_stop_describe(void)
 {
-    char *json = live_proto_build_setup(LIVE_PROTO_MODEL, "Kore", "SYS", true);
+    char *json = live_proto_build_setup(LIVE_PROTO_MODEL, "Kore", "SYS", true, false);
     cJSON *root = cJSON_Parse(json);
     cJSON *decls =
         PATH(cJSON_GetArrayItem(PATH(root, "setup", "tools"), 0), "functionDeclarations");
@@ -254,11 +265,73 @@ static void test_setup_with_body_tools_declares_look_stop_describe(void)
     free(json);
 }
 
+static void test_setup_with_memory_tools_declares_remember_and_forget(void)
+{
+    char *json = live_proto_build_setup(LIVE_PROTO_MODEL, "Kore", "SYS", false, true);
+    cJSON *root = cJSON_Parse(json);
+    cJSON *decls =
+        PATH(cJSON_GetArrayItem(PATH(root, "setup", "tools"), 0), "functionDeclarations");
+    ASSERT(cJSON_GetArraySize(decls) == 3);
+    cJSON *remember = find_decl(decls, "remember");
+    cJSON *forget = find_decl(decls, "forget");
+    ASSERT(remember && forget);
+    /* Blocking: the model has to read the stored text to say it back. */
+    ASSERT(PATH(remember, "behavior") == NULL && PATH(forget, "behavior") == NULL);
+
+    cJSON *values = PATH(remember, "parameters", "properties", "about", "enum");
+    ASSERT(cJSON_GetArraySize(values) == MEMORY_ABOUT_COUNT);
+    for (int i = 0; i < MEMORY_ABOUT_COUNT; i++) {
+        ASSERT(strcmp(cJSON_GetStringValue(cJSON_GetArrayItem(values, i)),
+                      memory_about_name((memory_about_t)i)) == 0);
+    }
+    ASSERT(PATH(remember, "parameters", "properties", "text") != NULL);
+    ASSERT(cJSON_GetArraySize(PATH(remember, "parameters", "required")) == 2);
+    ASSERT(strcmp(cJSON_GetStringValue(PATH(forget, "parameters", "properties", "id", "type")),
+                  "INTEGER") == 0);
+    cJSON_Delete(root);
+    free(json);
+}
+
+static void test_parse_several_calls_with_memory_arguments(void)
+{
+    live_server_msg_t m;
+    ASSERT(parse("{\"toolCall\":{\"functionCalls\":["
+                 "{\"id\":\"a\",\"name\":\"remember\",\"args\":{\"about\":\"thing\","
+                 "\"text\":\"Kasvin nimi on Ville\"}},"
+                 "{\"id\":\"b\",\"name\":\"forget\",\"args\":{\"id\":12}},"
+                 "{\"id\":\"c\",\"name\":\"forget\",\"args\":{\"id\":65537}}]}}",
+                 &m, NULL) == 0);
+    ASSERT(m.tool_count == 3 && m.tools_dropped == 0);
+    ASSERT(strcmp(m.tools[0].about, "thing") == 0);
+    ASSERT(strcmp(m.tools[0].arg, "Kasvin nimi on Ville") == 0);
+    ASSERT(m.tools[0].note_id == 0);
+    ASSERT(strcmp(m.tools[1].id, "b") == 0 && m.tools[1].note_id == 12);
+    ASSERT(m.tools[2].note_id == 0); /* not cut down to another note's number */
+}
+
+static void test_parse_counts_calls_past_the_cap(void)
+{
+    char json[1024] = "{\"toolCall\":{\"functionCalls\":[";
+    for (int i = 0; i < LIVE_PROTO_TOOL_CALLS_MAX + 2; i++) {
+        strcat(json, i ? ",{\"id\":\"x\",\"name\":\"wait\"}" : "{\"id\":\"x\",\"name\":\"wait\"}");
+    }
+    strcat(json, "]}}");
+    live_server_msg_t m;
+    ASSERT(parse(json, &m, NULL) == 0);
+    ASSERT(m.tool_count == LIVE_PROTO_TOOL_CALLS_MAX && m.tools_dropped == 2);
+}
+
 static void test_tool_result_carries_text_and_is_not_silent(void)
 {
-    char *json = live_proto_build_tool_result("fc-2", "describe_view", "A \"red\" mug.");
+    /* Two calls from one message are answered together, in their order. */
+    const live_tool_result_t results[] = {
+        {.id = "fc-2", .name = "describe_view", .text = "A \"red\" mug."},
+        {.id = "fc-3", .name = "wait"},
+    };
+    char *json = live_proto_build_tool_response(results, 2);
     cJSON *root = cJSON_Parse(json);
     ASSERT(root != NULL);
+    ASSERT(cJSON_GetArraySize(PATH(root, "tool_response", "functionResponses")) == 2);
     cJSON *fr = cJSON_GetArrayItem(PATH(root, "tool_response", "functionResponses"), 0);
     ASSERT(strcmp(cJSON_GetStringValue(PATH(fr, "id")), "fc-2") == 0);
     ASSERT(strcmp(cJSON_GetStringValue(PATH(fr, "name")), "describe_view") == 0);
@@ -266,17 +339,9 @@ static void test_tool_result_carries_text_and_is_not_silent(void)
     ASSERT(PATH(fr, "scheduling") == NULL);
     cJSON_Delete(root);
     free(json);
-    ASSERT(live_proto_build_tool_result("fc-2", "x", NULL) == NULL);
-    ASSERT(live_proto_build_tool_result(NULL, "x", "ok") == NULL);
 }
 
 /* --------------------------------------------------------------- parser */
-
-typedef struct {
-    uint8_t buf[64];
-    size_t len;
-    bool fail;
-} sink_acc_t;
 
 static bool sink(const uint8_t *data, size_t len, void *ctx)
 {
@@ -394,9 +459,9 @@ static void test_parse_tool_call(void)
     ASSERT(parse("{\"toolCall\":{\"functionCalls\":[{\"id\":\"fc-9\",\"name\":\"wait\","
                  "\"args\":{}}]}}",
                  &m, NULL) == 0);
-    ASSERT(m.tool_call);
-    ASSERT(strcmp(m.tool_id, "fc-9") == 0 && strcmp(m.tool_name, "wait") == 0);
-    ASSERT(m.tool_arg[0] == '\0');
+    ASSERT(m.tool_count == 1);
+    ASSERT(strcmp(m.tools[0].id, "fc-9") == 0 && strcmp(m.tools[0].name, "wait") == 0);
+    ASSERT(m.tools[0].arg[0] == '\0');
 }
 
 static void test_parse_tool_call_argument(void)
@@ -405,16 +470,16 @@ static void test_parse_tool_call_argument(void)
     ASSERT(parse("{\"toolCall\":{\"functionCalls\":[{\"id\":\"fc-3\",\"name\":\"look\","
                  "\"args\":{\"direction\":\"left\"}}]}}",
                  &m, NULL) == 0);
-    ASSERT(strcmp(m.tool_name, "look") == 0 && strcmp(m.tool_arg, "left") == 0);
+    ASSERT(strcmp(m.tools[0].name, "look") == 0 && strcmp(m.tools[0].arg, "left") == 0);
     ASSERT(parse("{\"toolCall\":{\"functionCalls\":[{\"id\":\"fc-4\","
                  "\"name\":\"describe_view\",\"args\":{\"question\":\"what colour?\"}}]}}",
                  &m, NULL) == 0);
-    ASSERT(strcmp(m.tool_arg, "what colour?") == 0);
+    ASSERT(strcmp(m.tools[0].arg, "what colour?") == 0);
     /* A number is not a string argument. */
     ASSERT(parse("{\"toolCall\":{\"functionCalls\":[{\"id\":\"fc-5\",\"name\":\"look\","
                  "\"args\":{\"direction\":7}}]}}",
                  &m, NULL) == 0);
-    ASSERT(m.tool_arg[0] == '\0');
+    ASSERT(m.tools[0].arg[0] == '\0');
 }
 
 static void test_parse_go_away_and_usage(void)
@@ -478,6 +543,9 @@ int main(void)
     test_run("parse truncates on UTF-8 boundary",
              test_parse_truncates_long_text_on_a_utf8_boundary);
     test_run("parse tool call", test_parse_tool_call);
+    test_run("setup with memory tools", test_setup_with_memory_tools_declares_remember_and_forget);
+    test_run("parse several calls", test_parse_several_calls_with_memory_arguments);
+    test_run("parse calls past the cap", test_parse_counts_calls_past_the_cap);
     test_run("parse tool call argument", test_parse_tool_call_argument);
     test_run("setup with body tools", test_setup_with_body_tools_declares_look_stop_describe);
     test_run("tool result with text", test_tool_result_carries_text_and_is_not_silent);

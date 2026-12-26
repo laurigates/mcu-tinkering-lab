@@ -52,6 +52,8 @@
 #include "live_proto.h"
 #include "live_session_core.h"
 #include "live_tools_core.h"
+#include "memory_store.h"
+#include "memory_voice_core.h"
 #include "mic_pdm.h"
 #include "model_select.h"
 #include "sdkconfig.h"
@@ -118,7 +120,8 @@ static volatile bool s_stop_requested;
 
 static SemaphoreHandle_t s_lock;
 static EventGroupHandle_t s_events;
-static live_session_t s_core;
+/** In PSRAM with the parsed message: together about 7 kB. */
+static EXT_RAM_BSS_ATTR live_session_t s_core;
 static live_rx_t s_rx;
 
 /** A finished spoken turn, handed from the WebSocket task to the voice-turn
@@ -230,7 +233,7 @@ static void down_abort(downstream_t *d)
 
 static void handle_message(const char *json, size_t len)
 {
-    live_server_msg_t m;
+    static EXT_RAM_BSS_ATTR live_server_msg_t m; /* the WebSocket task only; off its stack */
     if (live_proto_parse_server(json, len, &m, pcm_sink, &s_down) != 0) {
         ESP_LOGW(TAG, "unparseable server message (%u B): %.120s", (unsigned)len, json);
         return;
@@ -243,7 +246,12 @@ static void handle_message(const char *json, size_t len)
         ESP_LOGW(TAG, "playback ring stalled — reply truncated");
     }
     if (m.input_text[0]) {
-        ESP_LOGI(TAG, "heard: \"%s\"", m.input_text);
+        /* Debug, like `said:` below: INFO lines reach GlitchTip with a crash
+         * and the broker with the log (ADR-047 §7). `voice` shows the words. */
+        ESP_LOGD(TAG, "heard: \"%s\"", m.input_text);
+    }
+    if (m.tools_dropped) {
+        ESP_LOGW(TAG, "%u tool call(s) over the cap, not answered", (unsigned)m.tools_dropped);
     }
     if (m.go_away) {
         ESP_LOGW(TAG, "goAway: %u ms left — closing", (unsigned)m.go_away_ms);
@@ -369,14 +377,17 @@ static bool chunk_is_speech(const int16_t *pcm, size_t n, int16_t floor_db, uint
 static void turn_bookkeeping(const char *text, const char *heard)
 {
     const uint32_t t = now_ms();
-    ESP_LOGI(TAG, "said: \"%s\"", text);
+    ESP_LOGI(TAG, "turn: heard %u B, said %u B", (unsigned)strlen(heard), (unsigned)strlen(text));
+    ESP_LOGD(TAG, "said: \"%s\"", text);
     if (text[0] != '\0') {
         /* The words and the answer they got, for the planner and the next
          * session (ADR-043 step 2). Only an answered turn: words the model
          * met with `wait` are never recorded. */
         context_note(CONTEXT_HEARD, heard);
         context_note(CONTEXT_SAID_LIVE, text);
-        voice_history_record(text, t);
+        /* Not voice_history_record(): the old voice turn sends its history
+         * beside a camera frame, and this answer can quote a told fact
+         * (ADR-047 §2). */
         dialogue_style_note_spoken(text);
         /* The model answered (a `wait` turn has no transcript): a person is
          * talking to the robot. Extends the attended window within its cap
@@ -482,27 +493,93 @@ static void tool_describe(const char *question, char *result, size_t cap)
     }
 }
 
+/* ---------------------------------------------------------- memory tools */
+
+/** How long a memory call waits for the first transcript. The API orders tool
+ *  calls and transcripts independently, so the words can come after the call. */
+#define LIVE_TRANSCRIPT_WAIT_MS 1500u
+
+/** The tools are declared: memory was on and mounted when the session opened. */
+static bool s_memory_tools;
+static memory_session_t s_memory; /* voice-turn task only */
+
+static bool wait_for_transcript(void)
+{
+    const uint32_t asked = now_ms();
+    for (;;) {
+        xSemaphoreTake(s_lock, portMAX_DELAY);
+        const bool heard = s_core.heard_any;
+        xSemaphoreGive(s_lock);
+        if (heard || now_ms() - asked >= LIVE_TRANSCRIPT_WAIT_MS) {
+            return heard;
+        }
+        vTaskDelay(pdMS_TO_TICKS(50));
+    }
+}
+
+/* ------------------------------------------------------------- tool calls */
+
+/** Longest tool answer: a description, or a fact in its sentence. */
+#define LIVE_TOOL_RESULT_MAX (LIVE_DESCRIBE_MAX + 16)
+
 /**
- * Carry out a body tool on the voice task (ADR-043 step 3) and build its
- * response. Look and stop write look-only or stop goals through goal_state,
- * under the reactive executor's reflexes; describe blocks for one ER request.
- * @return malloc'd tool_response JSON, or NULL for a tool this is not.
+ * Carry out one call on the voice task. Look and stop write look-only or stop
+ * goals through goal_state, under the reactive executor's reflexes (ADR-043
+ * step 3); describe blocks for one ER request; remember and forget edit the
+ * told facts (ADR-047 §4).
+ * @return false for `wait` and for a tool this session did not declare.
  */
-static char *run_body_tool(const char *id, const char *name, const char *arg)
+static bool run_tool(const live_tool_call_t *call, char *result, size_t cap)
+{
+    if (LIVE_BODY_TOOLS && strcmp(call->name, LIVE_TOOL_LOOK) == 0) {
+        tool_look(call->arg, result, cap);
+    } else if (LIVE_BODY_TOOLS && strcmp(call->name, LIVE_TOOL_STOP) == 0) {
+        tool_stop(result, cap);
+    } else if (LIVE_BODY_TOOLS && strcmp(call->name, LIVE_TOOL_DESCRIBE) == 0) {
+        tool_describe(call->arg, result, cap);
+    } else if (s_memory_tools && strcmp(call->name, LIVE_TOOL_REMEMBER) == 0) {
+        memory_store_voice_remember(&s_memory, call->about, call->arg, wait_for_transcript(),
+                                    result, cap);
+    } else if (s_memory_tools && strcmp(call->name, LIVE_TOOL_FORGET) == 0) {
+        memory_store_voice_forget(&s_memory, call->note_id, wait_for_transcript(), result, cap);
+    } else {
+        return false;
+    }
+    return true;
+}
+
+/** Run the calls in order and answer them in one message. @return the send. */
+static bool answer_tools(esp_websocket_client_handle_t client, const live_tool_call_t *calls,
+                         size_t n)
 {
     /* Off the stack: the voice-turn task is 8 kB and the describe path runs
      * TLS on it. Only this task calls here. */
-    static EXT_RAM_BSS_ATTR char result[LIVE_DESCRIBE_MAX + 16];
-    if (strcmp(name, LIVE_TOOL_LOOK) == 0) {
-        tool_look(arg, result, sizeof(result));
-    } else if (strcmp(name, LIVE_TOOL_STOP) == 0) {
-        tool_stop(result, sizeof(result));
-    } else if (strcmp(name, LIVE_TOOL_DESCRIBE) == 0) {
-        tool_describe(arg, result, sizeof(result));
-    } else {
-        return NULL;
+    static EXT_RAM_BSS_ATTR char texts[LIVE_PROTO_TOOL_CALLS_MAX][LIVE_TOOL_RESULT_MAX];
+    live_tool_result_t results[LIVE_PROTO_TOOL_CALLS_MAX];
+    bool ran = false;
+    for (size_t i = 0; i < n; i++) {
+        const bool did = run_tool(&calls[i], texts[i], sizeof(texts[i]));
+        ran = ran || did;
+        results[i] = (live_tool_result_t){
+            .id = calls[i].id, .name = calls[i].name, .text = did ? texts[i] : NULL};
+        if (strcmp(calls[i].name, LIVE_PROTO_WAIT_TOOL) == 0) {
+            /* A normal outcome, not a misfire: the model judged that no
+             * reaction was needed. Counted on the `live:` line only, not as
+             * an ignored voice turn, whose count means "trigger too loose". */
+            ESP_LOGI(TAG, "wait (no reaction needed)");
+        }
     }
-    return live_proto_build_tool_result(id, name, result);
+    if (ran) {
+        /* describe may have held the loop for seconds: the idle close counts
+         * from the answer, not from the question. */
+        xSemaphoreTake(s_lock, portMAX_DELAY);
+        live_session_tool_done(&s_core, now_ms());
+        xSemaphoreGive(s_lock);
+    }
+    char *resp = live_proto_build_tool_response(results, n);
+    const bool ok = resp && send_text(client, resp, strlen(resp));
+    free(resp);
+    return ok;
 }
 
 static char *build_setup(void)
@@ -522,22 +599,27 @@ static char *build_setup(void)
     static EXT_RAM_BSS_ATTR char
         lines[CONTEXT_CLAUSE_MAX]; /* voice-turn task only; off its stack */
     if (context_lines(lines, sizeof(lines)) > 0u) {
-        static const char k_head[] =
+        instruction = voice_history_append(
+            instruction,
             "\nSaid near you in the last few minutes, oldest first (for context; do not "
-            "repeat it back): ";
-        const size_t len = strlen(instruction);
-        char *grown = realloc(instruction, len + sizeof(k_head) + strlen(lines));
-        if (grown != NULL) {
-            instruction = grown;
-            memcpy(instruction + len, k_head, sizeof(k_head));
-            strcat(instruction, lines);
-            ESP_LOGI(TAG, "setup carries recent context: %s", lines);
-        }
+            "repeat it back): ");
+        instruction = voice_history_append(instruction, lines);
+        /* Its length only: what people said must not reach GlitchTip with the
+         * last log lines (ADR-047 §7). `voice` prints the lines. */
+        ESP_LOGI(TAG, "setup carries recent context (%u B)", (unsigned)strlen(lines));
     }
+    /* What people told him in earlier conversations (ADR-047 §5). */
+    static EXT_RAM_BSS_ATTR char memory[MEMORY_CLAUSE_MAX]; /* voice-turn task only */
+    memset(&s_memory, 0, sizeof(s_memory));
+    s_memory_tools = memory_store_voice_clause(&s_memory, memory, sizeof(memory));
+    instruction = voice_history_append(instruction, s_memory_tools ? memory : MEMORY_NO_STORE_LINE);
+    ESP_LOGI(TAG, "setup carries %u told fact(s), %u B%s", (unsigned)s_memory.known_count,
+             (unsigned)strlen(memory), s_memory_tools ? "" : " (memory off or not mounted)");
     /* CONFIG_ROBOCAR_MODEL_LIVE, or the `model-live` flag (model_select.h). */
     char model[MODEL_ID_MAX];
     model_select_get(MODEL_ROLE_LIVE, model, sizeof(model));
-    char *setup = live_proto_build_setup(model, voice, instruction, LIVE_BODY_TOOLS);
+    char *setup =
+        live_proto_build_setup(model, voice, instruction, LIVE_BODY_TOOLS, s_memory_tools);
     free(instruction);
     return setup;
 }
@@ -649,6 +731,7 @@ esp_err_t live_session_run(const char *api_key)
     voice_turn_get_endpoint(NULL, &margin_db, NULL, NULL);
     live_end_t end = LIVE_END_ERROR;
     uint32_t speech_chunks = 0;
+    uint32_t asks = 0; /* live_session_t.asks as last seen */
 
     /* The microphone first, then the handshake. The handshake runs on the
      * client's task, above this one and the ambient listener on core 1, and
@@ -765,11 +848,8 @@ esp_err_t live_session_run(const char *api_key)
         }
         const bool playing = audio_player_is_active();
 
-        char tool_id[LIVE_PROTO_TOOL_ID_MAX] = {0};
-        char tool_name[LIVE_PROTO_TOOL_NAME_MAX] = {0};
-        static EXT_RAM_BSS_ATTR char
-            tool_arg[LIVE_PROTO_TOOL_ARG_MAX]; /* this task only; off its stack */
-        tool_arg[0] = '\0';
+        static EXT_RAM_BSS_ATTR live_tool_call_t
+            calls[LIVE_PROTO_TOOL_CALLS_MAX]; /* this task only; off its stack */
         bool turn_done = false;
 
         xSemaphoreTake(s_lock, portMAX_DELAY);
@@ -782,12 +862,8 @@ esp_err_t live_session_run(const char *api_key)
         }
         const bool allowed = got > 0 && live_session_upstream_allowed(&s_core, playing, t,
                                                                       stamp.playing, stamp.end_ms);
-        if (s_core.tool_pending) {
-            memcpy(tool_id, s_core.tool_id, sizeof(tool_id));
-            memcpy(tool_name, s_core.tool_name, sizeof(tool_name));
-            memcpy(tool_arg, s_core.tool_arg, sizeof(tool_arg));
-            live_session_tool_sent(&s_core);
-        }
+        const size_t n_calls = live_session_take_tools(&s_core, calls);
+        const uint32_t asks_now = s_core.asks;
         if (s_turn_done) {
             memcpy(said, s_turn_done_text, sizeof(s_said));
             memcpy(s_heard, s_turn_done_heard, sizeof(s_heard));
@@ -809,26 +885,12 @@ esp_err_t live_session_run(const char *api_key)
         }
         was_allowed = allowed;
 
-        if (ok && tool_id[0] != '\0') {
-            char *resp = LIVE_BODY_TOOLS ? run_body_tool(tool_id, tool_name, tool_arg) : NULL;
-            // cppcheck-suppress knownConditionTrueFalse // always NULL only without LIVE_BODY_TOOLS
-            if (resp) {
-                /* describe may have held this loop for seconds: the idle
-                 * close counts from the answer, not from the question. */
-                xSemaphoreTake(s_lock, portMAX_DELAY);
-                live_session_tool_done(&s_core, now_ms());
-                xSemaphoreGive(s_lock);
-            } else {
-                resp = live_proto_build_tool_response(tool_id, tool_name);
-            }
-            ok = resp && send_text(client, resp, strlen(resp));
-            free(resp);
-            if (strcmp(tool_name, LIVE_PROTO_WAIT_TOOL) == 0) {
-                /* A normal outcome, not a misfire: the model judged that no
-                 * reaction was needed. Counted on the `live:` line only, not as
-                 * an ignored voice turn, whose count means "trigger too loose". */
-                ESP_LOGI(TAG, "wait (no reaction needed)");
-            }
+        if (asks_now != asks) {
+            asks = asks_now;
+            memory_voice_new_ask(&s_memory);
+        }
+        if (ok && n_calls > 0) {
+            ok = answer_tools(client, calls, n_calls);
         }
         if (turn_done) {
             turn_bookkeeping(said, s_heard);

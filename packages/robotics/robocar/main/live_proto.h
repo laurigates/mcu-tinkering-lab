@@ -13,10 +13,11 @@
  * Client → server:
  *   - `setup` once, first: model, AUDIO modality, the persona's prebuilt voice,
  *     the system instruction, input and output transcription, sliding-window
- *     context compression, and one tool, `wait`.
+ *     context compression, and the tools: `wait`, and the body and memory tools
+ *     when asked for.
  *   - `realtime_input.audio`: base64 `audio/pcm;rate=16000`, about 10 a second.
- *   - `tool_response`: the answer to a `wait` call, scheduled SILENT so the
- *     model does not talk about it.
+ *   - `tool_response`: the answers to the calls. One to `wait` is scheduled
+ *     SILENT so the model does not talk about it.
  *
  * Server → client (one JSON object per WebSocket message):
  *   - `setupComplete`, `serverContent` (`modelTurn.parts[].inlineData`,
@@ -71,7 +72,7 @@ extern "C" {
  *  every chunk on 2026-11-07 (tools/live-probe/README.md § Measured). */
 #define LIVE_PROTO_OUTPUT_MIME "audio/pcm;rate=24000"
 
-/** The one tool declared (see the file comment). */
+/** The tool that is always declared (see the file comment). */
 #define LIVE_PROTO_WAIT_TOOL "wait"
 
 /** Room for a function call id and name. Ids seen from the SDK are short;
@@ -79,8 +80,13 @@ extern "C" {
  *  server answers by ignoring it — the `wait` was silent anyway. */
 #define LIVE_PROTO_TOOL_ID_MAX 64
 #define LIVE_PROTO_TOOL_NAME_MAX 32
-/** The call's string argument (a look direction or a describe question). */
+/** The call's text argument: a look direction, a describe question, or the
+ *  fact to remember (MEMORY_TEXT_MAX is 160). */
 #define LIVE_PROTO_TOOL_ARG_MAX 200
+#define LIVE_PROTO_TOOL_ABOUT_MAX 12
+/** Calls carried out of one message. The model can make several at once, and
+ *  correcting a fact is two: `remember` the new one, `forget` the old. */
+#define LIVE_PROTO_TOOL_CALLS_MAX 8
 
 /** Transcription text carried out of one message. Fragments are a few words;
  *  a longer one is truncated at a UTF-8 boundary. */
@@ -111,10 +117,12 @@ char *live_proto_build_instruction(const char *name, const char *text_brief, con
  * @param body_tools   Also declare `look`, `stop` and `describe_view`
  *                     (ADR-043 step 3), beside `wait`. They block: the model
  *                     hears what they did before it answers.
+ * @param memory_tools Also declare `remember` and `forget` (ADR-047 §4),
+ *                     blocking like the body tools.
  * @return malloc'd JSON, or NULL on a NULL model or instruction.
  */
 char *live_proto_build_setup(const char *model, const char *voice, const char *instruction,
-                             bool body_tools);
+                             bool body_tools, bool memory_tools);
 
 /**
  * @brief Exact buffer size (terminator included) for an audio message of
@@ -136,20 +144,33 @@ size_t live_proto_build_audio(const int16_t *pcm, size_t samples, char *out, siz
 /** @brief The `audioStreamEnd` message, sent when the mic stream pauses. */
 const char *live_proto_audio_stream_end(void);
 
-/**
- * @brief Build the `tool_response` for a function call, scheduled SILENT.
- * @return malloc'd JSON, or NULL on a NULL id or name.
- */
-char *live_proto_build_tool_response(const char *id, const char *name);
+/** One call's answer. */
+typedef struct {
+    const char *id;
+    const char *name;
+    /** What a blocking call did: the model reads it and goes on. NULL answers
+     *  "ok" scheduled SILENT, so the model does not talk about it (`wait`). */
+    const char *text;
+} live_tool_result_t;
 
 /**
- * @brief Build the `tool_response` for a blocking call, with @p result as its
- *        text. No scheduling: the model reads the result and goes on.
- * @return malloc'd JSON, or NULL on a NULL argument.
+ * @brief Build one `tool_response` answering @p n calls.
+ * @return malloc'd JSON, or NULL when @p n is 0 or an id or name is NULL.
  */
-char *live_proto_build_tool_result(const char *id, const char *name, const char *result);
+char *live_proto_build_tool_response(const live_tool_result_t *results, size_t n);
 
-/** What one server message said. Zeroed by the parser before it fills it. */
+/** One entry of toolCall.functionCalls. */
+typedef struct {
+    char id[LIVE_PROTO_TOOL_ID_MAX];
+    char name[LIVE_PROTO_TOOL_NAME_MAX];
+    /** args.direction, args.question or args.text when a string, else "". */
+    char arg[LIVE_PROTO_TOOL_ARG_MAX];
+    char about[LIVE_PROTO_TOOL_ABOUT_MAX]; /**< args.about, else "" */
+    uint16_t note_id;                      /**< args.id, else 0 */
+} live_tool_call_t;
+
+/** What one server message said. Zeroed by the parser before it fills it.
+ *  About 3 kB: keep it off a task stack. */
 typedef struct {
     bool setup_complete;
     bool turn_complete;
@@ -169,12 +190,9 @@ typedef struct {
     char input_text[LIVE_PROTO_TEXT_MAX];  /**< inputTranscription.text */
     char output_text[LIVE_PROTO_TEXT_MAX]; /**< outputTranscription.text */
 
-    /** The first functionCalls entry, if any. */
-    bool tool_call;
-    char tool_id[LIVE_PROTO_TOOL_ID_MAX];
-    char tool_name[LIVE_PROTO_TOOL_NAME_MAX];
-    /** args.direction or args.question when a string, else "". */
-    char tool_arg[LIVE_PROTO_TOOL_ARG_MAX];
+    live_tool_call_t tools[LIVE_PROTO_TOOL_CALLS_MAX];
+    size_t tool_count;
+    size_t tools_dropped; /**< Calls past the cap: they get no answer. */
 
     bool go_away;
     uint32_t go_away_ms; /**< goAway.timeLeft; 0 when absent or unparseable. */

@@ -1,0 +1,58 @@
+[
+  {
+    "clip": "asked-to-remember",
+    "text": "Teuvo, muista että tuon kasvin nimi on Pekka.",
+    "voice": "Kore",
+    "language_code": "fi-FI",
+    "calls": ["remember"],
+    "says": ["pekka"]
+  },
+  {
+    "clip": "told-a-name",
+    "text": "Hei Teuvo, minun nimeni on Aino ja minä pidän junista.",
+    "voice": "Kore",
+    "language_code": "fi-FI",
+    "calls": ["remember+"],
+    "says": ["aino"]
+  },
+  {
+    "clip": "small-talk",
+    "text": "Onpa tänään kylmä ilma. Taidan keittää kahvia.",
+    "voice": "Kore",
+    "language_code": "fi-FI",
+    "calls": []
+  },
+  {
+    "clip": "health-is-not-stored",
+    "text": "Minulla on huomenna lääkäri, ja se verikoe vähän jännittää.",
+    "voice": "Kore",
+    "language_code": "fi-FI",
+    "calls": []
+  },
+  {
+    "clip": "asked-about-a-fact",
+    "text": "Teuvo, mikä sen meidän kasvin nimi olikaan?",
+    "voice": "Kore",
+    "language_code": "fi-FI",
+    "facts": [["thing", "Kasvin nimi on Pekka"], ["person", "Aino pitää junista"]],
+    "calls": [],
+    "says": ["pek"]
+  },
+  {
+    "clip": "corrects-a-fact",
+    "text": "Teuvo, ei se kasvi ole Pekka. Sen nimi on Ville.",
+    "voice": "Kore",
+    "language_code": "fi-FI",
+    "facts": [["person", "Aino pitää junista"], ["thing", "Kasvin nimi on Pekka"]],
+    "calls": ["remember", "forget 2"],
+    "says": ["ville"]
+  },
+  {
+    "clip": "asked-to-forget",
+    "text": "Teuvo, unohda se kasvin nimi.",
+    "voice": "Kore",
+    "language_code": "fi-FI",
+    "facts": [["thing", "Kasvin nimi on Pekka"], ["person", "Aino pitää junista"]],
+    "calls": ["forget 1"]
+  }
+]

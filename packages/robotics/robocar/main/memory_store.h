@@ -15,6 +15,7 @@
 
 #include "esp_err.h"
 #include "memory_core.h"
+#include "memory_voice_core.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -45,6 +46,19 @@ bool memory_store_enabled(void);
 
 /** Set the switch, for this boot and in NVS. Not from a PSRAM-stack task. */
 esp_err_t memory_store_set_enabled(bool enabled);
+
+/** The facts as a voice conversation's instruction carries them
+ *  (memory_voice_clause()). @p session may be NULL.
+ *  @return false, with @p out empty, while memory is off or unavailable: then
+ *  the conversation can store nothing either. */
+bool memory_store_voice_clause(memory_session_t *session, char *out, size_t cap);
+
+/** The Live session's `remember` and `forget` (memory_voice_core.h), logged by
+ *  id. Touch no flash. */
+void memory_store_voice_remember(memory_session_t *session, const char *about, const char *text,
+                                 bool heard, char *result, size_t cap);
+void memory_store_voice_forget(memory_session_t *session, uint16_t id, bool heard, char *result,
+                               size_t cap);
 
 /* ---- For quest_store.c's task only ---------------------------------------- */
 
