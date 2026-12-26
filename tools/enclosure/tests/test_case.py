@@ -595,3 +595,25 @@ def test_a_part_under_its_neighbours_slots_needs_none_of_its_own():
     alone = frame(piece(parts=[driver(), jack()], openings=["J1"], vents=["A1"]))
     tabs = case.lid_tabs(f)[1]
     assert case.vents(f, tabs) == case.vents(alone, tabs)
+
+
+def test_a_part_with_a_sliver_of_vent_is_refused():
+    """Review of #1475: slots of the parts named first left the integrated
+    carrier's pack fuse 6 % open, and any slot within the margin passed."""
+    fuse = Part("F1", "fp", "top", Rect(13, 31, 27, 35), above=1.0, height_source="t")
+    parts = [driver(Rect(12, 10, 28, 29.5)), fuse, jack()]
+    f = frame(piece(parts=parts, openings=["J1"], vents=["A1", "F1"], holes=[]))
+    with pytest.raises(case.EnclosureError, match=r"F1 is only \d+ % open.*earlier"):
+        case.box(f)
+    f.piece.vents = ["F1", "A1"]  # named first, it gets its own slots
+    slots = case.vents(f, case.lid_tabs(f)[1])
+    for ref in ("A1", "F1"):
+        assert case.vent_share(f, slots, ref) >= case.VENT_SHARE
+
+
+def test_overlapping_windows_count_once_as_inlet():
+    # Side by side, their windows overlap by 1 mm (two 1 mm margins, 1 mm gap).
+    j1 = Part("J1", "fp", "top", Rect(50, 6, 59, 18), above=5.0, height_source="t")
+    j2 = Part("J2", "fp", "top", Rect(50, 19, 59, 31), above=5.0, height_source="t")
+    f = frame(piece(parts=[j1, j2], openings=["J1", "J2"], holes=[]))
+    assert case.airflow(f)["inlet_mm2"] == pytest.approx(27 * 11.5, abs=0.5)

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from itertools import pairwise
 
 from build123d import (
     Align,
@@ -73,6 +74,9 @@ VENT_SLOT = 3.0
 VENT_MARGIN = 2.0
 VENT_LONGEST = 10 * MIN_WALL
 VENT_SHORTEST = 1.5 * VENT_SLOT
+# The least open share of a named part's courtyard. Full rows give 45 to 70 %;
+# a small part between two ribs or under a lid tab about 28 %.
+VENT_SHARE = 0.2
 
 
 @dataclass(frozen=True)
@@ -480,7 +484,7 @@ def vents(f: Frame, tabs: list[Tab]) -> list[Rect]:
     """The lid's vent slots in case coordinates: a row over each part in the
     piece's `vents`, each slot running the short way across the part, clear of
     the lip, the lid tabs, the lid windows and the slots of parts named before
-    it, which count as its own where they reach over it."""
+    it. Fails when less than VENT_SHARE of a part's courtyard ends up open."""
     if f.piece.vents and not f.piece.openings:
         raise EnclosureError(
             f"{f.piece.name}: vents {f.piece.vents} but no wall opening to let air in"
@@ -512,24 +516,59 @@ def vents(f: Frame, tabs: list[Tab]) -> list[Rect]:
             ]
             for s, e in _free_spans(lo, hi, spans):
                 row.append(Rect(s, a, e, b) if along_x else Rect(a, s, b, e))
-        # A neighbour's slots may already be over this part; they count.
-        reach = Rect(x0, y0, x1, y1)
-        if not any(s.overlaps(reach) for s in out + row):
-            raise EnclosureError(f"{f.piece.name}: no room for a vent over {ref}")
         out += row
         taken += [_grown(r, MIN_WALL) for r in row]
+    for ref in f.piece.vents:
+        # A neighbour's slots count: they may leave this part no room for its
+        # own because they are already over it.
+        share = vent_share(f, out, ref)
+        if share < VENT_SHARE:
+            raise EnclosureError(
+                f"{f.piece.name}: no room for a vent over {ref}: the lid above "
+                f"{ref} is only {100 * share:.0f} % open, under "
+                f"{100 * VENT_SHARE:.0f} %; name it earlier in vents"
+            )
     return out
+
+
+def vent_share(f: Frame, slots: list[Rect], ref: str) -> float:
+    """How much of a part's courtyard the slots open (their round ends counted
+    as square)."""
+    part = next(q for q in f.piece.parts if q.ref == ref)
+    x, y, w, h = f.rect(part.courtyard)
+    body = Rect(x, y, x + w, y + h)
+    shared = sum(
+        (min(s.x1, body.x1) - max(s.x0, body.x0))
+        * (min(s.y1, body.y1) - max(s.y0, body.y0))
+        for s in slots
+        if s.overlaps(body)
+    )
+    return shared / (w * h)
+
+
+def _open_area(ws: list[Window]) -> float:
+    """The area of the windows in one wall, overlaps counted once."""
+    cuts = sorted({v for w in ws for v in (w.lo, w.hi)})
+    total = 0.0
+    for a, b in pairwise(cuts):
+        at = -math.inf
+        for w in sorted((w for w in ws if w.lo <= a and b <= w.hi), key=lambda w: w.z0):
+            total += (b - a) * max(0.0, w.z1 - max(at, w.z0))
+            at = max(at, w.z1)
+    return total
 
 
 def airflow(f: Frame) -> dict[str, float]:
     """Open area of the box in mm²: its lid vents, and the cable windows that
     let air in (gross: the plugs and leads in them take some of it)."""
     wall_top, tabs = lid_tabs(f)
+    ws = windows(f, wall_top, closed=True)
     ends = (1 - math.pi / 4) * VENT_SLOT**2  # what a slot's round ends leave
     return {
         "vent_mm2": sum(s.width * s.height - ends for s in vents(f, tabs)),
         "inlet_mm2": sum(
-            (w.hi - w.lo) * (w.z1 - w.z0) for w in windows(f, wall_top, closed=True)
+            _open_area([w for w in ws if w.side == side])
+            for side in ("north", "south", "west", "east")
         ),
     }
 
