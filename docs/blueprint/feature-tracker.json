@@ -12,7 +12,7 @@
     "docs/requirements/PRD-016-build-cost-model.md",
     "docs/decisions/ADR-028-teuvo-connectivity-resilience.md"
   ],
-  "last_synced_at": "2026-11-09T20:02:29Z",
+  "last_synced_at": "2026-12-26T19:32:29Z",
   "features": [
     {
       "id": "FR-001",
@@ -36,7 +36,7 @@
       "prd": "PRD-001",
       "status": "active",
       "priority": "P1",
-      "notes": "robocar/status, robocar/events (ADR-033), remote commands; log forwarding open (#956); mDNS broker discovery proposed (ADR-034 §3)"
+      "notes": "robocar/status, robocar/events (ADR-033), remote commands; log lines forwarded over MQTT (#956, ADR-046); mDNS broker discovery proposed (ADR-034 §3)"
     },
     {
       "id": "FR-004",
@@ -146,7 +146,7 @@
       "id": "FR-017",
       "name": "Melody detector firmware (CV + ESP-DL + I2S)",
       "prd": "PRD-011",
-      "status": "planned",
+      "status": "in-progress",
       "priority": "P2",
       "notes": "XIAO ESP32-S3 Sense + MAX98357A; ROI classifier with INT8 CNN"
     },
@@ -154,7 +154,7 @@
       "id": "FR-018",
       "name": "Melody detector training pipeline",
       "prd": "PRD-011",
-      "status": "planned",
+      "status": "in-progress",
       "priority": "P2",
       "notes": "PyTorch + ESP-PPQ; programmatic + diffusion synthetic data"
     },
@@ -170,7 +170,7 @@
       "id": "FR-020",
       "name": "1:1 printable perfboard drawing",
       "prd": "PRD-013",
-      "status": "planned",
+      "status": "active",
       "priority": "P1",
       "notes": "perfboard-print.svg: mm-true, corner marks, 50 mm scale bar"
     },
@@ -178,7 +178,7 @@
       "id": "FR-021",
       "name": "Perfboard continuity checklist",
       "prd": "PRD-013",
-      "status": "planned",
+      "status": "active",
       "priority": "P1",
       "notes": "continuity.md from the netlist; rail isolation pairs"
     },
@@ -186,7 +186,7 @@
       "id": "FR-022",
       "name": "Copper-foil test board",
       "prd": "PRD-013",
-      "status": "planned",
+      "status": "in-progress",
       "priority": "P2",
       "notes": "Portrait 2 knife-cut single-layer test board; bench results go in PRD-013"
     },
@@ -210,7 +210,7 @@
       "id": "FR-025",
       "name": "Order facts downlink and gated phrasing",
       "prd": "PRD-014",
-      "status": "planned",
+      "status": "in-progress",
       "priority": "P2",
       "notes": "Facts JSON with seq and concierge status LWT; model sees codes only; __ORDER__ templates; sentence filter; truncation fixes first (#853)"
     },
@@ -218,7 +218,7 @@
       "id": "FR-026",
       "name": "Teuvo concierge service",
       "prd": "PRD-014",
-      "status": "planned",
+      "status": "in-progress",
       "priority": "P2",
       "notes": "packages/robotics/robocar/concierge: order state, fee table, phone gate, dispatch, order page (#854)"
     },
@@ -226,7 +226,7 @@
       "id": "FR-027",
       "name": "Upgrade payment rail",
       "prd": "PRD-014",
-      "status": "planned",
+      "status": "in-progress",
       "priority": "P2",
       "notes": "Stripe sandbox, then per-order Payment Link; PAID only by Lauri or a verified webhook (#854)"
     },
@@ -234,7 +234,7 @@
       "id": "FR-028",
       "name": "Gated planning workflow",
       "prd": "PRD-014",
-      "status": "planned",
+      "status": "in-progress",
       "priority": "P2",
       "notes": "teuvo-plan.yml: environment approval on main, OIDC federation, path-scoped Claude job + fixed PR job, draft PR (#855)"
     },
@@ -242,7 +242,7 @@
       "id": "FR-029",
       "name": "Upgrade-plan template",
       "prd": "PRD-014",
-      "status": "planned",
+      "status": "in-progress",
       "priority": "P2",
       "notes": "packages/robotics/robocar/upgrades/<code>-<slug>/: parts, cost.csv, gate table, renders (#855)"
     },
@@ -250,7 +250,7 @@
       "id": "FR-030",
       "name": "Upgrade link hand-off",
       "prd": "PRD-014",
-      "status": "planned",
+      "status": "in-progress",
       "priority": "P3",
       "notes": "Printed per-robot QR sticker + spoken order code; OLED QR later"
     },
@@ -306,7 +306,7 @@
       "id": "FR-037",
       "name": "Teuvo network list with scan-and-pick",
       "prd": "ADR-028",
-      "status": "planned",
+      "status": "in-progress",
       "priority": "P1",
       "notes": "Up to 8 networks in NVS; all-channel scan; serial wifi commands; home flag gates MQTT (#848)"
     },
@@ -370,7 +370,7 @@
       "id": "FR-045",
       "name": "Source records with tariff code and origin",
       "prd": "PRD-016",
-      "status": "planned",
+      "status": "in-progress",
       "priority": "P1",
       "notes": "Reuses the registry buy field; currency, quote date, lead time"
     },
@@ -433,9 +433,9 @@
   ],
   "summary": {
     "total": 52,
-    "active": 14,
-    "planned": 35,
-    "in_progress": 1,
+    "active": 16,
+    "planned": 22,
+    "in_progress": 12,
     "blocked": 0,
     "deprecated": 2
   }
