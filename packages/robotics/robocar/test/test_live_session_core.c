@@ -222,6 +222,27 @@ static void test_heard_any_needs_words_and_outlives_a_wait(void)
     ASSERT(!s.heard_any);
 }
 
+/* A turnComplete alone is not a new ask: the model may call `forget` for the
+ * same words in its next turn. */
+static void test_an_ask_begins_with_words_after_a_turn(void)
+{
+    live_session_t s;
+    live_session_begin(&s, &k_cfg, 0);
+    live_server_msg_t h = {0};
+    snprintf(h.input_text, sizeof(h.input_text), "hei");
+    live_session_note_server(&s, &h, 10);
+    live_session_note_server(&s, &h, 20);
+    ASSERT(s.asks == 0);
+    live_server_msg_t done = {0};
+    done.turn_complete = true;
+    live_session_note_server(&s, &done, 30);
+    live_session_note_server(&s, &done, 40);
+    ASSERT(s.asks == 0);
+    live_session_note_server(&s, &h, 50);
+    live_session_note_server(&s, &h, 60);
+    ASSERT(s.asks == 1);
+}
+
 static void test_wait_queues_a_silent_tool_response(void)
 {
     live_session_t s;
@@ -517,6 +538,7 @@ int main(void)
     test_run("turnComplete without audio", test_turn_complete_without_audio_is_not_a_spoken_turn);
     test_run("wait queues a SILENT response", test_wait_queues_a_silent_tool_response);
     test_run("every waiting call is kept in order", test_every_waiting_call_is_kept_in_order);
+    test_run("an ask begins after a turn", test_an_ask_begins_with_words_after_a_turn);
     test_run("heard_any needs words", test_heard_any_needs_words_and_outlives_a_wait);
     test_run("unknown tool answered, not a wait", test_unknown_tool_is_answered_but_not_a_wait);
     test_run("body tool keeps its argument",

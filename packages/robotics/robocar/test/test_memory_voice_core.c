@@ -205,7 +205,58 @@ static void a_correction_stores_the_new_and_forgets_the_old(void)
     ASSERT(remember("thing", "Kasvin nimi on Ville").id == 2);
     ASSERT(forget(1).changed);
     ASSERT(s_mem.fact_count == 1 && strstr(s_mem.facts[0].text, "Ville") != NULL);
+    memory_voice_new_ask(&s_session);
     ASSERT(forget(2).changed); /* stored in this session, so known to it */
+}
+
+/* "pekka" to "Pekka" is the same words: the note is rewritten in place, and the
+ * forget that follows a correction names the same note. */
+static void a_correction_of_the_spelling_survives_its_forget(void)
+{
+    tell(MEMORY_ABOUT_THING, "kasvin nimi on pekka");
+    memory_voice_clause(&s_mem, &s_session, s_out, sizeof(s_out));
+    ASSERT(remember("thing", "Kasvin nimi on Pekka.").id == 1);
+    ASSERT(!forget(1).changed);
+    ASSERT(strstr(s_out, "Kept note #1") != NULL && strstr(s_out, "Pekka") != NULL);
+    ASSERT(s_mem.fact_count == 1 && strstr(s_mem.facts[0].text, "Pekka") != NULL);
+    memory_voice_new_ask(&s_session);
+    ASSERT(forget(1).changed); /* asked for later */
+}
+
+static void a_correction_that_was_not_stored_keeps_the_old_note(void)
+{
+    tell(MEMORY_ABOUT_THING, "Kasvin nimi on Pekka");
+    memory_voice_clause(&s_mem, &s_session, s_out, sizeof(s_out));
+    ASSERT(remember("thing", "one").changed && remember("thing", "two").changed);
+    ASSERT(remember("thing", "three").changed);
+    ASSERT(!remember("thing", "Kasvin nimi on Ville").changed);
+    ASSERT(!forget(1).changed);
+    ASSERT(strstr(s_out, "was not stored") != NULL);
+    ASSERT(memory_core_find(&s_mem, 1) != NULL);
+    memory_voice_new_ask(&s_session);
+    ASSERT(forget(1).changed);
+}
+
+static void a_retry_that_is_stored_lets_the_old_note_go(void)
+{
+    tell(MEMORY_ABOUT_THING, "Kasvin nimi on Pekka");
+    memory_voice_clause(&s_mem, &s_session, s_out, sizeof(s_out));
+    ASSERT(!remember("plant", "Kasvin nimi on Ville").changed);
+    ASSERT(!forget(1).changed);
+    ASSERT(remember("thing", "Kasvin nimi on Ville").changed);
+    ASSERT(forget(1).changed);
+}
+
+/* The other order: the deletion makes room for the new version. */
+static void a_correction_may_forget_first_at_the_cap(void)
+{
+    tell(MEMORY_ABOUT_THING, "Kasvin nimi on Pekka");
+    memory_voice_clause(&s_mem, &s_session, s_out, sizeof(s_out));
+    ASSERT(remember("thing", "one").changed && remember("thing", "two").changed);
+    ASSERT(remember("thing", "three").changed);
+    ASSERT(forget(1).changed);
+    ASSERT(remember("thing", "Kasvin nimi on Ville").changed);
+    ASSERT(!remember("thing", "four").changed);
 }
 
 /* The clause left a note out, so its number is unknown to the session. */
@@ -229,7 +280,13 @@ static void the_longest_fact_fits_its_answer(void)
     text[sizeof(text) - 1] = '\0';
     remember("person", text);
     ASSERT(strlen(s_out) < 336);
-    forget(1);
+    ASSERT(!forget(1).changed); /* kept: just written */
+    ASSERT(strlen(s_out) < 336);
+    memory_voice_new_ask(&s_session);
+    ASSERT(!remember("plant", "x").changed && !forget(1).changed); /* kept: not stored */
+    ASSERT(strlen(s_out) < 336);
+    memory_voice_new_ask(&s_session);
+    ASSERT(forget(1).changed);
     ASSERT(strlen(s_out) < 336);
 }
 
@@ -250,6 +307,10 @@ int main(void)
     RUN(memory_switched_off_mid_session_is_said);
     RUN(forget_takes_only_a_note_the_model_was_shown);
     RUN(a_correction_stores_the_new_and_forgets_the_old);
+    RUN(a_correction_of_the_spelling_survives_its_forget);
+    RUN(a_correction_that_was_not_stored_keeps_the_old_note);
+    RUN(a_retry_that_is_stored_lets_the_old_note_go);
+    RUN(a_correction_may_forget_first_at_the_cap);
     RUN(a_note_left_out_of_the_clause_cannot_be_forgotten);
     RUN(the_longest_fact_fits_its_answer);
     printf("\n=== %d tests passed ===\n", test_count);

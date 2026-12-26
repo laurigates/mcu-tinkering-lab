@@ -33,15 +33,19 @@ extern "C" {
     "\nYou cannot store anything for later conversations. If someone asks you to " \
     "remember or forget something, say that you cannot do it now; never promise it."
 
-/** Facts one Live session may store. */
+/** Facts one Live session may add. A forgotten note makes room for one. */
 #define MEMORY_STORES_PER_SESSION 3
 
 /** One Live session's view of the memory. Zero it when the session opens. */
 typedef struct {
     /** The notes the model has been shown, or has stored itself. */
     uint16_t known[MEMORY_FACTS_MAX + MEMORY_STORES_PER_SESSION];
+    /** Per known note: `remember` wrote it for this ask, so `forget` must not. */
+    bool written[MEMORY_FACTS_MAX + MEMORY_STORES_PER_SESSION];
     size_t known_count;
-    unsigned stored;
+    unsigned stored; /**< New facts, less the notes forgotten since. */
+    /** The ask's last `remember` was refused, so a correction would lose both. */
+    bool store_refused;
 } memory_session_t;
 
 /**
@@ -68,7 +72,8 @@ typedef struct {
  *
  * Refused with a reason for the model when @p m is NULL (memory off or not
  * mounted), when the session has heard no words, or when it has already stored
- * MEMORY_STORES_PER_SESSION facts. A repeat is not counted.
+ * MEMORY_STORES_PER_SESSION facts. A repeat is not counted, and it takes the
+ * new spelling under the old number.
  *
  * @param heard  The session has an input transcript.
  * @param result The tool's answer: the text as stored, to be said back.
@@ -82,9 +87,17 @@ memory_voice_did_t memory_voice_remember(memory_t *m, memory_session_t *session,
  *
  * Any other id is refused, even one in the store: the model has not seen that
  * note, so the number is a guess, and a deletion cannot be undone.
+ *
+ * A correction is a `remember` and a `forget` for one ask, so until the next it
+ * is also refused for the note that `remember` just wrote (the correction only
+ * changed the spelling) and after a `remember` that stored nothing.
  */
-memory_voice_did_t memory_voice_forget(memory_t *m, const memory_session_t *session, uint16_t id,
+memory_voice_did_t memory_voice_forget(memory_t *m, memory_session_t *session, uint16_t id,
                                        bool heard, char *result, size_t cap);
+
+/** The person has said something new (live_session_t.asks): a `forget` from now
+ *  on is a new wish, not the rest of a correction. */
+void memory_voice_new_ask(memory_session_t *session);
 
 #ifdef __cplusplus
 }

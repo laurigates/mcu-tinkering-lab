@@ -96,7 +96,11 @@ unsigned live_session_note_server(live_session_t *s, const live_server_msg_t *m,
     /* Before the audio: a message can carry the last words heard and the
      * first reply audio together, and those words belong to this reply. */
     if (m->input_text[0] != '\0') {
-        s->heard_any = s->heard_any || m->input_text[strspn(m->input_text, " \t\r\n")] != '\0';
+        if (m->input_text[strspn(m->input_text, " \t\r\n")] != '\0') {
+            s->heard_any = true;
+            s->asks += s->turn_over ? 1u : 0u;
+            s->turn_over = false;
+        }
         append_text(s->heard_text, sizeof(s->heard_text), m->input_text);
     }
     if (m->audio_parts > 0) {
@@ -113,6 +117,9 @@ unsigned live_session_note_server(live_session_t *s, const live_server_msg_t *m,
         append_text(s->turn_text, sizeof(s->turn_text), m->output_text);
     }
 
+    if (m->interrupted || m->turn_complete) {
+        s->turn_over = true;
+    }
     if (m->interrupted && s->model_speaking) {
         s->model_speaking = false;
         s->interrupts++;

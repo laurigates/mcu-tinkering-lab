@@ -385,7 +385,9 @@ static void turn_bookkeeping(const char *text, const char *heard)
          * met with `wait` are never recorded. */
         context_note(CONTEXT_HEARD, heard);
         context_note(CONTEXT_SAID_LIVE, text);
-        voice_history_record(text, t);
+        /* Not voice_history_record(): the old voice turn sends its history
+         * beside a camera frame, and this answer can quote a told fact
+         * (ADR-047 §2). */
         dialogue_style_note_spoken(text);
         /* The model answered (a `wait` turn has no transcript): a person is
          * talking to the robot. Extends the attended window within its cap
@@ -729,6 +731,7 @@ esp_err_t live_session_run(const char *api_key)
     voice_turn_get_endpoint(NULL, &margin_db, NULL, NULL);
     live_end_t end = LIVE_END_ERROR;
     uint32_t speech_chunks = 0;
+    uint32_t asks = 0; /* live_session_t.asks as last seen */
 
     /* The microphone first, then the handshake. The handshake runs on the
      * client's task, above this one and the ambient listener on core 1, and
@@ -860,6 +863,7 @@ esp_err_t live_session_run(const char *api_key)
         const bool allowed = got > 0 && live_session_upstream_allowed(&s_core, playing, t,
                                                                       stamp.playing, stamp.end_ms);
         const size_t n_calls = live_session_take_tools(&s_core, calls);
+        const uint32_t asks_now = s_core.asks;
         if (s_turn_done) {
             memcpy(said, s_turn_done_text, sizeof(s_said));
             memcpy(s_heard, s_turn_done_heard, sizeof(s_heard));
@@ -881,6 +885,10 @@ esp_err_t live_session_run(const char *api_key)
         }
         was_allowed = allowed;
 
+        if (asks_now != asks) {
+            asks = asks_now;
+            memory_voice_new_ask(&s_memory);
+        }
         if (ok && n_calls > 0) {
             ok = answer_tools(client, calls, n_calls);
         }

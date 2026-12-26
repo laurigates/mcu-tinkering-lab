@@ -298,15 +298,28 @@ What the text above left open or had differently:
   frame, so §2's reason for keeping facts from the planner applies to it too. §5
   first gave it the facts. An instruction not to guess who is in view would not
   have been a control, so the frame stays and the facts are left out.
-- **What is said can still reach a request with a frame.** The context ring
-  keeps the last lines of a Live conversation for up to 5 minutes, and the
-  planner reads them (ADR-043). An answer that quotes a fact is one of them.
+  A Live answer can quote a fact, so Live answers no longer go into the voice
+  history, which that turn sends as well. After a Live session it does not know
+  what Teuvo just said.
+- **What is said in Live can still reach a request with a frame**, in three
+  ways:
+  - The context ring gives the planner the last lines of the conversation for up
+    to 5 minutes (ADR-043).
+  - The planner's "you have already said these" list holds the last 5 lines
+    Teuvo spoke, Live answers included, however old they are.
+  - The Live model writes the question that `describe_view` sends with a frame,
+    and can put a name in it.
 - **A conversation that cannot store says so.** The old voice turn, and a Live
   session with memory off, are told to refuse a "remember this" instead of
   promising it.
 - **A correction is two calls**, `remember` and `forget`, often in one message.
   The firmware used to read only the first call of a message and would have left
   the model waiting for the other. Up to 8 calls are now answered together.
+- **A correction cannot lose both versions.** Until the person speaks again,
+  `forget` is refused for a note that `remember` just wrote (a changed capital
+  is the same words, so the note is rewritten under its old number) and after a
+  `remember` that stored nothing. Forgetting a note makes room for one more, so
+  a correction that forgets first also works after 3 facts.
 - **`forget` takes only a note this session was shown** in the clause or stored
   itself. Another id is a guess, and a deletion cannot be undone. The answer
   quotes the deleted text, so the person can tell it again.

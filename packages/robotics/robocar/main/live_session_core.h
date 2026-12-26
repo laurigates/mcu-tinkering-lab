@@ -116,6 +116,11 @@ typedef struct {
     /** Any input transcript has arrived in this session. Without one nothing
      *  shows that a person spoke, and no fact is stored (ADR-047 §4). */
     bool heard_any;
+    /** Times the person has begun to speak after a model turn ended. Not counted
+     *  at turnComplete: the model can go on calling tools for the same words in
+     *  its next turn. */
+    uint32_t asks;
+    bool turn_over; /**< The last model turn has ended and no words came since. */
 
     /** Calls waiting for live_session_take_tools(), in the order they came. */
     live_tool_call_t tools[LIVE_PROTO_TOOL_CALLS_MAX];

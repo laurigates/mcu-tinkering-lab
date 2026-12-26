@@ -20,6 +20,9 @@ broker yet (step 4).
 - **Refused:** a call in a session with no input transcript (it waits 1.5 s for
   one), a 4th new fact in one session, and `forget` for a note that session was
   not shown. Use `memory forget <id>` for those.
+- **A correction** is a `remember` and a `forget`. Until the person speaks again,
+  `forget` keeps a note that `remember` just wrote, and every note after a
+  `remember` that stored nothing. A forgotten note makes room for a new fact.
 - **Without the tools** (the old voice turn, or memory off) the instruction says
   that he cannot store anything, so he does not promise it.
 - The rules are in `memory_voice_core.c`; `memory_store_voice_*()` adds the lock

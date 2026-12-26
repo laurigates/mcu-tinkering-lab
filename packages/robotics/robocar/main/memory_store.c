@@ -169,8 +169,8 @@ void memory_store_voice_remember(memory_session_t *session, const char *about, c
     }
 }
 
-void memory_store_voice_forget(const memory_session_t *session, uint16_t id, bool heard,
-                               char *result, size_t cap)
+void memory_store_voice_forget(memory_session_t *session, uint16_t id, bool heard, char *result,
+                               size_t cap)
 {
     memory_t *m = lock_if_enabled();
     const memory_voice_did_t did = memory_voice_forget(m, session, id, heard, result, cap);
