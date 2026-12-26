@@ -100,6 +100,7 @@ class Piece:
     parts: list[Part]
     openings: list[str] = field(default_factory=list)
     lid_windows: list[str] = field(default_factory=list)
+    vents: list[str] = field(default_factory=list)  # hot parts: lid slots over them
     sides: dict[str, str] = field(default_factory=dict)  # an opening's wall, by ref
     mount_tabs: bool = True  # False for a piece held some other way (the cradle)
 
@@ -331,11 +332,14 @@ def load_pieces(project: Path, step: Path) -> list[Piece]:
         for p in inside:
             if p.above is None:
                 p.above = 0.0
-        named = set(spec.get("openings", [])) | set(spec.get("lid_windows", []))
+        named = {
+            r for k in ("openings", "lid_windows", "vents") for r in spec.get(k, [])
+        }
         unknown = sorted(named - {p.ref for p in inside})
         if unknown:
             raise EnclosureError(
-                f"{cfg_path}: piece {spec['name']}: openings {unknown} not on it"
+                f"{cfg_path}: piece {spec['name']}: openings, lid_windows or "
+                f"vents {unknown} not on it"
             )
         sides = dict(spec.get("sides", {}))
         stray = sorted(set(sides) - set(spec.get("openings", [])))
@@ -356,6 +360,7 @@ def load_pieces(project: Path, step: Path) -> list[Piece]:
                 parts=inside,
                 openings=list(spec.get("openings", [])),
                 lid_windows=list(spec.get("lid_windows", [])),
+                vents=list(spec.get("vents", [])),
                 sides=sides,
                 mount_tabs=spec.get("mount", "tabs") == "tabs",
             )
