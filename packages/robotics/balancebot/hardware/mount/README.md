@@ -31,6 +31,18 @@ version for an unknown deck.
    rebuild. They replace the grid holes and slots. A hole that would hit a board
    screw or the plate's edge is refused with the reason.
 
+**Solder tails over the bolts.** A bolt's head reaches to 3.8 mm below the board,
+so a longer tail above it touches metal, and a head under two pins can short
+them. Trim the tails over every bolt you fit:
+
+| Bolt at (right, forward) | Under it |
+|---|---|
+| (±30, −20), (−30, 20), (30, 20) | nothing on the delivered board; on rev3, J6's 5V pin is over (−30, 20) |
+| (−10, 20) | the XIAO's D1 and D2 pins |
+| (10, 20) | the XIAO's 3V3 and GND pins, both over one head |
+| (±10, −20) | nothing within the head |
+| any slot | motor driver, XIAO or IMU pins, depending on where the bolt sits: VBAT, 3V3 and GND are among them |
+
 The slots take existing holes that happen to line up. They run along the axle,
 never fore and aft, so a fall pushes a bolt against the slot's wall and not
 along it. Do not rely on slots alone: use at least two round holes, which also
@@ -42,7 +54,7 @@ stop the plate from moving sideways.
 |---|---|---|
 | Deck hole centres, only for way 2 | `DECK_HOLES` | the bolts do not line up |
 | Deck thickness | `DECK_T`, 4.0 (estimate) | only the deck bolt's length changes |
-| Longest solder tail or wire under the board | `TAIL`, 3.0 (estimate) | above 3.8 mm it touches a deck bolt's head: trim it, or set `STANDOFF = 6.0`, which takes M3 × 12 board screws |
+| Longest solder tail or wire under the board | `TAIL`, 3.0 (estimate) | above 3.8 mm it can touch a deck bolt's head (see the table above): trim it, or set `STANDOFF = 6.0`, which takes M3 × 12 board screws |
 | Free deck area round the board | plate is 94 × 66 mm | the plate does not fit |
 | Free space under the deck at each bolt | none | no room for the nut |
 | Axle height against the deck's top | none | the IMU should sit at axle height ([WIRING.md](../../WIRING.md)); this plate can only raise it |
@@ -78,7 +90,7 @@ has moved (bench queue #1293).
 
 ```sh
 just mechanism::build packages/robotics/balancebot/hardware/mount      # STEP + STL
-just balancebot::mount-test                                            # layout, limits, STEP is current
+just balancebot::mount-test                                            # layout, limits, STEP and STL are current
 just mechanism::check packages/robotics/balancebot/hardware/mount      # clashes, walls, grid
 just mechanism::showcase packages/robotics/balancebot/hardware/mount   # renders
 ```

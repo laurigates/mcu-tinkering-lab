@@ -288,12 +288,14 @@ def assembly(slot: float = 0.0) -> list[Body]:
     ]
 
 
+def write_stl(part: Part, path: Path) -> None:
+    export_stl(part, str(path), tolerance=0.02, angular_tolerance=0.3)
+
+
 def main() -> None:
     for name, part in printed_parts().items():
         export_step(part, str(HERE / f"{name}.step"), write_pcurves=False)
-        export_stl(
-            part, str(HERE / f"{name}.stl"), tolerance=0.02, angular_tolerance=0.3
-        )
+        write_stl(part, HERE / f"{name}.stl")
         s = part.bounding_box().size
         print(
             f"{name}: {part.volume / 1000:.2f} cm3, {s.X:.1f} x {s.Y:.1f} x {s.Z:.1f} mm"
