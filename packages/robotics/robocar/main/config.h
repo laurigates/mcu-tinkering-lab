@@ -12,7 +12,6 @@
 // System Timing Configuration
 // ========================================
 #define CAPTURE_INTERVAL_MS 5000
-#define WIFI_RETRY_INTERVAL_MS 10000
 #define COMMAND_TIMEOUT_MS 1000
 #define MAX_RETRY_COUNT 3
 #define SYSTEM_STABILIZATION_DELAY_MS 1000

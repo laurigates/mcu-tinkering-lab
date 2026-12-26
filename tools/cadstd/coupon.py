@@ -1,20 +1,9 @@
 """The calibration coupon: measure a process's fits before trusting them.
 
-Print a plate and its peg on the process, then:
-
-1. Push the peg into each ladder hole (front row, per-side gaps 0.05 to 0.5,
-   smallest at the chamfered corner). Read each class off the smallest gap
-   that does what the class needs: the peg enters with a light tap and does
-   not wobble (`close`); it slides in and out by hand (`slide`); it turns
-   freely with no drag (`running`).
-2. Try the hardware in the back row: an M3 screw through the clearance hole
-   and the slot, M3 and M2 screws into their pilots, an M3 nut in its pocket
-   from the top, and (where the process takes them) the heat-set inserts.
-3. Lay a grid plate (or a ruler) over the back row: its holes are on the
-   10 mm pitch, so a short or long print shows here.
-
-Write what you measured into `fits.PROCESSES` with `measured=True` and the
-date in `source`; every part built for that process follows.
+Print a plate and its peg on the process and follow COUPON.md, beside this
+file: what to try in each hole, and which value each reading sets. The front
+row is a ladder of holes for the peg, which measures the fits; the back row
+holds the hardware features.
 
     python -m cadstd.coupon <process> [out dir]   # just cadstd::coupon <process>
 
@@ -31,9 +20,16 @@ from build123d import Align, Box, Cylinder, Part, Pos, Rot, export_step, export_
 from . import fits, grid, shapes
 from .fasteners import M2, M3
 
-PEG_D = 4.0  # the widest ladder hole (5.0) still leaves MIN_WALL to the edge
-LADDER = (0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5)  # per-side gaps, front row
+PEG_D = 4.0  # the widest ladder hole (5.2) still leaves MIN_WALL to the edge
+# Per-side gaps, front row. Up to 0.6: JLC3DP's gap for moving parts in MJF,
+# which ADR-035 leaves open against the 0.5 in use.
+LADDER = (0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6)
 THICKNESS = grid.PLATES[1]
+SHANK = THICKNESS + 3.0  # the peg reaches through the plate
+GRIP_D, GRIP_H = 8.0, 6.0  # to turn it by; over JLC3DP's 5 mm smallest MJF part
+# The tap drill, and 0.2 wider: holes this small print undersize, by about
+# 0.3 in JLC3DP's resin, whose smallest hole is 1.5.
+M2_PILOTS = (M2.pilot, round(M2.pilot + 0.2, 2))
 CORNER = 2.0  # chamfer legs at the smallest-gap corner, so the order reads
 # Behind the back row: the M3 nut pocket's flats sit 2.9 from its centre, so
 # a grid-sized plate leaves 1.85 mm there, under MIN_WALL.
@@ -64,29 +60,40 @@ def plate(process: str) -> Part:
         )
     )
 
-    for x, cutter in enumerate(_back_row(process)):
+    for x, (_, cutter) in enumerate(back_row(process)):
         body -= Pos(x * grid.PITCH, grid.PITCH, 0) * cutter
     return body
 
 
-def _back_row(process: str) -> list[Part]:
-    """The hardware cutters, one per grid cell along the back row."""
+def back_row(process: str) -> list[tuple[str, Part]]:
+    """The hardware cutters, one per grid cell along the back row, labelled as
+    COUPON.md lists them."""
     through = THICKNESS + 2
-    pilot_depth = THICKNESS - fits.MIN_WALL + 1  # blind: a skin stays under it
     nut_z = THICKNESS - M3.nut_t
+
+    def pilot(d: float) -> Part:
+        # Through: in a blind hole a long screw bottoms out and feels tight.
+        return Pos(0, 0, -1) * shapes.bore(d, through)
+
     row = [
-        Pos(0, 0, -1) * shapes.clearance_hole(M3, through),
-        Pos(0, 0, -1) * shapes.slot(M3, through),
-        Pos(0, 0, fits.MIN_WALL) * shapes.pilot_hole(M3, pilot_depth),
-        Pos(0, 0, fits.MIN_WALL) * shapes.pilot_hole(M2, pilot_depth),
+        ("M3 clearance", Pos(0, 0, -1) * shapes.clearance_hole(M3, through)),
+        ("M3 slot", Pos(0, 0, -1) * shapes.slot(M3, through)),
+        (f"M3 pilot {M3.pilot}", pilot(M3.pilot)),
+        *((f"M2 pilot {d}", pilot(d)) for d in M2_PILOTS),
         # The nut drops in from the top; its screw comes up through the plate.
-        Pos(0, 0, nut_z) * shapes.nut_pocket(M3, M3.nut_t + 1, process)
-        + Pos(0, 0, -1) * shapes.clearance_hole(M3, through),
+        (
+            "M3 nut pocket",
+            Pos(0, 0, nut_z) * shapes.nut_pocket(M3, M3.nut_t + 1, process)
+            + Pos(0, 0, -1) * shapes.clearance_hole(M3, through),
+        ),
     ]
     # Through, so a long insert still seats in the 5 mm plate.
     inserts = fits.process(process).inserts
     row += [
-        Pos(0, 0, -1) * shapes.insert_hole(s, process, through)
+        (
+            f"{s.name} insert {inserts[s.name].hole}",
+            Pos(0, 0, -1) * shapes.insert_hole(s, process, through),
+        )
         for s in (M2, M3)
         if s.name in inserts
     ]
@@ -96,10 +103,11 @@ def _back_row(process: str) -> list[Part]:
 
 
 def peg() -> Part:
-    """The reference peg: printed on the same process, so the ladder measures
-    print against print, the fit printed assemblies have."""
-    return Cylinder(
-        PEG_D / 2, THICKNESS + 5, align=(Align.CENTER, Align.CENTER, Align.MIN)
+    """The reference peg, standing on its grip: printed on the same process, so
+    the ladder measures print against print, the fit printed assemblies have."""
+    up = (Align.CENTER, Align.CENTER, Align.MIN)
+    return Cylinder(GRIP_D / 2, GRIP_H, align=up) + Pos(0, 0, GRIP_H) * Cylinder(
+        PEG_D / 2, SHANK, align=up
     )
 
 

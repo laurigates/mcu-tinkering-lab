@@ -83,7 +83,7 @@ the boot steps they use.
 | --------- | -------- |
 | `F` `B` `L` `R` `C` `W` `S` | Manual drive / rotate / stop — a ~1 s lease via `reactive_controller_manual()`, still subject to the obstacle reflex |
 | `gpio …` | MCP23017 expander (see above) |
-| `voice …` | Persona / TTS voice switching and auditioning; `voice vary` shows a drawn variation directive, `voice said` the recall ring, `voice quiet`/`budget`/`repeat`/`scene` the gates on speaking, `voice vad on\|off` toggles VAD auto-triggering (on at boot), `voice trigger <band%> <db> <ms>` what starts a VAD turn, `voice endpoint <ms> <db>` when it stops recording, `voice ration <n> <s>`/`turns <n>`/`resume` what voice turns may spend, `voice volume <pct>` the output gain |
+| `voice …` | Persona / TTS voice switching and auditioning; `voice vary` shows a drawn variation directive, `voice said` the recall ring, `voice quiet`/`budget`/`repeat`/`scene` the gates on speaking, `voice vad on\|off` toggles VAD auto-triggering (on at boot), `voice trigger <band%> <db> <ms>` what starts a VAD turn, `voice endpoint <ms> <db>` when it stops recording, `voice ration <n> <s>`/`turns <n>`/`resume` what voice turns may spend, `voice volume <pct>` holds an output gain, `voice volume auto` follows the room again, `voice volume max <pct>` its ceiling |
 | `snap [n]` | Dump the next `n` planner frames over the console as base64 JPEG — see "Seeing what the camera sends" |
 | `listen [ms]` / `listen clear` | Record and answer a conversational turn (or clear conversational history) |
 | `cam …` | Read live sensor gain/exposure; `cam gainceiling 0-6`, `cam ae -2..2`, `cam brightness -2..2` tune exposure without a reflash |

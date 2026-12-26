@@ -156,7 +156,7 @@ esp32cam-llm-telegram/
 
 ## Notes
 
-- Motor control is simulated - no actual motor pins are driven
+- Motor control is simulated - no actual motor pins are driven (`just telegram::test` checks it)
 - Distance and heading are calculated estimates
 - LLM responses may vary in quality depending on image clarity
 - Consider API rate limits when setting capture intervals

@@ -31,12 +31,13 @@ no `models.voice` fails the run, naming the request.
 |---|---|---|
 | `replay:<dir>` | `ReplayPort` | `<dir>/<key>.json` holding `{status, latency_ms, body}`; a missing file is a hard error naming the key and the descriptor |
 | `inline` | `InlinePort` | the scenario's `responses:` (planner) or `voice_responses:` (voice) in order, then `default:` or `voice_default:` |
-| (programmatic) | `RecordPort` | live Gemini behind `GEMINI_API_KEY`, writes cassettes; one port per model |
+| (`matrix`) | `LivePort` | a real model behind an adapter and the spend guard; writes a cassette for each reply and answers from one when it is there ([Live and judged runs](../README.md#live-and-judged-runs)) |
 
 **The cassette key depends on the plant.** Against the physics plant it is the
 `sha256` of the request body the firmware's `gemini_request.c` builds around
 the plant's JPEG (ADR-041 §7), so a changed prompt, tool, persona, gate or
-frame is a new cassette. A scripted frame has no image, so there the key is
+frame is a new cassette. The same holds for a scripted frame with a `jpeg`. A
+frame that is only a scene name has no image, so there the key is
 the `sha256` of the canonical request descriptor the twin builds (kind, frame
 scene, pose, gate verdict, `speak_allowed`), serialised with sorted keys, no
 whitespace, UTF-8. A voice turn's request always carries its body, built by
@@ -120,13 +121,20 @@ the plant refuses a negative one.
 `plan_budget_max_tokens` (integers), two executor inputs that are off
 unless set, `head` and `cliff` (true/false; what each does is in the
 [twin README](../README.md#the-executor)), and `attended_boot`, true unless set
-to `false` ([the attended window](../README.md#the-attended-window)).
+to `false` ([the attended window](../README.md#the-attended-window)), and
+`sound_events`, `off`, `shadow` (the default) or `on` (ADR-045 section 6).
+
+`live: {expect: [...]}` puts the scenario in a `matrix` run: the assertions
+that must hold whichever model answers. It needs `models.planner: inline`, the
+stand-in for the ordinary run, and frames with a picture: `plant: physics`, or a
+`jpeg` on every frame. `rubric: [name, ...]` names the `../rubrics/<name>.md`
+files the judge scores such a run by.
 
 World events, each with `at:` and optionally `every:` + `until:`:
 
 | Event | Value |
 |---|---|
-| `frame` | `{scene, pose}`; `pose` is `C`, `L`, `R` or `F`, default `C`. With `config.head` a `pose` is refused: the pose comes from the head position at the planner tick, and the frame is sent without one. Refused with `plant: physics`, whose frames are the plant's renders (ADR-041) |
+| `frame` | `{scene, pose, jpeg}`; `jpeg` is optional, a picture's path against the twin directory, with its 40x30 luma thumbnail beside it as `.luma` (hex, a row per line) (`capture` writes both). `pose` is `C`, `L`, `R` or `F`, default `C`. With `config.head` a `pose` is refused: the pose comes from the head position at the planner tick, and the frame is sent without one. Refused with `plant: physics`, whose frames are the plant's renders (ADR-041) |
 | `range` | whole centimetres in 2..400 for the front sensor, or `{cm, sensor: front \| rear}` |
 | `range_fail` | `{}`, or `{sensor: front \| rear}`: that sensor's reads fail from then on |
 | `floor` | `{front, rear}` booleans, floor present under each sensor; needs `config.cliff` |
@@ -135,6 +143,8 @@ World events, each with `at:` and optionally `every:` + `until:`:
 | `voice_turn` | `{record}` or `{}`: a push-to-talk request with a `record` window, default 4 s (`listen`). The reply is the next `voice_responses` entry; `dur` and `reply` were removed |
 | `console` | a console line; `listen`, `voice vad`, `voice ration`, `voice turns`, `voice resume`, `plan resume`, `gemini gate` and `gemini window` act as the firmware's console does, and every line wakes the planner and reopens the attended window |
 | `link` | `{wifi, key}` |
+| `sound_event` | `{class, score, dur}`: what the classifier scores (0..1000 permille) in every 0.96 s window the event overlaps. It makes no sound; pair it with `sound` for one. Classes are `sound_class_name()`'s, `self` included |
+| `alarm` | `{pattern: t3 \| t4, band: 3100 \| 520, dur, peak_db}`: a smoke (T3) or CO (T4) alarm in the microphone's PCM, 30 dB over the room by default; 520 is a square wave |
 | `flag` | `{toy-greetings: off \| greet \| banter}`: a remote flag value, applied through the latch `feature_flags.c` uses (issue #1380) |
 
 A `range` should be held for at least 165 ms, one rangefinder read cycle, or a
@@ -180,7 +190,13 @@ path has four: `voice_request` (filters `vad`, `verdict`), `vad` (filter
 [twin README](../README.md#the-voice-path). Each failure names the trace
 records it is about.
 
-`wheels`, `head` and `pose` records report a state when it changes, so each
+Sound events have three: `sound_window` (filter `verdict`: `listening`,
+`blind`; only windows a `sound_event` overlaps are traced), `sound_event`
+(filters `class`, `acts`: `none`, `hold`, `hold+quiet`, `quiet+no_drive`,
+`wake`) and `alarm` (filters `edge`: `started`, `ended`; `pattern`; `band`:
+`high`, `low`).
+
+`wheels`, `head`, `led`, `sound_state` and `pose` records report a state when it changes, so each
 has two assertions:
 
 | Assertion | Checks | Filters |
@@ -189,6 +205,10 @@ has two assertions:
 | `wheels_at` | the wheels at `at:`, that is the last record at or before it; before the first record both wheels coast at duty 0 | the same; at least one |
 | `head` | how many `head` records in the window match | `pan`, `tilt`: degrees; `mode`: `gaze`, `centre`, `aim`, `turn`, `lease`, `unavailable`; `settled`: true/false |
 | `head_at` | the head at `at:`; fails when there is no `head` record at or before it | the same; at least one |
+| `led` | how many `led` records in the window match | `camera`: `off`, `white`, `red`; `network`: `off`, `blue`, `green`, `yellow`, `red` (quote `"off"`, which YAML reads as false) |
+| `led_at` | the LEDs at `at:`; both off before the first record | the same; at least one |
+| `sound_state` | how many `sound_state` records in the window match | `wheels_held`, `speech_withheld`, `drive_withheld`: true/false |
+| `sound_state_at` | what the sound rules ask for at `at:`; nothing before the first record | the same; at least one |
 | `pose` | how many `pose` records in the window match | `x_cm`, `y_cm`: centimetres in the arena's frame; `heading_deg`: degrees, -180..180; `collided`, `off_floor`: true/false |
 | `pose_at` | the pose at `at:`; fails before the first reading, at 33 ms | the same; at least one |
 

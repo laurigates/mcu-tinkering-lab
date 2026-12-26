@@ -1,5 +1,5 @@
 {
- "board_sha256": "cc8c3f0d2caf901c6b21409d767a80e63f2640ff033ad55901cd9188851a4911",
+ "board_sha256": "b08446f2d238752b16913e752b6d30743351e7897fed2b8d2345fd01c94d823e",
  "kicad_cli_version": "10.0.6",
  "netlist": {
   "components": {

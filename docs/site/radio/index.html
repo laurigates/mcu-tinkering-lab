@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Radio Hacking Story</title>
+<meta name="description" content="A dead-ending internet radio, a wall that looked like encryption, and the single non-standard bit order that turned out to be the whole lock. From there: the firmware opened, a keyless remote flash, and live RAM over Wi-Fi with no wires attached.">
+<meta property="og:title" content="Radio Hacking Story">
+<meta property="og:description" content="How a Hama internet radio went from a sealed, apparently-encrypted box to full remote firmware control — told at five levels of technical depth.">
+<meta property="og:type" content="article">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+html { scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 72px); }
+body { margin: 0; }
+img, svg { max-width: 100%; }
+[hidden] { display: none !important; }
+/* Layout: one reading column on a cool pale ground; a deep-navy control bar holds the depth slider, drawn as a tuning dial with five stops. */
+:root {
+  --bg: #EDF1F5;
+  --surface: #F8FAFC;
+  --ink: #141A22;
+  --muted: #4A5663;
+  --line: #CBD5E1;
+  --accent: #AC5209;
+  --mask: #0F2338;
+  --mask-ink: #E9EFF6;
+  --mask-muted: #9DB1C6;
+  --gold: #E0A33A;
+  --code-bg: #0B1726;
+  --code-ink: #DEE8F2;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0A121C; --surface: #111D2A; --ink: #E6EDF4; --muted: #9FB0C1; --line: #223244;
+    --accent: #E3A954; --mask: #081420; --mask-ink: #E6EDF4; --mask-muted: #8EA3B8; --gold: #E3A954;
+    --code-bg: #060F18; --code-ink: #D9E4EE; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0A121C; --surface: #111D2A; --ink: #E6EDF4; --muted: #9FB0C1; --line: #223244;
+  --accent: #E3A954; --mask: #081420; --mask-ink: #E6EDF4; --mask-muted: #8EA3B8; --gold: #E3A954;
+  --code-bg: #060F18; --code-ink: #D9E4EE; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.6; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--mask); }
+.wrap { max-width: 760px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wide { max-width: 1000px; }
+
+/* hero */
+.hero { background: var(--mask); color: var(--mask-ink); }
+.hero .wrap { padding-block: 56px 40px; display: flex; flex-direction: column; gap: 14px; }
+.kicker { font-family: var(--mono); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+h1 { font-family: var(--display); font-weight: 800; font-size: clamp(34px, 6vw, 56px); line-height: 1.04; margin: 0; text-wrap: balance; letter-spacing: -.01em; }
+.hero p { margin: 0; color: var(--mask-muted); max-width: 60ch; }
+
+/* depth control */
+.depthbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--mask); color: var(--mask-ink); border-top: 1px solid rgba(255,255,255,.08); box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+.depthbar .wrap { padding-block: 14px 16px; display: grid; gap: 8px; max-width: 1000px; }
+.depthhead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.depthhead label { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--mask-muted); }
+#depth-name { font-family: var(--display); font-weight: 700; font-size: 20px; color: var(--gold); }
+#depth-desc { font-size: 14px; color: var(--mask-muted); }
+.track { position: relative; padding: 6px 0 0; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; margin: 0; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; background: var(--gold); border-radius: 2px; }
+input[type=range]::-moz-range-track { height: 4px; background: var(--gold); border-radius: 2px; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -11px; border-radius: 50%; background: var(--mask); border: 6px solid var(--gold); }
+input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--mask); border: 6px solid var(--gold); }
+input[type=range]:focus-visible { outline: 2px solid var(--mask-ink); outline-offset: 4px; border-radius: 4px; }
+.pads { display: grid; grid-template-columns: repeat(5, 1fr); font-family: var(--mono); font-size: 12px; color: var(--mask-muted); }
+.pads button { background: none; border: 0; color: inherit; font: inherit; padding: 4px 0; cursor: pointer; text-align: center; }
+.pads button:first-child { text-align: left; }
+.pads button:last-child { text-align: right; }
+.pads button[aria-pressed="true"] { color: var(--gold); font-weight: 600; }
+.pads button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* depth visibility: complete at rest at level 2 via the body attribute */
+.t { display: none; }
+.doc[data-depth="1"] .t[data-l="1"], .doc[data-depth="2"] .t[data-l="2"], .doc[data-depth="3"] .t[data-l="3"],
+.doc[data-depth="4"] .t[data-l="4"], .doc[data-depth="5"] .t[data-l="5"] { display: block; }
+.doc[data-depth="1"] .min3, .doc[data-depth="2"] .min3 { display: none; }
+.doc[data-depth="1"] .min2 { display: none; }
+
+/* chapters */
+main { padding-block: 24px 64px; }
+.chapter { padding-block: 40px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; }
+.chapter:last-child { border-bottom: 0; }
+.ref { font-family: var(--mono); font-size: 13px; color: var(--accent); letter-spacing: .04em; }
+h2 { font-family: var(--display); font-weight: 700; font-size: clamp(26px, 4vw, 34px); line-height: 1.12; margin: 0; text-wrap: balance; }
+.t p { margin: 0 0 12px; }
+.t p:last-child { margin-bottom: 0; }
+.t ul { margin: 0 0 12px; padding-left: 20px; }
+code, .mono { font-family: var(--mono); font-size: .9em; }
+.t code { background: color-mix(in srgb, var(--line) 55%, transparent); padding: 1px 5px; border-radius: 4px; }
+pre { margin: 0; background: var(--code-bg); color: var(--code-ink); padding: 18px 20px; border-radius: 10px; font-family: var(--mono); font-size: 14px; line-height: 1.55; overflow-x: auto; }
+pre .k { color: var(--gold); }
+pre .c { color: #8FA6BD; }
+figure { margin: 6px 0 0; display: flex; flex-direction: column; gap: 8px; }
+figure svg { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); display: block; background: var(--surface); }
+figure img { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); display: block; background: var(--surface); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 640px) { .pair { grid-template-columns: 1fr; } }
+figcaption { font-size: 14px; color: var(--muted); }
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+td.num, th.num { text-align: right; }
+.timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-left: 3px solid var(--gold); }
+.timeline li { padding: 6px 0 14px 18px; position: relative; display: grid; gap: 2px; }
+.timeline li::before { content: ""; position: absolute; left: -9px; top: 12px; width: 15px; height: 15px; border-radius: 50%; background: var(--bg); border: 3px solid var(--gold); }
+.timeline .when { font-family: var(--mono); font-size: 13px; color: var(--accent); }
+.timeline .what { font-weight: 600; }
+.timeline .tech { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.ref-link { color: inherit; text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.ref-link:hover, .ref-link:focus-visible { color: var(--accent); }
+.ref-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 3px; }
+#ref-tip { position: fixed; z-index: 30; max-width: min(380px, calc(100vw - 32px)); background: var(--mask); color: var(--mask-ink); font-size: 13px; line-height: 1.45; padding: 8px 11px; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.28); pointer-events: none; overflow-wrap: anywhere; }
+#ref-tip .tip-kind { display: block; font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--gold); margin-bottom: 2px; }
+.callout { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.suspects { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.suspects li { padding: 8px 12px; border-left: 3px solid var(--gold); background: var(--bg); font-size: 15px; line-height: 1.4; }
+.specs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.specs div { background: var(--surface); padding: 10px 12px; display: grid; gap: 2px; }
+.specs dt { font-family: var(--mono); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.specs dd { margin: 0; font-weight: 600; font-size: 15px; }
+footer { color: var(--muted); font-size: 14px; }
+footer .wrap { padding-block: 24px 48px; }
+@media (max-width: 640px) {
+  .pads { font-size: 11px; }
+  .pads .long { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .t { animation: fade .25s ease-out; }
+  @keyframes fade { from { opacity: .35; } to { opacity: 1; } }
+}
+</style>
+</head>
+<body>
+
+<div class="doc" id="doc" data-depth="2">
+
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">radio-hacking · Hama DIR3200SBT · 2025–2026</p>
+    <h1>The radio that looked encrypted, and the one bit that opened it</h1>
+    <p>A Hama internet radio was heading for the bin: its streaming service is winding down, and its firmware looked sealed behind strong encryption with no way in over the network. It turned out the "encryption" was ordinary compression written back-to-front. From that one detail the whole image opened — and from there came a keyless remote firmware flash and live memory access over Wi-Fi, with no wires and no case opened. Pick how technical you want the explanation with the slider below; every chapter rewrites itself.</p>
+  </div>
+</header>
+
+<div class="depthbar" role="region" aria-label="Technical depth">
+  <div class="wrap">
+    <div class="depthhead">
+      <label for="depth">Technical depth</label>
+      <span><span id="depth-name">Curious</span> · <span id="depth-desc">Plain language, key terms explained</span></span>
+    </div>
+    <div class="track">
+      <input id="depth" type="range" min="1" max="5" step="1" value="2" aria-valuetext="Curious: plain language, key terms explained">
+    </div>
+    <div class="pads" role="group" aria-label="Choose a level">
+      <button type="button" data-v="1" aria-pressed="false">1 <span class="long">Not technical</span></button>
+      <button type="button" data-v="2" aria-pressed="true">2 <span class="long">Curious</span></button>
+      <button type="button" data-v="3" aria-pressed="false">3 <span class="long">Software</span></button>
+      <button type="button" data-v="4" aria-pressed="false">4 <span class="long">Engineering</span></button>
+      <button type="button" data-v="5" aria-pressed="false">5 <span class="long">Low-level</span></button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+
+<!-- 1 -->
+<section class="chapter" id="start">
+  <p class="ref">01 · Where it started</p>
+  <h2>A good radio, about to be abandoned</h2>
+  <div class="t" data-l="1"><p>This is a Hama internet radio: a tabletop set that plays stations streamed over Wi-Fi, plus Bluetooth, FM and DAB. It still works perfectly. The problem is that the online service it relies on is being wound down, and the maker no longer updates it. When that service goes, a working radio becomes a paperweight.</p><p>So the project set out to understand the radio from the inside: how its software is built, how it is kept locked, and how it talks to the internet — so it can be kept useful instead of thrown away. Everything here was done on one radio, owned by the person doing the work, on their own home network.</p></div>
+  <div class="t" data-l="2"><p>The device is a Hama DIR3200SBT, built on a Frontier Silicon FS2340 chipset — the same platform under dozens of badged internet radios. Its control app and streaming directory are vendor-hosted services that are heading for end-of-life. The hardware is fine; the cloud behind it is the expiry date.</p><p>The aim is a security-education one: take the firmware apart to learn how a mass-market IoT device is actually assembled and protected, write it up so others can learn, and find a way to keep owned hardware playing after the vendor service stops. One personally owned radio, one controlled network, nothing pointed at anyone else.</p></div>
+  <div class="t" data-l="3"><p>The subject is a Hama DIR3200SBT (Frontier Silicon FS2340 / "Venice X" module) running FOS "Jupiter" 6.5 / MeOS. It is a closed appliance: no published SDK for owners, no shell, firmware delivered as an opaque signed-looking blob. The motivating constraint is vendor-service EOL — the streaming directory and companion app are going away — so the useful questions are the firmware format, the network service surface, and the update path.</p><p>It is run as a reverse-engineering workspace plus a Jekyll blog that publishes each finding. All analysis tooling is stdlib-only Python and a small Rust CLI, so results reproduce from a clean checkout.</p></div>
+  <div class="t" data-l="4"><p>Hama DIR3200SBT: Frontier Silicon FS2340 (Imagination META / Chorus 4 SoC) on a Venice X module, FOS Jupiter 6.5 / MeOS, device id <code>ir-cui-FS2340-0000-0177</code>. Network recon confirmed the on-disk <code>radio_firmware.bin</code> is byte-for-byte the running image, so firmware acquisition was never the hard part.</p><p>The frame throughout is authorized research on one owned device on a controlled LAN. The techniques — API enumeration, update-channel interception, in-memory probing — are the same a manufacturer or defender uses to assess a device; they are documented for understanding and for device longevity, not to target anyone else.</p></div>
+  <div class="t" data-l="5"><p>Target: Hama DIR3200SBT, FS2340 / Chorus 4, FOS Jupiter 6.5 / MeOS, <code>ir-cui-FS2340-0000-0177</code>, firmware <code>V4.5.10.46f70b-1A8</code> at the start of the work. FSAPI and UPnP both report that exact version string, matching the ISU header of <a class="ref-link" href="https://github.com/laurigates/radio-hacking" target="_blank" rel="noopener" data-tip="Repository · laurigates/radio-hacking — RE workspace plus the Jekyll blog"><code>radio_firmware.bin</code></a>. The blog narrative runs across four posts; the hardware and OS write-up is <a class="ref-link" href="https://github.com/laurigates/radio-hacking/blob/main/docs/analysis/hardware-and-os.md" target="_blank" rel="noopener" data-tip="docs/analysis/hardware-and-os.md · Chorus 4, MeOS, OpenSSL 1.0.2o, DLNA/HLS constraints"><code>docs/analysis/hardware-and-os.md</code></a>.</p></div>
+  <figure>
+    <img src="img/radio-open-bench.jpg" alt="The round Hama radio opened on a wooden table, its lid hinged back, with fine coloured test-hook leads running into the exposed green circuit board; a flat 'Micro Chip R/W Clip' packet, a SOIC clip, a yellow screwdriver and a few loose chips lie around it" width="1600" height="1052" loading="lazy">
+    <figcaption>The radio opened on the bench, with test-hook leads into the board and a SOIC chip clip to hand. The hardware is fine; the vendor's streaming service is what is winding down.</figcaption>
+  </figure>
+  <dl class="specs min2">
+    <div><dt>Device</dt><dd>Hama DIR3200SBT</dd></div>
+    <div><dt>Chipset</dt><dd>Frontier Silicon FS2340</dd></div>
+    <div><dt>SoC / OS</dt><dd>Chorus 4 · FOS Jupiter 6.5</dd></div>
+    <div><dt>Flash</dt><dd>4 MiB Winbond W25Q32JV</dd></div>
+    <div><dt>Open ports</dt><dd>80 · 8080 only</dd></div>
+    <div><dt>Image</dt><dd>6.71 MB plaintext</dd></div>
+  </dl>
+</section>
+
+<!-- 2 -->
+<section class="chapter" id="timeline">
+  <p class="ref">02 · Timeline</p>
+  <h2>From a sealed box to full remote control</h2>
+  <div class="t" data-l="1"><p>The work ran in bursts over about sixteen months. For most of that time the firmware looked impossible to read. Then one insight in late 2026 opened everything, and the rest followed quickly: reading the radio's memory over Wi-Fi, and updating it from across the room with no button presses.</p></div>
+  <div class="t" data-l="2"><p>Two long stretches of "this is sealed," then a breakthrough. The early phases mapped the radio's network behaviour and hit a wall that looked like unbreakable encryption. Once that wall turned out to be mislabelled, the project moved fast: the firmware opened, a safe backup was taken, and remote flashing and live memory reads followed within weeks.</p></div>
+  <div class="t" data-l="3"><p>Three phases. Recon (2025–mid 2026) established the service surface and the conclusion that software alone could not get the keys. The breakthrough (late 2026) reframed the "encryption" as a non-standard Deflate variant and unpacked the image. Control (late 2026) chained the unpacked knowledge into a keyless OTA flash, a zero-UART RAM probe, and an unattended update path — each documented in a blog post as it landed.</p></div>
+  <div class="t" data-l="4"><p>The milestones below are drawn from the four published posts and the repo PR history (<a class="ref-link" href="https://github.com/laurigates/radio-hacking" target="_blank" rel="noopener" data-tip="Repository · laurigates/radio-hacking">laurigates/radio-hacking</a>). The long gap between recon and breakthrough is the point: the wrong model (encryption) stalled the project for months; the right model (byte-order) resolved it in one pass and made everything downstream cheap.</p></div>
+  <div class="t" data-l="5"><p>References are PR numbers and dated posts in <code>laurigates/radio-hacking</code>. Recon tooling and the decryption-wall conclusion are the 2026-06 post; the MSB-Deflate unpack, SPI backup, keyless OTA, RAM probe and zero-prompt OTA are the 2026-12 post set (PRs <a class="ref-link" href="https://github.com/laurigates/radio-hacking/pull/24" target="_blank" rel="noopener" data-tip="PR #24 · docs(hardware): record 4 MiB W25Q32JV flash, Hama layout and verified backup">#24</a> through <a class="ref-link" href="https://github.com/laurigates/radio-hacking/pull/38" target="_blank" rel="noopener" data-tip="PR #38 · docs(blog): passthrough probe, mode declutter, MMIO map, MiniM oracle">#38</a>).</p></div>
+  <ol class="timeline min2">
+    <li><span class="when">Aug 2025</span><span class="what">First teardown of the firmware blob; ISU container parsed</span><span class="tech min3">ISU header · file table · ten carved segments</span></li>
+    <li><span class="when">Jun 2026</span><span class="what">Clean network recon; the on-disk image proven identical to the running one</span><span class="tech min3">FSAPI + UPnP · two open ports · no shell, no update node</span></li>
+    <li><span class="when">Jun 2026</span><span class="what">Conclusion: a wall of "encryption," apparently only crackable via hardware</span><span class="tech min3">10 segments &gt; 7.9 bits/byte entropy</span></li>
+    <li><span class="when">Dec 2026</span><span class="what">The wall falls: the blocks were MSB-first Deflate, not encryption</span><span class="tech min3">350/350 chunks · 6.71 MB plaintext · <a class="ref-link" href="https://github.com/laurigates/radio-hacking/pull/35" target="_blank" rel="noopener" data-tip="PR #35 · docs(blog): MSB-first deflate, RAM probing, unattended OTA">#35</a></span></li>
+    <li><span class="when">Dec 2026</span><span class="what">4 MiB SPI flash backed up twice before any write</span><span class="tech min3">W25Q32JV · ESP32-S3 serprog · <a class="ref-link" href="https://github.com/laurigates/radio-hacking/pull/24" target="_blank" rel="noopener" data-tip="PR #24 · 4 MiB W25Q32JV flash, Hama layout, verified backup">#24</a></span></li>
+    <li><span class="when">Dec 2026</span><span class="what">Keyless remote firmware flash via a hijacked update channel</span><span class="tech min3">self-signed TLS accepted · no signature · version apply gate</span></li>
+    <li><span class="when">Dec 2026</span><span class="what">Live RAM read/write over Wi-Fi, with no wires attached</span><span class="tech min3">SpZeroConf probe · 30 MB RAM dump · <a class="ref-link" href="https://github.com/laurigates/radio-hacking/pull/33" target="_blank" rel="noopener" data-tip="PR #33 · live RAM rw probe, snapshot analyzer, unattended OTA trigger">#33</a></span></li>
+    <li><span class="when">Dec 2026</span><span class="what">Zero-prompt unattended update: a two-step FSAPI sequence, no button presses</span><span class="tech min3"><code>isu.control</code> state machine · 148 s flash · <a class="ref-link" href="https://github.com/laurigates/radio-hacking/pull/34" target="_blank" rel="noopener" data-tip="PR #34 · docs(ota): zero-prompt unattended FSAPI OTA flow">#34</a></span></li>
+  </ol>
+</section>
+
+<!-- 3 -->
+<section class="chapter" id="wall">
+  <p class="ref">03 · The problem</p>
+  <h2>Everything said the firmware was sealed</h2>
+  <div class="t" data-l="1"><p>Every way in seemed blocked. The radio's update file looked like scrambled nonsense — exactly what you would expect from strong encryption. And over the network the radio answered almost nothing: no hidden login, no service that would hand over its secrets. The honest conclusion at the time was that the only way further in would be to open the case and attach wires to the chips.</p></div>
+  <div class="t" data-l="2"><p>Two independent checks pointed the same way. The firmware file carved into ten chunks, and every chunk measured as near-random data — the fingerprint of encryption, and no standard decompressor or common cipher key touched it. Separately, a full scan of the radio found only two open network doors, both ordinary features, with no debug login and no command to trigger an update. So the write-up concluded the keys lived in the chip's boot code, reachable only through hardware.</p></div>
+  <div class="t" data-l="3"><p>The firmware unpacked to an ISU container and a file table, then ten segments each above 7.9 bits/byte of entropy — statistically indistinguishable from ciphertext or already-compressed data. AES/RC4/ChaCha with common keys all failed; so did every off-the-shelf decompressor. On the network, a full <code>nmap -p-</code> found 80 and 8080 only, FSAPI authenticated by a per-request PIN, and every interesting node — <code>sys.update.*</code>, <code>debug.telnet</code>, <code>debug.shell</code> — returned <code>FS_NODE_DOES_NOT_EXIST</code>.</p></div>
+  <div class="t" data-l="4"><p>The entropy reading was the trap. High entropy is consistent with encryption, but it is equally consistent with compressed data, and the project read it as the former. The network side genuinely was a dead end: no software toggle for a shell, and no FSAPI path to start an update — the update channel could only be kicked off from the web UI or a power cycle. The 2026-06 post therefore planned a DFU/hardware route to the bootloader as the only remaining lead.</p></div>
+  <div class="t" data-l="5"><p>From the <a class="ref-link" href="https://github.com/laurigates/radio-hacking/blob/main/_posts/2026-06-08-network-recon-and-the-decryption-wall.md" target="_blank" rel="noopener" data-tip="2026-06-08 post · Network Recon and the Decryption Wall">2026-06 post</a>: acquisition solved (on-disk == running image, confirmed by matching <code>sys.info.version</code>), network exploitation a dead end (80/tcp HTTP+FSAPI+UPnP, 8080/tcp DLNA MediaRenderer; <code>FS_NODE_DOES_NOT_EXIST</code> for every update/debug node), software decryption unsolved (10 segments &gt; 7.9 bits/byte). The stated next step was DFU-mode bootloader extraction to recover embedded AES keys. That framing was wrong, and usefully so.</p></div>
+  <div class="callout">
+    <p class="ref">The assumptions that stalled the project for months</p>
+    <ul class="suspects">
+      <li>The segments are encrypted</li>
+      <li>The keys are embedded in the chip, not the image</li>
+      <li>High entropy proves a cipher</li>
+      <li>No network service will ever hand over firmware</li>
+      <li>There is no API path to trigger an update</li>
+      <li>Only opening the case can get further</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="chapter" id="deflate">
+  <p class="ref">04 · The breakthrough</p>
+  <h2>It was never encrypted — the bits were just back-to-front</h2>
+  <div class="t" data-l="1"><p>Here is the whole twist. The firmware was compressed, not encrypted — squeezed with the same everyday method used inside ZIP files. But the radio's maker had written the squeezed data out in reverse bit order. Every normal tool reads bits one way; this radio wrote them the other way, so every tool saw garbage and everyone assumed a lock. Flip the reading direction and the "encryption" vanishes: the entire program comes out as plain, readable data.</p></div>
+  <div class="t" data-l="2"><p>The ten "encrypted" chunks were ordinary Deflate compression — the ZIP algorithm — with one twist: the bits inside each byte were packed most-significant-first, the opposite of the standard. Standard decompressors read least-significant-first, so they choked and the output looked random, which read as encryption. Reading the bits in the right order unpacked all 350 pieces cleanly into 6.71 MB of the radio's actual software. A small, careful tool was written to unpack and repack it so changes could be made safely.</p></div>
+  <div class="t" data-l="3"><p>Each block in the container is a constant <code>0x63</code> prefix byte, a standard RFC 1951 Deflate stream, and a 2-byte CRC footer — but the Deflate is bit-packed MSB-first instead of LSB-first. That single inversion is why every stock decompressor failed and the entropy looked cipher-grade. A custom MSB-first bit reader decompresses all 350 chunks to an exact size match. The repo's <a class="ref-link" href="https://github.com/laurigates/radio-hacking/tree/main/tools/enco-tool" target="_blank" rel="noopener" data-tip="tools/enco-tool · pure-Rust unpacker, repacker and check-ldr validator"><code>tools/enco-tool</code></a> does byte-identical roundtripping and recompression so a patched image is provably well-formed.</p></div>
+  <div class="t" data-l="4"><p>The container is <code>enco</code> (magic at <code>0x00fc</code> in <code>.isu.bin</code>, <code>0x0344</code> in <code>.sap.bin</code>), with a 350-entry block table (<code>0x010c..0x1c64</code>, 20-byte <code>&lt;5I&gt;</code> records: addr, flash offset, comp size, next addr, uncomp size). Each chunk: <code>0x63</code> prefix, MSB-first Deflate (dynamic/fixed/stored), then a big-endian CRC-16/GENIBUS over <code>chunk[1..comp_size]</code>. All 350/350 decompress to an exact 7,036,348 bytes, and all 24/24 FS2340 corpus images verify. <code>enco-tool check-ldr</code> gates patches: it confirms zero LDR load records cross a chunk boundary (58,126 records, 0 splits).</p></div>
+  <div class="t" data-l="5"><p>Footer is CRC-16/GENIBUS (<code>poly=0x1021</code>, <code>init=0xFFFF</code>, <code>xorout=0xFFFF</code>). Chunk stream starts at <code>0x1c78</code>; <code>file_offset = flash_offset + delta</code>, <code>delta = -73604</code>; consecutive entries satisfy <code>flash_offset[i] == flash_offset[i-1] + comp_size[i-1] + 2</code>. The MSB-first bit order is the entire lock: standard LSB-first inflate produces high-entropy noise, which is exactly the signal earlier read as AES. Details and the negative results that preceded it are in <a class="ref-link" href="https://github.com/laurigates/radio-hacking/blob/main/docs/analysis/decryption-findings.md" target="_blank" rel="noopener" data-tip="docs/analysis/decryption-findings.md · the enco format and why standard tools failed"><code>docs/analysis/decryption-findings.md</code></a>.</p></div>
+  <figure class="min2">
+    <svg viewBox="0 0 760 170" role="img" aria-label="Diagram of one enco chunk: a 0x63 prefix byte, an MSB-first Deflate body, and a two-byte CRC footer, decompressing to plaintext">
+      <style>
+        .lbl{font:600 13px var(--mono,monospace);fill:var(--ink,#141A22)}
+        .sub{font:11px var(--mono,monospace);fill:var(--muted,#4A5663)}
+        .box{stroke:var(--line,#CBD5E1);stroke-width:1.5}
+        .arrow{stroke:var(--muted,#4A5663);stroke-width:1.5;fill:none}
+      </style>
+      <text class="sub" x="20" y="24">one of 350 chunks</text>
+      <rect class="box" x="20" y="34" width="70" height="48" rx="6" fill="#E0A33A" fill-opacity="0.35"/>
+      <text class="lbl" x="55" y="62" text-anchor="middle">0x63</text>
+      <text class="sub" x="55" y="98" text-anchor="middle">prefix</text>
+      <rect class="box" x="98" y="34" width="430" height="48" rx="6" fill="#0F2338" fill-opacity="0.12"/>
+      <text class="lbl" x="313" y="56" text-anchor="middle">MSB-first RFC 1951 Deflate</text>
+      <text class="sub" x="313" y="74" text-anchor="middle">standard algorithm · non-standard bit order</text>
+      <rect class="box" x="536" y="34" width="96" height="48" rx="6" fill="#AC5209" fill-opacity="0.22"/>
+      <text class="lbl" x="584" y="56" text-anchor="middle">CRC-16</text>
+      <text class="sub" x="584" y="74" text-anchor="middle">GENIBUS, BE</text>
+      <path class="arrow" d="M326 90 L326 118" marker-end="url(#a)"/>
+      <defs><marker id="a" markerWidth="9" markerHeight="9" refX="4" refY="7" orient="auto"><path d="M1 1 L4 7 L7 1" fill="none" stroke="var(--muted,#4A5663)" stroke-width="1.5"/></marker></defs>
+      <rect class="box" x="98" y="122" width="430" height="34" rx="6" fill="#2E8B57" fill-opacity="0.18"/>
+      <text class="lbl" x="313" y="144" text-anchor="middle">plaintext — 6.71 MB across all chunks</text>
+    </svg>
+    <figcaption>One chunk: flip the bit order inside the Deflate body and the whole image decompresses. That single inversion was the entire "encryption".</figcaption>
+  </figure>
+</section>
+
+<!-- 5 -->
+<section class="chapter" id="inside">
+  <p class="ref">05 · Inside the image</p>
+  <h2>What the unpacked firmware turned out to be</h2>
+  <div class="t" data-l="1"><p>With the firmware readable, it became clear the radio does not run a tiny version of a PC operating system, as many gadgets do. It runs a specialised system made for low-power chips, and its program is written in two different machine dialects at once, sharing the same space. Also inside: the code that talks to the music services, and a copy of the security library used for encrypted web connections — a notably old copy.</p></div>
+  <div class="t" data-l="2"><p>The image is not embedded Linux. It is an Imagination "Chorus 4" chip running Frontier's own operating system (FOS / MeOS), with two instruction sets mixed together: a 32-bit one for the heavier add-ons, and a compact 16-bit one for the drivers, the web server and the on-screen menus. Readable inside are the Spotify streaming component and OpenSSL 1.0.2o — a 2018 release, which matters for what secure connections the radio can still make today.</p></div>
+  <div class="t" data-l="3"><p>Imagination META2 / Chorus 4, FOS Jupiter 6.5 / MeOS, with two encodings in one address space. The 32-bit META2 covers the Spotify eSDK and OpenSSL and disassembles directly with GNU binutils (<code>gobjdump -m metag</code>). The 16-bit "MiniM" covers FOS/MeOS, the <code>:80</code> HTTP/FSAPI server and the UI; its <code>.data</code> function pointers use 2× the execution PC. There is no documented open decoder for MiniM, so a clean-room table-driven disassembler was built.</p></div>
+  <div class="t" data-l="4"><p>Memory map: 32-bit META2 for the Spotify eSDK (<code>0x33800000..</code>) and OpenSSL 1.0.2o (<code>0x33c00000..</code>); 16-bit MiniM for drivers, server and UI (<code>0x32000000..0x321c27a4</code>). The clean-room decoder <a class="ref-link" href="https://github.com/laurigates/radio-hacking/blob/main/tools/minim_dis.py" target="_blank" rel="noopener" data-tip="tools/minim_dis.py · clean-room table-driven MiniM disassembler"><code>tools/minim_dis.py</code></a> has recovered 6,227 functions, pinned by an image-level regression so re-runs can't silently drift. OpenSSL 1.0.2o (TLS 1.2 max, aging CA bundle) bounds what modern streams the radio can reach without help.</p></div>
+  <div class="t" data-l="5"><p>MiniM <code>.data</code> pointers: <code>exec = 0xb2000000 + 2*(stor - 0x32000000)</code>. The decoder was built clean-room from the image plus the directly-decodable 32-bit META2, promoted to table-driven from meta-assembler encodings (<a class="ref-link" href="https://github.com/laurigates/radio-hacking/pull/30" target="_blank" rel="noopener" data-tip="PR #30 · table-driven MiniM decoder from clean-room meta-assembler encodings">#30</a>), with control flow and global-base loads added later (<a class="ref-link" href="https://github.com/laurigates/radio-hacking/pull/31" target="_blank" rel="noopener" data-tip="PR #31 · validate direct control flow and decode 9dXX global-base loads">#31</a>). Hardware-verified opcodes and a GNU <code>binutils-metag-linux-gnu</code> passthrough cave followed (<a class="ref-link" href="https://github.com/laurigates/radio-hacking/pull/37" target="_blank" rel="noopener" data-tip="PR #37 · hardware-verified MiniM opcodes, GNU as/ld passthrough cave, audio MMIO sweep">#37</a>). Full write-up: <a class="ref-link" href="https://github.com/laurigates/radio-hacking/blob/main/docs/analysis/unpacked-analysis.md" target="_blank" rel="noopener" data-tip="docs/analysis/unpacked-analysis.md · LDR/web asset/FSAPI/URL analysis of the unpacked image"><code>docs/analysis/unpacked-analysis.md</code></a>.</p></div>
+  <div class="pair">
+    <figure>
+      <img src="img/venice-x-module.jpg" alt="Macro photo of the Venice X module with its metal shield lid removed, showing three bare chips: a large black Frontier Chorus 4 FS1440-A SoC, an NXP 88W8977 Wi-Fi and Bluetooth radio, and a small Winbond 25Q32JVSIM flash chip, surrounded by tiny regulators" width="1500" height="1125" loading="lazy">
+      <figcaption>Under the shield: the Frontier Chorus 4 (FS1440-A) SoC, the NXP 88W8977 Wi-Fi/Bluetooth radio, and the Winbond flash that holds the firmware. No separate RAM package — it is inside the Chorus 4.</figcaption>
+    </figure>
+    <figure>
+      <img src="img/carrier-sockets.jpg" alt="The green main circuit board with the Venice X module lifted out, showing the two empty sockets it plugs into and 'VENICE-X' printed on the board beside them" width="1050" height="1400" loading="lazy">
+      <figcaption>The module is a removable daughterboard: lift it out and the carrier shows the two header sockets and the <code>VENICE-X</code> silkscreen it seats into.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="chapter" id="backup">
+  <p class="ref">06 · The safety net</p>
+  <h2>A full backup before touching a single byte</h2>
+  <div class="t" data-l="1"><p>Before changing anything on the radio, a complete copy of its memory chip was made — twice — so that if a modified version ever broke the device, the original could be put back. This is the rule the whole project follows: never make a change you cannot undo.</p></div>
+  <div class="t" data-l="2"><p>The radio stores its software on a small 4-megabyte memory chip. Using a cheap hobbyist board as a reader, that chip was copied in full, twice, and both copies checked to be identical and complete. Only after that safety net existed did any experiment with modified firmware begin. The copy also revealed the chip is nearly full: there is only a sliver of spare room for anything added.</p></div>
+  <div class="t" data-l="3"><p>The firmware lives on a 4 MiB Winbond W25Q32JV SPI NOR flash. It was dumped twice over an ESP32-S3 <code>serprog</code> harness and SHA-256-verified (<code>4,194,304 B</code>). Mapping the layout showed the main app partition <code>APPN</code> occupies <code>0x012000..0x3a27ef</code>, leaving ~114 KiB of zero-padded headroom before the settings and metadata regions. That ceiling constrains every in-place patch.</p></div>
+  <div class="t" data-l="4"><p>Two verified dumps (<code>firmware/flash-backup-1.bin</code>, SHA-256-checked) are the recovery path; restoration is a SPI-clip re-flash. <code>APPN</code> ends at <code>0x3a27ef</code>, so there are 116,753 bytes before <code>FSSP</code> (<code>0x3bf000</code>), <code>LNVS</code> (<code>0x3d0000</code>) and <code>FSMD</code> (<code>0x3ff000</code>). The project's flash-safety rule forbids flashing a patched image before a verified backup, forbids patching boot stages or container headers, and caps experimental live patches to a single <code>enco</code> chunk's uncompressed size.</p></div>
+  <div class="t" data-l="5"><p>W25Q32JV, 4 MiB, dumped via ESP32-S3 <code>serprog</code> + <code>flashrom</code>; layout and the verified backup are in <a class="ref-link" href="https://github.com/laurigates/radio-hacking/blob/main/docs/analysis/hama-board-and-flash.md" target="_blank" rel="noopener" data-tip="docs/analysis/hama-board-and-flash.md · 4 MiB W25Q32JV, Hama board layout, verified backup"><code>docs/analysis/hama-board-and-flash.md</code></a> (<a class="ref-link" href="https://github.com/laurigates/radio-hacking/pull/24" target="_blank" rel="noopener" data-tip="PR #24 · record 4 MiB W25Q32JV flash, Hama layout and verified backup">#24</a>). Peer "Touro" flash offsets above <code>0x400000</code> are forbidden — on this 4 MiB chip they wrap onto the bootloader. The payload ceiling (~114 KiB headroom, APPN &lt; 0x3a27ef) is why the OTA work targets same-length patches rather than growing the image.</p></div>
+  <div class="pair">
+    <figure>
+      <img src="img/flash-chip.jpg" alt="Close-up of the module board: a small 8-pin Winbond 25Q32JVSIM flash chip just above the large black Frontier Chorus 4 FS1440-A SoC, with part of the NXP radio at lower left" width="1050" height="1400" loading="lazy">
+      <figcaption>The 4 MiB Winbond W25Q32JV SPI flash (the small 8-pin chip, upper) beside the Chorus 4 SoC. The whole firmware lives on this one chip.</figcaption>
+    </figure>
+    <figure>
+      <img src="img/flash-hooks.jpg" alt="Fine spring-loaded test hooks in blue, grey and yellow clipped onto the pins of the flash chip on the module, with the Chorus 4 and NXP chips visible beside it" width="1500" height="1125" loading="lazy">
+      <figcaption>Reading the flash over SPI with spring test hooks on its pins, to take the backup. The two verified dumps were read with the module out of the carrier, not seated as shown here.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="chapter" id="ota">
+  <p class="ref">07 · Remote flashing</p>
+  <h2>The radio updates itself from a server you control</h2>
+  <div class="t" data-l="1"><p>Radios like this check the maker's website for new software. By telling the home network to send the radio to a stand-in server instead, the radio could be offered a custom update — and it accepted it. There was no real security check: no proof the update genuinely came from the maker. It downloaded the custom firmware and installed it, confirming that a device like this can be fully reprogrammed from across the room.</p></div>
+  <div class="t" data-l="2"><p>The radio fetches updates from the vendor over an encrypted connection. Two weaknesses made a stand-in possible: the radio accepts a home-made security certificate without complaint, and the update file carries no real signature — nothing that proves it came from the manufacturer. A local server, pointed at by a tweaked home router, offered a custom-built firmware; the radio downloaded it, checked only a simple checksum, and flashed it. The one real gate is a version check: the update must claim to be newer than what is installed.</p></div>
+  <div class="t" data-l="3"><p>With DNS overrides pointing the vendor update hosts at a local Python server, the radio fetched <code>/sr/FindUpdate.aspx</code> and the <code>.isu.bin</code> over HTTPS and accepted a self-signed cert with no pinning or chain verification. The payload has no cryptographic signature — integrity is a keyless MD5 in the offer XML plus the per-chunk CRC footers, all recomputable by the unpacker. The only real gate is a version check at the apply stage.</p></div>
+  <div class="t" data-l="4"><p>The first live flash failed cleanly at <code>softwareUpdateProgress = 99</code>: the apply stage verifies the ISU's embedded header version (<code>[0x0c:0x2c]</code>) equals the advertised <code>&lt;software version=…&gt;</code> and is newer than the running firmware. <a class="ref-link" href="https://github.com/laurigates/radio-hacking/blob/main/tools/update_server/ota_server.py" target="_blank" rel="noopener" data-tip="tools/update_server/ota_server.py · serves the FindUpdate offer and the .isu.bin over HTTP/HTTPS"><code>ota_server.py</code></a> serves the offer; <code>bump_isu_version.py</code> and <code>flash_iterate.py</code> automate the same-length monotonic version bump and run <code>check-ldr</code> before offering any image. A custom build with a genuinely-newer embedded version flashed end-to-end and the radio returned to a normal UI.</p></div>
+  <div class="t" data-l="5"><p>DNS-hijack: <code>update.wifiradiofrontier.com</code> / <code>upload.wifiradiofrontier.com</code> → local server (pfSense host overrides). Radio UA <code>FSL IR/0.1</code>. Integrity model: keyless MD5 (ISU payload) + CRC-16/GENIBUS per chunk + <code>.sap</code> XML size/md5 — all recomputable by <code>enco-tool</code>; no signature, no pinning. The apply-stage gate is embedded == advertised &gt; installed; the first attempt failed at 99% because the served stock image's embedded version equalled installed. Build/serve runbook and integrity write-up are in <a class="ref-link" href="https://github.com/laurigates/radio-hacking/blob/main/docs/analysis/custom-firmware-offline-build.md" target="_blank" rel="noopener" data-tip="docs/analysis/custom-firmware-offline-build.md · capability, integrity model, apply-stage version gate, reproduce runbook"><code>docs/analysis/custom-firmware-offline-build.md</code></a>.</p></div>
+</section>
+
+<!-- 8 -->
+<section class="chapter" id="ram">
+  <p class="ref">08 · Live memory over Wi-Fi</p>
+  <h2>Reading and writing the radio's RAM with no wires</h2>
+  <div class="t" data-l="1"><p>One web address on the radio answers to anyone on the network — even when the radio is on standby — and leads straight into a trusted part of its program. By carefully replacing a small piece of that code, it became possible to read and write the radio's working memory live, over Wi-Fi, while it ran. No case opened, no wires: the radio's entire 30-megabyte memory could be copied out and studied, which is how the rest of the secrets were found.</p></div>
+  <div class="t" data-l="2"><p>A leftover setup page (used by a music service) is reachable with no password, even in standby, and it runs with full privileges. A small, reversible patch to the code behind it turned it into a window: send a request, and the radio hands back a chunk of its live memory, or accepts a value to write. From there the whole of RAM could be dumped over Wi-Fi and compared between states — the technique that cracked the final piece. All of it without ever opening the box, which the earlier phases had assumed was the only way forward.</p></div>
+  <div class="t" data-l="3"><p>mDNS recon showed <code>:80/goform/spotifyConfig?action=getInfo</code> is reachable with zero auth even in standby (<code>power=0</code>), routing from the 16-bit MiniM server into a 32-bit META2 routine, <code>SpZeroConfGetVars</code> — a 1,116-byte function sitting inside a single <code>enco</code> chunk. A custom 32-bit META2 mini-assembler and in-place patcher turned that routine into a read/write primitive delivered over the OTA path, with no UART and no physical access.</p></div>
+  <div class="t" data-l="4"><p>The probe iterated: a <em>smoke</em> stage confirmed the thread runs privileged; <em>argdump/deref/scan</em> located the GET query-parameter buffer; then <em>rw</em> (<a class="ref-link" href="https://github.com/laurigates/radio-hacking/blob/main/tools/mem_peek.py" target="_blank" rel="noopener" data-tip="tools/mem_peek.py · live Wi-Fi RAM read/write client"><code>mem_peek.py</code></a>) combined arbitrary 32-bit writes with bulk reads that copy up to ~101 KB at a time into a web-asset buffer, enabling a full 30 MB RAM dump (<code>0x32000000..0x33cf48d4</code>) and offline diffing via <a class="ref-link" href="https://github.com/laurigates/radio-hacking/blob/main/tools/ram_snapshot.py" target="_blank" rel="noopener" data-tip="tools/ram_snapshot.py · offline 30 MB RAM snapshot analyzer"><code>ram_snapshot.py</code></a>. This is what made the OTA state-machine crack possible — by diffing idle vs prompt snapshots.</p></div>
+  <div class="t" data-l="5"><p><code>:80</code> GET routes through MiniM <code>0xb20f97f8</code> into META2 <code>SpZeroConfGetVars</code> (<code>0x338161d4..0x33816630</code>, 1,116 B, chunk 207). Probes built with <code>tools/meta32_asm.py</code> + <code>tools/patch_zc_probe.py</code>. <em>smoke</em>: <code>TXSTATUS=0x00020008</code>, <code>PSTAT=1</code>, <code>TXPRIVEXT=0x80</code>. Param buffer at <code>0x32ac23e4</code> (1-char names → values at <code>0x32ac23f5</code>, <code>0x32ac2400</code>, <code>0x32ac240b</code>). <em>rw</em> writes via <code>SETD</code>, reads up to <code>0x18b80</code> (101,248 B) into the <code>/web/common-1.0.3.js</code> buffer at <code>0x3263b624</code>. Zero-UART oracle write-up: <a class="ref-link" href="https://github.com/laurigates/radio-hacking/blob/main/docs/analysis/zero-uart-oracle.md" target="_blank" rel="noopener" data-tip="docs/analysis/zero-uart-oracle.md · the SpZeroConf live RAM oracle"><code>docs/analysis/zero-uart-oracle.md</code></a> (<a class="ref-link" href="https://github.com/laurigates/radio-hacking/pull/33" target="_blank" rel="noopener" data-tip="PR #33 · live RAM rw probe, snapshot analyzer, unattended OTA trigger">#33</a>).</p></div>
+  <figure class="min2">
+    <svg viewBox="0 0 760 150" role="img" aria-label="Request path: a Wi-Fi HTTP request to the spotifyConfig endpoint passes through the 16-bit MiniM server into the patched 32-bit META2 routine, which reads and writes RAM">
+      <style>
+        .n{fill:var(--surface,#F8FAFC);stroke:var(--line,#CBD5E1);stroke-width:1.5}
+        .nt{font:600 12px var(--mono,monospace);fill:var(--ink,#141A22)}
+        .ns{font:10px var(--mono,monospace);fill:var(--muted,#4A5663)}
+        .fl{stroke:var(--gold,#E0A33A);stroke-width:2;fill:none}
+      </style>
+      <rect class="n" x="14" y="52" width="150" height="46" rx="8"/>
+      <text class="nt" x="89" y="72" text-anchor="middle">Wi-Fi HTTP GET</text>
+      <text class="ns" x="89" y="88" text-anchor="middle">/goform/spotifyConfig</text>
+      <rect class="n" x="212" y="52" width="150" height="46" rx="8"/>
+      <text class="nt" x="287" y="72" text-anchor="middle">:80 server</text>
+      <text class="ns" x="287" y="88" text-anchor="middle">16-bit MiniM · no auth</text>
+      <rect class="n" x="410" y="52" width="160" height="46" rx="8" fill="#E0A33A" fill-opacity="0.22"/>
+      <text class="nt" x="490" y="72" text-anchor="middle">patched routine</text>
+      <text class="ns" x="490" y="88" text-anchor="middle">32-bit META2 · privileged</text>
+      <rect class="n" x="618" y="52" width="128" height="46" rx="8" fill="#2E8B57" fill-opacity="0.16"/>
+      <text class="nt" x="682" y="72" text-anchor="middle">RAM r/w</text>
+      <text class="ns" x="682" y="88" text-anchor="middle">30 MB dumped</text>
+      <path class="fl" d="M164 75 L212 75" marker-end="url(#b)"/>
+      <path class="fl" d="M362 75 L410 75" marker-end="url(#b)"/>
+      <path class="fl" d="M570 75 L618 75" marker-end="url(#b)"/>
+      <text class="ns" x="89" y="34" text-anchor="middle">reachable even in standby (power=0)</text>
+      <defs><marker id="b" markerWidth="10" markerHeight="10" refX="7" refY="4" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="var(--gold,#E0A33A)" stroke-width="2"/></marker></defs>
+    </svg>
+    <figcaption>An unauthenticated standby endpoint, routed into a privileged routine, becomes an arbitrary read/write window into live RAM — over Wi-Fi, no wires.</figcaption>
+  </figure>
+</section>
+
+<!-- 9 -->
+<section class="chapter" id="zeroprompt">
+  <p class="ref">09 · Unattended updates</p>
+  <h2>A firmware update with nobody at the radio</h2>
+  <div class="t" data-l="1"><p>Normally, installing an update needs someone standing at the radio to press "yes" three times. By reading the radio's live memory and watching exactly what changes when those prompts appear, the project found a built-in hidden path that skips all three. Now a single command from a laptop updates the radio start to finish — reboot, install, restart — with nobody touching it.</p></div>
+  <div class="t" data-l="2"><p>Even with remote flashing working, each update still needed three button presses on the radio: reboot to update, proceed, and press enter when done. By comparing snapshots of the radio's memory at rest versus when a prompt was showing, the control logic for updates was mapped — and it contained an "unattended" mode the normal menus never use. Triggering it in the right order makes the radio reboot into update mode, install, and come back, all on its own, in about two and a half minutes.</p></div>
+  <div class="t" data-l="3"><p>Diffing idle vs prompt RAM snapshots corrected the UI global-base pointer and exposed the whole MiniM ISU state machine. Disassembling the FSAPI node <code>netRemote.sys.isu.control</code> showed why earlier attempts failed — it is a <code>u8</code> enum (0 IDLE, 1 UPDATE_FIRMWARE, 2 CHECK_FOR_UPDATE), so a <code>&lt;u32&gt;1&lt;/u32&gt;</code> parsed as 0 — and revealed a built-in unattended path: send CHECK, wait for state 2, then send UPDATE.</p></div>
+  <div class="t" data-l="4"><p>The sequence: <code>control=2</code> completes, then <code>control=1</code> sets a persistent unattended-ISU flag and posts a UI event; the radio reboots straight into ISU mode, skipping "Reboot to update?"; after the MD5 check, the flash stage skips "Proceed?"; after flashing it skips "Update completed", clears the flag, and reboots to normal. <a class="ref-link" href="https://github.com/laurigates/radio-hacking/blob/main/tools/ota_trigger.py" target="_blank" rel="noopener" data-tip="tools/ota_trigger.py · zero-prompt unattended OTA trigger over FSAPI"><code>ota_trigger.py</code></a> (<code>just ota-trigger --apply</code>) drives it end to end.</p></div>
+  <div class="t" data-l="5"><p><code>netRemote.sys.isu.control</code> at <code>0x3207e496</code> (exec <code>0xb20fc92c</code>); state enum at <code>0x329d08d0</code>; UI global base corrected to <code>A1GbP=0x325d7fb8</code> by diffing <code>ram_idle.bin</code> vs <code>ram_prompt1.bin</code>. <code>control=1</code> after state 2 sets persistent flag <code>0x32054766(1)</code> and posts event <code>0x100d</code> (param <code>0x20</code>); states 11 and 15 check <code>0x32054410()</code> to skip the two later prompts. Live-verified on-device: flashed <code>V4.5.10.46f715-1A8 → 46f716-1A8</code> in 148 s with zero interaction (<a class="ref-link" href="https://github.com/laurigates/radio-hacking/pull/34" target="_blank" rel="noopener" data-tip="PR #34 · docs(ota): zero-prompt unattended FSAPI OTA flow">#34</a>).</p></div>
+  <pre class="min3" aria-label="The zero-prompt OTA command"><span class="c"># 1. CHECK_FOR_UPDATE → populates state, isu.state = 2</span>
+<span class="c"># 2. UPDATE_FIRMWARE → sets the unattended flag, flashes, reboots</span>
+just ota-trigger 192.168.x.x &lt;pin&gt; <span class="k">--apply</span></pre>
+</section>
+
+<!-- 10 -->
+<section class="chapter" id="longevity">
+  <p class="ref">10 · Keeping it alive</p>
+  <h2>The point of all this: a radio that keeps playing</h2>
+  <div class="t" data-l="1"><p>The reason behind the whole project is simple: keep a good radio useful after its online service shuts down. Some of that needs no firmware changes at all — a small program on the home network can take today's internet stations and feed them to the radio in a form it understands, so it keeps playing long after the maker has moved on.</p></div>
+  <div class="t" data-l="2"><p>Several longevity tools fell out of the analysis and need no risky firmware edits. One relays modern streaming formats the radio can't play natively into ones it can, and pushes them to the radio over the local network. Another serves internet-radio stations to the radio's own built-in player. The remote-update and memory work, meanwhile, is what would let the firmware itself be repointed away from the dying vendor service if needed.</p></div>
+  <div class="t" data-l="3"><p>The radio's DLNA renderer (<code>:8080</code>) accepts only MP3/AAC/M4A and rejects HLS, and probes with a <code>HEAD</code> before <code>GET</code>; <a class="ref-link" href="https://github.com/laurigates/radio-hacking/blob/main/tools/play_stream.py" target="_blank" rel="noopener" data-tip="tools/play_stream.py · relays HLS/HTTPS as MP3 to the DLNA renderer"><code>play_stream.py --proxy --transcode</code></a> bridges HLS/HTTPS as MP3. The native Internet Radio player takes <code>.m3u8</code> via FSAPI presets, served by <a class="ref-link" href="https://github.com/laurigates/radio-hacking/blob/main/tools/hls_relay.py" target="_blank" rel="noopener" data-tip="tools/hls_relay.py · plain-HTTP audio-only MPEG-TS relay for native presets"><code>hls_relay.py</code></a> over plain HTTP. Neither touches the firmware.</p></div>
+  <div class="t" data-l="4"><p>The constraint is OpenSSL 1.0.2o (2018): TLS 1.2 max, an aging CA bundle, so many modern HTTPS streams won't negotiate. The relays sidestep it by terminating TLS on a LAN helper and handing the radio plain HTTP or a format it already accepts. The next longevity step is wiring the 321 mapped <code>netRemote.*</code> nodes and the relays into Home Assistant, so the radio becomes a controllable endpoint rather than a vendor-tethered appliance.</p></div>
+  <div class="t" data-l="5"><p>DLNA MediaRenderer on <code>:8080</code> rejects HLS (UPnP 714 over HTTP, 716 over HTTPS) and sends <code>HEAD</code> before <code>GET</code>; <code>play_stream.py --proxy --transcode</code> answers both. <code>hls_relay.py</code> remuxes audio-only MPEG-TS (<code>ffmpeg -map 0:a -c copy</code>) for presets set via <code>LIST_SET netRemote.nav.presets</code> + <code>netRemote.nav.state=1</code>. Streaming/TLS constraints are in <a class="ref-link" href="https://github.com/laurigates/radio-hacking/blob/main/docs/analysis/hardware-and-os.md" target="_blank" rel="noopener" data-tip="docs/analysis/hardware-and-os.md · OpenSSL 1.0.2o, DLNA/HLS behaviour, native-preset relay"><code>docs/analysis/hardware-and-os.md</code></a>. Open next steps: Home Assistant integration, Chorus 4 MMIO mapping across modes, and probing the hardware UART for boot logs.</p></div>
+</section>
+
+<!-- 11 -->
+<section class="chapter" id="takeaways">
+  <p class="ref">11 · Takeaways</p>
+  <h2>What this carries over to other work</h2>
+  <div class="t" data-l="1"><ul><li><b>"Impossible" is often a wrong assumption.</b> What looked like unbreakable encryption was ordinary compression read the wrong way round.</li><li><b>Always keep a way back.</b> Nothing was changed on the radio until a full, verified backup existed.</li><li><b>Keep hardware out of the bin.</b> Understanding a device is what lets you keep it useful when its maker walks away.</li></ul></div>
+  <div class="t" data-l="2"><ul><li><b>Question the measurement, not just the result.</b> High randomness looked like a cipher; it was compressed data. The reading was right, the conclusion wasn't.</li><li><b>A safety net first.</b> Two verified flash backups turned risky experiments into reversible ones.</li><li><b>No real signature means no real lock.</b> The device trusted anything that merely looked like a valid update.</li></ul></div>
+  <div class="t" data-l="3"><ul><li><b>Re-examine the premise that stalled you.</b> One inverted bit order undid months of "needs a hardware teardown".</li><li><b>Reversibility before capability.</b> Verified backups and a single-chunk patch rule bound the blast radius of every live experiment.</li><li><b>Integrity by checksum is not integrity by signature.</b> MD5 + CRC are recomputable; without a cryptographic signature the update path is open.</li></ul></div>
+  <div class="t" data-l="4"><ul><li><b>Entropy is necessary, not sufficient.</b> Treat a high-entropy reading as "compressed or encrypted", and rule out compression — including non-standard variants — before invoking keys.</li><li><b>Gate every live change.</b> <code>check-ldr</code>, same-length patches and a backup made the device safe to iterate on.</li><li><b>Clean-room when there's no decoder.</b> The 16-bit ISA had no open tool, so one was built and pinned by regression against the image.</li></ul></div>
+  <div class="t" data-l="5"><ul><li>The whole lock was MSB-first vs LSB-first Deflate bit order; see <a class="ref-link" href="https://github.com/laurigates/radio-hacking/blob/main/docs/analysis/decryption-findings.md" target="_blank" rel="noopener" data-tip="docs/analysis/decryption-findings.md"><code>decryption-findings.md</code></a>.</li><li>Integrity model (keyless MD5 + CRC, self-signed TLS, version apply gate): <a class="ref-link" href="https://github.com/laurigates/radio-hacking/blob/main/docs/analysis/custom-firmware-offline-build.md" target="_blank" rel="noopener" data-tip="docs/analysis/custom-firmware-offline-build.md"><code>custom-firmware-offline-build.md</code></a>.</li><li>Every live-device script is constrained to one owned radio on a controlled LAN, per the repo's flash-safety and scope rules.</li></ul></div>
+</section>
+
+</main>
+
+<section class="wrap" aria-label="Scope and ethics">
+  <div class="callout">
+    <p class="ref">Scope and ethics</p>
+    <p>This is security-education work on a single, personally owned radio, on a network the owner controls. Nothing here targets anyone else's device or service. The recon, update-channel and in-memory techniques are the same ones a manufacturer or defender uses to assess a device; they are documented to explain how these radios work and to keep owned hardware useful past vendor end-of-life, and responsible disclosure applies to anything that would affect other users of the platform.</p>
+  </div>
+</section>
+
+<footer><div class="wrap">Status as of 23 December 2026. The project lives in the <a class="ref-link" href="https://github.com/laurigates/radio-hacking">laurigates/radio-hacking</a> repository; this page's source is <a class="ref-link" href="https://github.com/laurigates/mcu-tinkering-lab/tree/main/docs/site/radio"><code>docs/site/radio</code></a> in mcu-tinkering-lab. Facts and figures are drawn from that repo's analysis docs and the four posts on the <a class="ref-link" href="https://laurigates.github.io/radio-hacking/">Radio Hacking Journal</a>; diagrams are drawn for this page. Photographs are of the owner's own radio, with device identifiers (MAC, serial labels) kept out of frame. Also see the<a class="ref-link" href="../robocar/">robocar story</a> and the <a class="ref-link" href="../balancebot/">balancebot story</a>.</div></footer>
+
+<script>
+(function () {
+  var names = {1: ["Not technical", "Everyday words, no jargon"], 2: ["Curious", "Plain language, key terms explained"], 3: ["Software", "For developers: the ideas, light on low-level detail"], 4: ["Engineering", "The full story as presented"], 5: ["Low-level", "Addresses, opcodes, file paths"]};
+  var range = document.getElementById("depth");
+  var nameEl = document.getElementById("depth-name");
+  var descEl = document.getElementById("depth-desc");
+  var pads = document.querySelectorAll(".pads button");
+  function set(v, persist) {
+    v = Math.min(5, Math.max(1, parseInt(v, 10) || 2));
+    document.getElementById("doc").setAttribute("data-depth", String(v));
+    range.value = String(v);
+    range.setAttribute("aria-valuetext", names[v][0] + ": " + names[v][1]);
+    nameEl.textContent = names[v][0];
+    descEl.textContent = names[v][1];
+    pads.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.v === String(v) ? "true" : "false"); });
+    if (persist) { try { localStorage.setItem("radio-depth", String(v)); } catch (e) {} }
+  }
+  var start = 2;
+  var m = /^#depth-([1-5])$/.exec(location.hash);
+  if (m) start = m[1]; else { try { var s = localStorage.getItem("radio-depth"); if (s) start = s; } catch (e) {} }
+  set(start, false);
+  range.addEventListener("input", function () { set(range.value, true); });
+  pads.forEach(function (b) { b.addEventListener("click", function () { set(b.dataset.v, true); }); });
+  // Hover and focus previews for repo links: the text is baked into data-tip.
+  var tip = document.createElement("div");
+  tip.id = "ref-tip"; tip.setAttribute("role", "tooltip"); tip.hidden = true;
+  document.getElementById("doc").appendChild(tip);
+  var current = null;
+  function showTip(el) {
+    var text = el.getAttribute("data-tip"); if (!text) return;
+    var sep = text.indexOf(" · ");
+    tip.textContent = "";
+    var k = document.createElement("span"); k.className = "tip-kind";
+    k.textContent = sep > 0 ? text.slice(0, sep) : "Repository";
+    tip.appendChild(k);
+    tip.appendChild(document.createTextNode(sep > 0 ? text.slice(sep + 3) : text));
+    tip.hidden = false; current = el; el.setAttribute("aria-describedby", "ref-tip");
+    var r = el.getBoundingClientRect(), t = tip.getBoundingClientRect(), pad = 12;
+    var left = Math.min(Math.max(pad, r.left), window.innerWidth - t.width - pad);
+    var top = r.top - t.height - 8;
+    if (top < 90) top = r.bottom + 8;
+    tip.style.left = left + "px"; tip.style.top = top + "px";
+  }
+  function hideTip() { if (current) current.removeAttribute("aria-describedby"); tip.hidden = true; current = null; }
+  document.addEventListener("pointerover", function (e) { var el = e.target.closest && e.target.closest(".ref-link"); if (el && el !== current) showTip(el); else if (!el && current) hideTip(); });
+  document.addEventListener("focusin", function (e) { var el = e.target.closest && e.target.closest(".ref-link"); if (el) showTip(el); });
+  document.addEventListener("focusout", hideTip);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") hideTip(); });
+  window.addEventListener("scroll", hideTip, { passive: true });
+  window.addEventListener("hashchange", function () { var mm = /^#depth-([1-5])$/.exec(location.hash); if (mm) set(mm[1], true); });
+})();
+</script>
+</div>
+
+</body>
+</html>

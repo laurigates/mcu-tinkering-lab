@@ -24,10 +24,9 @@ The canonical source is the shared component
 It sets the country, power save, security threshold, PMF and scan method, logs
 the disconnect reason, and reconnects with backoff. Its README has the
 settings with their reasons and the code to call it. A project should not
-carry its own copy of any of that.
-
-robocar still does (`packages/robotics/robocar/main/wifi_manager.c`), with the
-same settings and backoff. Do not migrate it as part of another task.
+carry its own copy of any of that. One that knows several networks also scans
+through the component and keeps only the choice, as robocar's `wifi_join.c`
+does.
 
 ## Canonical `sdkconfig.defaults` WiFi block
 

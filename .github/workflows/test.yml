@@ -363,8 +363,10 @@ jobs:
 
       # libgl1: build123d's OCP wheel links libGL.so.1 at import. libosmesa6
       # gives VTK an off-screen GL, so mechanism's render test runs instead
-      # of skipping. libcjson-dev links the twin. (Checked in an ubuntu:24.04
-      # container: without libgl1, collection fails on the OCP import.)
+      # of skipping, and ffmpeg does the same for its animation test (without
+      # it the suite measures 59 %, under its floor). libcjson-dev links the
+      # twin. (Checked in an ubuntu:24.04 container: without libgl1,
+      # collection fails on the OCP import.)
       - name: Install system packages
         if: matrix.apt != ''
         env:

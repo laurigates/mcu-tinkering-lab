@@ -216,11 +216,21 @@ menu "Robocar Tunables (flag defaults)"
             off (every view counts as new).
 
     config ROBOCAR_VOICE_VOLUME_PCT
-        int "Output gain (% of full scale)"
+        int "Output gain in a quiet room (% of full scale)"
         range 0 100
         default 30
         help
-            Flag `voice-volume-pct`; console `voice volume <pct>`. Halving is -6 dB.
+            Flag `voice-volume-pct`; console `voice volume <pct>` holds another
+            volume. Steady room noise raises it, never lowers it. Halving is
+            -6 dB.
+
+    config ROBOCAR_VOICE_VOLUME_MAX_PCT
+        int "Ceiling for the volume in a noisy room (% of full scale)"
+        range 0 100
+        default 60
+        help
+            Flag `voice-volume-max-pct`; console `voice volume max <pct>`. At or
+            below the quiet-room gain, noise does not change the volume.
 
     config ROBOCAR_VOICE_FX
         bool "Retro-robot voice resonance on at boot"

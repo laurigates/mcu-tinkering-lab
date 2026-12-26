@@ -10,6 +10,7 @@ symbol = "Connector_Generic:Conn_01x05"
 footprint = "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical"
 value = "Test: 3V3 G 5V G VBAT"
 buy = "owned:2.54 mm 1x40 male header strips (AliExpress 2025-11, 2025-12, 2026-08)"
+tariff = { code = "8536", origin = "CN", basis = "guessed" }
 
 [pins]
 "3V3" = 1

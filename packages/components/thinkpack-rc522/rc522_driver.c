@@ -21,18 +21,18 @@
 static const char *TAG = "rc522";
 
 /*
- * Pin definitions — change these for your board variant.
- * XIAO ESP32-S3 defaults shown. See WIRING.md in the consuming firmware for
- * per-board pin choices; SuperMini defines BOARD_SUPERMINI.
+ * Pins per board, selected by the "Board the RC522 is wired to" choice in this
+ * component's Kconfig. thinkpack_rc522.h rejects a build that selects none.
+ * The consuming firmware's WIRING.md has the wiring.
  */
-#if defined(BOARD_SUPERMINI)
+#if CONFIG_THINKPACK_RC522_BOARD_SUPERMINI
 #define RC522_SPI_HOST SPI2_HOST
 #define PIN_SCK 12
 #define PIN_MISO 13
 #define PIN_MOSI 11
 #define PIN_CS 10
 #define PIN_RST 14
-#else  // XIAO ESP32-S3 (default)
+#elif CONFIG_THINKPACK_RC522_BOARD_XIAO_ESP32S3
 #define RC522_SPI_HOST SPI2_HOST
 #define PIN_SCK 7
 #define PIN_MISO 8

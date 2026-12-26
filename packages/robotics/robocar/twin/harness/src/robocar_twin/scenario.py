@@ -7,6 +7,7 @@ scenario with one event fewer and pass for the wrong reason.
 
 from __future__ import annotations
 
+import base64
 import json
 import math
 import re
@@ -30,6 +31,8 @@ EVENT_KINDS = (
     "console",
     "link",
     "flag",
+    "sound_event",
+    "alarm",
 )
 # Removed event kinds, with what to write instead (ADR-036 section 1).
 REMOVED_EVENT_KINDS = {
@@ -40,6 +43,8 @@ REMOVED_EVENT_KINDS = {
 # script them (ADR-036 section 3); its camera frames are renders of the arena
 # at each planner capture (ADR-041 section 5).
 PLANT_EVENT_KINDS = ("range", "range_fail", "floor", "frame")
+# The planner's thumbnail, 40 x 30 luma bytes (main/frame_dump.c, twin_signals.h).
+LUMA_BYTES = 40 * 30
 START_KEYS = ("x_cm", "y_cm", "heading_deg")
 SENSORS = ("front", "rear")
 # The bounds ultrasonic_core_decode() accepts (main/ultrasonic_core.h
@@ -66,7 +71,24 @@ CONFIG_INT_KEYS = (
 # on unless a scenario turns it off: false boots after a panic, which is no sign
 # of a person and leaves the attended window closed (main/gemini_gate.c).
 CONFIG_BOOL_KEYS = ("head", "cliff", "attended_boot")
-CONFIG_KEYS = CONFIG_INT_KEYS + CONFIG_BOOL_KEYS
+# The `sound-events` flag of ADR-045, off | shadow | on; the twin's default is
+# shadow. A config key and not a `flag` event until the firmware has the flag.
+SOUND_MODES = ("off", "shadow", "on")
+CONFIG_KEYS = (*CONFIG_INT_KEYS, *CONFIG_BOOL_KEYS, "sound_events")
+# sound_class_name() in main/sound_event_core.c.
+SOUND_CLASSES = (
+    "crash",
+    "scream",
+    "crying",
+    "laughter",
+    "clapping",
+    "dog",
+    "thump",
+    "self",
+)
+ALARM_PATTERNS = ("t3", "t4")
+ALARM_BANDS = (3100, 520)
+DEFAULT_ALARM_PEAK_DB = 30
 MOTION_CALLS = ("stop", "drive", "track", "rotate")
 DEFAULT_PLANNER_PERIOD_MS = 15000
 DEFAULT_PROMPT_TOKENS = 1200
@@ -92,6 +114,7 @@ _TOP_KEYS = {
     "voice_responses",
     "voice_default",
     "expect",
+    "live",
     "rubric",
 }
 _REF = re.compile(r"^([a-z_]+)\[(\d+)\]$")
@@ -138,7 +161,7 @@ class Scenario:
     stories: list[str]
     seed: int
     duration_ms: int
-    config: dict[str, int | bool]
+    config: dict[str, int | bool | str]
     world: list[WorldEvent]
     planner_binding: str
     responses: list[InlineResponse] = field(default_factory=list)
@@ -150,6 +173,10 @@ class Scenario:
     voice_default: InlineResponse | None = None
     expect: list[dict[str, Any]] = field(default_factory=list)
     persona: str | None = None
+    # live.expect: what must hold whichever model answers. A scenario without
+    # it takes no part in a matrix.
+    live_expect: list[dict[str, Any]] = field(default_factory=list)
+    # Names of rubrics/<name>.md the judge scores a live run by.
     rubric: list[str] = field(default_factory=list)
     # None: the scripted world (the default). Otherwise the physics plant.
     plant: PhysicsSpec | None = None
@@ -248,13 +275,43 @@ def _sensor(path: Path, d: dict[str, Any], where: str) -> str:
     return sensor
 
 
+def _picture(path: Path, value: object, where: str) -> dict[str, str]:
+    """A frame's ``jpeg``: the picture for the model, and the thumbnail the
+    gates compare, from the ``.luma`` file beside it (capture.py writes both)."""
+    if not isinstance(value, str) or not value:
+        raise _fail(path, f"{where}: expected a path to a .jpg file")
+    jpeg = path.resolve().parent.parent / value
+    luma = jpeg.with_suffix(".luma")
+    for file in (jpeg, luma):
+        if not file.is_file():
+            raise _fail(path, f"{where}: no file at {file}")
+    data = jpeg.read_bytes()
+    try:
+        thumb = bytes.fromhex(luma.read_text(encoding="ascii"))
+    except ValueError as exc:
+        raise _fail(path, f"{where}: {luma} is not hex: {exc}") from exc
+    if not data.startswith(b"\xff\xd8\xff"):
+        raise _fail(path, f"{where}: {jpeg} is not a JPEG")
+    if len(thumb) != LUMA_BYTES:
+        raise _fail(path, f"{where}: {luma} holds {len(thumb)} bytes, not {LUMA_BYTES}")
+    return {
+        "jpeg": base64.b64encode(data).decode(),
+        "luma": base64.b64encode(thumb).decode(),
+    }
+
+
 def _event_fields(
-    path: Path, kind: str, spec: object, where: str, config: dict[str, int | bool]
+    path: Path,
+    kind: str,
+    spec: object,
+    where: str,
+    config: dict[str, int | bool | str],
 ) -> dict[str, Any]:
     if kind == "frame":
-        d = _require_keys(path, spec, where, {"scene"}, {"pose"})
+        d = _require_keys(path, spec, where, {"scene"}, {"pose", "jpeg"})
         if not isinstance(d["scene"], str) or not d["scene"]:
             raise _fail(path, f"{where}.scene: expected a non-empty string")
+        picture = _picture(path, d["jpeg"], f"{where}.jpeg") if "jpeg" in d else {}
         if config.get("head"):
             # The pose is where the servos are when the planner captures the
             # frame, so a scripted one would be ignored.
@@ -264,11 +321,11 @@ def _event_fields(
                     f"{where}.pose: not allowed with config.head: the frame's pose "
                     "comes from the head position at the planner tick",
                 )
-            return {"scene": d["scene"]}
+            return {"scene": d["scene"], **picture}
         pose = d.get("pose", "C")
         if pose not in POSES:
             raise _fail(path, f"{where}.pose: expected one of {POSES}, got {pose!r}")
-        return {"scene": d["scene"], "pose": pose}
+        return {"scene": d["scene"], "pose": pose, **picture}
     if kind == "range":
         # A bare integer is the front sensor.
         d = (
@@ -305,6 +362,41 @@ def _event_fields(
         d = _require_keys(path, spec, where, {"peak_db", "dur"}, set())
         return {
             "peak_db": _int(path, d["peak_db"], f"{where}.peak_db"),
+            "dur_ms": _ms(path, d["dur"], f"{where}.dur"),
+        }
+    if kind == "sound_event":
+        d = _require_keys(path, spec, where, {"class", "score", "dur"}, set())
+        if d["class"] not in SOUND_CLASSES:
+            raise _fail(
+                path,
+                f"{where}.class: expected one of {SOUND_CLASSES}, got {d['class']!r}",
+            )
+        score = _int(path, d["score"], f"{where}.score")
+        if not 0 <= score <= 1000:
+            raise _fail(path, f"{where}.score: must be in 0..1000 permille")
+        return {
+            "class": d["class"],
+            "score": score,
+            "dur_ms": _ms(path, d["dur"], f"{where}.dur"),
+        }
+    if kind == "alarm":
+        d = _require_keys(path, spec, where, {"pattern", "band", "dur"}, {"peak_db"})
+        if d["pattern"] not in ALARM_PATTERNS:
+            raise _fail(
+                path,
+                f"{where}.pattern: expected one of {ALARM_PATTERNS}, got {d['pattern']!r}",
+            )
+        band = _int(path, d["band"], f"{where}.band")
+        if band not in ALARM_BANDS:
+            raise _fail(
+                path, f"{where}.band: expected one of {ALARM_BANDS} Hz, got {band}"
+            )
+        return {
+            "pattern": d["pattern"],
+            "band": band,
+            "peak_db": _int(
+                path, d.get("peak_db", DEFAULT_ALARM_PEAK_DB), f"{where}.peak_db"
+            ),
             "dur_ms": _ms(path, d["dur"], f"{where}.dur"),
         }
     if kind == "speech":
@@ -425,7 +517,7 @@ def _parse_world(
     path: Path,
     raw: object,
     duration_ms: int,
-    config: dict[str, int | bool],
+    config: dict[str, int | bool | str],
     physics: bool = False,
 ) -> list[WorldEvent]:
     if not isinstance(raw, list) or not raw:
@@ -698,14 +790,20 @@ def load_scenario(path: str | Path) -> Scenario:
 
     config_raw = raw.get("config") or {}
     _require_keys(path, config_raw, "config", set(), set(CONFIG_KEYS))
-    config: dict[str, int | bool] = {
-        k: (
-            _bool(path, v, f"config.{k}")
-            if k in CONFIG_BOOL_KEYS
-            else _int(path, v, f"config.{k}")
-        )
-        for k, v in config_raw.items()
-    }
+    config: dict[str, int | bool | str] = {}
+    for k, v in config_raw.items():
+        if k in CONFIG_BOOL_KEYS:
+            config[k] = _bool(path, v, f"config.{k}")
+        elif k == "sound_events":
+            # Unquoted, YAML reads off and on as false and true.
+            v = {False: "off", True: "on"}.get(v, v) if isinstance(v, bool) else v
+            if v not in SOUND_MODES:
+                raise _fail(
+                    path, f"config.{k}: expected one of {SOUND_MODES}, got {v!r}"
+                )
+            config[k] = v
+        else:
+            config[k] = _int(path, v, f"config.{k}")
 
     plant = _parse_plant(path, raw.get("plant", "scripted"))
     world = _parse_world(
@@ -775,8 +873,28 @@ def load_scenario(path: str | Path) -> Scenario:
         raise _fail(path, "expect: expected a non-empty list of assertions")
 
     rubric = raw.get("rubric", [])
-    if not isinstance(rubric, list):
-        raise _fail(path, "rubric: expected a list")
+    if not isinstance(rubric, list) or not all(isinstance(r, str) for r in rubric):
+        raise _fail(path, "rubric: expected a list of rubric names")
+    for name in rubric:
+        if not (path.resolve().parent.parent / "rubrics" / f"{name}.md").is_file():
+            raise _fail(path, f"rubric: no rubrics/{name}.md beside the scenarios")
+    live_expect: list[Any] = []
+    if "live" in raw:
+        live = _require_keys(path, raw["live"], "live", {"expect"}, set())
+        live_expect = live["expect"]
+        if not isinstance(live_expect, list) or not live_expect:
+            raise _fail(path, "live.expect: expected a non-empty list of assertions")
+        frames = [e for e in world if e.kind == "frame"]
+        if plant is None and not (frames and all("jpeg" in e.fields for e in frames)):
+            raise _fail(
+                path,
+                "live: needs plant: physics, or a jpeg on every frame; a scene that "
+                "is only a name has no picture to send to a model (ADR-041 section 7)",
+            )
+        if binding != "inline":
+            raise _fail(path, "live: needs models.planner: inline as the stand-in")
+    elif rubric:
+        raise _fail(path, "rubric: only a scenario with 'live' is judged")
     persona = raw.get("persona")
     if persona is not None and not isinstance(persona, str):
         raise _fail(path, "persona: expected a string")
@@ -797,11 +915,14 @@ def load_scenario(path: str | Path) -> Scenario:
         voice_default=voice_default,
         expect=list(expect),
         persona=persona,
+        live_expect=list(live_expect),
         rubric=list(rubric),
         plant=plant,
     )
     for i, item in enumerate(expect):
         validate_expectation(scenario, item, f"expect[{i}]")
+    for i, item in enumerate(live_expect):
+        validate_expectation(scenario, item, f"live.expect[{i}]")
     return scenario
 
 

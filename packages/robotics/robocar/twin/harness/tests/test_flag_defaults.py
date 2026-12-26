@@ -51,6 +51,7 @@ HEADER_DEFAULTS = {
     "PLAN_WAKE_RANGE_CM": ("plan_activity.h", "PLAN_RANGE_THRESHOLD_CM_DEFAULT", 1),
     "VOICE_SCENE_THRESHOLD": ("scene_change.h", "SCENE_CHANGE_THRESHOLD_DEFAULT", 1),
     "VOICE_VOLUME_PCT": ("pin_config.h", "AUDIO_VOLUME_PCT", 1),
+    "VOICE_VOLUME_MAX_PCT": ("auto_volume_core.h", "AUTO_VOLUME_MAX_PCT_DEFAULT", 1),
     "VOICE_FX_BODY": ("voice_fx_core.h", "VOICE_FX_DEFAULT_BODY_MS", 10),
     "VOICE_FX_METAL": ("voice_fx_core.h", "VOICE_FX_DEFAULT_FEEDBACK", 100),
     "VOICE_FX_DRIVE": ("voice_fx_core.h", "VOICE_FX_DEFAULT_DRIVE", 100),

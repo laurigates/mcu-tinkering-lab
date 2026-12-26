@@ -25,7 +25,7 @@
  *           render_response per render_request (ADR-041 §2).
  *   stdout: trace records (cycle, goal, force_stop, utterance, suppressed,
  *           announce, backoff, note_offered, note, note_not_offered, wheels,
- *           head, voice_request, voice_turn, vad, playback), model_request (kind plan or
+ *           head, led, voice_request, voice_turn, vad, playback), model_request (kind plan or
  *           voice_turn), plant_request, render_request, and a final done.
  *
  * Firmware modules log with printf on the host (goal_state.c's host branch), so
@@ -42,6 +42,8 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "activity_led_core.h"
+#include "alarm_detect_core.h"
 #include "ambient_audio.h"
 #include "ambient_listener_core.h"
 #include "attention_core.h"
@@ -68,6 +70,7 @@
 #include "scene_change.h"
 #include "servo_controller.h"
 #include "sound_clips_core.h"
+#include "sound_event_core.h"
 #include "speech_budget.h"
 #include "speech_queue.h" /* SPEECH_TEXT_MAX */
 #include "speech_tags.h"
@@ -219,6 +222,8 @@ typedef enum {
     EV_LINK,
     EV_FLOOR,
     EV_FLAG,
+    EV_SOUND_EVENT,
+    EV_ALARM,
 } ev_kind_t;
 
 typedef struct {
@@ -226,6 +231,10 @@ typedef struct {
     uint64_t at_ms;
     uint32_t seq; /* file order, for a stable sort */
     char scene[96];
+    /* frame: a captured picture in place of the one the scene name makes.
+     * Both malloc'd, or both NULL. */
+    uint8_t *luma;  /* TWIN_THUMB_W x TWIN_THUMB_H, for the gates */
+    char *jpeg_b64; /* for the request body */
     char pose;
     int cm;
     int peak_db;
@@ -237,7 +246,11 @@ typedef struct {
     ultrasonic_id_t sensor; /* range, range_fail: which rangefinder */
     bool floor_front;       /* floor: floor present under each sensor */
     bool floor_rear;
-    toy_mode_t toy_mode; /* flag: the toy-greetings variant */
+    toy_mode_t toy_mode;       /* flag: the toy-greetings variant */
+    sound_class_t sound_class; /* sound_event */
+    int score;                 /* sound_event: permille */
+    bool t4;                   /* alarm: the CO rhythm, not the smoke one */
+    int hz;                    /* alarm: 3100 or 520 */
 } world_event_t;
 
 static world_event_t *s_events;
@@ -260,6 +273,7 @@ typedef struct {
     bool plant_external;
     /* The persona the request bodies speak in, by voice_persona_at() index. */
     size_t persona;
+    sound_mode_t sound_events; /* the `sound-events` flag (ADR-045 §6) */
 } twin_config_t;
 
 static twin_config_t s_cfg = {
@@ -275,6 +289,7 @@ static twin_config_t s_cfg = {
     /* VOICE_PERSONA_DEFAULT in config.h, which the twin cannot include (it
      * pulls in credentials.h); a scenario's `persona` names another. */
     .persona = VOICE_PERSONA_FI_1950,
+    .sound_events = SOUND_MODE_SHADOW,
 };
 
 /* ---- World state, as the robot's sensors and links would report it ---- */
@@ -282,9 +297,9 @@ static twin_config_t s_cfg = {
 static bool s_have_frame;
 static scene_fingerprint_t s_frame_fp; /* .pose: the scripted frame.pose */
 static char s_frame_scene[96];
-/* The rendered frame's JPEG in base64 (malloc'd), the image a planner request
- * body carries; NULL for a scripted frame, whose requests are keyed by the
- * descriptor instead (ADR-041 §7). */
+/* The frame's JPEG in base64 (malloc'd), the image a planner request body
+ * carries: a render, or a captured picture a `frame` event brought. NULL for a
+ * scene that is only a name, whose requests are keyed by the descriptor instead (ADR-041 §7). */
 static char *s_frame_jpeg_b64;
 /** The dwell pose of the frame the planner last captured, as the letter the
  *  request descriptor carries: the scripted frame.pose, or with `head` set the
@@ -307,6 +322,42 @@ typedef struct {
 } burst_t;
 static burst_t s_bursts[MAX_BURSTS];
 static size_t s_burst_count;
+
+/* ---- Sound events (ADR-045 step 1) ----
+ *
+ * The cores run on the listener's frames as ADR-045 says the firmware will run
+ * them, but the firmware does not call them yet, so nothing here acts on the
+ * robot: what the rules ask for is traced (`sound_state`), and the wheels, the
+ * planner and the speech gates do not read it. */
+
+static alarm_detect_t s_alarm;
+static sound_window_t s_sound_window;
+static sound_event_core_t s_sound;
+/** When a wheel last had power: the reactive_controller_last_wheel_ms() of
+ *  ADR-045 §4, which the firmware does not have yet. */
+static uint32_t s_last_wheel_ms;
+static bool s_sound_held, s_sound_quiet, s_sound_no_drive; /* as last traced */
+
+/** Scripted sounds: what the classifier would score, and alarms to hear. */
+#define MAX_SCRIPTED_SOUNDS 256
+typedef struct {
+    uint64_t start_ms;
+    uint64_t end_ms;
+    const world_event_t *ev;
+} scripted_sound_t;
+static scripted_sound_t s_scores[MAX_SCRIPTED_SOUNDS];
+static size_t s_score_count;
+static scripted_sound_t s_alarms[MAX_SCRIPTED_SOUNDS];
+static size_t s_alarm_count;
+
+static void add_scripted(scripted_sound_t *list, size_t *count, const world_event_t *ev)
+{
+    if (*count == MAX_SCRIPTED_SOUNDS) {
+        die(2, "more than %d sound_event or alarm events", MAX_SCRIPTED_SOUNDS);
+    }
+    list[(*count)++] =
+        (scripted_sound_t){.start_ms = ev->at_ms, .end_ms = ev->at_ms + ev->dur_ms, .ev = ev};
+}
 
 /* ---- Voice turn (voice_turn.c's task, around voice_turn_core) ---- */
 
@@ -540,6 +591,111 @@ static int cmp_event(const void *a, const void *b)
 }
 
 /** Read config and world events up to {"t":"run"}. */
+/** One base64 character's 6 bits, or -1 for anything else (RFC 4648 §4). */
+static int b64_value(char c)
+{
+    if (c >= 'A' && c <= 'Z') {
+        return c - 'A';
+    }
+    if (c >= 'a' && c <= 'z') {
+        return c - 'a' + 26;
+    }
+    if (c >= '0' && c <= '9') {
+        return c - '0' + 52;
+    }
+    if (c == '+') {
+        return 62;
+    }
+    if (c == '/') {
+        return 63;
+    }
+    return -1;
+}
+
+/**
+ * Decode standard base64 (with padding) into exactly @p want bytes. Returns
+ * false for any other length, a character outside the alphabet or padding
+ * anywhere but the end.
+ */
+static bool b64_decode_exact(const char *in, uint8_t *out, size_t want)
+{
+    const size_t n = strlen(in);
+    if (n % 4 != 0 || n / 4 * 3 < want || n / 4 * 3 > want + 2) {
+        return false;
+    }
+    size_t o = 0;
+    for (size_t i = 0; i < n; i += 4) {
+        int v[4];
+        int pad = 0;
+        for (int k = 0; k < 4; k++) {
+            const char c = in[i + (size_t)k];
+            if (c == '=' && i + 4 == n && k >= 2) {
+                v[k] = 0;
+                pad++;
+            } else if (pad > 0 || (v[k] = b64_value(c)) < 0) {
+                return false;
+            }
+        }
+        const uint32_t w = ((uint32_t)v[0] << 18) | ((uint32_t)v[1] << 12) | ((uint32_t)v[2] << 6) |
+                           (uint32_t)v[3];
+        const uint8_t bytes[3] = {(uint8_t)(w >> 16), (uint8_t)(w >> 8), (uint8_t)w};
+        for (int k = 0; k < 3 - pad; k++) {
+            if (o == want) {
+                return false;
+            }
+            out[o++] = bytes[k];
+        }
+    }
+    return o == want;
+}
+
+/** Standard base64 with padding only at the end, of at least one quantum. */
+static bool b64_is_valid(const char *in)
+{
+    const size_t n = strlen(in);
+    if (n == 0 || n % 4 != 0) {
+        return false;
+    }
+    for (size_t i = 0; i < n; i++) {
+        if (in[i] == '=') {
+            if (i < n - 2 || (i == n - 2 && in[n - 1] != '=')) {
+                return false;
+            }
+        } else if (b64_value(in[i]) < 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
+ * A frame's optional `luma` and `jpeg`: a picture the robot took (`snap`), the
+ * thumbnail for the gates and the JPEG for the request body. Neither goes
+ * without the other, or the gates and the model would see different pictures.
+ */
+static void read_picture(const cJSON *obj, const char *t, world_event_t *ev)
+{
+    const cJSON *luma = field(obj, "luma", false, t);
+    const cJSON *jpeg = field(obj, "jpeg", false, t);
+    if (!luma && !jpeg) {
+        return;
+    }
+    if (!cJSON_IsString(luma) || !cJSON_IsString(jpeg)) {
+        die(2, "frame.luma and frame.jpeg go together, both base64 strings");
+    }
+    ev->luma = malloc(TWIN_THUMB_W * TWIN_THUMB_H);
+    ev->jpeg_b64 = strdup(jpeg->valuestring);
+    if (!ev->luma || !ev->jpeg_b64) {
+        die(5, "out of memory");
+    }
+    if (!b64_decode_exact(luma->valuestring, ev->luma, TWIN_THUMB_W * TWIN_THUMB_H)) {
+        die(2, "frame.luma must be base64 of exactly %d bytes", TWIN_THUMB_W * TWIN_THUMB_H);
+    }
+    if (!b64_is_valid(ev->jpeg_b64) || strncmp(ev->jpeg_b64, "/9j/", 4) != 0) {
+        die(2, "frame.jpeg must be base64 of a JPEG (starting FF D8 FF)");
+    }
+}
+
 static void read_setup(void)
 {
     bool have_config = false;
@@ -620,6 +776,19 @@ static void read_setup(void)
                 }
                 s_cfg.persona = i;
             }
+            if (field(obj, "sound_events", false, t)) {
+                char mode[8];
+                str_field(obj, "sound_events", mode, sizeof(mode), t);
+                if (strcmp(mode, "off") == 0) {
+                    s_cfg.sound_events = SOUND_MODE_OFF;
+                } else if (strcmp(mode, "shadow") == 0) {
+                    s_cfg.sound_events = SOUND_MODE_SHADOW;
+                } else if (strcmp(mode, "on") == 0) {
+                    s_cfg.sound_events = SOUND_MODE_ON;
+                } else {
+                    die(2, "config.sound_events must be off, shadow or on (got '%s')", mode);
+                }
+            }
             have_config = true;
             cJSON_Delete(obj);
             continue;
@@ -643,6 +812,7 @@ static void read_setup(void)
                 die(2, "frame.pose must be one of C, L, R, F (got '%s')", pose);
             }
             ev.pose = pose[0];
+            read_picture(obj, t, &ev);
         } else if (strcmp(t, "range") == 0) {
             ev.kind = EV_RANGE;
             ev.cm = (int)int_field(obj, "cm", true, 0, t);
@@ -666,6 +836,39 @@ static void read_setup(void)
             ev.dur_ms = (uint64_t)(dur < 0 ? 0 : dur);
         } else if (strcmp(t, "speech") == 0) {
             ev.kind = EV_SPEECH;
+            ev.peak_db = (int)int_field(obj, "peak_db", true, 0, t);
+            const long dur = int_field(obj, "dur_ms", true, 0, t);
+            ev.dur_ms = (uint64_t)(dur < 0 ? 0 : dur);
+        } else if (strcmp(t, "sound_event") == 0) {
+            ev.kind = EV_SOUND_EVENT;
+            char cls[16];
+            str_field(obj, "class", cls, sizeof(cls), t);
+            int c = 0;
+            while (c < SOUND_SCORES && strcmp(sound_class_name((sound_class_t)c), cls) != 0) {
+                c++;
+            }
+            if (c == SOUND_SCORES) {
+                die(2, "sound_event.class '%s' is not a class in sound_event_core.h", cls);
+            }
+            ev.sound_class = (sound_class_t)c;
+            ev.score = (int)int_field(obj, "score", true, 0, t);
+            if (ev.score < 0 || ev.score > 1000) {
+                die(2, "sound_event.score must be in 0..1000 (got %d)", ev.score);
+            }
+            const long dur = int_field(obj, "dur_ms", true, 0, t);
+            ev.dur_ms = (uint64_t)(dur < 0 ? 0 : dur);
+        } else if (strcmp(t, "alarm") == 0) {
+            ev.kind = EV_ALARM;
+            char pattern[4];
+            str_field(obj, "pattern", pattern, sizeof(pattern), t);
+            if (strcmp(pattern, "t3") != 0 && strcmp(pattern, "t4") != 0) {
+                die(2, "alarm.pattern must be t3 or t4 (got '%s')", pattern);
+            }
+            ev.t4 = strcmp(pattern, "t4") == 0;
+            ev.hz = (int)int_field(obj, "band", true, 0, t);
+            if (ev.hz != 3100 && ev.hz != 520) {
+                die(2, "alarm.band must be 3100 or 520 (got %d)", ev.hz);
+            }
             ev.peak_db = (int)int_field(obj, "peak_db", true, 0, t);
             const long dur = int_field(obj, "dur_ms", true, 0, t);
             ev.dur_ms = (uint64_t)(dur < 0 ? 0 : dur);
@@ -760,7 +963,13 @@ static const int16_t *frame_pcm(uint64_t frame_end_ms, int16_t *buf,
     const bool speaker = noise_overlaps(NOISE_SPEAKER, frame_start, frame_end_ms);
     const bool servo = noise_overlaps(NOISE_SERVO, frame_start, frame_end_ms);
     const bool own_noise = cue || speaker || servo;
-    if (burst == NULL && !own_noise) {
+    const scripted_sound_t *alarm = NULL;
+    for (size_t i = 0; i < s_alarm_count; i++) {
+        if (frame_start < s_alarms[i].end_ms && frame_end_ms > s_alarms[i].start_ms) {
+            alarm = &s_alarms[i];
+        }
+    }
+    if (burst == NULL && !own_noise && alarm == NULL) {
         /* The room tone is the same PCM every frame, so its fingerprint is
          * computed once (main) rather than 15 times a second. */
         *fp = &s_room_fp;
@@ -773,6 +982,13 @@ static const int16_t *frame_pcm(uint64_t frame_end_ms, int16_t *buf,
         twin_pcm_speech(s_cfg.seed, burst->frames++, burst->peak_db, buf, n);
     } else {
         twin_pcm_burst(s_cfg.seed, burst->frames++, burst->peak_db, buf, n);
+    }
+    if (alarm != NULL) {
+        const int64_t per_ms = AMBIENT_SAMPLE_RATE_HZ / 1000;
+        twin_pcm_add_alarm(alarm->ev->hz, alarm->ev->t4, alarm->ev->hz == 520,
+                           ((int64_t)frame_start - (int64_t)alarm->start_ms) * per_ms,
+                           (int64_t)(alarm->end_ms - alarm->start_ms) * per_ms, alarm->ev->peak_db,
+                           buf, n);
     }
     const uint32_t frame_index = (uint32_t)(frame_end_ms / AUDIO_FRAME_MS);
     if (cue) {
@@ -914,7 +1130,16 @@ static void apply_event(const world_event_t *ev)
     switch (ev->kind) {
         case EV_FRAME: {
             uint8_t luma[TWIN_THUMB_W * TWIN_THUMB_H];
-            twin_scene_luma(ev->scene, luma);
+            if (ev->luma) {
+                memcpy(luma, ev->luma, sizeof(luma));
+            } else {
+                twin_scene_luma(ev->scene, luma);
+            }
+            free(s_frame_jpeg_b64);
+            s_frame_jpeg_b64 = ev->jpeg_b64 ? strdup(ev->jpeg_b64) : NULL;
+            if (ev->jpeg_b64 && !s_frame_jpeg_b64) {
+                die(5, "out of memory");
+            }
             scene_fingerprint_from_luma(luma, TWIN_THUMB_W, TWIN_THUMB_H, &s_frame_fp);
             /* With `head` set the pose comes from the servos at the planner
              * tick (planner_tick() step 1b) and this one is not used. */
@@ -944,6 +1169,12 @@ static void apply_event(const world_event_t *ev)
                 .speech = ev->kind == EV_SPEECH,
                 .frames = 0,
             };
+            break;
+        case EV_SOUND_EVENT:
+            add_scripted(s_scores, &s_score_count, ev);
+            break;
+        case EV_ALARM:
+            add_scripted(s_alarms, &s_alarm_count, ev);
             break;
         case EV_VOICE_TURN:
             /* A push-to-talk request for this window: what `listen` calls. */
@@ -992,6 +1223,98 @@ static const char *vad_verdict_name(ambient_listener_vad_verdict_t v)
     }
 }
 
+/** SOUND_ACT_* as a name for the trace: "wake", "hold+quiet", "none". */
+static const char *acts_name(uint32_t acts)
+{
+    static const struct {
+        uint32_t bit;
+        const char *name;
+    } k_acts[] = {{SOUND_ACT_HOLD_WHEELS, "hold"},
+                  {SOUND_ACT_QUIET, "quiet"},
+                  {SOUND_ACT_NO_DRIVE, "no_drive"},
+                  {SOUND_ACT_WAKE, "wake"}};
+    static char buf[40];
+    buf[0] = '\0';
+    for (size_t i = 0; i < sizeof(k_acts) / sizeof(k_acts[0]); i++) {
+        if ((acts & k_acts[i].bit) != 0) {
+            if (buf[0] != '\0') {
+                strcat(buf, "+");
+            }
+            strcat(buf, k_acts[i].name);
+        }
+    }
+    return buf[0] != '\0' ? buf : "none";
+}
+
+/** Trace what the rules ask for, when it changes. */
+static void sound_state_step(void)
+{
+    const uint32_t now = (uint32_t)s_now_ms;
+    sound_event_core_tick(&s_sound, now);
+    const bool held = sound_event_core_wheels_held(&s_sound, now);
+    const bool quiet = sound_event_core_speech_withheld(&s_sound, now);
+    const bool no_drive = sound_event_core_drive_withheld(&s_sound, now);
+    if (held == s_sound_held && quiet == s_sound_quiet && no_drive == s_sound_no_drive) {
+        return;
+    }
+    s_sound_held = held;
+    s_sound_quiet = quiet;
+    s_sound_no_drive = no_drive;
+    emit("{\"t\":\"sound_state\",\"at_ms\":%llu,\"wheels_held\":%s,\"speech_withheld\":%s,"
+         "\"drive_withheld\":%s}",
+         (unsigned long long)s_now_ms, held ? "true" : "false", quiet ? "true" : "false",
+         no_drive ? "true" : "false");
+}
+
+/**
+ * The alarm detector and the classifier's window on one frame the listener
+ * read. There is no model here: a window scores what the `sound_event`s
+ * that overlap it say, and only such windows are traced. A frame the
+ * listener did not read never gets here; the stamps show the gap.
+ */
+static void sound_frame(ambient_listener_verdict_t verdict, const int16_t *pcm)
+{
+    const uint32_t t = (uint32_t)s_now_ms;
+    const sound_frame_fit_t fit = sound_frame_fit(verdict, t, s_last_wheel_ms);
+
+    const alarm_edge_t edge = fit.alarm ? alarm_detect_note(&s_alarm, pcm, AMBIENT_FRAME_SAMPLES, t)
+                                        : alarm_detect_gap(&s_alarm, t);
+    sound_event_core_alarm(&s_sound, edge, t);
+    if (edge == ALARM_EDGE_STARTED || edge == ALARM_EDGE_ENDED) {
+        emit("{\"t\":\"alarm\",\"at_ms\":%llu,\"edge\":\"%s\",\"pattern\":\"%s\",\"band\":\"%s\"}",
+             (unsigned long long)s_now_ms, edge == ALARM_EDGE_STARTED ? "started" : "ended",
+             alarm_pattern_name(s_alarm.pattern), alarm_band_name(s_alarm.band));
+    }
+
+    const sound_window_verdict_t window = sound_window_note(&s_sound_window, fit.model, t);
+    if (window != SOUND_WINDOW_OPEN) {
+        const uint64_t length = SOUND_WINDOW_FRAMES * AUDIO_FRAME_MS;
+        const uint64_t start = s_now_ms > length ? s_now_ms - length : 0;
+        uint16_t scores[SOUND_SCORES] = {0};
+        bool scripted = false;
+        for (size_t i = 0; i < s_score_count; i++) {
+            if (start < s_scores[i].end_ms && s_now_ms > s_scores[i].start_ms) {
+                scores[s_scores[i].ev->sound_class] = (uint16_t)s_scores[i].ev->score;
+                scripted = true;
+            }
+        }
+        if (scripted) {
+            emit("{\"t\":\"sound_window\",\"at_ms\":%llu,\"verdict\":\"%s\"}",
+                 (unsigned long long)s_now_ms,
+                 window == SOUND_WINDOW_LISTENING ? "listening" : "blind");
+        }
+        sound_event_t events[SOUND_EVENT_CLASSES];
+        const size_t n = sound_event_core_window(&s_sound, window, scores, t, events);
+        for (size_t i = 0; i < n; i++) {
+            emit("{\"t\":\"sound_event\",\"at_ms\":%llu,\"class\":\"%s\",\"score\":%u,"
+                 "\"acts\":\"%s\"}",
+                 (unsigned long long)s_now_ms, sound_class_name(events[i].cls),
+                 (unsigned)events[i].score, acts_name(events[i].acts));
+        }
+    }
+    sound_state_step();
+}
+
 /**
  * One microphone frame, called at the frame's END: the listener stamps it
  * with now_ms() after mic_pdm_read() returns (ambient_listener.c), so the frame
@@ -1036,6 +1359,7 @@ static void audio_frame(void)
     };
     const ambient_listener_verdict_t verdict =
         ambient_listener_core_screen(&s_listener, &in, pcm, AMBIENT_FRAME_SAMPLES, &s_preroll);
+    sound_frame(verdict, pcm);
     if (verdict != AMBIENT_LISTENER_TO_GATE) {
         return;
     }
@@ -1130,83 +1454,6 @@ static void plant_exchange(uint64_t id, const twin_exec_report_t *r)
     cJSON_Delete(obj);
 }
 
-/** One base64 character's 6 bits, or -1 for anything else (RFC 4648 §4). */
-static int b64_value(char c)
-{
-    if (c >= 'A' && c <= 'Z') {
-        return c - 'A';
-    }
-    if (c >= 'a' && c <= 'z') {
-        return c - 'a' + 26;
-    }
-    if (c >= '0' && c <= '9') {
-        return c - '0' + 52;
-    }
-    if (c == '+') {
-        return 62;
-    }
-    if (c == '/') {
-        return 63;
-    }
-    return -1;
-}
-
-/**
- * Decode standard base64 (with padding) into exactly @p want bytes. Returns
- * false for any other length, a character outside the alphabet or padding
- * anywhere but the end.
- */
-static bool b64_decode_exact(const char *in, uint8_t *out, size_t want)
-{
-    const size_t n = strlen(in);
-    if (n % 4 != 0 || n / 4 * 3 < want || n / 4 * 3 > want + 2) {
-        return false;
-    }
-    size_t o = 0;
-    for (size_t i = 0; i < n; i += 4) {
-        int v[4];
-        int pad = 0;
-        for (int k = 0; k < 4; k++) {
-            const char c = in[i + (size_t)k];
-            if (c == '=' && i + 4 == n && k >= 2) {
-                v[k] = 0;
-                pad++;
-            } else if (pad > 0 || (v[k] = b64_value(c)) < 0) {
-                return false;
-            }
-        }
-        const uint32_t w = ((uint32_t)v[0] << 18) | ((uint32_t)v[1] << 12) | ((uint32_t)v[2] << 6) |
-                           (uint32_t)v[3];
-        const uint8_t bytes[3] = {(uint8_t)(w >> 16), (uint8_t)(w >> 8), (uint8_t)w};
-        for (int k = 0; k < 3 - pad; k++) {
-            if (o == want) {
-                return false;
-            }
-            out[o++] = bytes[k];
-        }
-    }
-    return o == want;
-}
-
-/** Standard base64 with padding only at the end, of at least one quantum. */
-static bool b64_is_valid(const char *in)
-{
-    const size_t n = strlen(in);
-    if (n == 0 || n % 4 != 0) {
-        return false;
-    }
-    for (size_t i = 0; i < n; i++) {
-        if (in[i] == '=') {
-            if (i < n - 2 || (i == n - 2 && in[n - 1] != '=')) {
-                return false;
-            }
-        } else if (b64_value(in[i]) < 0) {
-            return false;
-        }
-    }
-    return true;
-}
-
 static uint32_t s_render_id;
 
 /**
@@ -1267,6 +1514,31 @@ static void render_exchange(int pan_deg, int tilt_deg, uint8_t luma[TWIN_THUMB_W
 /** When the next executor tick falls due. The first is at t = 0. */
 static uint64_t s_next_exec_ms;
 
+/* The activity LEDs: activity_trace.c's record of captures and requests, and
+ * the colours its indicator task last showed. The planner's requests and the
+ * voice turns' are recorded. TTS requests are not, because how long one stays
+ * open is not modelled. */
+static activity_led_t s_led;
+static activity_led_color_t s_led_camera;
+static activity_led_color_t s_led_network;
+static uint64_t s_next_led_ms;
+
+/** One indicator tick (activity_trace_tick()): a `led` record when a colour changed. */
+static void led_tick(void)
+{
+    const uint32_t now = (uint32_t)s_now_ms;
+    const activity_led_color_t camera = activity_led_camera_color(&s_led, now);
+    const activity_led_color_t network = activity_led_network_color(&s_led, now);
+    if (camera == s_led_camera && network == s_led_network) {
+        return;
+    }
+    s_led_camera = camera;
+    s_led_network = network;
+    emit("{\"t\":\"led\",\"at_ms\":%llu,\"camera\":\"%s\",\"network\":\"%s\"}",
+         (unsigned long long)s_now_ms, activity_led_color_name(camera),
+         activity_led_color_name(network));
+}
+
 /**
  * One pass of reactive_task()'s loop body (reactive_controller.c:925-1104) at
  * the current virtual time, then the `wheels` and `head` records for what it
@@ -1289,6 +1561,9 @@ static void executor_tick(void)
 
     twin_exec_report_t r;
     twin_exec_tick(s_vcore.busy, &r);
+    if (r.left.duty != 0 || r.right.duty != 0) {
+        s_last_wheel_ms = (uint32_t)s_now_ms;
+    }
     if (r.wheels_changed) {
         emit("{\"t\":\"wheels\",\"at_ms\":%llu,\"left\":{\"drive\":\"%s\",\"duty\":%u},"
              "\"right\":{\"drive\":\"%s\",\"duty\":%u}}",
@@ -1353,7 +1628,7 @@ static void playback_step(void)
 /**
  * Advance the virtual clock to @p t_ms, applying everything due on the way in
  * time order: world events, the voice turn's steps, the TTS task's, microphone
- * frames, executor ticks. At the same instant world events go first, so an event at a
+ * frames, executor ticks, LED ticks. At the same instant world events go first, so an event at a
  * tick's time is seen by that tick, and the executor goes last, so its tick
  * sees everything else that happened at that instant. A sound is the exception
  * in effect, not in order: it is heard through frames, and the first frame
@@ -1391,6 +1666,10 @@ static void advance_to(uint64_t t_ms)
             next = s_next_exec_ms;
             which = 3;
         }
+        if (s_next_led_ms <= t_ms && s_next_led_ms < next) {
+            next = s_next_led_ms;
+            which = 5;
+        }
         if (which < 0) {
             break;
         }
@@ -1403,6 +1682,9 @@ static void advance_to(uint64_t t_ms)
             voice_step();
         } else if (which == 4) {
             playback_step();
+        } else if (which == 5) {
+            led_tick();
+            s_next_led_ms += ACTIVITY_LED_TICK_MS;
         } else if (which == 2) {
             audio_frame();
             s_next_audio_ms += AUDIO_FRAME_MS;
@@ -1630,7 +1912,9 @@ static esp_err_t backend_plan(uint64_t request_ms, goal_t *goal, char *speech, s
     }
     model_reply_t reply = await_response(id);
 
+    activity_led_http_begin(&s_led);
     advance_to(request_ms + reply.latency_ms);
+    activity_led_http_end(&s_led, reply.status == 200, reply.status, (uint32_t)s_now_ms);
 
     esp_err_t err;
     if (reply.status != 200) {
@@ -1886,6 +2170,7 @@ static void voice_post(void)
     const model_reply_t reply = await_response(id);
     s_vt.status = reply.status;
     s_vt.body = reply.body;
+    activity_led_http_begin(&s_led);
     s_vt.phase = VT_REPLY;
     s_vt.due_ms = s_now_ms + reply.latency_ms;
 }
@@ -2015,6 +2300,7 @@ static void voice_step(void)
             return;
         }
         case VT_REPLY: {
+            activity_led_http_end(&s_led, s_vt.status == 200, s_vt.status, now);
             /* run_turn() after gemini_http_post(): a non-200 is a failed turn. */
             if (s_vt.status != 200) {
                 voice_finish("ok", "http_error");
@@ -2162,6 +2448,7 @@ static uint64_t planner_tick(uint64_t tick_ms)
         snprintf(s_frame_scene, sizeof(s_frame_scene), "r:%.8s", digest);
         s_have_frame = true;
     }
+    activity_led_camera(&s_led, s_have_frame, (uint32_t)s_now_ms); /* camera_capture() */
     if (!s_have_frame) {
         force_stop("camera");
         return tick_ms + period;
@@ -2404,6 +2691,9 @@ int main(void)
     speech_trigger_init();
     ambient_listener_core_init(&s_listener);
     voice_preroll_init(&s_preroll, s_preroll_buf, VOICE_PREROLL_SAMPLES);
+    alarm_detect_init(&s_alarm);
+    sound_event_core_init(&s_sound);
+    sound_event_core_set_mode(&s_sound, s_cfg.sound_events);
     /* feature_flags_init(): the Kconfig default (off) until a flag event. */
     toy_greet_set_mode(TOY_MODE_OFF, TOY_SOURCE_DEFAULT);
     toy_recall_init(&s_toy_recall, TOY_COOLDOWN_MS_DEFAULT);

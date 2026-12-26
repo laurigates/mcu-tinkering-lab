@@ -55,6 +55,28 @@ to at most 5 minutes, for as long as the board runs. Once the five are spent
 count. Each drop logs its reason; the `wifi-sta-setup` skill maps reasons to
 causes.
 
+A task that must not wait polls `wifi_link_is_connected()` and
+`wifi_link_failed()` instead. The second is true once the five are spent, or
+when the join could not start.
+
+## Choosing between networks
+
+The component joins the one network it is given. A project that knows several
+scans first and decides itself:
+
+```c
+wifi_link_scan_start();              /* leaves the network, stops reconnecting */
+/* later, once wifi_link_scan_done() */
+char ssid[WIFI_LINK_SSID_SIZE];
+int8_t rssi;
+while (wifi_link_scan_next(ssid, &rssi)) { /* one per access point */ }
+wifi_link_connect(best_ssid, best_password);
+```
+
+A scan of all channels takes about 2 s. Nothing reconnects until the next
+`wifi_link_connect()`, so a caller needs its own limit for a scan that never
+finishes. robocar's `wifi_join.c` and `wifi_networks_core.c` are the example.
+
 ## Why `wifi_link_*`
 
 ESP-IDF's closed WiFi library defines `wifi_sta_disconnect`,
@@ -75,8 +97,9 @@ point's channel.
 - `packages/networking/it-troubleshooter`
 - `packages/thinkpack/brainbox` (its `wifi_manager` adds stored credentials
   and Improv)
+- `packages/robotics/robocar` (its `wifi_join` picks between several networks)
 
-robocar still has its own `wifi_manager.c`. release-please has no package for
+release-please has no package for
 this directory, so a behaviour change needs a `fix` or `feat` commit under
 each consumer's path to ship.
 

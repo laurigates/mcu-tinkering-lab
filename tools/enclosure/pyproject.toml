@@ -13,6 +13,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest==9.2.0",
+    "pytest-cov==7.1.0",
 ]
 
 [tool.uv]
@@ -23,3 +24,12 @@ addopts = "--strict-markers --strict-config"
 testpaths = ["tests"]
 # lib3mf (build123d's 3MF writer) trips Python 3.14's ctypes _pack_ warning.
 filterwarnings = ["ignore:Due to '_pack_':DeprecationWarning"]
+
+[tool.coverage.run]
+source = ["enclosure"]
+
+[tool.coverage.report]
+# Measured 59 % without kicad-cli, as in CI (2026-12-23). CI runs the suite with `--cov`;
+# raise this when coverage rises (#1364).
+fail_under = 55
+show_missing = true

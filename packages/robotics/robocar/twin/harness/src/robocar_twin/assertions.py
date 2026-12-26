@@ -7,7 +7,7 @@ events. A window is ``between: [start, end]`` (inclusive), or
 given. Every failure message lists the trace records it is about, with their
 index in the trace, so a reader can find them in the JSONL.
 
-``wheels``, ``head`` and ``pose`` records report a state when it changes, so
+``wheels``, ``head``, ``led`` and ``pose`` records report a state when it changes, so
 they get two assertions each: ``wheels`` counts the change records in a window
 that match its filters, and ``wheels_at`` checks the state in force at one time
 (the last record at or before it). Numeric filters take ``[lo, hi]``
@@ -24,7 +24,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from .scenario import Scenario, ScenarioError
+from .scenario import ALARM_PATTERNS, SOUND_CLASSES, Scenario, ScenarioError
 from .timeparse import format_ms
 
 MAX_CITED = 8
@@ -49,6 +49,9 @@ CYCLE_POSES = ("C", "L", "R", "F", "-")  # scene_pose_letter() in main/scene_cha
 WHEEL_DRIVES = ("forward", "reverse", "coast", "brake")  # twin_exec.c decode_wheel()
 # reactive_head_mode_name() in main/reactive_controller.c
 HEAD_MODES = ("unavailable", "centre", "aim", "turn", "lease", "gaze")
+# activity_led_color_name() in main/activity_led_core.c, by LED.
+LED_CAMERA = ("off", "white", "red")
+LED_NETWORK = ("off", "blue", "green", "yellow", "red")
 LADDER_MULTIPLIERS = (1, 2, 4, 8, 20)  # k_ladder in plan_activity.c
 REQUEST_KINDS = ("plan", "voice_turn")
 # The voice path (twin_main.c, issue #981). voice_request: enqueue()'s verdict
@@ -87,6 +90,12 @@ VAD_VERDICTS = ("triggered", "rationed", "failed", "gate_closed")
 # in main/sound_clips_core.c, "-" for none.
 PLAYBACK_SOURCES = ("line", "reflex")
 PLAYBACK_TTS = ("ok", "no_words", "no_key", "no_link", "gated")
+# Sound events (ADR-045): what the rules ask for is traced; the robot does not
+# act on it until the firmware calls them.
+SOUND_WINDOW_VERDICTS = ("listening", "blind")
+SOUND_ACTS = ("none", "hold", "hold+quiet", "quiet+no_drive", "wake")
+ALARM_EDGES = ("started", "ended")
+ALARM_BAND_NAMES = ("high", "low")
 PLAYBACK_CLIPS = ("horn", "aoogah", "bell", "boing", "-")
 
 _WINDOW = {"between", "within", "after"}
@@ -381,6 +390,32 @@ _STATE_KINDS: dict[str, _StateKind] = {
         exact={"mode": (("mode",), HEAD_MODES), "settled": (("settled",), bool)},
         numeric={"pan": ("pan_deg",), "tilt": ("tilt_deg",)},
     ),
+    # The activity LEDs, as the indicator task shows them every 40 ms. Dark at
+    # boot, which the twin does not trace.
+    "led": _StateKind(
+        "led",
+        exact={
+            "camera": (("camera",), LED_CAMERA),
+            "network": (("network",), LED_NETWORK),
+        },
+        numeric={},
+        initial={"camera": "off", "network": "off"},
+    ),
+    # What the sound rules ask for (sound_event_core.h). Nothing at boot.
+    "sound_state": _StateKind(
+        "sound_state",
+        exact={
+            "wheels_held": (("wheels_held",), bool),
+            "speech_withheld": (("speech_withheld",), bool),
+            "drive_withheld": (("drive_withheld",), bool),
+        },
+        numeric={},
+        initial={
+            "wheels_held": False,
+            "speech_withheld": False,
+            "drive_withheld": False,
+        },
+    ),
     # Written by the runner from the physics plant's readings, the first one
     # (at 33 ms) included, so there is no initial state. The pose is the
     # centre of the four wheels in the arena's frame; heading_deg is within
@@ -617,6 +652,26 @@ REGISTRY: dict[str, _Spec] = {
             "playback", ("source", "tts", "clip"), tuple(sorted(_PLAYBACK_NUMERIC))
         ),
         {"source": PLAYBACK_SOURCES, "tts": PLAYBACK_TTS, "clip": PLAYBACK_CLIPS},
+    ),
+    # A classifier window that a scripted sound_event overlapped, an event the
+    # rules made of such windows, and an alarm episode's start and end.
+    "sound_window": _Spec(
+        _WINDOW | _COUNTS | {"verdict"},
+        set(),
+        _counted("sound_window", ("verdict",), 1),
+        {"verdict": SOUND_WINDOW_VERDICTS},
+    ),
+    "sound_event": _Spec(
+        _WINDOW | _COUNTS | {"class", "acts"},
+        set(),
+        _counted("sound_event", ("class", "acts"), 1),
+        {"class": SOUND_CLASSES, "acts": SOUND_ACTS},
+    ),
+    "alarm": _Spec(
+        _WINDOW | _COUNTS | {"edge", "pattern", "band"},
+        set(),
+        _counted("alarm", ("edge", "pattern", "band"), 1),
+        {"edge": ALARM_EDGES, "pattern": ALARM_PATTERNS, "band": ALARM_BAND_NAMES},
     ),
     "announce": _Spec(
         _WINDOW | _COUNTS | {"what"},

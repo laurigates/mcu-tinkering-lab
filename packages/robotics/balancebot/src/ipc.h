@@ -146,6 +146,10 @@ typedef struct {
     float drive_turn_sps;
     float drive_remaining_s;
     uint8_t imu_mount;  // imu_mount_t core 1 is applying
+    // Steps commanded to each wheel since boot, forward positive (step_count.h);
+    // the companion works out its heading from their difference (ADR-048).
+    int32_t steps_left;
+    int32_t steps_right;
 
     // Last sample's gravity check under that tick's imu_mount (zeroed if the
     // read failed).

@@ -68,6 +68,15 @@ esp_err_t esp_netif_set_hostname(esp_netif_t *netif, const char *hostname)
     return ESP_OK;
 }
 
+esp_err_t esp_netif_get_dns_info(esp_netif_t *netif, esp_netif_dns_type_t type,
+                                 esp_netif_dns_info_t *dns)
+{
+    (void)netif;
+    (void)type;
+    *dns = (esp_netif_dns_info_t){0};
+    return ESP_OK;
+}
+
 esp_netif_t *esp_netif_create_default_wifi_sta(void)
 {
     return &s_netif;
@@ -122,6 +131,41 @@ esp_err_t esp_wifi_disconnect(void)
 {
     fake.disconnects++;
     return ESP_OK;
+}
+
+esp_err_t esp_wifi_scan_start(const wifi_scan_config_t *config, bool block)
+{
+    (void)config;
+    (void)block;
+    fake.scans++;
+    return fake.scan_err;
+}
+
+esp_err_t esp_wifi_scan_stop(void)
+{
+    fake.scan_stops++;
+    return ESP_OK;
+}
+
+esp_err_t esp_wifi_scan_get_ap_record(wifi_ap_record_t *record)
+{
+    if (fake.ap_count == 0) {
+        return ESP_FAIL;
+    }
+    fake.ap_count--;
+    *record = *fake.aps++;
+    return ESP_OK;
+}
+
+esp_err_t esp_wifi_clear_ap_list(void)
+{
+    fake.ap_clears++;
+    return ESP_OK;
+}
+
+int64_t esp_timer_get_time(void)
+{
+    return fake.now_us;
 }
 
 esp_err_t esp_timer_create(const esp_timer_create_args_t *args, esp_timer_handle_t *out)

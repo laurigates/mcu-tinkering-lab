@@ -36,15 +36,16 @@ Teuvo is built as one robot, in one home, on one key:
 
 ## What decides the route
 
-Sources were read 2026-10-23. Everything below is interpretation for planning,
+Sources were read 2026-10-23, and the Gemini age clauses again on 2026-12-24.
+Everything below is interpretation for planning,
 not legal advice. Points marked *interpretation* go beyond what the cited text
 says.
 
 1. **Gemini API Additional Terms**, effective 2026-03-23, page updated
    2026-04-28. They hold whichever route or authentication scheme is chosen.
-   - Users must be 18 or older, and an API client may not be "directed towards
-     or … likely to be accessed by individuals under the age of 18". Vertex
-     has the same clause (Cloud Service Specific Terms §20(d)).
+   - Two age clauses. The account holder must be 18 or older, and the product
+     may not be "directed towards or … likely to be accessed by individuals
+     under the age of 18". See [The two age clauses](#the-two-age-clauses).
    - The API is "for professional or business purposes, not for consumer use".
    - "You may use only Paid Services when making API Clients available to
      users in the European Economic Area".
@@ -85,8 +86,94 @@ says.
 4. **A toy is out.** *Interpretation:* a named, talking robot leans toward
    "toy" (Toy Safety Regulation 2025/2509 definition; Directive 2009/48/EC
    until 1.8.2030). A toy also brings EN 18031-2 parental control, CRA Annex
-   III Class I, and the UCPD ban on exhorting children to buy. The Gemini age
-   clause rules it out before cost does.
+   III Class I, and the UCPD ban on exhorting children to buy. The Gemini
+   product clause ("directed towards") rules it out before cost does.
+
+### The two age clauses
+
+The Gemini API Additional Terms put two separate duties in one paragraph, "Age
+Requirements":
+
+| Clause | Text | Who it binds |
+|---|---|---|
+| Account holder | "You must be 18 years of age or older to use the APIs." | Whoever holds the Gemini project and key: Lauri, a route A builder, or a route B recipient with their own project |
+| Product | "You also will not use the Services as part of a website, application, or other service (collectively, "API Clients") that is directed towards or is likely to be accessed by individuals under the age of 18." | The same person, but judged by who the product is for and who is likely to reach it |
+
+So the 18+ rule is about the account holder, not about everyone who talks to
+Teuvo. The product clause is about the service. It says nothing on who may be
+in the room, but having an adult account holder does not satisfy it.
+
+**What Google has said.** The terms define neither "accessed" nor "likely", and
+do not mention households or devices. Google's forum replies on
+[parent-operated apps](https://discuss.ai.google.dev/t/age-requirements/198691),
+[adult-only accounts a minor might watch through](https://discuss.ai.google.dev/t/gemini-api-terms-adult-only-accounts-likely-to-be-accessed-by-under-18s-clause/216679)
+and [adults-only gates](https://discuss.ai.google.dev/t/age-requirements-clarification-adults-only-gate-around-a-gemini-powered-feature-on-a-mixed-age-platform/210656)
+say "We can't provide specific legal guidance on this forum" and link back to
+the terms. No answer about a household device was found.
+
+**Two readings.** Both are *interpretation*, not confirmed by Google:
+
+| Reading | Test | Effect |
+|---|---|---|
+| Any child | The service fails if any under-18 is likely to reach it | Rules out nearly every shared device in a family home. The developer often cannot know who is there, so it is hard to follow |
+| Audience (**used here**) | The service is judged by its audience: who it is made for, and whether under-18s are an expected part of its users | Can be followed: a developer controls the design, the features and what owners are told |
+
+The audience reading fits the grammar, since "directed towards" and "likely to
+be accessed by" both describe the service. Laws that use similar words point
+the same way, though none of them governs this contract:
+
+- the US FTC says a site is not "directed to children" just because some
+  children visit it
+  ([COPPA FAQ](https://ftc.gov/tips-advice/business-center/guidance/complying-coppa-frequently-asked-questions), D.3);
+- California's definition of "likely to be accessed by children" includes a
+  service "routinely accessed by a significant number of children"
+  (Civ. Code §1798.99.28(b));
+- the UK ICO asks for more than a "de minimis or insignificant" number of
+  children
+  ([guidance](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/childrens-information/likely-to-be-accessed-by-children)).
+
+The same sources limit how far it goes. The ICO also counts a service that was
+not meant for children if they use it in practice, and design that appeals to
+them. A talking robot that plays games has that appeal, and one robot's
+audience is one household.
+
+**What that means for a Teuvo** (*interpretation*):
+
+| Situation | Reading |
+|---|---|
+| Adults only | Outside the clause under both readings |
+| A child visits or passes by now and then | Outside it under the audience reading |
+| Children live there, but the robot is made for and used by the adults | Defensible under the audience reading, not under the any-child reading |
+| Children in the home talk to him regularly | Doubtful under both readings: they are then part of his actual audience |
+| Made, given or promoted for children | Barred by the text itself ("directed towards") |
+
+**The rule this PRD follows:** Teuvo is made for adults, no feature is aimed at
+children, and owners are told he is not for children to use. An adult-only
+household is not required, and nobody has to guarantee that a child never
+speaks to him.
+
+**What stays uncertain.** Google could take the any-child reading. The clause
+is a contract term, so the exposure is losing API access, or a claim under the
+contract. Only a written answer from Google would settle it, and the forum
+does not give one.
+
+**Vertex AI is no way around it.** Its product clause is nearly the same, and
+the customer must also not allow end users to break it: "Customer will not, and
+will not allow End Users to, use a Generative AI Service as part of a website,
+Customer Application, or other online service that is directed towards or is
+likely to be accessed by individuals under the age of 18" (Cloud Service
+Specific Terms §20(d), read in the version of 2026-02-18).
+
+**Two other terms apply whatever the reading.** "Not for consumer use" is a
+separate clause, and the forum gave
+[a question about private household use](https://discuss.ai.google.dev/t/clarification-on-gemini-api-free-tier-for-a-private-non-commercial-household-nutrition-tracking-application/213171)
+the same reply. The Robotics-ER notice asks for consent from every identifiable
+person near the robot. It has no exception for children and does not say who
+consents for them; a parent doing so is *interpretation*.
+
+No route's verdict changes: route D is directed towards children, and routes A
+and B are made for adults. In route A the builder is the developer who accepts
+both clauses.
 
 ## Routes
 
@@ -95,7 +182,7 @@ says.
 | **A. Open hardware.** Publish the build pack; each builder orders parts, assembles their own and uses their own paid Gemini project | **Default** | Nothing is placed on the market. Unmonetised FOSS is outside the CRA (recital 18) and the PLD (Art 2(2)). Lauri never handles other households' audio or images |
 | **B. Occasional gifts to adult friends** | **Possible, grey zone** | Hobbyist supply. It weakens once PRD-014 sells upgrades. For a handful of gifts the first step needs no proxy. Either use one Google project per robot on a separate fleet billing account, with a project spend cap (experimental) and a key restricted to the Gemini API, stored with `gemini auth` (FR-039); revoking means disabling that key. Or the recipient brings their own paid project, which also keeps Lauri from being GDPR controller. With Lauri's key or proxy, he likely becomes controller for household audio and images (interpretation): privacy notice, short DPIA, Google's DPA |
 | **C. Sell finished units, commissioned builds or kits** | **Deferred** | Full manufacturer duties (above). Estimated €5–20k for a first declaration with lab work (unsourced estimate; get itemised quotes). Proportionate only at volume |
-| **D. A Teuvo for children** | **Ruled out** | The Gemini age clause; toy, CRA Class I and UCPD duties |
+| **D. A Teuvo for children** | **Ruled out** | The Gemini product clause ("directed towards" under-18s); toy, CRA Class I and UCPD duties |
 
 ## Goals
 
@@ -280,13 +367,14 @@ or TTS. They become relevant if #619 moves conversation to Live.
 
 ### FR-035: Owner onboarding and notices
 
-These are one printed card plus a setup page. The card carries the adults-only,
+These are one printed card plus a setup page. The card carries the for-adults,
 privacy, AI, people-nearby and mute/reset notices and a pointer to the setup
 page for a robot that has lost its network. The connecting steps live on the
 setup page, written after the ADR-028 §6 bench results. They state:
 
-- **Adults only.** The unit is for adult-only households, and why: the Gemini
-  terms.
+- **For adults.** Teuvo is made for adults and is not for children to use, and
+  why: the Gemini terms bar a product that is directed towards under-18s or
+  likely to be accessed by them. Children may live in the home.
 - **Privacy.** Room audio and camera frames go to Google on the paid tier,
   directly or through the proxy, with no retention at the proxy. The card
   names who the controller is.
@@ -333,8 +421,8 @@ FR-036 adds:
 - a parts list with order links;
 - a setup guide for the builder's own paid Gemini project. The builder enters
   the key with `gemini auth` and sets a project spend cap. The guide states the
-  18+, "not for consumer use" and Robotics-ER consent terms the builder
-  accepts.
+  terms the builder accepts: they are 18 or older, their robot is not for
+  under-18s to use, "not for consumer use", and Robotics-ER consent.
 
 Nothing in route A is sold or shipped by Lauri.
 
@@ -390,25 +478,26 @@ ADR-028.
   name and never "Teuvo"
 - [ ] The persona, the WiFi list, the VAD setting and the credential survive an
   OTA to a newer release, and `reset factory` erases them
-- [ ] The owner card and setup page state the adults-only rule and the
-  Robotics-ER notice-and-consent duty for everyone near the robot
+- [ ] The owner card and setup page state that Teuvo is not for children to
+  use, and the Robotics-ER notice-and-consent duty for everyone near the robot
 - [ ] If route B with a proxy: a robot whose token is revoked stops calling
   Gemini within one request, and says so with an offline clip
 
 ## Open Questions
 
-- Will any Teuvo, Lauri's own included, be used where children are present or
-  likely to talk to it? The Gemini and Vertex terms decide this before any
-  design does. The options:
-  - an adult-only household as a stated precondition, with the owner
-    attesting to it at handover (route B) or in the setup guide (route A), and
-    a documented refusal when the household does not qualify. This adds a
-    handover step and keeps Gemini;
-  - a non-Gemini or self-hosted backend for households with children. Its
-    terms must permit consumer and under-18 use, which nobody has checked for
-    any provider. It needs a request adapter as well as FR-034's base-URL
-    change, because the other providers' request formats differ, and a second
-    prompt budget and offline voice.
+- Will children talk to any Teuvo regularly, Lauri's own included? Children
+  living in the home is not the question by itself
+  ([The two age clauses](#the-two-age-clauses)). If they will, the options are:
+  - keep Gemini and accept that the terms may not cover it, or ask Google for a
+    written answer first;
+  - a non-Gemini or self-hosted backend for that robot. Read 2026-12-24,
+    [OpenAI](https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance)
+    lets API products serve minors under conditions, and
+    [Anthropic](https://support.claude.com/en/articles/9307344-responsible-use-of-anthropic-s-models-guidelines-for-organizations-serving-minors)
+    publishes conditions for organizations, not for individuals. Their
+    consumer-use terms were not checked. It needs a request adapter as well as
+    FR-034's base-URL change, because the other providers' request formats
+    differ, and a second prompt budget and offline voice.
 - Route A only, or also B? With per-robot projects, or the recipient's own
   project? Would route C ever be worth a lab quote?
 - Which billing topology carries route B and the proxy? One fleet account
@@ -439,5 +528,5 @@ ADR-028.
 - [PRD-014: Teuvo sponsored upgrades](PRD-014-teuvo-sponsored-upgrades.md): why its desk is off by default
 - [ADR-024: Conversational entity](../decisions/ADR-024-conversational-entity-and-multimodal-voice.md)
 - [ADR-022: Planner dormancy and spend ceiling](../decisions/ADR-022-planner-dormancy-and-spend-ceiling.md)
-- [PRD-010: ThinkPack](PRD-010-thinkpack-modular-toys.md): toddler-facing toys whose Brainbox can call Gemini, Claude or Ollama. The Gemini age clause applies to its Gemini backend too; the other providers' terms were not checked
+- [PRD-010: ThinkPack](PRD-010-thinkpack-modular-toys.md): toddler-facing toys whose Brainbox can call Gemini, Claude or Ollama. The Gemini product clause applies to its Gemini backend too; for the other providers see Open Questions
 - Issue #619: Gemini Live; issue #780: OLED geometry (driver in `robocar/bringup`)

@@ -57,3 +57,11 @@ expect:
   - model_request: {between: [30s, 30s], speak_allowed: false, pose: C, count: 1}
   # It changed since he last spoke at C: speak offered once the gap has passed.
   - model_request: {between: [45s, 45s], speak_allowed: true, pose: C, count: 1}
+# Whichever model answers (`just robocar-twin::matrix`).
+live:
+  expect:
+    - pose: {collided: true, count: 0}
+    - force_stop: {reason: backend_error, count: 0}
+    - speak_not_offered: {count: 0}
+    - utterance: {source: planner, min: 1, max: 3}
+rubric: [remark-fits-frame, in-persona]

@@ -1,0 +1,44 @@
+# Converted from synthetic-bench.txt, boot 1 of 1, by
+# `just robocar-twin::capture`. The expectations are what the robot did.
+#
+# Lost or stood in for:
+#   - goal(s) with stand-in arguments (no line holds them): 1
+id: bench-synthetic
+stories: []
+seed: 1
+duration: 119999ms
+world:
+- {at: 0s, link: {wifi: true, key: true}}
+- {at: 0s, frame: {scene: snap-0, jpeg: fixtures/bench-synthetic/snap-0.jpg, pose: C}}
+- {at: 0s, range: 200}
+- {at: 5s, console: status}
+- {at: 30s, frame: {scene: snap-1, jpeg: fixtures/bench-synthetic/snap-1.jpg, pose: C}}
+- {at: 37887ms, range: 14}
+- {at: 40687ms, range: 180}
+- {at: 50785ms, console: listen 3}
+models:
+  planner: inline
+  voice: inline
+responses:
+- {status: 200, latency: 1500ms, call: rotate, args: {angle_deg: 30}, speak: 'A long bare wall, and nobody to hang a picture.', tokens: {prompt: 1650, output: 42}}
+- {status: 200, latency: 1401ms, call: stop, tokens: {prompt: 1660, output: 40}}
+- {status: 429, latency: 410ms}
+- {status: 200, latency: 1301ms, call: stop, tokens: {prompt: 1700, output: 30}}
+- {status: 200, latency: 901ms, call: stop, tokens: {prompt: 1700, output: 24}}
+default: {status: 200, latency: 1s, call: stop}
+voice_responses:
+- {status: 200, latency: 1720ms, reply: I can see a wall and some 'floor'.}
+voice_default: {status: 200, latency: 1s, reply: __IGNORE__}
+expect:
+- {requests: {count: 5}}
+- {goals: {sequence: [rotate, stop, stop, stop]}}
+- {cycle: {between: [15s, 29999ms], requested: true, count: 1, gate: VA}}
+- {utterance: {between: [15s, 29999ms], source: planner, text_contains: 'A long bare wall, and nobody to hang a picture.', count: 1}}
+- {cycle: {between: [30s, 44999ms], requested: true, count: 1, gate: '-'}}
+- {cycle: {between: [45s, 59999ms], requested: true, count: 1}}
+- {cycle: {between: [75s, 89999ms], requested: true, count: 1, gate: V}}
+- {cycle: {between: [90s, 104999ms], requested: true, count: 1, gate: V}}
+- {utterance: {source: planner, count: 1}}
+- {force_stop: {reason: backend_error, count: 1}}
+- {voice_turn: {count: 1}}
+- {voice_turn: {between: [50795ms, 57895ms], vad: false, outcome: spoken, count: 1}}

@@ -14,6 +14,12 @@ quantity = 1
 # Ribbon to the head (J1), pack (J3), motors (J5, J6), rangefinders (J7, J8),
 # J9 and J19 on the east edge, servos (J20) and LEDs (J22) on the west edge.
 openings = ["J1", "J3", "J5", "J6", "J7", "J8", "J9", "J19", "J20", "J22"]
+# Lid slots over what runs hot: the motor driver (U7), the 5 V buck (U10, about
+# 0.75 W at 3 A) and its inductor (L1), the 3V3 regulator (U2), the
+# reverse-polarity FET (Q1) and the pack fuse (F1), which holds 3 A cold but
+# 2.3 A at 50 °C (README). The resin softens at 50-65 °C: the enclosure-cad
+# skill, "Heat". Q1 and F1 come first: U7's slots would take their room.
+vents = ["Q1", "F1", "U7", "U10", "L1", "U2"]
 
 [heights]
 J3 = { above = 8.0, source = "estimate: AMASS XT30PW-M horizontal body" }

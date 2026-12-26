@@ -199,9 +199,9 @@ log-listen udp_port="4444":
     echo ""
     exec socat -u UDP-RECV:{{udp_port}} -
 
-# Run all linters (C/C++ and Python)
+# Check formatting and run all linters (C/C++ and Python)
 [group: "quality"]
-lint: lint-c lint-python
+lint: format-check lint-c lint-python
     @echo "All lint checks passed"
 
 # Lint C/C++ code with cppcheck (blocking). See tools/cquality.sh for the shared config.

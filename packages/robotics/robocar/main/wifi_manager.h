@@ -1,30 +1,31 @@
 /**
  * @file wifi_manager.h
- * @brief WiFi connection management
+ * @brief The robot's WiFi link.
+ *
+ * Thin calls into packages/components/wifi-sta, which holds the driver setup
+ * and the reconnecting, so the rest of the firmware does not depend on that
+ * component. Which network to join is wifi_join.h's decision. Nothing here
+ * waits for the radio (issue #846), and a driver error is logged and returned,
+ * never fatal.
  */
 
 #ifndef WIFI_MANAGER_H
 #define WIFI_MANAGER_H
 
-#include "esp_err.h"
-#include "esp_wifi.h"
+#include <stdbool.h>
+#include <stdint.h>
 
-/**
- * @brief Initialize WiFi
- * @return ESP_OK on success, error code otherwise
- */
+#include "esp_err.h"
+
+/** Start the radio without joining a network. */
 esp_err_t wifi_init(void);
 
 /**
- * @brief Start joining a network, without waiting for it (issue #846).
+ * @brief Start joining a network, replacing any attempt or link there is.
  *
- * Returns as soon as the attempt is under way. The link is reported by
- * wifi_is_connected(); wifi_connect_failed() says when the fast retries for
- * this attempt are spent (reconnection continues in the background with
- * backoff). Replaces any attempt or association in progress.
- *
- * @return ESP_OK when the attempt started; the driver's error otherwise, which
- *         is logged and never aborts the boot.
+ * wifi_is_connected() reports the link; wifi_connect_failed() says when the
+ * quick attempts are spent, or when this call returned an error. Reconnecting
+ * goes on in the background with a growing delay.
  */
 esp_err_t wifi_connect(const char *ssid, const char *password);
 
@@ -32,10 +33,10 @@ esp_err_t wifi_connect(const char *ssid, const char *password);
 const char *wifi_target_ssid(void);
 
 /**
- * @brief Leave any network and scan all channels, without waiting.
+ * @brief Leave any network and scan all channels.
  *
- * Reconnection is suspended until the next wifi_connect(). Poll
- * wifi_scan_done(), then read the results with wifi_scan_next().
+ * Reconnecting stops until the next wifi_connect(). Poll wifi_scan_done(),
+ * then read the results with wifi_scan_next().
  */
 esp_err_t wifi_scan_start(void);
 
@@ -46,24 +47,11 @@ bool wifi_scan_done(void);
  *  frees the driver's list. @p ssid holds 33 bytes. */
 bool wifi_scan_next(char *ssid, int8_t *rssi);
 
-/** True once the fast retries of the current wifi_connect() attempt are spent
- *  without a link. Cleared by the next wifi_connect() and by a link-up. */
+/** True once the current wifi_connect() has spent its quick attempts or could
+ *  not start. Cleared by the next wifi_connect() and by a link-up. */
 bool wifi_connect_failed(void);
 
-/**
- * @brief Check if WiFi is connected
- * @return true if connected, false otherwise
- */
+/** True while associated and holding an IP address. */
 bool wifi_is_connected(void);
-
-/**
- * @brief Disconnect from WiFi
- */
-void wifi_disconnect(void);
-
-/**
- * @brief Deinitialize WiFi
- */
-void wifi_manager_deinit(void);
 
 #endif  // WIFI_MANAGER_H

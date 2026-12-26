@@ -50,8 +50,8 @@ tts-generate:
 
 # Offline tests for the TTS generator: request shape and audio decoding, no key
 [group: "test"]
-tts-test:
-    cd tools/tts && uv sync --quiet && uv run pytest -q
+tts-test *args:
+    cd tools/tts && uv sync --quiet && uv run pytest -q {{args}}
 
 ##########
 # Build (custom — output filtering + fetch-deps)

@@ -110,7 +110,8 @@ Consequences the planner must express:
   included or not, shipping rule, lead time, parcel group (Choice warehouse,
   store id, JLCPCB order), tariff code (6-digit HS) and origin country. Mark a
   tariff code as **declared** (from an invoice) or **guessed**. Unit price,
-  currency and quote date are in place as `quote` (`tools/hardware/quote.py`)
+  currency and quote date are in place as `quote` (`tools/hardware/quote.py`),
+  and tariff code, origin and basis as `tariff` on the parts registry's entries
 - **FR-046** Calculate delivered cost per parcel with R1–R10, each rule as a
   separate, tested function with its evidence in the docstring
 - **FR-047** Plan: assign needs to sources and group them into parcels to

@@ -13,6 +13,7 @@
 #ifndef TWIN_SIGNALS_H
 #define TWIN_SIGNALS_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -74,6 +75,19 @@ void twin_pcm_speech(uint32_t seed, uint32_t frame_index, int peak_db, int16_t *
 /** @brief Add a steady tone. @p first_sample is the frame's position in time, so
  *         consecutive frames join up. */
 void twin_pcm_add_tone(double hz, uint64_t first_sample, int peak_db, int16_t *pcm, size_t n);
+
+/**
+ * @brief Add a smoke or CO alarm, sample by sample: a pulse can start or end
+ *        inside a frame.
+ *
+ * @param t4            Four 0.1 s pulses and 5 s, instead of three 0.5 s and 1.5 s.
+ * @param square        A square wave (the 520 Hz sounder) instead of a sine.
+ * @param first_sample  The frame's position from the alarm's start; negative
+ *                      when the alarm starts inside the frame.
+ * @param length        The alarm's length in samples; it is cut off there.
+ */
+void twin_pcm_add_alarm(double hz, bool t4, bool square, int64_t first_sample, int64_t length,
+                        int peak_db, int16_t *pcm, size_t n);
 
 /** @brief Add the voiced, voice-band signal twin_pcm_speech() makes. */
 void twin_pcm_add_voice(uint32_t seed, uint32_t frame_index, int peak_db, int16_t *pcm, size_t n);

@@ -147,7 +147,7 @@ static void test_sign_matches_pid(void)
     const float pitches[] = {0.5f, 2.0f, -0.5f, -2.0f};
     for (unsigned c = 0; c < sizeof(pitches) / sizeof(pitches[0]); c++) {
         pid_t pid;
-        pid_init(&pid, DEFAULT_ANGLE_KP, DEFAULT_ANGLE_KI, DEFAULT_ANGLE_KD, ANGLE_INTEGRAL_MAX,
+        pid_init(&pid, DEFAULT_ANGLE_KP, DEFAULT_ANGLE_KI, DEFAULT_ANGLE_KD, 0.0f,
                  ANGLE_PID_OUT_MAX);
         float pid_out = pid_update(&pid, 0.0f, pitches[c], 0.0f, (float)DT);
         float lqr_out = spm * lqr_accel(res.K, lqr_theta_from_pitch(pitches[c]),
@@ -158,7 +158,7 @@ static void test_sign_matches_pid(void)
     // Same for the rate term: a positive pitch rate alone (kd path).
     {
         pid_t pid;
-        pid_init(&pid, 0.0f, 0.0f, DEFAULT_ANGLE_KD, ANGLE_INTEGRAL_MAX, ANGLE_PID_OUT_MAX);
+        pid_init(&pid, 0.0f, 0.0f, DEFAULT_ANGLE_KD, 0.0f, ANGLE_PID_OUT_MAX);
         float pid_out = pid_update(&pid, 0.0f, 0.0f, 10.0f, (float)DT);
         float lqr_out = lqr_accel(res.K, 0.0f, lqr_theta_dot_from_gyro(10.0f), 0.0f, 0.0f);
         assert((pid_out > 0.0f) == (lqr_out > 0.0f));

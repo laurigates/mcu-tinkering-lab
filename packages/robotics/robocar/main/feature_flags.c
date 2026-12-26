@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "audio_player.h"
+#include "auto_volume.h"
 #include "dialogue_style.h"
 #include "esp_app_desc.h"
 #include "esp_log.h"
@@ -172,7 +173,12 @@ static void set_voice_scene(int32_t v)
 
 static void set_volume_pct(int32_t v)
 {
-    audio_player_set_volume_pct((uint8_t)v);
+    auto_volume_set_base((uint8_t)v);
+}
+
+static void set_volume_max_pct(int32_t v)
+{
+    auto_volume_set_max((uint8_t)v);
 }
 
 static void set_fx_body(int32_t v)
@@ -257,6 +263,8 @@ static const int_flag_t k_int_flags[] = {
      set_voice_scene},
     {{"voice-volume-pct", CONFIG_ROBOCAR_VOICE_VOLUME_PCT, 0, AUDIO_VOLUME_PCT_MAX, false},
      set_volume_pct},
+    {{"voice-volume-max-pct", CONFIG_ROBOCAR_VOICE_VOLUME_MAX_PCT, 0, AUDIO_VOLUME_PCT_MAX, false},
+     set_volume_max_pct},
     {{"voice-fx-body", CONFIG_ROBOCAR_VOICE_FX_BODY, 10, 200, false}, set_fx_body},
     {{"voice-fx-metal", CONFIG_ROBOCAR_VOICE_FX_METAL, 0, 85, false}, set_fx_metal},
     {{"voice-fx-drive", CONFIG_ROBOCAR_VOICE_FX_DRIVE, 10, 400, false}, set_fx_drive},

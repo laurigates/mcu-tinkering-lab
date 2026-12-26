@@ -23,6 +23,7 @@ footprint   = "Lib:Name"           # required; vendored
 value       = "..."                # optional default Value
 lcsc        = "C123"               # optional default LCSC (JLCPCB) number
 buy         = "aliexpress:123"     # optional default hand-assembly source (below)
+tariff      = { code = "8533", origin = "CN", basis = "guessed" }  # optional (below)
 no_connect  = ["FAULT"]            # optional: pin names allowed to stay unconnected
 pin_numbers = "board-dip-ccw"      # optional; replaces [pins] (MCU sockets)
 
@@ -75,6 +76,23 @@ under `docs/reference/boards/`: the MCU's `[source] board`, or the part's own
 DIP. Side L position *n* is pin *n*, and Side R position *n* is pin 2N+1−*n*,
 where N is the number of pads per side. A pad whose row has a GPIO may stay off
 every net, as a spare I/O. A power pad (5V, GND, 3V3) must be on a rail.
+
+## Tariff code and origin
+
+`tariff` says which customs goods item a part belongs to. EU duty on a small
+parcel is counted per goods item: lines with the same code **and** origin
+(PRD-016 R1). It describes what `buy` or `lcsc` delivers, so a socketed module's
+entry carries the code of the header strips or connector, not the module's.
+
+- `code`: the HS code, 6 digits. A guess may stop at the 4-digit heading.
+- `origin`: the two-letter country code.
+- `basis`: `declared` when the code was read off a customs invoice, else `guessed`.
+
+Every code here is `guessed` so far, from PRD-016's open question 1: 8533
+resistors, 8541 diodes, LEDs and transistors, 8536 connectors, and origin CN. The
+other entries have none. The four codes JLCPCB's invoice declared (392690,
+950300, 853400, 902300) are for cases, a bare PCB and an assembled one, which are not parts
+in this registry; they are in the `jlcpcb-order` skill § 4.
 
 ## Whether a part is already on hand
 

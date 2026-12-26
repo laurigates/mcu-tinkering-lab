@@ -3,8 +3,8 @@
 **Status**: proposed (co-processor over MCU swap decided by Lauri, 2026-11-20, #1217)
 **Date**: 2026-12-22
 **Confidence**: 6/10 (pins, footprints and the drive timeout are read from the
-repo. The supply under WiFi, audio and motor load is not measured, and no link
-code exists)
+repo. The supply under WiFi, audio and motor load is not measured, and the link
+code has run on the host only)
 **Extends**: [ADR-018](ADR-018-pico-sdk-balancebot.md) (the RP2350 keeps the
 balance loop)
 **Related**: [ADR-037](ADR-037-balancebot-untethered-run-log.md) (flash
@@ -166,6 +166,23 @@ timeout. Obstacle sensing (#1221) must allow for that 0.34 m.
 The USB console's `drive` and the link share one drive state, and the latest
 command wins. `link off` on the console ignores the S3 for a tuning session.
 
+**As built in step 2** (`src/link_session.c`, `src/link_uart.c`):
+
+- `link off` ignores `DRIVE`, `STOP` and `DISARM` until `link on` or a reset.
+  `HELLO` and `STATE` go on, so the S3 can still show the angle and the steps.
+- The time core 0 was away comes off a `DRIVE`'s valid-for time, so one that
+  waited in the receive buffer does not run longer than the S3 meant.
+- `DRIVE` and `STOP` are dropped unless the robot is balancing, and `DISARM`
+  while core 1 starts. Core 1's queue also carries the console's commands and
+  the pack cutoff, and a repeated command must not fill it.
+- The RP2350 asks for a `HELLO` after 1 s without a frame. An S3 that is not
+  driving sends nothing else, and `stat` should tell a quiet one from a missing
+  one.
+- `STATE`'s steps are counted from the commanded rate, as the LQR's position
+  is. Skipped steps and wheel slip do not show.
+- `DISARM` also clears a FAULT and holds off the auto-arm gesture for 5 s, as
+  the console's `disarm` does.
+
 ### 6. Radio and updates
 
 - **WiFi and ESP-NOW (#960)** share the S3's radio and must share a channel.
@@ -176,7 +193,7 @@ command wins. `link off` on the console ignores the S3 for a tuning session.
   A/B pair of flash partitions, only while disarmed. The RP2350's boot ROM
   can start a new image once and keep it only if that image confirms itself
   (`rom_explicit_buy` in the Pico SDK's `bootrom.h`). The space is there: 480 KB
-  sit below the run log, and the image is about 124 KB. The partition
+  sit below the run log, and the image is about 131 KB. The partition
   table changes the flash layout, so the first install needs USB.
 - SWD from the S3 is the fallback. The XIAO's debug pads are not on its header,
   so it would need extra wires to a socketed module.
@@ -192,8 +209,8 @@ partition table coexists with the fixed run-log and parameter offsets.
 - One more board, cable and 5 V lead on a robot that falls over. The cable
   needs a latching connector or strain relief.
 - No carrier change is needed, so the rev3 board work can go ahead unaffected.
-- PRD-012 lists wireless and updates as non-goals for v1. It needs a v2 section
-  when step 2 lands.
+- PRD-012 listed wireless and updates as non-goals for v1. Its v2 section came
+  with step 2.
 
 ## Alternatives considered
 
@@ -216,9 +233,10 @@ Each step is one PR, tracked on #1216 until someone starts it.
 - [x] 1. Link codec in pure C, shared by both firmwares, with host tests: frame
       loss, corruption, boot-text noise, version mismatch.
       `packages/robotics/balancebot/link/`; its header holds the byte layout.
-- [ ] 2. RP2350 side: UART on J6, `DRIVE`, `STOP` and `DISARM` into the
-      existing queue, step counters, `STATE`, `link` in the console. Bench: pull
-      the cable while driving, and the robot stops and stays up.
+- [x] 2. RP2350 side: UART on J6, `DRIVE`, `STOP` and `DISARM` into the
+      existing queue, step counters, `STATE`, `link` in the console (#1218).
+      Not on the robot yet. Bench: pull the cable while driving, and the robot
+      stops and stays up.
 - [ ] 3. `packages/robotics/balancebot/companion/`: ESP-IDF project with WiFi,
       `ota-github`, `log-udp` and the link. Perfboard build, 5 V load
       measurement.

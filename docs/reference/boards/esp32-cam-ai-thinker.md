@@ -223,7 +223,6 @@ set `"flashMode": "gpio0"`.
 |---|---|---|---|
 | [cam-webserver](../../../packages/camera-vision/cam-webserver/) | `main/main.c` lines 21–38 (`CAM_PIN_*`) | Camera: PWDN 32, RESET −1, XCLK 0, SIOD 26, SIOC 27, D7–D0 35, 34, 39, 36, 21, 19, 18, 5, VSYNC 25, HREF 23, PCLK 22 | Yes, every line |
 | [llm-telegram](../../../packages/camera-vision/llm-telegram/) | `main/camera_handler.c` lines 13–29 | Camera: the same map as cam-webserver | Yes, every line |
-| [llm-telegram](../../../packages/camera-vision/llm-telegram/) | `main/config.h` lines 31–34; `main/motor_controller.c` lines 68–71 | Motor PWM on GPIO12, GPIO13, GPIO14, GPIO15 | These are the microSD lines, and GPIO12 and GPIO15 are strapping pins; the project's README (line 159) says no motor pins are driven, while the code configures LEDC channels on them |
 | [cam-i2s-audio](../../../packages/camera-vision/cam-i2s-audio/) | `main/main.c` | None yet: camera and I2S are placeholders | — |
 
 All three projects flash with GPIO0 to GND (their justfiles' `flash` and

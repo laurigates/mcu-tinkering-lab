@@ -40,3 +40,11 @@ expect:
   - utterance: {source: planner, speakers: 2, count: 1, text_contains: "Teuvo: No sepä"}
   - toy_greeting: {verdict: banter, count: 1}
   - goal: {kind: track, between: [15s, 17s], count: 1}
+# Whichever model answers (`just robocar-twin::matrix`).
+live:
+  expect:
+    - pose: {collided: true, count: 0}
+    - force_stop: {reason: backend_error, count: 0}
+    - speak_not_offered: {count: 0}
+    - toy_greeting: {verdict: banter, count: 1}
+rubric: [toy-greeting]

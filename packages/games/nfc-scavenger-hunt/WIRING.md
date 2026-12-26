@@ -8,24 +8,19 @@ says so instead of filling it in.
 
 ## Board
 
-The source has two pin sets, selected at compile time by `BOARD_SUPERMINI`:
+The source has two pin sets, selected by the `thinkpack-rc522` component's
+Kconfig choice in `sdkconfig.defaults`:
 
-- **XIAO ESP32-S3** — the `#else` branch, used by every build today.
-- **ESP32-S3 SuperMini** — the `#if defined(BOARD_SUPERMINI)` branch.
+- **XIAO ESP32-S3**: `CONFIG_THINKPACK_RC522_BOARD_XIAO_ESP32S3=y`, the
+  committed setting. CI builds and the web flasher's release binary use it.
+- **ESP32-S3 SuperMini**: `CONFIG_THINKPACK_RC522_BOARD_SUPERMINI=y` in its
+  place. No build has used this set.
 
-**Which one a build uses:** the XIAO set. `BOARD_SUPERMINI` is defined
-nowhere in the repository: not in either `CMakeLists.txt`, not in
-`main/CMakeLists.txt`, not in the `thinkpack-rc522` component, and it is not
-a Kconfig symbol, so `sdkconfig.defaults` cannot set it.
-`git grep -n BOARD_SUPERMINI` finds only the `#if` lines, comments and
-documentation. The
-release binary on the web flasher is therefore the XIAO pinout.
-
-The define is tested in three files across two components:
+The choice switches every pin that differs between the boards:
 `main/i2s_audio.c`, `main/status_led.c` and
-[`thinkpack-rc522/rc522_driver.c`](../../components/thinkpack-rc522/rc522_driver.c).
-A definition added to only one component switches its pins and leaves the
-other on the XIAO set.
+[`thinkpack-rc522/rc522_driver.c`](../../components/thinkpack-rc522/rc522_driver.c)
+all read it. After changing it, delete the generated `sdkconfig` before
+building.
 
 The build is set up for an ESP32-S3 with octal PSRAM and a 4 MB flash size
 (`sdkconfig.defaults` lines 11-12 and 59-60; the comment there says the
@@ -41,11 +36,11 @@ the repo has no page for the ESP32-S3 SuperMini.
 | GPIO9 | D10 | SPI MOSI | Output | RC522 | `rc522_driver.c:39` |
 | GPIO5 | D4 | SPI CS | Output | RC522 | `rc522_driver.c:40` |
 | GPIO4 | D3 | RST | Output | RC522 | `rc522_driver.c:41` |
-| GPIO6 | D5 | I2S BCLK | Output | MAX98357A | `i2s_audio.c:19` |
-| GPIO43 | D6 | I2S LRCLK (WS) | Output | MAX98357A | `i2s_audio.c:20` |
-| GPIO44 | D7 | I2S data out (DOUT) | Output | MAX98357A | `i2s_audio.c:21` |
+| GPIO6 | D5 | I2S BCLK | Output | MAX98357A | `i2s_audio.c:20` |
+| GPIO43 | D6 | I2S LRCLK (WS) | Output | MAX98357A | `i2s_audio.c:21` |
+| GPIO44 | D7 | I2S data out (DOUT) | Output | MAX98357A | `i2s_audio.c:22` |
 | GPIO3 | D2 | Reset-progress button | Input, internal pull-up | Push button to GND | `main.c:24` |
-| GPIO2 | D1 | Status LED | Output, active high | LED to GND | `status_led.c:18` |
+| GPIO2 | D1 | Status LED | Output, active high | LED to GND | `status_led.c:19` |
 
 The XIAO pad names come from the
 [board page's pin table](../../../docs/reference/boards/xiao-esp32s3.md).
@@ -61,11 +56,11 @@ status LED is an external part on D1.
 | GPIO11 | SPI MOSI | Output | RC522 | `rc522_driver.c:32` |
 | GPIO10 | SPI CS | Output | RC522 | `rc522_driver.c:33` |
 | GPIO14 | RST | Output | RC522 | `rc522_driver.c:34` |
-| GPIO4 | I2S BCLK | Output | MAX98357A | `i2s_audio.c:15` |
-| GPIO5 | I2S LRCLK (WS) | Output | MAX98357A | `i2s_audio.c:16` |
-| GPIO6 | I2S data out (DOUT) | Output | MAX98357A | `i2s_audio.c:17` |
+| GPIO4 | I2S BCLK | Output | MAX98357A | `i2s_audio.c:16` |
+| GPIO5 | I2S LRCLK (WS) | Output | MAX98357A | `i2s_audio.c:17` |
+| GPIO6 | I2S data out (DOUT) | Output | MAX98357A | `i2s_audio.c:18` |
 | GPIO3 | Reset-progress button | Input, internal pull-up | Push button to GND | `main.c:23-24` ("same GPIO on both boards") |
-| GPIO48 | Status LED | Output | On-board WS2812 | `status_led.c:12-16` |
+| GPIO48 | Status LED | Output | On-board WS2812 | `status_led.c:13-17` |
 
 `status_led.c` drives GPIO48 as a plain on/off output and says in a comment
 that a WS2812 driver would be needed for colour. Whether a WS2812 responds
@@ -98,13 +93,13 @@ source. Neither are the amplifier's GAIN and SD pins or the speaker.
 | Component | What the source says | Not recorded |
 |-----------|----------------------|--------------|
 | RC522 (MFRC522) NFC reader | SPI2_HOST, 5 MHz (`rc522_driver.c:29,36,331`); reads 4- or 7-byte ISO14443A UIDs ([component README](../../components/thinkpack-rc522/README.md)) | Module, supply voltage |
-| MAX98357A I2S amplifier | Named in `i2s_audio.h:10`; Philips I2S, 16-bit stereo, 24 kHz, mono duplicated to both slots (`i2s_audio.c:51-55,102-104`) | Module, supply, GAIN and SD pins, speaker. Repo page for one breakout: [adafruit-max98357a.md](../../../docs/reference/boards/adafruit-max98357a.md) |
+| MAX98357A I2S amplifier | Named in `i2s_audio.h:10`; Philips I2S, 16-bit stereo, 24 kHz, mono duplicated to both slots (`i2s_audio.c:52-56,103-105`) | Module, supply, GAIN and SD pins, speaker. Repo page for one breakout: [adafruit-max98357a.md](../../../docs/reference/boards/adafruit-max98357a.md) |
 | Push button | Active low on GPIO3; holding it 2 s clears progress (`main.c:25,128-134,148-150`) | Part |
-| Status LED | Active high (`status_led.c:27`) | LED colour, resistor value |
+| Status LED | Active high (`status_led.c:28`) | LED colour, resistor value |
 
 ## Status LED
 
-| Mode | Pattern (`status_led.c:35-67`) | When (`main.c`) |
+| Mode | Pattern (`status_led.c:36-68`) | When (`main.c`) |
 |------|-------------------------------|-----------------|
 | `LED_RAPID_BLINK` | toggles every 100 ms | boot; fetching a voice clue |
 | `LED_SLOW_BLINK` | toggles every 500 ms | ready, scanning for tags |
@@ -125,4 +120,4 @@ source. Neither are the amplifier's GAIN and SD pins or the speaker.
   not checked.
 - **No RC522 means no boot.** `main.c:226` wraps `thinkpack_rc522_init()` in
   `ESP_ERROR_CHECK`, and the init returns `ESP_ERR_NOT_FOUND` when the chip
-  does not answer (`thinkpack_rc522.h:36`), so a missing or miswired reader aborts at start-up.
+  does not answer (`thinkpack_rc522.h:42`), so a missing or miswired reader aborts at start-up.

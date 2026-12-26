@@ -1,0 +1,48 @@
+# US-C3, the LED half: an onlooker can tell a picture, a request in flight, its
+# answer and each kind of failure apart (docs/firmware/activity-trace.md). The
+# OLED half is host-tested (test_oled_status_core.c) and not in the twin.
+#
+# The colours are activity_led_core.c's, shown on the indicator's 40 ms tick,
+# so a change shows up to 40 ms after its cause. A pulse is 180 ms.
+#
+#   - 0 s and 15 s: no frame, as from a camera that fails. The left LED holds
+#     red, nothing is sent and the planner writes STOP (US-D2, the camera half).
+#   - 30 s: the camera works again (from 20 s). White for the capture, blue for
+#     the second the request is out, green for its 200.
+#   - 45 s: a 429 after 500 ms. Yellow, held until the next request, which the
+#     backoff puts at 75 s (us-f2-backoff-429).
+#   - 75 s: a 500 after 500 ms. Red, held.
+id: us-c3-leds-show-the-work
+stories: [US-C3, US-D2]
+seed: 3
+duration: 100s
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 5s, every: 5s, until: 95s, console: status}
+  - {at: 20s, frame: {scene: hallway}}
+models:
+  planner: inline
+responses:
+  - {status: 200, latency: 1s, call: stop}
+  - {status: 429, latency: 500ms}
+  - {status: 500, latency: 500ms}
+default: {status: 200, latency: 1s, call: stop}
+expect:
+  - requests: {count: 3}
+  # No picture.
+  - force_stop: {reason: camera, count: 2}
+  - led_at: {at: 40ms, camera: red, network: "off"}
+  - led: {between: [41ms, 30s], count: 0}
+  # A picture, a request and its answer.
+  - led_at: {at: 30.04s, camera: white, network: blue}
+  - led_at: {at: 30.24s, camera: "off", network: blue}
+  - led_at: {at: 31.04s, camera: "off", network: green}
+  - led_at: {at: 31.24s, camera: "off", network: "off"}
+  # Asked too fast.
+  - led_at: {at: 45.4s, network: blue}
+  - led_at: {at: 45.54s, network: yellow}
+  - led: {between: [45.54s, 75s], count: 0}
+  # The call broke.
+  - led_at: {at: 75.4s, network: blue}
+  - led_at: {at: 75.54s, network: red}
+  - led: {between: [75.54s, 100s], count: 0}

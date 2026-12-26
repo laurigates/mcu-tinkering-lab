@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.43](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.42...robocar-v0.2.43) (2026-12-24)
+
+
+### Features
+
+* **robocar:** raise the volume with the room's noise ([#1461](https://github.com/laurigates/mcu-tinkering-lab/issues/1461)) ([1d94d4f](https://github.com/laurigates/mcu-tinkering-lab/commit/1d94d4f153161c2e7e90d90ea036ff2ac53c580f)), refs [#966](https://github.com/laurigates/mcu-tinkering-lab/issues/966)
+
+
+### Documentation
+
+* **robocar-twin:** record phases 3 and 4 and the QEMU check ([d8d7196](https://github.com/laurigates/mcu-tinkering-lab/commit/d8d71968ab15408686f4efb53db76c51f80887ff)), refs [#982](https://github.com/laurigates/mcu-tinkering-lab/issues/982)
+
 ## [0.2.42](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.41...robocar-v0.2.42) (2026-12-22)
 
 

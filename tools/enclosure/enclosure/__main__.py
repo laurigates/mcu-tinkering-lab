@@ -152,6 +152,15 @@ def generate(project: Path, check: bool = True) -> list[dict]:
                         if check
                         else {style: "not checked (--no-check)"}
                     ),
+                    "chassis_holes_mm": [
+                        [round(x, 2), round(y, 2)] for x, y in case.chassis_holes(f)
+                    ]
+                    if piece.mount_tabs
+                    else [],
+                    # The tray is open; only the box needs its vents.
+                    "airflow": {k: round(v) for k, v in case.airflow(f).items()}
+                    if style == "box"
+                    else None,
                     "blocked_screws": sorted(
                         {r for k, v in screws.items() if k.startswith(style) for r in v}
                     ),

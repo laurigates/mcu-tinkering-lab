@@ -74,12 +74,11 @@ Diagnostics:
 
 # Known residual, not covered by the list above: a file that casts an
 # ESP-IDF event-struct typedef straight to a pointer (e.g.
-# `(wifi_event_sta_disconnected_t *)event_data` in wifi_manager.c) still
+# `(wifi_event_sta_disconnected_t *)event_data`) still
 # shows a handful of `expected_expression`/`expected` parse errors, because
 # the unresolved typedef makes the cast unparsable. Those two diagnostic
 # codes are not suppressed here: they cover essentially every "expected X"
 # syntax error clang has, so suppressing them would hide real syntax
 # mistakes throughout the file, not just this cascade. Verified clean with
 # `clangd --check` on this package's main.c, ota_manager.c, mqtt_logger.c,
-# and voice_persona.c; wifi_manager.c keeps its five cascade-derived
-# parse-error lines pending a narrower fix (see issue #536 follow-ups).
+# and voice_persona.c.

@@ -53,8 +53,11 @@ Each folder under `site/` is published at
 `https://laurigates.github.io/mcu-tinkering-lab/<folder>/`, next to the
 flasher. `site/robocar/` is the robocar hardware story and `site/balancebot/`
 the balancebot story: each one self-contained `index.html` with its images in
-`img/`. Never add a top-level
-`site/index.html`; it would replace the flasher page.
+`img/`. `site/radio/` is the radio-hacking story (a guest page for the
+separate [laurigates/radio-hacking](https://github.com/laurigates/radio-hacking)
+project); it is a self-contained `index.html` with inline SVG and teardown
+photos in `img/`. Never add a top-level `site/index.html`; it would replace the
+flasher page.
 
 Pages are published by the `assemble-and-deploy` job of
 `.github/workflows/build-firmware.yml`, which runs on every release. To

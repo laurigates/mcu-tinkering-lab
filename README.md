@@ -20,7 +20,12 @@ follows the robot car from a 2018 kit to a generated, factory-made carrier
 board ([source](docs/site/robocar/index.html)). The
 [balancebot story](https://laurigates.github.io/mcu-tinkering-lab/balancebot/)
 follows the self-balancing robot from its first firmware to standing in place
-([source](docs/site/balancebot/index.html)).
+([source](docs/site/balancebot/index.html)). The
+[radio hacking story](https://laurigates.github.io/mcu-tinkering-lab/radio/)
+follows a Hama internet radio from an apparent decryption wall to keyless
+remote firmware control, at five levels of technical depth
+([source](docs/site/radio/index.html)); the project itself lives in
+[laurigates/radio-hacking](https://github.com/laurigates/radio-hacking).
 
 ## Build from source
 

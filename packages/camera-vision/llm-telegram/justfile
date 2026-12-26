@@ -35,6 +35,13 @@ size-components: (_idf "size-components")
 [group: "build"]
 shell: _idf-shell
 
+# Run the motor controller host tests (no ESP-IDF needed)
+[group: "test"]
+test:
+    cmake -S test -B build-host
+    cmake --build build-host
+    ctest --test-dir build-host --output-on-failure
+
 ##########
 # Flash & Monitor (native — USB passthrough on macOS is unreliable)
 ##########
@@ -82,7 +89,7 @@ info:
     @echo "  Camera capture with OV2640"
     @echo "  LLM-powered image analysis"
     @echo "  Telegram bot interface"
-    @echo "  Motor control via vision commands"
+    @echo "  Simulated motor control via vision commands"
     @echo ""
     @echo "Note: Credentials are in main/config.h (placeholder values)."
     @echo "  Edit config.h with your WiFi, Telegram, and LLM API credentials."

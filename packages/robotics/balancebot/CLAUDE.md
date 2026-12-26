@@ -23,6 +23,7 @@ core 1 (hard real-time, 500 Hz):  MPU6050 → complementary filter → angle PID
                                   integrate → step rate → PIO0 SM0/SM1 pulses
 core 0 (soft):                    USB CDC CLI + CSV telemetry + LED + battery
                                   + LQR gain solve (double, ~2.1 KB stack)
+                                  + companion link (UART0 TX, UART1 RX)
 ```
 
 - core0 → core1: `pico_util` queue of `balance_cmd_t` (see `src/ipc.h`)
@@ -46,11 +47,12 @@ before the battery). The procedure itself is in README "Tuning loop".
 
 ```bash
 just balancebot::build   # containerized, → build/balancebot.uf2
-just balancebot::test    # host unit tests: pid, imu_filter, crc32, lqr, param_record, arm_gate, cli_gate, imu_cal, drive, log_record, pack_sense, ctrl_switch, link_codec
+just balancebot::test    # host unit tests: pid, imu_filter, crc32, lqr, param_record, arm_gate, cli_gate, imu_cal, drive, log_record, pack_sense, ctrl_switch, step_count, link_codec, link_session, pid_balance
 ```
 
 `pid.c`, `imu_filter.c`, `crc32.c`, `lqr.c`, `param_record.c`, `arm_gate.c`,
-`cli_gate.c`, `imu_cal.c`, `drive.c`, `log_record.c`, `pack_sense.c` and `ctrl_switch.c` are **pure C with no SDK includes** so the host tests can compile
+`cli_gate.c`, `imu_cal.c`, `drive.c`, `log_record.c`, `pack_sense.c`, `ctrl_switch.c`,
+`step_count.c` and `link_session.c` are **pure C with no SDK includes** so the host tests can compile
 them — keep them that way. The gyro calibration's stillness judgement and
 `trim capture`'s average live in `imu_cal.c`; keep `mpu6050_calibrate_gyro()`
 and `cmd_trim()` calling it. Core 1's CMD_ARM and CMD_SET_IMU_MOUNT decisions live
@@ -76,8 +78,11 @@ companion (ADR-048). Both firmwares compile that one copy, so it includes no SDK
 no ESP-IDF and nothing from `src/`. The wire format is in its header. Changing
 a message other than `HELLO`, `STOP` or `DISARM`, or adding one, bumps
 `LINK_PROTOCOL_VERSION`; those three may only grow at the end. It has no message
-that arms, sets a gain or writes flash; keep it so. The UART side is step 2 of
-the ADR and is not built.
+that arms, sets a gain or writes flash; keep it so. The controller's
+side is `src/link_session.c` (pure: which messages become commands, what is due
+to be sent) and `src/link_uart.c` (UARTs, interrupt and rings, core 0 only).
+Its commands go through the existing queue; core 1 knows nothing of the link,
+and only counts steps (`step_count.c`).
 
 ## Don't
 
