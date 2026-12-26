@@ -57,12 +57,15 @@ If even F8 drags, write "over 0.6".
 |---|---|---|---|---|
 | B1 | M3 clearance | M3 clearance | M3 clearance | the M3 screw drops through |
 | B2 | M3 slot | M3 slot | M3 slot | the screw drops through and slides about 1 mm along |
-| B3 | M3 pilot 2.5 | M3 pilot 2.5 | M3 pilot 2.5 | the screw cuts a thread and tightens, with no crack and no stripping |
+| B3 | M3 pilot 2.5 | M3 pilot 2.5 | M3 pilot 2.5 | the screw cuts a thread and its head tightens down on the plate, with no crack and no stripping |
 | B4 | M2 pilot 1.6 | M2 pilot 1.6 | M2 pilot 1.6 | the same with the M2 screw |
 | B5 | M2 pilot 1.8 | M2 pilot 1.8 | M2 pilot 1.8 | the same; try it whatever B4 did |
 | B6 | M3 nut pocket | M3 nut pocket | M3 nut pocket | the nut goes in by finger and does not turn when the screw, put in from below, is tightened |
 | B7 | M3 insert 4.0 | none | M2 insert 3.2 | the insert goes in straight with the iron and holds a tightened screw |
 | B8 | none | none | M3 insert 4.2 | the same |
+
+The pilots go right through, so the head seats whatever the screw's length. The
+cases' own pilots are blind, so check those for uncured resin before driving a screw.
 
 In `mjf`, tap B3 and B4 first if the real part will be tapped, and note which you did.
 

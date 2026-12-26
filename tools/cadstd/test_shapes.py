@@ -123,6 +123,18 @@ class Coupon(unittest.TestCase):
                     self.assertEqual(p.is_inside(at), solid, (process, d))
         self.assertEqual(coupon.M2_PILOTS[0], M2.pilot)
 
+    def test_a_screw_seats_its_head_in_every_pilot(self):
+        """In a blind hole a long screw bottoms out and feels tight. Through the
+        plate its head seats, on at least the 4 mm of thread the cases give it."""
+        self.assertGreaterEqual(coupon.THICKNESS, 4.0)
+        for process in fits.PROCESSES:
+            p = coupon.plate(process)
+            for i, (label, _) in enumerate(coupon.back_row(process)):
+                if "pilot" in label:
+                    for z in (0.1, coupon.THICKNESS - 0.1):
+                        at = Vector(i * grid.PITCH, grid.PITCH, z)
+                        self.assertFalse(p.is_inside(at), (process, label, z))
+
     def test_peg_goes_through_the_plate_and_has_a_grip(self):
         """The `running` test turns it by hand, and JLC3DP's smallest MJF part
         is 5 x 5 x 5 mm."""

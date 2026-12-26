@@ -69,11 +69,11 @@ def back_row(process: str) -> list[tuple[str, Part]]:
     """The hardware cutters, one per grid cell along the back row, labelled as
     COUPON.md lists them."""
     through = THICKNESS + 2
-    pilot_depth = THICKNESS - fits.MIN_WALL + 1  # blind: a skin stays under it
     nut_z = THICKNESS - M3.nut_t
 
     def pilot(d: float) -> Part:
-        return Pos(0, 0, fits.MIN_WALL) * shapes.bore(d, pilot_depth)
+        # Through: in a blind hole a long screw bottoms out and feels tight.
+        return Pos(0, 0, -1) * shapes.bore(d, through)
 
     row = [
         ("M3 clearance", Pos(0, 0, -1) * shapes.clearance_hole(M3, through)),
