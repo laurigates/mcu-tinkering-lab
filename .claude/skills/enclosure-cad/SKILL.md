@@ -43,7 +43,8 @@ pins the values the cases were built with.
 - `vents = [...]` on a piece names the parts that run hot. The box lid gets
   3 mm slots with 2 mm ribs over each one's courtyard and 2 mm round it,
   clear of the lip, the lid tabs and the lid windows (`case.vents`). `gen`
-  stops when a named part has no slot over it, or when the box has no cable
+  stops when less than 20 % of a named part's courtyard is open (parts
+  named earlier get their slots first, so put small ones first), or when the box has no cable
   window to let air in, and `report.json` gives both open areas (`airflow`).
   The areas are geometry, not a thermal result: see "Heat". The tray is open.
 - The box lid hangs four tabs inside the walls, two on each long side, and an
@@ -75,7 +76,8 @@ pins the values the cases were built with.
 - **"Hot but holdable" is already in that range.** The balancebot's DRV8825
   heatsinks sit 2 mm under the lid (`lid_clearance`).
 - **Vent, then measure.** Name every part that dissipates about 0.4 W or
-  more, and every PTC fuse, whose hold current falls as the case warms. With
+  more, and a PTC fuse whose load comes near its hold current, which falls as
+  the case warms (the pack fuses; not robocar's F2 on the charger). With
   the lid on and the robot at full load for 10 minutes, read the lid over the
   hottest part. Over 45 °C, order the box in MJF PA12 instead (the fits are
   the same in `cadstd` until a coupon says otherwise; 45 is a margin chosen
