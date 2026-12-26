@@ -23,7 +23,7 @@ setup:
 build +designs:
     for d in {{ prepend(_root + "/", designs) }}; do {{_run}} python "$d/design.py"; done
 
-# Clash sweep over the travel + thinnest wall per printed part, e.g. a design dir
+# Clash sweep over the travel (near misses listed) + thinnest wall and sealed cavities per printed part, e.g. a design dir
 check +designs:
     for d in {{ prepend(_root + "/", designs) }}; do {{_run}} python -m mechanism.check "$d" > /dev/null && echo "ok $d" || { echo "FAIL $d (see $d/output/check.json)"; exit 1; }; done
 

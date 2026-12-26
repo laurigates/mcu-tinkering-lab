@@ -3,7 +3,7 @@
 from types import SimpleNamespace
 
 import pytest
-from build123d import Box, Pos, Rot
+from build123d import Box, Cylinder, Part, Pos, Rot
 from mechanism import check
 from mechanism.check import Body
 
@@ -122,3 +122,155 @@ def test_a_wall_at_the_floor_within_the_gate_tolerance_passes():
 def test_a_thin_wall_fails_the_gate():
     assert check.failed({"clashes": {}, "thin_walls": {"b": 1.2}})
     assert not check.failed({"clashes": {}, "thin_walls": {}})
+
+
+def turning_design(gap: float, allow=()):
+    """A disc turning in a fixed ring, ``gap`` per side, and a cap screwed to
+    the ring 0.1 mm above it: only the disc moves."""
+
+    def assembly(pan, tilt):
+        disc = Rot(0, 0, pan) * Cylinder(10, 5)
+        ring = Cylinder(20, 5) - Cylinder(10 + gap, 5)
+        cap = Pos(0, 0, 5.1) * (Cylinder(20, 5) - Cylinder(12, 5))
+        return [
+            Body("disc", disc, "moving", printed=True, allow=set(allow)),
+            Body("ring", ring, "base", printed=True),
+            Body("cap", cap, "cap", printed=True),
+        ]
+
+    return SimpleNamespace(assembly=assembly, SWEEP=[(0, 0), (30, 0), (90, 0)])
+
+
+def test_a_small_gap_between_moving_parts_is_a_near_miss():
+    clashes, near = check.walk(turning_design(0.05))
+    assert clashes == {}
+    (n,) = near  # not ring/cap: 0.1 mm apart, but neither moves
+    assert (n["a"], n["b"]) == ("disc", "ring")
+    assert abs(n["mm"] - 0.05) < 0.001
+    assert n["pose"] == "pan 0 tilt 0"
+    assert len(n["at"]) == 3
+
+
+def test_a_gap_at_the_limit_is_not_a_near_miss():
+    assert check.walk(turning_design(check.NEAR_MISS_MM))[1] == []
+
+
+def test_an_allowed_pair_is_not_a_near_miss():
+    assert check.walk(turning_design(0.05, allow=["ring"]))[1] == []
+
+
+def passing_design():
+    """An arm that passes a post: 5 mm away at rest, 0.3 mm at pan 90."""
+
+    def assembly(pan, tilt):
+        arm = Rot(0, 0, pan) * Pos(15, 0, 0) * Box(30, 4, 4)
+        post = Pos(0, 32.3, 0) * Box(4, 4, 10)
+        return [Body("arm", arm, "moving", printed=True), Body("post", post, "base")]
+
+    return SimpleNamespace(assembly=assembly, SWEEP=[(0, 0), (45, 0), (90, 0)])
+
+
+def test_a_near_miss_names_the_pose_where_the_gap_is_smallest():
+    (n,) = check.walk(passing_design())[1]
+    assert (n["pose"], n["mm"]) == ("pan 90 tilt 0", 0.3)
+
+
+def test_two_bodies_with_one_name_are_refused():
+    """Gaps are kept by name, so a repeat would hide one of the two."""
+    d = passing_design()
+    one = d.assembly
+    d.assembly = lambda *pose: [*one(*pose), Body("post", Box(1, 1, 1), "base")]
+    with pytest.raises(ValueError, match="post"):
+        check.walk(d)
+
+
+def test_a_clashing_pair_is_a_clash_and_not_a_near_miss():
+    d = arm_design()
+    clashes, near = check.walk(d)
+    assert clashes == check.sweep(d) != {}
+    assert near == []
+
+
+def test_a_pair_that_stays_put_is_measured_once(monkeypatch):
+    """The distance query is slow on real parts, so a relative position seen
+    before is not measured again."""
+    d = turning_design(0.05)
+    d.SWEEP = [(0, 0), (0, 10), (30, 0), (0, 20)]
+    calls = []
+    real = check._gap
+    monkeypatch.setattr(check, "_gap", lambda *p: calls.append(p) or real(*p))
+    check.walk(d)
+    # ring/cap once; disc/ring and disc/cap at pan 0 and at pan 30.
+    assert len(calls) == 5
+
+
+def test_near_misses_do_not_fail_the_gate():
+    """Report only: the 0.5 or 0.6 mm limit waits for the coupon (ADR-035)."""
+    assert not check.failed({"clashes": {}, "near_misses": [{"mm": 0.0}]})
+
+
+def hollow() -> Part:
+    return Box(20, 20, 20) - Pos(2, 0, 0) * Box(4, 5, 6)
+
+
+def test_a_sealed_cavity_is_found_with_its_volume_and_place():
+    (c,) = check.cavities(hollow())
+    assert c == {"mm3": 120.0, "at": [2.0, 0.0, 0.0]}
+
+
+def test_an_escape_hole_opens_the_cavity():
+    assert check.cavities(hollow() - Pos(2, 0, 5) * Cylinder(1.25, 12)) == []
+
+
+def test_holes_and_pockets_are_not_cavities():
+    part = Box(20, 20, 20) - Cylinder(3, 20) - Pos(7, 7, 8) * Box(3, 3, 6)
+    assert check.cavities(part) == []
+
+
+def test_every_solid_of_a_part_is_searched():
+    pair = Part(children=[Box(5, 5, 5), Pos(40, 0, 0) * hollow()])
+    assert [c["mm3"] for c in check.cavities(pair)] == [120.0]
+
+
+@pytest.mark.parametrize("process", ["mjf", "sla", None])
+def test_a_sealed_cavity_fails_where_it_traps_material(process):
+    d = SimpleNamespace(**({"PROCESS": process} if process else {}))
+    found = {"box": {"cavities": check.cavities(hollow())}, "lid": {}}
+    sealed = check.sealed_cavities(d, found)
+    assert list(sealed) == ["box"]
+    assert check.failed({"clashes": {}, "sealed_cavities": sealed})
+
+
+def test_a_sealed_cavity_in_fdm_is_reported_only():
+    """Filament leaves nothing in a void, so it is a note there."""
+    found = {"box": {"cavities": check.cavities(hollow())}}
+    assert check.sealed_cavities(SimpleNamespace(PROCESS="fdm"), found) == {}
+
+
+def test_the_report_holds_both_and_fails_on_the_cavity(tmp_path):
+    design = tmp_path / "hollow"
+    design.mkdir()
+    (design / "design.py").write_text(
+        """
+from build123d import Box, Pos, Rot
+from mechanism.check import Body
+
+SWEEP = [(0, 0), (90, 0)]
+PART = Box(20, 20, 20) - Box(5, 5, 5)
+
+
+def printed_parts():
+    return {"block": PART}
+
+
+def assembly(pan, tilt):
+    other = Pos(20.2, 0, 0) * Rot(pan, 0, 0) * Box(20, 20, 20)
+    return [Body("block", PART, "a", printed=True), Body("other", other, "b")]
+"""
+    )
+    assert check.main([str(design)]) == 1
+    r = check.report(design)
+    assert r["sealed_cavities"]["block"][0]["mm3"] == 125.0
+    assert r["parts"]["block"]["cavities"] == r["sealed_cavities"]["block"]
+    assert [n["mm"] for n in r["near_misses"]] == [0.2]
+    assert r["near_miss_limit_mm"] == check.NEAR_MISS_MM
