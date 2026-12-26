@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import trimesh
 from build123d import Box, Cylinder, Pos, import_step
 
 HERE = Path(__file__).resolve().parent
@@ -65,8 +66,9 @@ def test_no_stock_screw_fits_is_an_error():
         design.board_screw_length(5.0)
 
 
-def test_slots_run_along_the_axle_only(plate):
+def test_slots_run_along_the_axle_only():
     """A fall pushes the board fore and aft (y); a slot may not run that way."""
+    plate = design.mount_plate(deck_holes=None)  # a measured deck has no slots
     z = 0.5
     for x, y in design.SLOTS:
         for end in (-design.SLOT_TRAVEL, 0, design.SLOT_TRAVEL):
@@ -99,9 +101,24 @@ def test_deck_holes_that_cannot_be_cut_are_refused(pts, why):
 
 
 def test_committed_step_is_this_design(plate):
-    """STEP and STL are printed from the repo: rebuild them with the design."""
+    """The print files come from the repo: rebuild them with the design.
+
+    Inertia too: a hole that only moved leaves volume and area as they were.
+    """
     step = import_step(str(HERE / "mount_plate.step"))
     assert step.volume == pytest.approx(plate.volume, rel=1e-6)
     assert step.area == pytest.approx(plate.area, rel=1e-6)
     want, got = plate.bounding_box(), step.bounding_box()
     assert tuple(got.size) == pytest.approx(tuple(want.size), abs=1e-3)
+    for a, b in zip(step.matrix_of_inertia, plate.matrix_of_inertia, strict=True):
+        assert a == pytest.approx(b, rel=1e-6, abs=1.0)
+
+
+def test_committed_stl_is_this_design(plate, tmp_path):
+    design.write_stl(plate, tmp_path / "fresh.stl")
+    want = trimesh.load_mesh(tmp_path / "fresh.stl")
+    got = trimesh.load_mesh(HERE / "mount_plate.stl")
+    assert got.is_watertight
+    assert got.volume == pytest.approx(want.volume, rel=1e-5)
+    assert got.bounds == pytest.approx(want.bounds, abs=1e-3)
+    assert got.moment_inertia == pytest.approx(want.moment_inertia, rel=1e-5, abs=1.0)
