@@ -114,7 +114,7 @@ just robocar::test    # host unit tests, no ESP-IDF needed
 
 ```bash
 # Lint all code
-just lint                    # Runs lint-c + lint-python
+just lint                    # Runs format-check + lint-c + lint-python
 
 # Format all code
 just format                  # Runs format-c + format-python

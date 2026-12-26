@@ -75,7 +75,7 @@ just <module>::menuconfig     # containerized menuconfig
 just build-all                # robocar only
 just clean-all                # clean every project build
 
-just lint                     # cppcheck + ruff
+just lint                     # formatting, cppcheck + ruff
 just format                   # clang-format + ruff format
 just format-check             # check only, no changes
 
