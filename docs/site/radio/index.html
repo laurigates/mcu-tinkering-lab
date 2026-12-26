@@ -102,6 +102,9 @@ pre .k { color: var(--gold); }
 pre .c { color: #8FA6BD; }
 figure { margin: 6px 0 0; display: flex; flex-direction: column; gap: 8px; }
 figure svg { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); display: block; background: var(--surface); }
+figure img { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); display: block; background: var(--surface); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 640px) { .pair { grid-template-columns: 1fr; } }
 figcaption { font-size: 14px; color: var(--muted); }
 .table-scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -180,6 +183,10 @@ footer .wrap { padding-block: 24px 48px; }
   <div class="t" data-l="3"><p>The subject is a Hama DIR3200SBT (Frontier Silicon FS2340 / "Venice X" module) running FOS "Jupiter" 6.5 / MeOS. It is a closed appliance: no published SDK for owners, no shell, firmware delivered as an opaque signed-looking blob. The motivating constraint is vendor-service EOL — the streaming directory and companion app are going away — so the useful questions are the firmware format, the network service surface, and the update path.</p><p>It is run as a reverse-engineering workspace plus a Jekyll blog that publishes each finding. All analysis tooling is stdlib-only Python and a small Rust CLI, so results reproduce from a clean checkout.</p></div>
   <div class="t" data-l="4"><p>Hama DIR3200SBT: Frontier Silicon FS2340 (Imagination META / Chorus 4 SoC) on a Venice X module, FOS Jupiter 6.5 / MeOS, device id <code>ir-cui-FS2340-0000-0177</code>. Network recon confirmed the on-disk <code>radio_firmware.bin</code> is byte-for-byte the running image, so firmware acquisition was never the hard part.</p><p>The frame throughout is authorized research on one owned device on a controlled LAN. The techniques — API enumeration, update-channel interception, in-memory probing — are the same a manufacturer or defender uses to assess a device; they are documented for understanding and for device longevity, not to target anyone else.</p></div>
   <div class="t" data-l="5"><p>Target: Hama DIR3200SBT, FS2340 / Chorus 4, FOS Jupiter 6.5 / MeOS, <code>ir-cui-FS2340-0000-0177</code>, firmware <code>V4.5.10.46f70b-1A8</code> at the start of the work. FSAPI and UPnP both report that exact version string, matching the ISU header of <a class="ref-link" href="https://github.com/laurigates/radio-hacking" target="_blank" rel="noopener" data-tip="Repository · laurigates/radio-hacking — RE workspace plus the Jekyll blog"><code>radio_firmware.bin</code></a>. The blog narrative runs across four posts; the hardware and OS write-up is <a class="ref-link" href="https://github.com/laurigates/radio-hacking/blob/main/docs/analysis/hardware-and-os.md" target="_blank" rel="noopener" data-tip="docs/analysis/hardware-and-os.md · Chorus 4, MeOS, OpenSSL 1.0.2o, DLNA/HLS constraints"><code>docs/analysis/hardware-and-os.md</code></a>.</p></div>
+  <figure>
+    <img src="img/radio-open-bench.jpg" alt="The round Hama radio opened on a wooden table, its lid hinged back, with fine coloured test-hook leads running into the exposed green circuit board; a flat 'Micro Chip R/W Clip' packet, a SOIC clip, a yellow screwdriver and a few loose chips lie around it" width="1600" height="1052" loading="lazy">
+    <figcaption>The radio opened on the bench, with test-hook leads into the board and a SOIC chip clip to hand. The hardware is fine; the vendor's streaming service is what is winding down.</figcaption>
+  </figure>
   <dl class="specs min2">
     <div><dt>Device</dt><dd>Hama DIR3200SBT</dd></div>
     <div><dt>Chipset</dt><dd>Frontier Silicon FS2340</dd></div>
@@ -278,6 +285,16 @@ footer .wrap { padding-block: 24px 48px; }
   <div class="t" data-l="3"><p>Imagination META2 / Chorus 4, FOS Jupiter 6.5 / MeOS, with two encodings in one address space. The 32-bit META2 covers the Spotify eSDK and OpenSSL and disassembles directly with GNU binutils (<code>gobjdump -m metag</code>). The 16-bit "MiniM" covers FOS/MeOS, the <code>:80</code> HTTP/FSAPI server and the UI; its <code>.data</code> function pointers use 2× the execution PC. There is no documented open decoder for MiniM, so a clean-room table-driven disassembler was built.</p></div>
   <div class="t" data-l="4"><p>Memory map: 32-bit META2 for the Spotify eSDK (<code>0x33800000..</code>) and OpenSSL 1.0.2o (<code>0x33c00000..</code>); 16-bit MiniM for drivers, server and UI (<code>0x32000000..0x321c27a4</code>). The clean-room decoder <a class="ref-link" href="https://github.com/laurigates/radio-hacking/blob/main/tools/minim_dis.py" target="_blank" rel="noopener" data-tip="tools/minim_dis.py · clean-room table-driven MiniM disassembler"><code>tools/minim_dis.py</code></a> has recovered 6,227 functions, pinned by an image-level regression so re-runs can't silently drift. OpenSSL 1.0.2o (TLS 1.2 max, aging CA bundle) bounds what modern streams the radio can reach without help.</p></div>
   <div class="t" data-l="5"><p>MiniM <code>.data</code> pointers: <code>exec = 0xb2000000 + 2*(stor - 0x32000000)</code>. The decoder was built clean-room from the image plus the directly-decodable 32-bit META2, promoted to table-driven from meta-assembler encodings (<a class="ref-link" href="https://github.com/laurigates/radio-hacking/pull/30" target="_blank" rel="noopener" data-tip="PR #30 · table-driven MiniM decoder from clean-room meta-assembler encodings">#30</a>), with control flow and global-base loads added later (<a class="ref-link" href="https://github.com/laurigates/radio-hacking/pull/31" target="_blank" rel="noopener" data-tip="PR #31 · validate direct control flow and decode 9dXX global-base loads">#31</a>). Hardware-verified opcodes and a GNU <code>binutils-metag-linux-gnu</code> passthrough cave followed (<a class="ref-link" href="https://github.com/laurigates/radio-hacking/pull/37" target="_blank" rel="noopener" data-tip="PR #37 · hardware-verified MiniM opcodes, GNU as/ld passthrough cave, audio MMIO sweep">#37</a>). Full write-up: <a class="ref-link" href="https://github.com/laurigates/radio-hacking/blob/main/docs/analysis/unpacked-analysis.md" target="_blank" rel="noopener" data-tip="docs/analysis/unpacked-analysis.md · LDR/web asset/FSAPI/URL analysis of the unpacked image"><code>docs/analysis/unpacked-analysis.md</code></a>.</p></div>
+  <div class="pair">
+    <figure>
+      <img src="img/venice-x-module.jpg" alt="Macro photo of the Venice X module with its metal shield lid removed, showing three bare chips: a large black Frontier Chorus 4 FS1440-A SoC, an NXP 88W8977 Wi-Fi and Bluetooth radio, and a small Winbond 25Q32JVSIM flash chip, surrounded by tiny regulators" width="1500" height="1125" loading="lazy">
+      <figcaption>Under the shield: the Frontier Chorus 4 (FS1440-A) SoC, the NXP 88W8977 Wi-Fi/Bluetooth radio, and the Winbond flash that holds the firmware. No separate RAM package — it is inside the Chorus 4.</figcaption>
+    </figure>
+    <figure>
+      <img src="img/carrier-sockets.jpg" alt="The green main circuit board with the Venice X module lifted out, showing the two empty sockets it plugs into and 'VENICE-X' printed on the board beside them" width="1050" height="1400" loading="lazy">
+      <figcaption>The module is a removable daughterboard: lift it out and the carrier shows the two header sockets and the <code>VENICE-X</code> silkscreen it seats into.</figcaption>
+    </figure>
+  </div>
 </section>
 
 <!-- 6 -->
@@ -289,6 +306,16 @@ footer .wrap { padding-block: 24px 48px; }
   <div class="t" data-l="3"><p>The firmware lives on a 4 MiB Winbond W25Q32JV SPI NOR flash. It was dumped twice over an ESP32-S3 <code>serprog</code> harness and SHA-256-verified (<code>4,194,304 B</code>). Mapping the layout showed the main app partition <code>APPN</code> occupies <code>0x012000..0x3a27ef</code>, leaving ~114 KiB of zero-padded headroom before the settings and metadata regions. That ceiling constrains every in-place patch.</p></div>
   <div class="t" data-l="4"><p>Two verified dumps (<code>firmware/flash-backup-1.bin</code>, SHA-256-checked) are the recovery path; restoration is a SPI-clip re-flash. <code>APPN</code> ends at <code>0x3a27ef</code>, so there are 116,753 bytes before <code>FSSP</code> (<code>0x3bf000</code>), <code>LNVS</code> (<code>0x3d0000</code>) and <code>FSMD</code> (<code>0x3ff000</code>). The project's flash-safety rule forbids flashing a patched image before a verified backup, forbids patching boot stages or container headers, and caps experimental live patches to a single <code>enco</code> chunk's uncompressed size.</p></div>
   <div class="t" data-l="5"><p>W25Q32JV, 4 MiB, dumped via ESP32-S3 <code>serprog</code> + <code>flashrom</code>; layout and the verified backup are in <a class="ref-link" href="https://github.com/laurigates/radio-hacking/blob/main/docs/analysis/hama-board-and-flash.md" target="_blank" rel="noopener" data-tip="docs/analysis/hama-board-and-flash.md · 4 MiB W25Q32JV, Hama board layout, verified backup"><code>docs/analysis/hama-board-and-flash.md</code></a> (<a class="ref-link" href="https://github.com/laurigates/radio-hacking/pull/24" target="_blank" rel="noopener" data-tip="PR #24 · record 4 MiB W25Q32JV flash, Hama layout and verified backup">#24</a>). Peer "Touro" flash offsets above <code>0x400000</code> are forbidden — on this 4 MiB chip they wrap onto the bootloader. The payload ceiling (~114 KiB headroom, APPN &lt; 0x3a27ef) is why the OTA work targets same-length patches rather than growing the image.</p></div>
+  <div class="pair">
+    <figure>
+      <img src="img/flash-chip.jpg" alt="Close-up of the module board: a small 8-pin Winbond 25Q32JVSIM flash chip just above the large black Frontier Chorus 4 FS1440-A SoC, with part of the NXP radio at lower left" width="1050" height="1400" loading="lazy">
+      <figcaption>The 4 MiB Winbond W25Q32JV SPI flash (the small 8-pin chip, upper) beside the Chorus 4 SoC. The whole firmware lives on this one chip.</figcaption>
+    </figure>
+    <figure>
+      <img src="img/flash-hooks.jpg" alt="Fine spring-loaded test hooks in blue, grey and yellow clipped onto the pins of the flash chip on the module, with the Chorus 4 and NXP chips visible beside it" width="1500" height="1125" loading="lazy">
+      <figcaption>Reading the flash over SPI with spring test hooks on its pins, to take the backup. The two verified dumps were read with the module out of the carrier, not seated as shown here.</figcaption>
+    </figure>
+  </div>
 </section>
 
 <!-- 7 -->
@@ -386,7 +413,7 @@ just ota-trigger 192.168.x.x &lt;pin&gt; <span class="k">--apply</span></pre>
   </div>
 </section>
 
-<footer><div class="wrap">Status as of 23 December 2026. The project lives in the <a class="ref-link" href="https://github.com/laurigates/radio-hacking">laurigates/radio-hacking</a> repository; this page's source is <a class="ref-link" href="https://github.com/laurigates/mcu-tinkering-lab/tree/main/docs/site/radio"><code>docs/site/radio</code></a> in mcu-tinkering-lab. Facts and figures are drawn from that repo's analysis docs and the four posts on the <a class="ref-link" href="https://laurigates.github.io/radio-hacking/">Radio Hacking Journal</a>; diagrams are drawn for this page. Device identifiers are the owner's own radio. Also see the <a class="ref-link" href="../robocar/">robocar story</a> and the <a class="ref-link" href="../balancebot/">balancebot story</a>.</div></footer>
+<footer><div class="wrap">Status as of 23 December 2026. The project lives in the <a class="ref-link" href="https://github.com/laurigates/radio-hacking">laurigates/radio-hacking</a> repository; this page's source is <a class="ref-link" href="https://github.com/laurigates/mcu-tinkering-lab/tree/main/docs/site/radio"><code>docs/site/radio</code></a> in mcu-tinkering-lab. Facts and figures are drawn from that repo's analysis docs and the four posts on the <a class="ref-link" href="https://laurigates.github.io/radio-hacking/">Radio Hacking Journal</a>; diagrams are drawn for this page. Photographs are of the owner's own radio, with device identifiers (MAC, serial labels) kept out of frame. Also see the<a class="ref-link" href="../robocar/">robocar story</a> and the <a class="ref-link" href="../balancebot/">balancebot story</a>.</div></footer>
 
 <script>
 (function () {
