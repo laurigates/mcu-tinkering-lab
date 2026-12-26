@@ -12,7 +12,7 @@
     "text": "Hei Teuvo, minun nimeni on Aino ja minä pidän junista.",
     "voice": "Kore",
     "language_code": "fi-FI",
-    "calls": ["remember"],
+    "calls": ["remember+"],
     "says": ["aino"]
   },
   {

@@ -132,7 +132,14 @@ def judge(case: Case, run: Run) -> list[str]:
     if run.error:
         return [run.error]
     wrong = []
-    if sorted(run.calls) != sorted(case.calls):
+    # "remember+" is one or more: two facts in a sentence may be two notes.
+    many = {c.removesuffix("+") for c in case.calls if c.endswith("+")}
+    want = sorted(c.removesuffix("+") for c in case.calls)
+    got = sorted(run.calls)
+    for call in many:
+        while got.count(call) > want.count(call):
+            got.remove(call)
+    if got != want:
         wrong.append(
             f"called {run.calls or 'nothing'}, expected {case.calls or 'nothing'}"
         )

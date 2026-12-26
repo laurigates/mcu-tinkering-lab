@@ -169,7 +169,7 @@ just robocar::live-probe-memory 1 "--case small-talk"    # one session of one ca
 ```
 
 Each case in `memory_cases.json` has a Finnish sentence, the facts Teuvo already
-has, the calls expected (`forget 2` names the note) and words the reply must
+has, the calls expected (`forget 2` names the note, `remember+` is one or more) and words the reply must
 contain. The setup and the tool answers come from the firmware's own C, built
 from `test/live_memory_host.c` (cJSON needed, as for `just robocar::test`). Each
 run prints what was heard and said, and `memory-report.json` in

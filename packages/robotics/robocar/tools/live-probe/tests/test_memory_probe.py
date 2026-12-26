@@ -42,7 +42,7 @@ def test_shipped_cases_name_real_tools_and_notes():
     assert len({c.clip for c in cases}) == len(cases)
     for case in cases:
         for call in case.calls:
-            name, _, note = call.partition(" ")
+            name, _, note = call.removesuffix("+").partition(" ")
             assert name in mp.MEMORY_TOOLS
             if name == "forget":
                 assert 1 <= int(note) <= len(case.facts)
@@ -76,6 +76,20 @@ def test_uri_missing_from_the_header_is_fatal():
 )
 def test_judge(calls, said, wrong):
     assert len(mp.judge(CASE, mp.Run(calls=calls, said=said))) == wrong
+
+
+@pytest.mark.parametrize(
+    ("calls", "wrong"),
+    [
+        (["remember"], 0),
+        (["remember", "remember"], 0),
+        ([], 1),
+        (["remember", "forget 1"], 1),
+    ],
+)
+def test_judge_one_or_more(calls, wrong):
+    case = mp.Case(clip="c", text="t", calls=["remember+"])
+    assert len(mp.judge(case, mp.Run(calls=calls))) == wrong
 
 
 def run_against(messages_after_audio, robot, case=CASE):
