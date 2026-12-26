@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from build123d import import_step
 from cadstd import grid
+from mechanism.check import clashes
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -57,9 +58,39 @@ def test_the_tof_spot_lands_ahead_of_the_plate_and_the_wheels():
 
 
 def test_the_corner_sensors_can_sit_in_front_of_the_tyres():
-    # at the outermost grid step; two steps back inboard are also available
+    # at the outermost grid step
     y = d.CORNER_Y + d.CORNER_SHIFT + d.TOF_OUT
     assert abs(y - d.TRACK / 2) < d.WHEEL_W / 4
+
+
+@pytest.mark.parametrize("step, clear", [(20.0, True), (10.0, True), (0.0, False)])
+def test_the_corner_slider_moves_one_step_inboard_past_the_rangefinder(
+    monkeypatch, step, clear
+):
+    monkeypatch.setattr(d, "CORNER_SHIFT", step)
+    bodies = d._tof("left", d.Pos(15, d.CORNER_Y, 45), 45, 1)
+    bodies += d._ranger("ranger", d.Pos(15, 0, 45))
+    assert (not clashes(bodies)) is clear
+
+
+def test_the_rangefinder_moves_5_mm_either_way():
+    lo, hi = d.RANGER_SLOT
+    assert -lo == hi - (d.ROWS[1] - d.ROWS[0]) == 5
+
+
+@pytest.mark.parametrize("dz", [-5.0, 0.0, 5.0])
+def test_a_rangefinder_with_its_board_down_clears_the_floor(dz):
+    at = d.Pos(0, 0, d.DOWN_PLATE_TOP)
+    low = [b.part.bounding_box().min.Z for b in d._ranger("r", at, down=True, dz=dz)]
+    assert min(low) > 0
+
+
+@pytest.mark.parametrize("top, clear", [(45.0, False), (d.PLATE_TOP[1], True)])
+def test_board_down_over_the_reflective_sensor_needs_a_high_plate(top, clear):
+    at = d.Pos(0, 0, top)
+    bodies = d._reflective("reflective", at, top, d.THICK + d.THIN)
+    bodies += d._ranger("ranger", at, x=d.THICK, bolts=False, down=True)
+    assert (not clashes(bodies)) is clear
 
 
 def test_the_committed_step_files_match_the_design():

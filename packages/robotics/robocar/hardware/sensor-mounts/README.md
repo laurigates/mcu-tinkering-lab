@@ -25,12 +25,16 @@ at the front or the rear.
 | `foot_narrow` | any slider; 2 holes wide, for the middle | the same, holes 10 mm apart |
 | `tof_slider_left`, `tof_slider_right` | VL53L4CD breakout (Adafruit 5396), face down, 15 mm outboard | height, and sideways in 10 mm steps |
 | `reflective_slider` | TCRT5000-size sensor, face down, with a 1.5 mm side shield | height, 3 to 10 mm above the floor on any plate in range |
-| `ranger_slider` | RCWL-1601, facing out | height, 10 mm either way; mounts board up or board down |
+| `ranger_slider` | RCWL-1601, facing out | height, 5 mm either way; board up, or board down on a plate top of 45 mm or more |
 
 The foot takes a plate whose top is 28 to 68 mm above the floor. Its leg goes
 up, so no part of it hangs below the plate. The rangefinder's slider is 3 mm
 thick so that it can share a foot with the reflective one, under the same four
 screws.
+
+With the board down, the rangefinder needs a foot of its own on most plates:
+over the reflective slider it hits that sensor or its leads unless the plate
+top is at least 60 mm (55 with the slider at its highest).
 
 Height of the VL53L4CD above the floor: 30 mm where the slot allows it, which is
 a plate top of 41 to 73 mm. On the lowest plate (28 mm) it is at most 17 mm.
@@ -69,6 +73,8 @@ checked on the fitted boards.
 
 ## Fit it
 
+For the front, do the camera test below first.
+
 1. Bolt the foot down loosely, leg flush with the plate's edge or ahead of it.
    If the chassis has no holes that fit, drill two Ø3.4 holes 12 mm behind the
    edge, using the foot as the template. That gives the full 20 mm of reach.
@@ -84,6 +90,31 @@ checked on the fitted boards.
 The VL53L4CD's STEMMA QT sockets face sideways. For the carrier's J22 and J23
 the lead crosses GND and VIN at the breakout's header
 ([cliff-sensors.md](../../docs/firmware/cliff-sensors.md), ADR-040).
+
+## Does it block the head camera?
+
+Probably, at the front, with the rangefinder's board up. On the plant's
+estimated head position (lens 100 mm above the floor, 80 mm behind the plate's
+edge) and a 45 mm plate, the bracket's top edge is between 3° below and 4° above
+the lens axis. The camera sees about 21° down, so the bracket would hide the
+lower middle of the picture, where the floor ahead is. A higher plate is worse.
+
+**Test it before printing the front set:** hold a card the size of the board,
+45 mm wide, at the plate's front edge with its top 100 mm above the floor, and
+take a `snap`. If it hides floor the planner needs:
+
+- On a plate top of 45 mm or more, mount the rangefinder board down. At 45 mm
+  only its 20 mm wide strip then stands up, to 10° or more below the lens axis;
+  on a higher plate cut that strip too, as below. In the interim set, give it a
+  second `foot_narrow` beside the reflective one, at least 35 mm between
+  centres.
+- On a lower plate, leave the front rangefinder where it is now.
+
+The other sliders also end about 100 mm above the floor. They stand at the edge
+of the picture with the head straight ahead, and in it when the head pans. Once
+the height is set, cut the strip off above the upper clamp screws.
+
+![board down](output/showcase/assembled-board-down.png)
 
 ## Is it far enough ahead?
 
@@ -107,18 +138,20 @@ before trusting the reflex at full duty.
 |---|---|---|
 | Plate top above the floor | 28 to 68 mm | outside: change `PLATE_TOP` and the slider slots |
 | Chassis holes near the front and rear edges | two, 10/20/30 mm apart, 12 mm from the edge | farther from the edge: less reach, down to none at 32 mm; else drill |
+| Lens height, and lens to the plate's front edge | 100 mm, 80 mm | see "Does it block the head camera?"; try the card first |
 | Plate thickness | 3 mm | other bolt length |
 | Plate edge to the front of the tyre | 17.5 mm | `AXLE_BEHIND_EDGE` |
 | Free plate width between the front tyres | 104 mm; the three front feet take 102 | narrower: leave out the middle foot, or move it to the rear |
-| Tyre centre from the robot's centre line | 65 mm; the sensors reach 66 | step the slider inboard, or raise `TOF_OUT` |
+| Tyre centre from the robot's centre line | 65 mm; the sensors reach 66 | up to 10 mm closer in: one step inboard (two hits the rangefinder's slider). More, or farther out: change `TOF_OUT` |
 | Reflective sensor body | 10.2 × 5.8 × 7 mm (Vishay TCRT5000; the salvaged parts are unmarked) | `REFL_BODY`; trim any side clips |
 | RCWL-1601 outline, can diameter and pitch, parts on its back | 40 × 18, Ø16 at 24, 4 mm | `RANGER_*` |
 | VL53L4CD breakout | board file's outline and holes | not bought yet; check on arrival |
 
 ## Gates
 
-`output/check.json`: no clash in any of the 18 poses (three sets of mounts ×
-plate top 28, 45 and 68 mm × reach 0 and 20 mm), every printed wall at least
+`output/check.json`: no clash in any of the 22 poses (three sets of mounts ×
+plate top 28, 45 and 68 mm × reach 0 and 20 mm, and the front set with the
+rangefinder board down at 45 and 68 mm), every printed wall at least
 2.0 mm, mounting holes on the 10 mm grid. One kind of excuse: each VL53L4CD's
 view starts at its own board. The view is the 25° exclusion cone of DS13812
 Table 16, and nothing enters it, screws and connectors included.

@@ -439,8 +439,11 @@ def _reflective(tag, at, plate_top, stack=THICK) -> list[Body]:
     ]
 
 
-def _ranger(tag, at, x=0.0, bolts=True) -> list[Body]:
-    here = at * Pos(x, 0, ROWS[0])
+def _ranger(tag, at, x=0.0, bolts=True, down=False, dz=0.0) -> list[Body]:
+    """`down` hangs the board below the clamp screws; `dz` moves it in its slots."""
+    here = at * Pos(x, 0, ROWS[0] + dz)
+    if down:
+        here = at * Pos(x, 0, ROWS[1] + dz) * Rot(180, 0, 0)
     board = here * Pos(THIN + RANGER_BACK, 0, RANGER_CZ)
     out = [
         Body(
@@ -462,7 +465,8 @@ def _ranger(tag, at, x=0.0, bolts=True) -> list[Body]:
 
 
 # Poses: which set of mounts, the plate's height, and the reach.
-FRONT, INTERIM, RANGER = 0, 1, 2
+FRONT, INTERIM, RANGER, FRONT_DOWN = 0, 1, 2, 3
+DOWN_PLATE_TOP = 45.0  # lowest plate for a rangefinder with its board down
 JOINTS = ("set", "plate_top", "reach")
 SWEEP = [
     (k, h, r)
@@ -470,9 +474,11 @@ SWEEP = [
     for h in (*PLATE_TOP, 45.0)
     for r in REACH
 ]
+SWEEP += [(FRONT_DOWN, h, r) for h in (DOWN_PLATE_TOP, PLATE_TOP[1]) for r in REACH]
 REST = (FRONT, 45.0, 15.0)
 SHOWCASE_POSES = [
     ("interim", (INTERIM, 45.0, 15.0)),
+    ("board-down", (FRONT_DOWN, DOWN_PLATE_TOP, 15.0)),
     ("ranger", (RANGER, 45.0, 0.0)),
     ("low-plate", (FRONT, PLATE_TOP[0], 0.0)),
     ("high-plate", (FRONT, PLATE_TOP[1], REACH[1])),
@@ -503,18 +509,18 @@ def assembly(kind: float, plate_top: float, reach: float) -> list[Body]:
         return Pos(reach, y, plate_top)
 
     feet = {0.0: NARROW_COLS}
-    if kind == FRONT:
+    if kind in (FRONT, FRONT_DOWN):
         feet |= {-CORNER_Y: COLS, CORNER_Y: COLS}
     out = _chassis(
         plate_top, [y + c for y, cs in feet.items() for c in (cs[0], cs[-1])]
     )
     for y, cols in feet.items():
         out += _foot(f"foot{y:g}", at(y), cols)
-    if kind == FRONT:
+    if kind in (FRONT, FRONT_DOWN):
         # ADR-040: the pair at the front corners, the rangefinder between them.
         for tag, side in (("right", -1), ("left", 1)):
             out += _tof(tag, at(side * CORNER_Y), plate_top, side)
-        out += _ranger("ranger", at(0))
+        out += _ranger("ranger", at(0), down=kind == FRONT_DOWN)
     elif kind == INTERIM:
         # One foot carries the reflective sensor and, outside it, the rangefinder.
         out += _reflective("reflective", at(0), plate_top, THICK + THIN)

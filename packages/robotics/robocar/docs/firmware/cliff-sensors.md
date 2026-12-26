@@ -118,10 +118,14 @@ detected MCP23017). Telemetry (`reactive_telemetry_t`) carries `cliff_armed`,
 
 ## Bench checks before relying on it
 
-1. With the robot lifted, `cliff` reads `NO FLOOR` on both; on the floor it
+1. With the sensors in the holders they will run in, and the robot lifted,
+   `cliff` reads `NO FLOOR` on both; on the floor it
    reads `floor` on both. Repeat on every surface it drives on, the darkest
    and the shiniest included. Black or glossy surfaces that read as no floor
-   stop the robot (safe, but it will not drive there).
+   stop the robot (safe, but it will not drive there). A lifted sensor that
+   reads `floor` may be seeing its own holder: the printed one has a rim 1.5 mm
+   below the sensor's face, which could reflect infrared back. Cut the rim down
+   or blacken it.
 2. In daylight, check a lifted sensor still reads `NO FLOOR`. Ambient infrared
    can turn the phototransistor on with nothing below it, which is the unsafe
    failure; an external pull-up or a side shield is the fix.
