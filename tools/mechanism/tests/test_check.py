@@ -175,6 +175,15 @@ def test_a_near_miss_names_the_pose_where_the_gap_is_smallest():
     assert (n["pose"], n["mm"]) == ("pan 90 tilt 0", 0.3)
 
 
+def test_two_bodies_with_one_name_are_refused():
+    """Gaps are kept by name, so a repeat would hide one of the two."""
+    d = passing_design()
+    one = d.assembly
+    d.assembly = lambda *pose: [*one(*pose), Body("post", Box(1, 1, 1), "base")]
+    with pytest.raises(ValueError, match="post"):
+        check.walk(d)
+
+
 def test_a_clashing_pair_is_a_clash_and_not_a_near_miss():
     d = arm_design()
     clashes, near = check.walk(d)

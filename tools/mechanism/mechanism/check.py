@@ -231,11 +231,19 @@ class NearMisses:
         ]
 
 
+def _refuse_repeats(bodies: list[Body]) -> None:
+    """The report and ``allow`` know a body by its name alone."""
+    names = [b.name for b in bodies]
+    if repeats := sorted({n for n in names if names.count(n) > 1}):
+        raise ValueError(f"assembly() repeats body names: {', '.join(repeats)}")
+
+
 def walk(mod, at: list[tuple] | None = None) -> tuple[dict, list[dict]]:
     """Clashes keyed by pose, and near misses, building each pose once."""
     results, near = {}, NearMisses()
     for pose in at if at is not None else poses(mod):
         bodies = mod.assembly(*pose)
+        _refuse_repeats(bodies)
         c = clashes(bodies)
         if c:
             results[label(mod, pose)] = c

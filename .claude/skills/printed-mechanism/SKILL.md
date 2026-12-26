@@ -33,7 +33,8 @@ just mechanism::quickview <design dir># matplotlib, while iterating
 | `JOINTS`, `SWEEP`, `REST`, `SHOWCASE_POSES` | optional; default a pan/tilt: pan ±90 by 30, tilt ±45, rest (0, 0), one view at (60, 30) |
 | `GRID_HOLES` | optional; `{part: [(x, y), ...]}`, the mounting holes a part offers other parts. `check` fails (`grid_off`) on any not on the 10 mm grid |
 
-A `Body` has a `group`: bodies that move together. Only pairs from different
+Every `Body` in an assembly needs its own `name`; `check` refuses a repeat. A
+`Body` has a `group`: bodies that move together. Only pairs from different
 groups are clash-tested, and the exploded render lifts whole groups. `allow`
 excuses a named pair for a deliberate interface (a spline in its hub); every
 excuse is listed in `check.json`, so read that list in review.
