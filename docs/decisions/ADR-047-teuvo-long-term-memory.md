@@ -3,8 +3,8 @@
 **Status**: accepted, steps 1 to 3 built (storage mix decided by Lauri, 2026-11-20, #955; what is
 remembered about people, 2026-12-22)
 **Date**: 2026-12-22
-**Confidence**: 5/10 (design only. The caps and expiry times are guesses, and
-the first live run of `remember` matched 14 of 21 cases)
+**Confidence**: 5/10 (the caps and expiry times are guesses, and
+`remember` matched 21 of 21 synthetic live runs, none in a real room)
 **Extends**: [ADR-039](ADR-039-teuvo-quest-log.md) (moves §6's `remember` out
 of the quest log), [ADR-043](ADR-043-robocar-attention-state.md) (the Live
 setup snapshot)
@@ -326,7 +326,7 @@ What the text above left open or had differently:
 - **When to call is in the system instruction**, not only in the tool
   descriptions. With the descriptions alone the model stored no name it was told
   in passing (0 of 3). Google's Live API guidance also says to state the
-  conditions. Not run live since the change.
+  conditions. With both, the second live run matched 21 of 21 (2026-12-27).
 - **`forget` takes only a note this session was shown** in the clause or stored
   itself. Another id is a guess, and a deletion cannot be undone. The answer
   quotes the deleted text, so the person can tell it again.
@@ -348,6 +348,7 @@ What the text above left open or had differently:
 2. Does the Live model call `remember` only when told something worth keeping?
    In the first run of `just robocar::live-probe-memory` (2026-12-27) it stored
    nothing in ordinary talk (6 of 6) and what it was asked to (3 of 3), but not a
-   name told in passing (0 of 3). If it does not, offer the tool only after an
-   explicit "remember this".
+   name told in passing (0 of 3). With the conditions in the system instruction
+   it did all three (21 of 21). A real room is still untested. If it stores too
+   much there, offer the tool only after an explicit "remember this".
 3. Is persistence on in the home broker?

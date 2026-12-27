@@ -182,11 +182,10 @@ The clips are one synthetic adult voice in a quiet room.
 | Run | Matched | Misses |
 |---|---|---|
 | 2026-12-27, `gemini-3.8-live`, call conditions only in the tool descriptions | 14 of 21 | a correction only called `forget` (3 of 3), a name told in passing was not stored (3 of 3), a stored fact was not said back (1 of 3) |
+| 2026-12-27, the conditions also in the system instruction (`MEMORY_STORE_LINE`), `remember` with `replaces` | 21 of 21 | none; `forget` was confirmed without naming the fact in 2 of 3, which no case checks |
 
-After that run the conditions went into the system instruction too
-(`MEMORY_STORE_LINE`), and `remember` got `replaces`. Not run since. The
-transcripts missed words in that run ("ei", "Teuvo", "kylmä" heard as "kuuma"),
-which is why he says each stored fact back.
+The transcripts missed words in both runs ("ei", "Teuvo", "kylmä" heard as
+"kuuma"), which is why he says each stored fact back.
 
 ## What it measures
 
