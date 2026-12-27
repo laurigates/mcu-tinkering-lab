@@ -167,21 +167,94 @@ static void test_turn_complete_without_audio_is_not_a_spoken_turn(void)
     ASSERT(upstream(&s, false, 20));
 }
 
+static live_tool_call_t s_calls[LIVE_PROTO_TOOL_CALLS_MAX];
+
+static void add_call(live_server_msg_t *m, const char *id, const char *name)
+{
+    live_tool_call_t *c = &m->tools[m->tool_count++];
+    snprintf(c->id, sizeof(c->id), "%s", id);
+    snprintf(c->name, sizeof(c->name), "%s", name);
+}
+
+/* A correction is `remember` and `forget`, in one message or in two before the
+ * voice task looks. A call that got lost would leave the model waiting. */
+static void test_every_waiting_call_is_kept_in_order(void)
+{
+    live_session_t s;
+    live_session_begin(&s, &k_cfg, 0);
+    live_server_msg_t m = {0};
+    add_call(&m, "fc-1", "remember");
+    add_call(&m, "fc-2", "forget");
+    live_session_note_server(&s, &m, 10);
+    live_server_msg_t n = {0};
+    add_call(&n, "fc-3", "look");
+    live_session_note_server(&s, &n, 20);
+    ASSERT(live_session_take_tools(&s, s_calls) == 3);
+    ASSERT(strcmp(s_calls[0].id, "fc-1") == 0 && strcmp(s_calls[1].name, "forget") == 0 &&
+           strcmp(s_calls[2].id, "fc-3") == 0);
+    ASSERT(s.tools_dropped == 0);
+
+    for (int i = 0; i < LIVE_PROTO_TOOL_CALLS_MAX + 1; i++) {
+        live_session_note_server(&s, &n, 30);
+    }
+    ASSERT(s.tools_dropped == 1);
+    ASSERT(live_session_take_tools(&s, s_calls) == LIVE_PROTO_TOOL_CALLS_MAX);
+}
+
+/* ADR-047 §4: a session with no input transcript stores nothing. */
+static void test_heard_any_needs_words_and_outlives_a_wait(void)
+{
+    live_session_t s;
+    live_session_begin(&s, &k_cfg, 0);
+    live_server_msg_t blank = {0};
+    snprintf(blank.input_text, sizeof(blank.input_text), " \n");
+    live_session_note_server(&s, &blank, 10);
+    ASSERT(!s.heard_any);
+    live_server_msg_t h = {0};
+    snprintf(h.input_text, sizeof(h.input_text), " hei");
+    live_session_note_server(&s, &h, 20);
+    ASSERT(s.heard_any);
+    live_server_msg_t w = {0};
+    add_call(&w, "fc-1", "wait");
+    live_session_note_server(&s, &w, 30);
+    ASSERT(s.heard_any);
+    live_session_begin(&s, &k_cfg, 40);
+    ASSERT(!s.heard_any);
+}
+
+/* A turnComplete alone is not a new ask: the model may call `forget` for the
+ * same words in its next turn. */
+static void test_an_ask_begins_with_words_after_a_turn(void)
+{
+    live_session_t s;
+    live_session_begin(&s, &k_cfg, 0);
+    live_server_msg_t h = {0};
+    snprintf(h.input_text, sizeof(h.input_text), "hei");
+    live_session_note_server(&s, &h, 10);
+    live_session_note_server(&s, &h, 20);
+    ASSERT(s.asks == 0);
+    live_server_msg_t done = {0};
+    done.turn_complete = true;
+    live_session_note_server(&s, &done, 30);
+    live_session_note_server(&s, &done, 40);
+    ASSERT(s.asks == 0);
+    live_session_note_server(&s, &h, 50);
+    live_session_note_server(&s, &h, 60);
+    ASSERT(s.asks == 1);
+}
+
 static void test_wait_queues_a_silent_tool_response(void)
 {
     live_session_t s;
     live_session_begin(&s, &k_cfg, 0);
     live_server_msg_t m = {0};
-    m.tool_call = true;
-    snprintf(m.tool_id, sizeof(m.tool_id), "fc-1");
-    snprintf(m.tool_name, sizeof(m.tool_name), "wait");
+    add_call(&m, "fc-1", "wait");
     const unsigned ev = live_session_note_server(&s, &m, 10);
     ASSERT(ev & LIVE_EV_TOOL);
     ASSERT(ev & LIVE_EV_WAIT);
-    ASSERT(s.tool_pending && strcmp(s.tool_id, "fc-1") == 0);
     ASSERT(s.waits == 1);
-    live_session_tool_sent(&s);
-    ASSERT(!s.tool_pending);
+    ASSERT(live_session_take_tools(&s, s_calls) == 1 && strcmp(s_calls[0].id, "fc-1") == 0);
+    ASSERT(live_session_take_tools(&s, s_calls) == 0);
 }
 
 static void test_unknown_tool_is_answered_but_not_a_wait(void)
@@ -189,9 +262,7 @@ static void test_unknown_tool_is_answered_but_not_a_wait(void)
     live_session_t s;
     live_session_begin(&s, &k_cfg, 0);
     live_server_msg_t m = {0};
-    m.tool_call = true;
-    snprintf(m.tool_id, sizeof(m.tool_id), "fc-2");
-    snprintf(m.tool_name, sizeof(m.tool_name), "drive");
+    add_call(&m, "fc-2", "drive");
     const unsigned ev = live_session_note_server(&s, &m, 10);
     ASSERT((ev & LIVE_EV_TOOL) && !(ev & LIVE_EV_WAIT));
     ASSERT(s.waits == 0);
@@ -205,13 +276,11 @@ static void test_a_body_tool_keeps_its_argument_and_the_heard_words(void)
     snprintf(h.input_text, sizeof(h.input_text), "look left");
     live_session_note_server(&s, &h, 5);
     live_server_msg_t m = {0};
-    m.tool_call = true;
-    snprintf(m.tool_id, sizeof(m.tool_id), "fc-3");
-    snprintf(m.tool_name, sizeof(m.tool_name), "look");
-    snprintf(m.tool_arg, sizeof(m.tool_arg), "left");
+    add_call(&m, "fc-3", "look");
+    snprintf(m.tools[0].arg, sizeof(m.tools[0].arg), "left");
     const unsigned ev = live_session_note_server(&s, &m, 10);
     ASSERT((ev & LIVE_EV_TOOL) && !(ev & LIVE_EV_WAIT));
-    ASSERT(strcmp(s.tool_arg, "left") == 0);
+    ASSERT(live_session_take_tools(&s, s_calls) == 1 && strcmp(s_calls[0].arg, "left") == 0);
     /* The reply that follows the tool still answers those words. */
     ASSERT(strcmp(s.heard_text, "look left") == 0);
 }
@@ -442,9 +511,7 @@ static void test_heard_words_go_with_the_reply_they_prompted(void)
     snprintf(h3.input_text, sizeof(h3.input_text), "ei sinulle");
     live_session_note_server(&s, &h3, 50);
     live_server_msg_t w = {0};
-    w.tool_call = true;
-    snprintf(w.tool_id, sizeof(w.tool_id), "fc-2");
-    snprintf(w.tool_name, sizeof(w.tool_name), "wait");
+    add_call(&w, "fc-2", "wait");
     live_session_note_server(&s, &w, 60);
     ASSERT(strcmp(s.turn_heard, "mitä sinä katsot?") == 0);
     ASSERT(s.heard_text[0] == '\0');
@@ -470,6 +537,9 @@ int main(void)
     test_run("heard words go with their reply", test_heard_words_go_with_the_reply_they_prompted);
     test_run("turnComplete without audio", test_turn_complete_without_audio_is_not_a_spoken_turn);
     test_run("wait queues a SILENT response", test_wait_queues_a_silent_tool_response);
+    test_run("every waiting call is kept in order", test_every_waiting_call_is_kept_in_order);
+    test_run("an ask begins after a turn", test_an_ask_begins_with_words_after_a_turn);
+    test_run("heard_any needs words", test_heard_any_needs_words_and_outlives_a_wait);
     test_run("unknown tool answered, not a wait", test_unknown_tool_is_answered_but_not_a_wait);
     test_run("body tool keeps its argument",
              test_a_body_tool_keeps_its_argument_and_the_heard_words);

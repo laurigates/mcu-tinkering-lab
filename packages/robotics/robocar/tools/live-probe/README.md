@@ -10,6 +10,7 @@ just robocar::live-probe-models   # Live models the key can reach (1 ListModels 
 just robocar::live-probe          # synthesise the question, run one session on gemini-3.8-live
 just robocar::live-probe clip=/path/to/any-16bit.wav
 just robocar::live-probe model=gemini-3.1-flash-live-preview
+just robocar::live-probe-memory   # does it store what it should? (§ Memory cases)
 just robocar::live-probe-test     # offline tests, no key or network
 ```
 
@@ -154,6 +155,37 @@ just robocar::live-play building 0 gemini-3.8-live "--max-minutes 1 --start-sens
 
 A phantom shows as a **Lapsi** line in `transcript.md`; `mic.wav` holds what was
 sent, and `session.json` records the detection settings.
+
+## Memory cases
+
+`memory_probe.py` checks when the Live model calls `remember` and `forget`
+([ADR-047](../../../../../docs/decisions/ADR-047-teuvo-long-term-memory.md)
+step 3): it stores what it is told, stays quiet in ordinary talk, and says the
+fact back.
+
+```bash
+just robocar::live-probe-memory                          # 7 cases, 3 sessions each
+just robocar::live-probe-memory 1 "--case small-talk"    # one session of one case
+```
+
+Each case in `memory_cases.json` has a Finnish sentence, the facts Teuvo already
+has, the calls expected (`forget 2` and `remember 2` name the note deleted or corrected,
+`remember+` is one or more, `or_calls` is another set that is as good) and words the reply must
+contain. The setup and the tool answers come from the firmware's own C, built
+from `test/live_memory_host.c` (cJSON needed, as for `just robocar::test`). Each
+run prints what was heard and said, and `memory-report.json` in
+`tmp/live-probe/memory/` has the details. The recipe fails when a run does not
+match, which with a model is a rate to judge rather than a broken build.
+
+The clips are one synthetic adult voice in a quiet room.
+
+| Run | Matched | Misses |
+|---|---|---|
+| 2026-12-27, `gemini-3.8-live`, call conditions only in the tool descriptions | 14 of 21 | a correction only called `forget` (3 of 3), a name told in passing was not stored (3 of 3), a stored fact was not said back (1 of 3) |
+| 2026-12-27, the conditions also in the system instruction (`MEMORY_STORE_LINE`), `remember` with `replaces` | 21 of 21 | none; `forget` was confirmed without naming the fact in 2 of 3, which no case checks |
+
+The transcripts missed words in both runs ("ei", "Teuvo", "kylmä" heard as
+"kuuma"), which is why he says each stored fact back.
 
 ## What it measures
 

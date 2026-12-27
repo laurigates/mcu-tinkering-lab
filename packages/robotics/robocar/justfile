@@ -445,6 +445,37 @@ live-probe clip="" out="../../../tmp/live-probe" model="gemini-3.8-live":
     uv sync --quiet
     "{{with_secrets}}" GEMINI_API_KEY -- uv run python live_probe.py "$clip" "$out" --model "{{model}}"
 
+# Does the Live model store what it should? Speaks each case of
+# tools/live-probe/memory_cases.json to a session set up by the firmware's own
+# C (test/live_memory_host.c) and checks the `remember` and `forget` calls
+# (ADR-047 step 3; tools/live-probe/README.md § Memory cases).
+#
+# Costs one TTS call per case the first time (clips are cached in the output
+# dir) and one Live session per run: 7 cases x `runs`. `args` passes extra
+# flags: live-probe-memory 1 "--case small-talk".
+#
+# Check when the Live model calls remember and forget. Needs GEMINI_API_KEY.
+[group: "voice"]
+live-probe-memory runs="3" args="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    proj="$PWD"
+    mkdir -p ../../../tmp/live-probe/memory
+    out="$(cd ../../../tmp/live-probe/memory && pwd)"
+    cmake -S test -B build-host >/dev/null
+    cmake --build build-host --target live_memory_host >/dev/null
+    cases="$proj/tools/live-probe/memory_cases.json"
+    # Rendered again when a sentence changes, not when a clip merely exists.
+    if ! cmp -s "$cases" "$out/rendered.json"; then
+        cd ../../audio/gamepad-synth/tools/tts
+        uv sync --quiet
+        "{{with_secrets}}" GEMINI_API_KEY -- uv run python generate.py "$out" "$cases" --trim --wav
+        cp "$cases" "$out/rendered.json"
+    fi
+    cd "$proj/tools/live-probe"
+    uv sync --quiet
+    "{{with_secrets}}" GEMINI_API_KEY -- uv run python memory_probe.py "$proj/build-host/live_memory_host" "$out" "$out" --runs {{runs}} {{args}}
+
 # List the Live (bidiGenerateContent) models the key can reach. One ListModels call.
 [group: "voice"]
 live-probe-models:

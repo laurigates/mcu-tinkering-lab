@@ -314,6 +314,14 @@ TEST(test_body_without_a_persona_speaks_as_robocar)
     free(body);
 }
 
+/* ADR-047 §5: this path has no tool to store a fact. */
+TEST(test_body_says_it_cannot_store_a_fact)
+{
+    char *body = voice_turn_core_build_body(NULL, "QQ==", NULL, NULL, false, NULL, 1000);
+    ASSERT(body != NULL && strstr(body, "cannot store anything") != NULL);
+    free(body);
+}
+
 TEST(test_the_same_inputs_build_the_same_body)
 {
     /* The twin keys its model cassette on this body's hash. */
@@ -443,6 +451,7 @@ int main(void)
     run_test_enough_speech_or_listen_is_never_dropped();
     run_test_body_carries_the_persona_and_the_payloads();
     run_test_body_without_a_persona_speaks_as_robocar();
+    run_test_body_says_it_cannot_store_a_fact();
     run_test_the_same_inputs_build_the_same_body();
     run_test_history_reaches_the_next_body();
     run_test_charge_counts_the_request_and_reports_the_ceiling_trip();

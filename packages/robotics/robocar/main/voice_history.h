@@ -241,6 +241,13 @@ bool voice_history_build_contents(cJSON *contents, const char *prompt_text, cons
 char *voice_history_build_system_prompt(const char *name, const char *text_brief,
                                         const char *tag_brief);
 
+/**
+ * @brief Append @p extra to a heap string, growing it.
+ * @return The grown string, or @p text unchanged when @p extra is NULL or
+ *         empty or memory runs out. NULL only for a NULL @p text.
+ */
+char *voice_history_append(char *text, const char *extra);
+
 char *voice_history_build_request_body(const char *name, const char *sys_prompt,
                                        const reactive_telemetry_t *tele, bool has_telemetry,
                                        const voice_body_t *body_state, const char *b64_jpeg,

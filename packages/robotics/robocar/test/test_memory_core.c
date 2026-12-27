@@ -203,6 +203,39 @@ static void eviction_needs_no_synced_clock(void)
 
 /* ---- Forgetting ---------------------------------------------------------- */
 
+static void a_correction_keeps_the_number_and_evicts_nothing(void)
+{
+    fill();
+    const uint16_t id = s_mem.facts[5].id;
+    memory_told_t told;
+    ASSERT(memory_core_correct(&s_mem, id, MEMORY_ABOUT_PLACE, " new\twords ", at(200), &told) ==
+           MEMORY_OK);
+    ASSERT(told.id == id && told.evicted_id == 0);
+    ASSERT(s_mem.fact_count == MEMORY_FACTS_MAX);
+    const memory_fact_t *f = memory_core_find(&s_mem, id);
+    ASSERT(strcmp(f->text, "new words") == 0 && f->about == MEMORY_ABOUT_PLACE);
+    ASSERT(f == &s_mem.facts[MEMORY_FACTS_MAX - 1]); /* told last */
+}
+
+static void a_correction_to_a_known_fact_leaves_one_of_them(void)
+{
+    const uint16_t wrong = tell("The plant is called Pekka", at(0));
+    const uint16_t right = tell("The plant is called Ville", at(1));
+    memory_told_t told;
+    ASSERT(memory_core_correct(&s_mem, wrong, MEMORY_ABOUT_THING, "The plant is called Ville",
+                               at(2), &told) == MEMORY_OK);
+    ASSERT(told.id == right && s_mem.fact_count == 1);
+}
+
+static void a_refused_correction_changes_nothing(void)
+{
+    const uint16_t id = tell("alpha", at(0));
+    ASSERT(memory_core_correct(&s_mem, id, MEMORY_ABOUT_THING, " ", at(1), NULL) == MEMORY_ERR_ARG);
+    ASSERT(memory_core_correct(&s_mem, 99, MEMORY_ABOUT_THING, "beta", at(1), NULL) ==
+           MEMORY_ERR_NOT_FOUND);
+    ASSERT(s_mem.fact_count == 1 && strcmp(s_mem.facts[0].text, "alpha") == 0);
+}
+
 static void forget_removes_one_fact(void)
 {
     const uint16_t a = tell("alpha", at(0));
@@ -525,6 +558,9 @@ int main(void)
     RUN(the_49th_fact_evicts_the_one_told_longest_ago);
     RUN(a_refresh_at_the_cap_evicts_nothing);
     RUN(eviction_needs_no_synced_clock);
+    RUN(a_correction_keeps_the_number_and_evicts_nothing);
+    RUN(a_correction_to_a_known_fact_leaves_one_of_them);
+    RUN(a_refused_correction_changes_nothing);
     RUN(forget_removes_one_fact);
     RUN(a_forgotten_text_is_gone_from_the_file_and_ram);
     RUN(clear_removes_all_and_keeps_counting_ids);

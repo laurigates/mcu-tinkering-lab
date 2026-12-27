@@ -23,6 +23,9 @@
 #define LIVE_TOOL_LOOK "look"
 #define LIVE_TOOL_STOP "stop"
 #define LIVE_TOOL_DESCRIBE "describe_view"
+/** The memory tools (ADR-047 §4); what they do is in memory_voice_core.c. */
+#define LIVE_TOOL_REMEMBER "remember"
+#define LIVE_TOOL_FORGET "forget"
 
 typedef enum {
     LIVE_LOOK_INVALID = 0,
