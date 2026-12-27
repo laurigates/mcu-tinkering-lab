@@ -1,6 +1,7 @@
 """Reading a committed carrier board: placement transform and STEP heights."""
 
 import shutil
+import tomllib
 
 import pytest
 from enclosure import board
@@ -28,6 +29,22 @@ def test_balancebot_holes_match_board_toml():
         ("H3", 4.0, 58.0, 3.2),
         ("H4", 86.0, 58.0, 3.2),
     ]
+
+
+CASED = [
+    REPO_ROOT / "packages" / "robotics" / p
+    for p in ("balancebot", "robocar", "robocar/integrated")
+]
+
+
+@pytest.mark.parametrize("project", CASED, ids=lambda p: p.name)
+def test_every_vent_names_a_part_on_the_board(project):
+    """A misspelt or moved ref fails here, without kicad-cli, not only in gen."""
+    toml = project / "hardware" / "enclosure" / board.ENCLOSURE_TOML
+    refs = {p.ref for p in board.read_board(project)[0]}
+    for spec in tomllib.loads(toml.read_text(encoding="utf-8"))["pieces"]:
+        assert spec["vents"], f"{project.name} {spec['name']}: no vents"
+        assert set(spec["vents"]) <= refs
 
 
 def test_every_courtyard_is_on_the_board():

@@ -155,6 +155,8 @@ straps.
 ## MPU6050 mounting
 
 - Rigidly mounted (no foam) at **axle height**, near the wheel axis.
+  The IMU is on the carrier, so the carrier must not move either: the printed
+  plate in [`hardware/mount/`](hardware/mount/README.md) bolts it to the deck.
 - **X axis pointing forward**, Z up — the filter computes pitch as
   `atan2(accel_x, accel_z)` and integrates gyro Y.
 - Fitted **component side down** (turned 180° about the axle, as the

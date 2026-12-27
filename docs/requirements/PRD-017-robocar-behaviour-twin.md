@@ -132,6 +132,22 @@ source already states, written so a scenario can test it.
 | US-F2 | As an owner, a 429 from the model backs off instead of retrying at full rate | Backoff doubles to `PLANNER_MAX_BACKOFF_PERIODS`, resets on success | D | planner_task.c |
 | US-F3 | As a person, a malformed or truncated model reply never makes him move unpredictably | Parse failure forces STOP; no goal is written | D | gemini_parse |
 
+### G. Sounds he recognises
+
+From ADR-045. The firmware does not act on a recognised sound yet, so the
+scenarios check what the rules ask for (`sound_state`, `sound_event`), not the
+wheels or the planner. Those halves come with ADR-045 step 2.
+
+| ID | Story | Acceptance | Oracle | Source |
+|----|-------|------------|--------|--------|
+| US-G1 | As an owner, when a smoke or CO alarm sounds, he stops and goes quiet | Wheels held within 5 s of the first smoke-alarm (T3) pulse and 6 s of the first CO (T4) one, also with `sound-events` off; queued speech flushed; no utterance until 60 s after the last pulse. A 520 Hz alarm misses the 5 s today: it can start a voice turn, which takes the microphone | D | ADR-045 §1, alarm_detect_core |
+| US-G2 | As an owner, when something breaks, he stays put | Wheels held at the first LISTENING window over the threshold, released after `SOUND_CRASH_HOLD_MS`; no utterance from the event. Windows under driving are BLIND, so a crash during a drive is not heard | D | ADR-045 §1, §4 |
+| US-G3 | As a person, when I laugh, he takes an interest | Dormant inside the attended window: one request within a tick, carrying the laughter clause. Window closed: no request | D | ADR-045 §3 |
+| US-G4 | As a parent, when a child cries he does not chatter | No planner utterance or `greet_toy` for `sound-quiet-s`; no `drive` offered | D | ADR-045 §1 |
+| US-G5 | As a person, his own voice, servos and wheels are not events | Scores during playback, its hangover, a head move or wheel motion produce no event; nor do windows the `self` class claims | D | ADR-045 §4 |
+| US-G6 | As an owner, shadow mode changes nothing | The same sounds are events in the trace, with nothing held or withheld | D | ADR-045 §6 |
+| US-G7 | As an owner, a TV cannot keep him awake or spending | Laughter every 20 s for 8 h with no console line: the attended window closes on schedule and no request follows it. No scenario until events reach the planner | D | ADR-045 §2 |
+
 ### N. Notes to his developers
 
 | ID | Story | Acceptance | Oracle | Source |

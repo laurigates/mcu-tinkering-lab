@@ -11,7 +11,7 @@ Repo numbers the findings are checked against:
   (l.40); `MIN_THREAD = 4.0` (l.41); `Params.gap = 0.5` board-to-wall (l.48); lid lip
   slide fit `t = 0.3` (l.311). No fillets anywhere in case.py.
 - `tools/mechanism/mechanism/check.py`: clash = intersection volume > `CLASH_TOL_MM3 = 0.01`
-  (l.43, l.102). It has **no minimum-clearance (distance) check**.
+  (l.43, l.102). It had **no minimum-clearance (distance) check** (added since, A1).
 - pan-tilt `print/design.py`: `FIT 0.3`, `FIT_END 0.35`, `GAP = 0.5` "running clearance
   between parts that move" (l.132), `KEY_FIT 0.3`, `PILOT 1.6`, `INSERT_HOLE = 3.2` for an
   M2×3 insert OD 3.5 (l.167), `TB_POCKET_CRUSH 0.15`, crush ribs 0.1 mm; no fillets.
@@ -80,6 +80,8 @@ A1. **Minimum running clearance over the sweep** — new gate in `tools/mechanis
 - Fit: gate parameter, e.g. `MIN_RUNNING_CLEARANCE_MM` (per process, default 0.5) measured
   with BRepExtrema distance between bodies of different groups at each pose, reported in
   `check.json` as `near_misses` (pair, pose, distance); `allow` excuses it like a clash.
+- Done as a report (#1050): `near_misses` lists pairs that move against each other and come
+  under 0.6 mm. It does not fail; the limit waits for the `mjf` coupon (ADR-035).
 
 A2. **Process-aware wall floor** in `tools/enclosure/enclosure/thickness.py` callers.
 - Rule: JLC recommended minimum walls SLA 0.8, MJF/SLS 1.0, FDM 1.2, SLM 1.5, "at most 0.2 under,
@@ -108,6 +110,8 @@ A4. **Powder escape check** for MJF/SLS parts.
   asserted, not checked. **New** as a gate.
 - Fit: in `check.py`, count shells/voids of each printed part (a solid with >1 shell = internal
   void) and fail if any for process MJF/SLS/SLA.
+- Done (#1050): `sealed_cavities` fails any part with one unless `PROCESS` is `fdm`. An opening
+  under 2.5 mm is not found.
 
 ### B. printed-mechanism skill
 
@@ -115,11 +119,13 @@ B1. **Tolerance figure** — checklist item 6 (l.72–74) says "MJF ±0.3 mm twi
 ±0.2 mm or ±0.2 % of length, whichever greater; ±0.15–0.30 through holes, ±0.20–0.40 blind holes,
 ±0.20–0.35 bosses, ±0.40+ long slender features [3]; [8] "±0.2 mm + 0.2 %". Status: roughly
 consistent; refine the item to cite the per-feature table and source. Skill text edit.
+Done (#1050): checklist item 6.
 
 B2. **Holes print undersize** — holes <5 mm come out 0.2–0.3 mm small (>60 % of JLC holes);
 oversize functional holes 0.2–0.3 mm or leave 0.5 mm for reaming [3]. Status: pan-tilt drills
 Ø1.6 and taps (README BOM) and sands the Ø8.25 pin (checklist 7) — practice covered, the rule is
 **new** in the skill. Also MJF min hole 1.5 mm, min column 2.0 mm [1]. Checklist item.
+Done (#1050): checklist item 9.
 
 B3. **Press fits / crush ribs** — "Press-fit features: not reliable as-printed"; Ra ≈ 10–15 µm
 "can overwhelm small interference values"; add 0.1 mm extra for sliding fits [3].
@@ -127,6 +133,7 @@ Status: **conflicts in spirit** with pan-tilt design (crush ribs 0.1 mm on the h
 on MR128ZZ and 6705ZZ pockets; design.py l.150, README review table). The repo already hedges
 (Loctite 638 fallback; coupon). Add to checklist 6/8: "crush ribs ≤0.15 mm are inside MJF's
 ±0.2 mm and surface texture; prove on the coupon, keep the adhesive fallback".
+Done (#1050): checklist item 10.
 
 B4. **Snap fits / living hinges** — PA12 snap beams 1.0–2.0 mm, catch 0.5–1.0 mm, radius at the
 root, inside radii ≥0.5, living hinges 0.3–0.5 mm PA12 only (not PA12 GB) [8]; PA11 for snap
@@ -145,6 +152,7 @@ B6. **Fillets** — internal corners 0.5–1 mm [5], ≥0.5 mm at hinge/snap roo
 >5 mm tall: ~15 % need rework without base fillets/smooth transitions [3]. Status: **new**; no
 `fillet` in pan-tilt design.py or case.py. Checklist item ("fillet boss roots and rib roots ≥0.5
 mm"), with the caveat that fillets change the wall gate's readings.
+Done (#1050): checklist item 11.
 
 B7. **Heat** — MJF PA12/PA12S/PA11 HDT ~175 °C @0.45 MPa, ~100 °C high load [11]; resin
 50–65 °C [12][13][14]. **Conflict**: [10] gives PA12 "HDT @0.45 MPa ~95–100 °C" — that is HP's

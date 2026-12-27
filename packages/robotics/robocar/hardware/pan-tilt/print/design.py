@@ -23,8 +23,10 @@ runners-up. What changed, by part (README.md has the reasons):
   the bench. It also reaches z +20 for the right brow pod (-Y).
 - cradle: the MR128ZZ pocket is Ø12.4 with three crush ribs (0.15 mm per side
   on the 12.0 OD), like the pan seat, instead of a bonded slip fit. The ribbon
-  tie slots moved to a tab below the plate, so the strap crosses the plate's
-  front face below the head board, 2 mm clear of both insert holes.
+  tie slots are in a block above the insert holes; its front has pockets for
+  the XIAO sockets' solder tails, and the strap's groove runs behind them.
+- head: ``common/head1.py``, the board as committed (README, "Refit to the
+  current head board"), not the tournament's ``common/fixtures.py`` head.
 - tower: the four M3 chassis holes have captive-nut pockets in bosses, and the
   screws go in from under the acrylic, so the tower can be bolted down at any
   time (the yoke, cap and gutter block a key from above).
@@ -35,7 +37,7 @@ runners-up. What changed, by part (README.md has the reasons):
 - the ribbon is tied to the cradle's back, so its free tilt span starts near
   the tilt axis, and the ribbon post rises above the shelf so the pan span no
   longer wraps round the cap and gutter. Both free spans are in the clash gate
-  as taut proxies at every pose (the tilt span as a 14 mm strip, the pan span
+  as taut proxies at every pose (the tilt span as a full-width strip, the pan span
   only as its Ø1.5 centre line).
 - the bearing cap's screws are reached through arc slots in the yoke's
   flange, so they line up at any spline step.
@@ -90,6 +92,7 @@ Run ``python design.py`` to write <part>.step and .stl next to this file
 from __future__ import annotations
 
 import functools
+import itertools
 import math
 import sys
 from pathlib import Path
@@ -116,6 +119,7 @@ sys.path.insert(0, str(HERE.parent))  # hardware/pan-tilt, for common.*
 from cadstd import MIN_WALL, fit, hole, insert_hole  # noqa: E402
 from cadstd.fasteners import M2, M3  # noqa: E402
 from common import fixtures as fx  # noqa: E402
+from common import head1 as hd  # noqa: E402
 from common.check import Body  # noqa: E402
 
 PROCESS = "mjf"
@@ -212,9 +216,9 @@ M_HORN, M_TB, M_INSERTS = 1.0, 1.2, 0.6
 # --------------------------------------------------------------------------
 # The head in the lens frame
 # --------------------------------------------------------------------------
-STACK_FRONT_X = fx.HEAD_THICK + fx.XIAO_STACK[0]
+STACK_FRONT_X = hd.HEAD_THICK + hd.XIAO_STACK[0]
 LENS_IN_HEAD = Vector(
-    STACK_FRONT_X - PUPIL_BEHIND_STACK_FRONT, fx.XIAO_CENTRE_YZ[0], fx.XIAO_CENTRE_YZ[1]
+    STACK_FRONT_X - PUPIL_BEHIND_STACK_FRONT, hd.XIAO_CENTRE_YZ[0], hd.XIAO_CENTRE_YZ[1]
 )
 HEAD_LOC = (Rot(180, 0, 0) if HEAD_FLIPPED else Location()) * Pos(-LENS_IN_HEAD)
 
@@ -225,13 +229,13 @@ def hp(x: float, y: float, z: float) -> Vector:
 
 
 BOARD_BACK_X = hp(0, 0, 0).X  # -25.6
-BOARD_FRONT_X = hp(fx.HEAD_THICK, 0, 0).X
-_board_ys = sorted([hp(0, -fx.HEAD_SIZE / 2, 0).Y, hp(0, fx.HEAD_SIZE / 2, 0).Y])
-_board_zs = sorted([hp(0, 0, 0).Z, hp(0, 0, fx.HEAD_SIZE).Z])
+BOARD_FRONT_X = hp(hd.HEAD_THICK, 0, 0).X
+_board_ys = sorted([hp(0, -hd.HEAD_SIZE / 2, 0).Y, hp(0, hd.HEAD_SIZE / 2, 0).Y])
+_board_zs = sorted([hp(0, 0, 0).Z, hp(0, 0, hd.HEAD_SIZE).Z])
 BOARD_Y0, BOARD_Y1 = _board_ys
 BOARD_Z0, BOARD_Z1 = _board_zs
-HOLES = [hp(0, y, z) for (y, z) in fx.HEAD_HOLES_YZ]  # lens frame, on back face
-STACK_HALF_Y = fx.XIAO_STACK[1] / 2  # stack is centred on the lens in y
+HOLES = [hp(0, y, z) for (y, z) in hd.HEAD_HOLES_YZ]  # lens frame, on back face
+STACK_HALF_Y = hd.XIAO_STACK[1] / 2  # stack is centred on the lens in y
 
 # --------------------------------------------------------------------------
 # Tilt servo (+Y side): shaft on the tilt axis pointing -Y, body hanging down.
@@ -313,13 +317,19 @@ CRUSH = 0.15  # ribs' interference with the 6705ZZ's OD, per side
 # the tower's rear. The tilt servo's lead runs in a gutter round the yoke's
 # rim from the +Y arm to the same shelf.
 # Everything that hangs below the flange stays 0.5 outside the cap (r 21.8).
-SHELF_R0, SHELF_R1, SHELF_HW = CAP_R + 0.5, CAP_R + 7.2, 10.5
+RIBBON_WAYS = hd.J2_WAYS  # the 2x8 head panel's ribbon; a 14-way one lies inside it
+RIBBON_W, RIBBON_T = RIBBON_WAYS * hd.RIBBON_PITCH, 1.2
+TIE_SLOT_Y = (
+    RIBBON_W / 2 + 1.25
+)  # shelf and post tie slots, 1.5 wide: 0.5 off the ribbon
+CABLE_HW = TIE_SLOT_Y + 0.75 + 1.5  # shelf and post half width: 1.5 outside the slots
+SHELF_R0, SHELF_R1, SHELF_HW = CAP_R + 0.5, CAP_R + 7.2, CABLE_HW
 SHELF_T = 4.0  # shelf top flush with the flange top, so the pan span leaves above it
-# The post stands 0.5 outside the shelf's swept corners (r 30.8) and rises
+# The post stands 0.5 outside the shelf's swept corners (r 31.2) and rises
 # above the shelf, so the pan span runs from the shelf's rear edge over the
 # post's top, clear of the cap, gutter and flange it used to wrap round.
-POST_X0, POST_X1, POST_HW = -35.5, -31.5, 10.5
-RIBBON_W, RIBBON_T = 14.0, 1.2  # 14-way 1.0 mm pitch IDC ribbon
+POST_X1 = -round(math.hypot(SHELF_R1, SHELF_HW) + 0.5, 1)
+POST_X0, POST_HW = POST_X1 - 4.0, CABLE_HW
 POST_TOP = Z_LAND_TOP + SHELF_T + RIBBON_T + 3.0
 GUTTER_A0, GUTTER_A1 = 100.0, 148.0  # degrees about +Z, from +X: ends before the shelf
 GUTTER_R = tuple(
@@ -374,53 +384,86 @@ CHEEK_TAB_Z = (-_DRV_EDGE, 6.0) if HOLE_Z < 0 else (-6.0, _DRV_EDGE)
 # cradle's back, and is tied through two slots in the cradle plate. A strap
 # looped through two slots crosses the face opposite the ribbon: the plate's
 # front face, where the head board sits flush. So the plate carries a TIE BLOCK
-# that rises behind the board above the insert holes (the space between the
-# board's back and the ribbon is empty there: J2 is at the top), and the strap
-# lies in a groove TIE_GROOVE deep in its front face, below the board's back
-# face. The groove and the slots keep >= 4 mm to both insert holes. That
-# stretch moves with the head, so it is part of what tilts (it is in the head's
-# keep-outs below and cuts the yoke like the rest); the free tilt span starts
-# where the ribbon leaves the plate's bottom edge. Lens frame.
-RIBBON_Y = 7.0  # the J2 plug's centre, lens y (the flipped head)
+# that rises behind the board above the insert holes, and the strap lies in a
+# groove in its front face. The board's back is not flat there: the XIAO
+# sockets' two rows of soldered tails (hd.SOCKET_PINS_YZ) run down through the
+# block and into the plate's top edge. RELIEF pockets take the tails, and the
+# groove is deep enough for the strap to pass BEHIND them, which is why the
+# block is thicker than the plate. The slots keep >= 4 mm to the insert holes.
+# That stretch of ribbon moves with the head, so it is part of what tilts (it is
+# in the head's keep-outs below and cuts the yoke like the rest); the free tilt
+# span starts where the ribbon leaves the plate's bottom edge. Lens frame.
+RIBBON_Y = hp(0, *hd.J2_CENTRE_YZ).Y  # J2's centre, so the ribbon's: +1.0
 TIE_SLOT_Z0, TIE_SLOT_Z1 = -4.0, -1.0  # slots and groove: 3 mm for a 2.5 mm tie
 TIE_SLOT_W = 1.5
+TIE_W, TIE_THICK = 2.5, 1.0  # the cable tie
 TIE_BLOCK_TOP = TIE_SLOT_Z1 + 1.5
-TIE_GROOVE = 1.2  # a 2.5 mm tie is about 1.0 thick
-RIBBON_ON_HEAD = (
-    BOARD_BACK_X - 3.6 - 1.2,
-    BOARD_BACK_X - 3.6,
-    RIBBON_Y - 7.0,
-    RIBBON_Y + 7.0,
-    -13.8,
-    9.3,
-)
-RIBBON_ANCHOR = (
-    RIBBON_ON_HEAD[0] + 0.6,
-    RIBBON_Y,
-    -14.4,
-)  # free span starts below the plate
+TIE_GROOVE = hd.TAIL_H + 0.3 + TIE_THICK  # strap behind the tails, 0.3 clear
+TIE_BLOCK_T = TIE_GROOVE + 1.5
+RELIEF_R, RELIEF_D = hd.TAIL_R + 0.4, hd.TAIL_H + 0.4  # pocket round each tail
+SOCKET_PINS = [hp(0, y, z) for y, z in hd.SOCKET_PINS_YZ]  # lens frame
+RIBBON_Z0 = -13.8  # where the ribbon leaves the plate's bottom edge
+RIBBON_Z1 = hp(0, 0, hd.J2_CENTRE_YZ[1]).Z - hd.J2_KEEPOUT[2] / 2  # the plug's keep-out
+RIBBON_ANCHOR = (BOARD_BACK_X - PLATE_T - RIBBON_T / 2, RIBBON_Y, RIBBON_Z0 - 0.6)
 RIBBON_TIE_Y = (
-    RIBBON_Y - 7.0 - 1.5,
-    RIBBON_Y + 7.0 + 1.25,
-)  # slot centres in the cradle plate
+    RIBBON_Y - RIBBON_W / 2 - 1.5,
+    RIBBON_Y + RIBBON_W / 2 + 1.5,
+)  # slot centres in the tie block
+
+
+def ribbon_on_head_x(z: float) -> float:
+    """x of the ribbon's front face at height z on the head's back: flat on the
+    tie block, then straight from its lower edge to the plate's."""
+    f = min(max((z - PLATE_Z0) / (PLATE_Z1 - PLATE_Z0), 0.0), 1.0)
+    return BOARD_BACK_X - PLATE_T - f * (TIE_BLOCK_T - PLATE_T)
+
+
+def ribbon_on_head() -> Part:
+    from build123d import Polyline, extrude, make_face
+
+    zs = (RIBBON_Z0, PLATE_Z0, PLATE_Z1, RIBBON_Z1)
+    front = [(ribbon_on_head_x(z), z) for z in zs]
+    back = [(x - RIBBON_T, z) for x, z in reversed(front)]
+    y0 = RIBBON_Y - RIBBON_W / 2
+    face = make_face(Polyline(*[(x, y0, z) for x, z in front + back], close=True))
+    return extrude(face, amount=RIBBON_W, dir=(0, 1, 0))
+
+
+def cradle_tie() -> list[Part]:
+    """The cable tie round the ribbon and the tie block, pulled tight: front run
+    on the groove's floor, a leg through each slot, back run and lock head."""
+    z = (TIE_SLOT_Z0 + TIE_SLOT_Z1) / 2
+    z0, z1 = z - TIE_W / 2, z + TIE_W / 2
+    ya = RIBBON_TIE_Y[0] + TIE_SLOT_W / 2 - TIE_THICK
+    yb = RIBBON_TIE_Y[1] - TIE_SLOT_W / 2 + TIE_THICK
+    xf = BOARD_BACK_X - TIE_GROOVE  # groove floor
+    xr = ribbon_on_head_x(z) - RIBBON_T  # the ribbon's back
+    strap = _box(xr - TIE_THICK, xf + TIE_THICK, ya, yb, z0, z1) - _box(
+        xr, xf, ya + TIE_THICK, yb - TIE_THICK, z0 - 1, z1 + 1
+    )
+    # lock head of a 2.5 mm tie, about 5 x 4.5 x 3.5: estimate
+    lock = _box(
+        xr - 4.5, xr - TIE_THICK, RIBBON_Y - 2.5, RIBBON_Y + 2.5, z - 2.3, z + 2.3
+    )
+    return [strap, lock]
 
 
 def head_proxy_boxes(m: float = 0.0) -> list[tuple]:
-    """The fixture head's keep-outs (board + screw heads, stack, J2) as
+    """The head's keep-outs (board + screw heads, stack, J2, ribbon) as
     lens-frame boxes (x0, x1, y0, y1, z0, z1), grown by m."""
     out = []
-    xs, ys, zs = fx.XIAO_STACK
-    xd, yd, zd = fx.J2_KEEPOUT
-    cy, cz = fx.XIAO_CENTRE_YZ
-    jy, jz = fx.J2_CENTRE_YZ
+    xs, ys, zs = hd.XIAO_STACK
+    xd, yd, zd = hd.J2_KEEPOUT
+    cy, cz = hd.XIAO_CENTRE_YZ
+    jy, jz = hd.J2_CENTRE_YZ
     for lo, hi in [
         (
-            (0, -fx.HEAD_SIZE / 2, 0),
-            (fx.HEAD_THICK + 1.3, fx.HEAD_SIZE / 2, fx.HEAD_SIZE),
+            (0, -hd.HEAD_SIZE / 2, 0),
+            (hd.HEAD_THICK + 1.3, hd.HEAD_SIZE / 2, hd.HEAD_SIZE),
         ),
         (
-            (fx.HEAD_THICK, cy - ys / 2, cz - zs / 2),
-            (fx.HEAD_THICK + xs, cy + ys / 2, cz + zs / 2),
+            (hd.HEAD_THICK, cy - ys / 2, cz - zs / 2),
+            (hd.HEAD_THICK + xs, cy + ys / 2, cz + zs / 2),
         ),
         ((-xd, jy - yd / 2, jz - zd / 2), (0, jy + yd / 2, jz + zd / 2)),
     ]:
@@ -435,8 +478,12 @@ def head_proxy_boxes(m: float = 0.0) -> list[tuple]:
                 max(a.Z, b.Z) + m,
             )
         )
-    x0, x1, y0, y1, z0, z1 = RIBBON_ON_HEAD
-    out.append((x0 - m, x1 + m, y0 - m, y1 + m, z0 - m, z1 + m))
+    # the ribbon behind the tie block, then its slope to the plate's edge in steps
+    y0, y1 = RIBBON_Y - RIBBON_W / 2, RIBBON_Y + RIBBON_W / 2
+    zs = [RIBBON_Z0, *np.linspace(PLATE_Z0, PLATE_Z1, 7), RIBBON_Z1]
+    for z0, z1 in itertools.pairwise(zs):
+        x0, x1 = ribbon_on_head_x(z1) - RIBBON_T, ribbon_on_head_x(z0)
+        out.append((x0 - m, x1 + m, y0 - m, y1 + m, z0 - m, z1 + m))
     return out
 
 
@@ -631,11 +678,11 @@ def build_cradle() -> Part:
     ty0 = RIBBON_TIE_Y[0] - TIE_SLOT_W / 2
     ty1 = RIBBON_TIE_Y[1] + TIE_SLOT_W / 2
     c = c + _box(
-        x_back - PLATE_T, x_back, ty0 - 1.5, ty1 + 1.5, z1 - 0.01, TIE_BLOCK_TOP
+        x_back - TIE_BLOCK_T, x_back, ty0 - 1.5, ty1 + 1.5, z1 - 0.01, TIE_BLOCK_TOP
     )
     for ty in RIBBON_TIE_Y:
         c = c - _box(
-            x_back - PLATE_T - 1,
+            x_back - TIE_BLOCK_T - 1,
             x_back + 1,
             ty - TIE_SLOT_W / 2,
             ty + TIE_SLOT_W / 2,
@@ -643,6 +690,19 @@ def build_cradle() -> Part:
             TIE_SLOT_Z1,
         )
     c = c - _box(x_back - TIE_GROOVE, x_back + 1, ty0, ty1, TIE_SLOT_Z0, TIE_SLOT_Z1)
+    # pockets for the XIAO sockets' soldered tails: one slot per row, round-ended
+    # at its lowest pin so it keeps clear of the insert hole, open at the top
+    for y in {round(p.Y, 3) for p in SOCKET_PINS}:
+        z_low = min(p.Z for p in SOCKET_PINS if abs(p.Y - y) < 0.01)
+        c = c - _cyl_x(RELIEF_R, x_back - RELIEF_D, x_back + 1, y=y, z=z_low)
+        c = c - _box(
+            x_back - RELIEF_D,
+            x_back + 1,
+            y - RELIEF_R,
+            y + RELIEF_R,
+            z_low,
+            TIE_BLOCK_TOP + 1,
+        )
     # driver channels: from the button heads forward, clear through the cradle
     for h in HOLES:
         c = c - Pos(BOARD_FRONT_X + 1.3, h.Y, h.Z) * (
@@ -662,12 +722,12 @@ def cable_features_world() -> Part:
     # tower's cylinder (r 18.8) by 0.5
     shelf = _box(-SHELF_R1, -FLANGE_R + 1.0, -SHELF_HW, SHELF_HW, zl0, shelf_top)
     shelf += _box(-SHELF_R1, -SHELF_R0, -SHELF_HW, SHELF_HW, zl0 - 1.5, zl0)
-    for sy in (-1, 1):  # cable-tie slots either side of the 14 mm ribbon
+    for sy in (-1, 1):  # cable-tie slots either side of the ribbon
         shelf -= _box(
             -SHELF_R1 + 1.5,
             -SHELF_R1 + 4.5,
-            sy * 8.25 - 0.75,
-            sy * 8.25 + 0.75,
+            sy * TIE_SLOT_Y - 0.75,
+            sy * TIE_SLOT_Y + 0.75,
             zl0 - 2,
             shelf_top + 1,
         )
@@ -988,8 +1048,8 @@ def build_tower() -> Part:
             t = t - _box(
                 POST_X0 - 1,
                 POST_X1 + 1,
-                sy * 8.25 - 0.75,
-                sy * 8.25 + 0.75,
+                sy * TIE_SLOT_Y - 0.75,
+                sy * TIE_SLOT_Y + 0.75,
                 z - 1.5,
                 z + 1.5,
             )
@@ -1038,7 +1098,7 @@ def tilt_bearing() -> Part:
 
 
 def head_bodies() -> list[Part]:
-    parts = [HEAD_LOC * fx.head(screws=True), _box(*RIBBON_ON_HEAD)]
+    parts = [HEAD_LOC * hd.head(screws=True), ribbon_on_head()]
     for h in HOLES:  # M2 x 5 button head: shank from the board into the insert
         parts.append(
             Pos(h.X - PLATE_T + 0.4, h.Y, h.Z)
@@ -1303,7 +1363,7 @@ def brow_bodies(side: int, brow_deg: float = 0.0) -> dict:
 # the longest-chord poses come close to (README: leave 55 and 55 mm). Both
 # free spans are modelled as their taut chord at every pose and swept by the
 # clash gate with everything else. The tilt span bends about its width, so it
-# is a 14 x 1.2 strip; the pan span twists, so it is a 3 mm spine.
+# is a RIBBON_W x RIBBON_T strip; the pan span twists, so it is a 3 mm spine.
 RIBBON_END_TRIM = 4.0  # mm left out at each end, where the span meets its anchor
 RIBBON_SPINE_R = 0.75  # the pan span's centre line, as thick as a ribbon edge-on
 
@@ -1371,8 +1431,8 @@ def build_coupon(tower: Part, cradle: Part) -> Part:
     - a slice of the tower's servo ledge round the +X MG90D tab hole, with the
       case window's edge beside it (the 1.0 mm web; the yoke's tilt-tab holes
       are the same hole, window and fit), and
-    - the cradle plate round its +Y insert hole, with the tie slot and strap
-      groove above it (the cradle's thinnest web was insert-to-slot),
+    - the cradle plate round its +Y insert hole, with the socket-tail pocket
+      beside it and the tie slot and strap groove above it,
 
     joined by a sprue. Drill, tap and drive an M2 into the first; set an insert
     with the iron in the second. Its pose is its own (flat), not in assembly()."""
@@ -1387,10 +1447,10 @@ def build_coupon(tower: Part, cradle: Part) -> Part:
     )
     xb = BOARD_BACK_X
     piece = cradle & _box(
-        xb - PLATE_T - 0.1, xb + 0.1, 8.0, 18.5, PLATE_Z0 - 0.1, TIE_BLOCK_TOP + 0.1
+        xb - TIE_BLOCK_T - 0.1, xb + 0.1, 5.0, 14.5, PLATE_Z0 - 0.1, TIE_BLOCK_TOP + 0.1
     )
     gap = 4.0
-    anchor = Vector(xb - PLATE_T, 9.05, -10.5)
+    anchor = Vector(xb - PLATE_T, 7.5, -11.5)
     target = Vector(hx + 5.0 + gap, 0.0, tab_top + 1.5)
     piece = Pos(target - anchor) * piece
     bar = _box(
@@ -1616,6 +1676,12 @@ def assembly(pan_deg: float, tilt_deg: float) -> list[Body]:
     hb = head_bodies()
     out += [Body("head", T(hb[0]), "head"), Body("ribbon_on_head", T(hb[1]), "head")]
     out += [Body(f"head_screw{i}", T(s), "head") for i, s in enumerate(hb[2:])]
+    # a group of its own, so the gate checks it against the socket tails, the
+    # cradle and the ribbon
+    out += [
+        Body(name, T(s), "cradle_tie")
+        for name, s in zip(("cradle_tie", "cradle_tie_lock"), cradle_tie(), strict=True)
+    ]
     for o in out:  # one ribbon either side of its shelf tie touching itself
         if o.name == "ribbon_tilt_taut":
             o.allow = {"ribbon_pan_taut"}
@@ -1644,15 +1710,15 @@ def panned_com() -> tuple[Vector, float]:
     items.append((M_HORN, Vector(-PAN_AXIS_BEHIND_LENS, 0, W(ZS + 3))))
     items.append((M_TB, Vector(0, IDLER_FACE_Y + TB_W / 2, 0)))
     items.append((M_INSERTS, Vector(BOARD_BACK_X - 1.5, 0, HOLE_Z)))
-    items.append((M_HEAD_BOARD, hp(fx.HEAD_THICK / 2, 0, fx.HEAD_SIZE / 2)))
-    xs, _ys, _zs = fx.XIAO_STACK
+    items.append((M_HEAD_BOARD, hp(hd.HEAD_THICK / 2, 0, hd.HEAD_SIZE / 2)))
+    xs, _ys, _zs = hd.XIAO_STACK
     items.append(
         (
             M_XIAO,
-            hp(fx.HEAD_THICK + xs * 0.45, fx.XIAO_CENTRE_YZ[0], fx.XIAO_CENTRE_YZ[1]),
+            hp(hd.HEAD_THICK + xs * 0.45, hd.XIAO_CENTRE_YZ[0], hd.XIAO_CENTRE_YZ[1]),
         )
     )
-    items.append((M_PLUG, hp(-5.0, fx.J2_CENTRE_YZ[0], fx.J2_CENTRE_YZ[1])))
+    items.append((M_PLUG, hp(-5.0, hd.J2_CENTRE_YZ[0], hd.J2_CENTRE_YZ[1])))
     m = sum(w for w, _ in items)
     c = sum((v * w for w, v in items), Vector(0, 0, 0)) * (1 / m)
     return c, m
@@ -1665,16 +1731,16 @@ def tilting_com() -> tuple[Vector, float]:
         (M_HORN, Vector(-6, 13, 0)),
         (M_TB, Vector(0, IDLER_FACE_Y + TB_W / 2, 0)),
         (M_INSERTS, Vector(BOARD_BACK_X - 1.5, 0, HOLE_Z)),
-        (M_HEAD_BOARD, hp(fx.HEAD_THICK / 2, 0, fx.HEAD_SIZE / 2)),
+        (M_HEAD_BOARD, hp(hd.HEAD_THICK / 2, 0, hd.HEAD_SIZE / 2)),
         (
             M_XIAO,
             hp(
-                fx.HEAD_THICK + fx.XIAO_STACK[0] * 0.45,
-                fx.XIAO_CENTRE_YZ[0],
-                fx.XIAO_CENTRE_YZ[1],
+                hd.HEAD_THICK + hd.XIAO_STACK[0] * 0.45,
+                hd.XIAO_CENTRE_YZ[0],
+                hd.XIAO_CENTRE_YZ[1],
             ),
         ),
-        (M_PLUG, hp(-5.0, fx.J2_CENTRE_YZ[0], fx.J2_CENTRE_YZ[1])),
+        (M_PLUG, hp(-5.0, hd.J2_CENTRE_YZ[0], hd.J2_CENTRE_YZ[1])),
     ]
     m = sum(w for w, _ in items)
     return sum((v * w for w, v in items), Vector(0, 0, 0)) * (1 / m), m

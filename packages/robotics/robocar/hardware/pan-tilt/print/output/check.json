@@ -2,22 +2,22 @@
   "entry": "print",
   "parts": {
     "tower": {
-      "volume_cm3": 25.367,
+      "volume_cm3": 25.83,
       "bbox_mm": [
-        55.9,
+        56.1,
         41.0,
         51.3
       ],
       "thinnest_mm": 1.0,
       "thinnest_at": [
-        -17.95,
-        0.01,
-        25.24
+        7.35,
+        -0.01,
+        26.37
       ],
       "valid": true
     },
     "yoke": {
-      "volume_cm3": 14.649,
+      "volume_cm3": 14.735,
       "bbox_mm": [
         50.8,
         58.0,
@@ -26,8 +26,8 @@
       "thinnest_mm": 1.0,
       "thinnest_at": [
         8.5,
-        21.04,
-        62.4
+        21.58,
+        63.4
       ],
       "valid": true
     },
@@ -47,17 +47,17 @@
       "valid": true
     },
     "cradle": {
-      "volume_cm3": 5.371,
+      "volume_cm3": 5.443,
       "bbox_mm": [
-        37.2,
+        38.4,
         35.5,
         21.2
       ],
-      "thinnest_mm": 1.3,
+      "thinnest_mm": 1.2,
       "thinnest_at": [
-        8.51,
-        -13.72,
-        74.15
+        -20.7,
+        7.49,
+        71.69
       ],
       "valid": true
     },
@@ -167,11 +167,11 @@
       "valid": true
     },
     "coupon": {
-      "volume_cm3": 1.229,
+      "volume_cm3": 1.14,
       "bbox_mm": [
-        17.7,
         17.6,
-        13.8
+        16.8,
+        13.7
       ],
       "thinnest_mm": 1.0,
       "thinnest_at": [
@@ -187,7 +187,110 @@
     "reason": "MJF ~1.0 mm minimum; the MG90D tab-hole web (README, Walls)"
   },
   "thin_walls": {},
+  "sealed_cavities": {},
   "clashes": {},
+  "near_miss_limit_mm": 0.6,
+  "near_misses": [
+    {
+      "a": "pan_bearing",
+      "b": "yoke",
+      "mm": 0.0,
+      "pose": "pan -90 tilt -45",
+      "at": [
+        12.5,
+        -0.0,
+        40.0
+      ]
+    },
+    {
+      "a": "pan_bearing",
+      "b": "keeper",
+      "mm": 0.0,
+      "pose": "pan -90 tilt -45",
+      "at": [
+        12.5,
+        -0.0,
+        36.0
+      ]
+    },
+    {
+      "a": "outrigger",
+      "b": "tilt_bearing",
+      "mm": 0.0,
+      "pose": "pan -90 tilt -45",
+      "at": [
+        -11.6,
+        -12.5,
+        80.35
+      ]
+    },
+    {
+      "a": "pan_servo",
+      "b": "pan_horn",
+      "mm": 0.0,
+      "pose": "pan -90 tilt -45",
+      "at": [
+        2.4,
+        -0.0,
+        34.5
+      ]
+    },
+    {
+      "a": "tilt_servo",
+      "b": "tilt_horn",
+      "mm": 0.0,
+      "pose": "pan -90 tilt -45",
+      "at": [
+        13.2,
+        -8.5,
+        82.75
+      ]
+    },
+    {
+      "a": "yoke",
+      "b": "ribbon_tilt_taut",
+      "mm": 0.245,
+      "pose": "pan -90 tilt 45",
+      "at": [
+        8.18,
+        19.36,
+        47.22
+      ]
+    },
+    {
+      "a": "ribbon_shelf",
+      "b": "ribbon_pan_taut",
+      "mm": 0.38,
+      "pose": "pan -90 tilt -45",
+      "at": [
+        -2.98,
+        26.27,
+        48.49
+      ]
+    },
+    {
+      "a": "yoke",
+      "b": "bearing_cap",
+      "mm": 0.5,
+      "pose": "pan -90 tilt -45",
+      "at": [
+        -13.0,
+        -17.5,
+        42.85
+      ]
+    },
+    {
+      "a": "pan_servo",
+      "b": "pan_horn1",
+      "mm": 0.5,
+      "pose": "pan -90 tilt -45",
+      "at": [
+        -0.0,
+        -2.2,
+        34.75
+      ]
+    }
+  ],
   "excused": [
     "keeper / pan_horn",
     "ribbon_tilt_taut / ribbon_pan_taut"

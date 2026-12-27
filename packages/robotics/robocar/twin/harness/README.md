@@ -121,7 +121,8 @@ the plant refuses a negative one.
 `plan_budget_max_tokens` (integers), two executor inputs that are off
 unless set, `head` and `cliff` (true/false; what each does is in the
 [twin README](../README.md#the-executor)), and `attended_boot`, true unless set
-to `false` ([the attended window](../README.md#the-attended-window)).
+to `false` ([the attended window](../README.md#the-attended-window)), and
+`sound_events`, `off`, `shadow` (the default) or `on` (ADR-045 section 6).
 
 `live: {expect: [...]}` puts the scenario in a `matrix` run: the assertions
 that must hold whichever model answers. It needs `models.planner: inline`, the
@@ -142,6 +143,8 @@ World events, each with `at:` and optionally `every:` + `until:`:
 | `voice_turn` | `{record}` or `{}`: a push-to-talk request with a `record` window, default 4 s (`listen`). The reply is the next `voice_responses` entry; `dur` and `reply` were removed |
 | `console` | a console line; `listen`, `voice vad`, `voice ration`, `voice turns`, `voice resume`, `plan resume`, `gemini gate` and `gemini window` act as the firmware's console does, and every line wakes the planner and reopens the attended window |
 | `link` | `{wifi, key}` |
+| `sound_event` | `{class, score, dur}`: what the classifier scores (0..1000 permille) in every 0.96 s window the event overlaps. It makes no sound; pair it with `sound` for one. Classes are `sound_class_name()`'s, `self` included |
+| `alarm` | `{pattern: t3 \| t4, band: 3100 \| 520, dur, peak_db}`: a smoke (T3) or CO (T4) alarm in the microphone's PCM, 30 dB over the room by default; 520 is a square wave |
 | `flag` | `{toy-greetings: off \| greet \| banter}`: a remote flag value, applied through the latch `feature_flags.c` uses (issue #1380) |
 
 A `range` should be held for at least 165 ms, one rangefinder read cycle, or a
@@ -187,7 +190,13 @@ path has four: `voice_request` (filters `vad`, `verdict`), `vad` (filter
 [twin README](../README.md#the-voice-path). Each failure names the trace
 records it is about.
 
-`wheels`, `head`, `led` and `pose` records report a state when it changes, so each
+Sound events have three: `sound_window` (filter `verdict`: `listening`,
+`blind`; only windows a `sound_event` overlaps are traced), `sound_event`
+(filters `class`, `acts`: `none`, `hold`, `hold+quiet`, `quiet+no_drive`,
+`wake`) and `alarm` (filters `edge`: `started`, `ended`; `pattern`; `band`:
+`high`, `low`).
+
+`wheels`, `head`, `led`, `sound_state` and `pose` records report a state when it changes, so each
 has two assertions:
 
 | Assertion | Checks | Filters |
@@ -198,6 +207,8 @@ has two assertions:
 | `head_at` | the head at `at:`; fails when there is no `head` record at or before it | the same; at least one |
 | `led` | how many `led` records in the window match | `camera`: `off`, `white`, `red`; `network`: `off`, `blue`, `green`, `yellow`, `red` (quote `"off"`, which YAML reads as false) |
 | `led_at` | the LEDs at `at:`; both off before the first record | the same; at least one |
+| `sound_state` | how many `sound_state` records in the window match | `wheels_held`, `speech_withheld`, `drive_withheld`: true/false |
+| `sound_state_at` | what the sound rules ask for at `at:`; nothing before the first record | the same; at least one |
 | `pose` | how many `pose` records in the window match | `x_cm`, `y_cm`: centimetres in the arena's frame; `heading_deg`: degrees, -180..180; `collided`, `off_floor`: true/false |
 | `pose_at` | the pose at `at:`; fails before the first reading, at 33 ms | the same; at least one |
 

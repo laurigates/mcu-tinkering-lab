@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.9](https://github.com/laurigates/mcu-tinkering-lab/compare/esp32cam-llm-telegram-v0.1.8...esp32cam-llm-telegram-v0.1.9) (2026-12-24)
+
+
+### Bug Fixes
+
+* **telegram:** stop the simulated motors driving pins and the camera clock ([350bd50](https://github.com/laurigates/mcu-tinkering-lab/commit/350bd5000ec70f195c94c851b9c7135429aa1d20)), refs [#1193](https://github.com/laurigates/mcu-tinkering-lab/issues/1193)
+
 ## [0.1.8](https://github.com/laurigates/mcu-tinkering-lab/compare/esp32cam-llm-telegram-v0.1.7...esp32cam-llm-telegram-v0.1.8) (2026-12-22)
 
 

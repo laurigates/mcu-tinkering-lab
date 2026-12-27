@@ -18,6 +18,11 @@ quantity = 1
 # Cables leave beside the motor (J4, J5), battery (J1) and buck (J2) leads,
 # and the XIAO's USB-C faces the top edge.
 openings = ["J1", "J2", "J4", "J5", "U1"]
+# Lid slots over what runs hot: the stepper drivers (BRINGUP.md § Traps), and
+# the reverse-polarity FET (up to 0.54 W at 3 A) with the PTC beside it, which
+# holds less current when it is warm. The resin softens at 50-65 °C: the
+# enclosure-cad skill, "Heat".
+vents = ["A1", "A2", "Q1", "F1"]
 
 [heights]
 A1 = { above = 22.0, source = "estimate: DRV8825 carrier in 1x8 female headers, 8.5 + 2.5 + 1.6 + ~9 mm stick-on heatsink" }

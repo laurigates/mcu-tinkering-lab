@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.9](https://github.com/laurigates/mcu-tinkering-lab/compare/thinkpack-finderbox-v1.1.8...thinkpack-finderbox-v1.1.9) (2026-12-24)
+
+
+### Bug Fixes
+
+* **thinkpack-finderbox:** build with the SuperMini's RC522 pins ([8b0ddf4](https://github.com/laurigates/mcu-tinkering-lab/commit/8b0ddf4e6e112f50b2e44777bc97f37c0d5efa93)), refs [#1173](https://github.com/laurigates/mcu-tinkering-lab/issues/1173)
+
 ## [1.1.8](https://github.com/laurigates/mcu-tinkering-lab/compare/thinkpack-finderbox-v1.1.7...thinkpack-finderbox-v1.1.8) (2026-12-22)
 
 

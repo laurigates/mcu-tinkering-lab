@@ -1,0 +1,106 @@
+{
+  "entry": "sensor-mounts",
+  "parts": {
+    "foot": {
+      "volume_cm3": 10.548,
+      "bbox_mm": [
+        37.0,
+        40.0,
+        26.5
+      ],
+      "thinnest_mm": 2.1,
+      "thinnest_at": [
+        -3.62,
+        17.9,
+        19.44
+      ],
+      "valid": true
+    },
+    "foot_narrow": {
+      "volume_cm3": 5.274,
+      "bbox_mm": [
+        37.0,
+        20.0,
+        26.5
+      ],
+      "thinnest_mm": 2.1,
+      "thinnest_at": [
+        -4.99,
+        7.9,
+        22.44
+      ],
+      "valid": true
+    },
+    "tof_slider_left": {
+      "volume_cm3": 8.587,
+      "bbox_mm": [
+        24.1,
+        37.8,
+        67.9
+      ],
+      "thinnest_mm": 2.05,
+      "thinnest_at": [
+        24.09,
+        25.16,
+        5.15
+      ],
+      "valid": true
+    },
+    "tof_slider_right": {
+      "volume_cm3": 8.587,
+      "bbox_mm": [
+        24.1,
+        37.8,
+        67.9
+      ],
+      "thinnest_mm": 2.05,
+      "thinnest_at": [
+        24.09,
+        -4.84,
+        7.2
+      ],
+      "valid": true
+    },
+    "reflective_slider": {
+      "volume_cm3": 8.527,
+      "bbox_mm": [
+        17.9,
+        19.5,
+        93.5
+      ],
+      "thinnest_mm": 2.0,
+      "thinnest_at": [
+        9.36,
+        4.7,
+        7.0
+      ],
+      "valid": true
+    },
+    "ranger_slider": {
+      "volume_cm3": 6.52,
+      "bbox_mm": [
+        8.6,
+        45.2,
+        56.2
+      ],
+      "thinnest_mm": 2.2,
+      "thinnest_at": [
+        3.72,
+        17.0,
+        45.25
+      ],
+      "valid": true
+    }
+  },
+  "wall_floor": {
+    "mm": 2.0,
+    "reason": "cadstd.MIN_WALL"
+  },
+  "thin_walls": {},
+  "clashes": {},
+  "excused": [
+    "right_view / right_board",
+    "left_view / left_board"
+  ],
+  "grid_off": {}
+}

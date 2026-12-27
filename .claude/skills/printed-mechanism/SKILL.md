@@ -16,7 +16,7 @@ refined winner in `print/`, and the record in its README.
 ```sh
 just mechanism::setup                 # libosmesa6 for headless VTK, and the venv
 just mechanism::test                  # pytest: clash, servo envelopes, one render (CI: test.yml Python Suites)
-just mechanism::check <design dir>    # clash sweep + wall floor per printed part -> output/check.json
+just mechanism::check <design dir>    # clash sweep, near misses, wall floor, sealed cavities -> output/check.json
 just mechanism::showcase <design dir> # assembled x5, travel poses, exploded x2, parts
 just mechanism::animate <design dir>  # the sweep as AV1 video + contact sheet, and clashes between gate poses
 just mechanism::quickview <design dir># matplotlib, while iterating
@@ -33,10 +33,25 @@ just mechanism::quickview <design dir># matplotlib, while iterating
 | `JOINTS`, `SWEEP`, `REST`, `SHOWCASE_POSES` | optional; default a pan/tilt: pan ±90 by 30, tilt ±45, rest (0, 0), one view at (60, 30) |
 | `GRID_HOLES` | optional; `{part: [(x, y), ...]}`, the mounting holes a part offers other parts. `check` fails (`grid_off`) on any not on the 10 mm grid |
 
-A `Body` has a `group`: bodies that move together. Only pairs from different
+Every `Body` in an assembly needs its own `name`; `check` refuses a repeat. A
+`Body` has a `group`: bodies that move together. Only pairs from different
 groups are clash-tested, and the exploded render lifts whole groups. `allow`
 excuses a named pair for a deliberate interface (a spline in its hub); every
 excuse is listed in `check.json`, so read that list in review.
+
+`check.json` also lists `near_misses`: pairs that move against each other and
+come closer than `near_miss_limit_mm` (0.6), closest first, with the pose and
+the place. 0.0 is contact, which is right for a bearing or a slide and wrong
+for anything else. They never fail the gate, since ADR-035 leaves 0.5 or
+0.6 mm open until the `mjf` coupon is measured, so read the list. Pairs that
+never move against each other are assembled fits and are not in it, nor is an
+`allow`ed pair.
+
+A printed part with a sealed cavity fails (`sealed_cavities`): it traps powder
+in MJF and liquid resin in SLA. `PROCESS = "fdm"` in `design.py` turns that
+into a note under the part. `check` finds only cavities with no opening at
+all. Give every opened one a hole of at least 2.5 mm (JLC3DP's MJF minimum),
+better 3 to 5.
 
 `check` tests only the `SWEEP` poses. `animate` walks them one joint step at
 a time with `--between` (default 5) interpolated poses per step, runs the same
@@ -53,8 +68,9 @@ PROCESS)`), insert holes from `insert_hole(M2, PROCESS)` and the default wall
 from `MIN_WALL`. A part other parts bolt to puts its holes on the grid
 (`cadstd.grid.points`, `cadstd.shapes.grid_plate`) and declares them in
 `GRID_HOLES`. Only numbers tied to one bought part (a servo window, a bearing
-pocket) stay local. `just cadstd::coupon <process>` prints the coupon that
-measures a process's fits.
+pocket) stay local. `just cadstd::coupon <process>` writes the coupon that
+measures a process's fits; [`COUPON.md`](../../../tools/cadstd/COUPON.md) is the
+sheet to print and read it by.
 
 Stand-ins are keep-out envelopes from `mechanism.servos` (MG90D, SG90, horns),
 each dimension with its source and "estimate" where nobody measured. A
@@ -71,8 +87,8 @@ parameters at the top of its `design.py`, and list them in its README under
 
 ## Mechanism checklist
 
-Every item below was a real finding on the pan-tilt, most by an inspector after
-the designer reported success.
+Items 1 to 8 were real findings on the pan-tilt, most by an inspector after the
+designer reported success.
 
 1. **Horn capture and torque path.** Which stock horn, which screw, and does
    torque reach the part through the spline and horn, not through friction?
@@ -90,8 +106,11 @@ the designer reported success.
    screws under a fitted yoke and a cap whose screws touch down before the
    bearing seats were both missed by the gates.
 6. **Tolerance stacks need a take-up.** A gap set by four toleranced parts
-   (tab thickness, horn height, MJF ±0.3 mm twice) needs a shim, slot or
-   feeler-set adjustment, not a modelled 0.4 mm.
+   (tab thickness, horn height, MJF twice) needs a shim, slot or feeler-set
+   adjustment, not a modelled 0.4 mm. JLC3DP's MJF figures: ±0.2 mm or ±0.2 %
+   of the length, whichever is greater; through holes ±0.15 to 0.30, blind
+   holes ±0.20 to 0.40, bosses ±0.20 to 0.35, long slender features ±0.40 or
+   more, walls under 1.5 mm ±0.3 or worse.
 7. **Sanding only removes material.** Print a pin oversize and sand to fit, or
    sleeve an undersize one; "undersize, then sand to a slide fit" cannot work.
 8. **Walls against the process, not the case convention.** `MIN_WALL` 2.0 mm is
@@ -101,6 +120,22 @@ the designer reported success.
    under the design's floor: `MIN_WALL` unless `design.py` sets `WALL_FLOOR`
    (mm) with a `WALL_FLOOR_REASON`, as the MJF pan-tilt does at 1.0 (#1051).
    Name it `WALL_FLOOR`, not `MIN_WALL`: designs import that from cadstd.
+9. **Small holes print undersize.** In MJF a hole under 5 mm comes out 0.2 to
+   0.3 mm small, in resin about 0.3. Draw a hole that must be exact that much
+   wider, or leave material and drill or ream it. Smallest hole 1.5 mm in both;
+   smallest MJF pillar 2.0 mm. `cadstd`'s holes carry no allowance until the
+   coupon measures one, so do not add it twice.
+10. **A press fit is not reliable as printed.** MJF's ±0.2 mm and its rough
+    surface (Ra 10 to 15 µm) are as large as a 0.1 to 0.15 mm crush rib's
+    interference. Prove the ribs on a coupon and keep an adhesive or a clamp as
+    the fallback. A sliding fit wants 0.1 mm more than the tolerance alone says.
+11. **Fillet the roots.** 0.5 to 1 mm on inside corners, at least 0.5 mm at
+    the root of a snap or hinge, and a base fillet on every MJF boss over 5 mm
+    tall. A fillet changes the wall readings, so run `check` after adding one.
+
+Items 6 and 9 to 11 are JLC3DP's published figures, not findings from a print
+here: sources in [3dp-enclosure-mechanism.md](../../../docs/reference/jlc-blog/3dp-enclosure-mechanism.md)
+(B1, B2, B3, B6). A measured coupon replaces them.
 
 ## Materials at JLC3DP
 

@@ -7,9 +7,9 @@ boards are robocar's, unchanged. There is no firmware here.
 
 > **PROVISIONAL: do not order.** The board is placed by hand, routed by Freerouting
 > and passes every carrier gate (ERC, DRC with schematic parity, netlist parity,
-> the board check and its stamp). One adversarial layout review has been run and
-> its findings fixed (see [Before ordering](#before-ordering)); the fixed board
-> has not been reviewed again, and the bench items there stand.
+> the board check and its stamp). Eight adversarial layout reviews have been run;
+> the last found no fault in the copper. Measure the motors' stall current before
+> ordering: it can change the driver (see [Before ordering](#before-ordering)).
 
 ## What changes
 
@@ -311,13 +311,17 @@ The circuit choices that are not a copy of a breakout:
 - **5 V current budget.** Nothing in the repo names the drive motors; the
   simulation's plant assumes 3 Ω windings, a 1.67 A stall at 5 V
   (`stall_current_a` in `../simulation/src/robocar_sim/plant.yaml`), so
-  about 1.7 A each. Two stalled motors
-  (3.4 A) alone pass the buck's 3.3 A minimum current limit, before the
-  servos (about 0.7 A each at stall), the head (about 0.5 A) and the amplifier
-  (about 1 A peaks). Past the limit the converter hiccups (10 ms restarts)
-  and resets the XIAO. Measure the real motors' stall current; if it is near
-  this, ramp and cap the PWM duty in firmware, or give the motors their own
-  supply.
+  about 1.7 A each. The robot has four, two in parallel on each TB6612FNG
+  channel ([WIRING.md](../WIRING.md#the-5-v-current-budget)): 3.4 A per
+  stalled channel and 6.7 A for both. One stalled channel alone passes the
+  buck's 3.3 A minimum current limit, before the servos (about 0.7 A each at
+  stall), the head (about 0.5 A) and the amplifier (about 1 A peaks). Past the
+  limit the converter hiccups (10 ms restarts) and resets the XIAO. The driver
+  is rated for 1.0 A per channel, 1.2 A absolute maximum average
+  ([datasheet notes](../../../../docs/reference/datasheets/driver--tb6612fng.md)).
+  Measure one channel's stall current, both its wheels held. Above 1.2 A, cap
+  the PWM duty in firmware, or fit a larger driver or a separate motor supply,
+  which changes this board.
 - **Bulk capacitors.** D-CAP2 regulates on the output ripple, and its stability
   rests on the L x Cout double pole; TI bounds Cout at 68 µF of low-ESR
   capacitance. The socketed carrier's three 470 µF electrolytics made up for an
@@ -480,7 +484,7 @@ just robocar-integrated::carrier-schematic
 
 ## Before ordering
 
-Seven adversarial pre-fabrication reviews (`pcb-reviewer`, against the
+Eight adversarial pre-fabrication reviews (`pcb-reviewer`, against the
 datasheets and the routed board) have run. The first found the ground vias
 missing and the issues fixed above; the later ones, of the placement and
 tracks and of each round of fixes, found the power paths below. Every "After"
@@ -498,10 +502,10 @@ with layer-aware scripts (copper path length, vias, narrowest track):
 | B1: feedback sense | R12 on the amplifier branch | its own 0.25 mm track from C20, 26.9 mm, no load current |
 | B2: pack input | J3 to F1 0.25 mm | J3:2 to Q1:5 3.48 mm at 1.2 mm, Q1:1 to F1:1 2.30 mm at 1.5 mm (N9) |
 | M1: 5 V through one 0.8/0.4 mm via | LDO 67.6 mm, FB1 45.2 mm, 2 vias each; VM1 and the servos through the same via | LDO (U2:3) 19.02 mm, FB1 31.57 mm, 1 mm, no via; VM1 (U7:24) 41.21 mm, 0.4 mm at its narrowest, no via; the servos (J20:2, J21:2) 68.72 / 64.92 mm, 0.4 mm at their narrowest, two vias each; JP1 (the head cable's feed) 76.71 mm, 1 mm at its narrowest, no via, then 5.76 mm to D1. DC resistance: see the S4f row |
-| M2: U10's GND pin had no via | nearest 4.3 mm, through C11 | its own, 0.92 mm away (`[fanout] own`) |
+| M2: U10's GND pin had no via | nearest 4.3 mm, through C11 | its own, 1.11 mm away, centre to centre (`[fanout] own`) |
 | m1: C18 to the amplifier's VDD | 18.4 mm, 2 vias | 2.2 mm |
 | m2: C5 / C6 to their VCC pins | 9.5 mm / 11.7 mm, 2 vias | 4.93 mm / 2.99 mm, no via |
-| m3: no capacitor at VM1 | C16, 11.6 mm away | C21, 1.57 mm |
+| m3: no capacitor at VM1 | C16, 11.6 mm away | C21, 1.87 mm |
 | m5, S8: pour to the mouse-bite holes | 0.25 mm | 0.70 mm, every pour, while the board was a mouse-bite panel; now hand-sawn, with no holes |
 | m6: EN guaranteed on | 7.2 V | 6.3 V (R26 36 kΩ) |
 | S1: VBAT into the buck | one 0.6/0.3 mm via (input_power asks 1.0/0.5) | every VBAT via 1.0/0.5 mm |
@@ -533,7 +537,8 @@ Freerouting `(via_at_smd off)`, a fanout via now clears its own net's SMD pads
 pad but `[fanout] in_pad`.
 
 Not changed: Freerouting still necks +5V to 0.6 mm on its way to J11 and to
-0.4 mm over the last 1.5 mm into U7's VM pins (13, 14, 24). R13's
+0.4 mm at U7's VM pins (13, 14, 24). The servos' feed passes through that neck
+at pins 13 and 14 (see below). R13's
 ground goes to its own via on the B.Cu plane, not straight to U10's GND pin.
 The amplifier's exposed-pad via stays open, not filled and capped (a paid
 option on two layers; the MAX98357A dissipates about 0.2 W and its GND pins
@@ -544,16 +549,28 @@ line has 1.00 mm to the GND pour and 1.06 mm to J3's courtyard
 
 Still open:
 
-- The board has been re-routed since the seventh review (#1442, then #1315's
-  head feed and ground); have it reviewed again before an order.
+- **Measure one motor channel's stall current first** (both wheels of one side
+  held, 5 V, full duty; see the current budget above). Above 1.2 A the driver or
+  its supply has to change, and with it the layout.
+- FB1 (C14709) has no checked placement rotation, so `carrier-fab` refuses to
+  export. Run `kicad.lcsc_rotation` for it where LCSC is reachable
+  ([Placement rotation](#placement-rotation)).
 - The +5V feed to the servos goes through two 1.0/0.5 mm vias in series,
   (16.75, 42.12) and (9.80, 39.12) (`cuts`). The head cable and J11 no longer
   share them.
 - F1 (3 A hold) derates to about 2.55 A at 40 °C and 2.28 A at 50 °C
-  (BSMD1812 datasheet), under the 2.4-3.1 A input at a 3 A load; the socketed
-  carrier's review proposes the BSMD1812-400 (4 A hold).
-- Measure the drive motors' stall current at 5 V against the buck's 3.3 A
-  minimum current limit (see the current budget above).
+  (BSMD1812 datasheet), under the 2.4-3.1 A input at a 3 A load. The
+  BSMD1812-400-16V (C47263807, 4 A hold) fits the same pads, but trips only at
+  8 A, and VBAT is 0.8 mm: about 225 °C over ambient at 8 A by IPC-2221,
+  against about 117 °C at the present part's 6 A. The socketed carrier went to
+  2 mm tracks with its 4 A fuse. Choose the fuse and VBAT's width together.
+- For the next route (eighth review; none needs a re-route by itself):
+  - a fixed 1 mm +5V track from C2 to C21, so the servos' current does not pass
+    U7's pins 13 and 14;
+  - a fixed 3V3 spine and 10 µF near U6. U2 to U6 is 154 mm through single
+    0.6/0.3 mm vias, about 230 mΩ (118.6 mm before this route).
+- Measure U10's case temperature at 2 A. At 3 A its conduction loss alone is
+  about 0.75 W, 70 °C over ambient at TI's 92.6 °C/W.
 - Bench-test a 0.2-2 A load step on 5 V with the tantalums fitted.
 - Fit the pack's 2S protection board (BMS) and charge it with a 2S charger.
 - Check the stock of R12 (C17756), the inductor and the MCP23017.

@@ -10,7 +10,7 @@ allowed-tools: Bash(just:*), Bash(cppcheck:*), Bash(ruff:*), Bash(clang-format:*
 Run linting on the codebase: $ARGUMENTS
 
 ## Available Lint Types
-- (no argument) - Run all linters: `just lint`
+- (no argument) - Check formatting and run all linters: `just lint`
 - `c` or `cpp` - Run C/C++ linting only: `just lint-c`
 - `python` or `py` - Run Python linting only: `just lint-python`
 - `format` - Format all code: `just format`

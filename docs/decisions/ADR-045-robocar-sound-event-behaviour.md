@@ -98,10 +98,12 @@ A window is BLIND when any of its frames:
   new: the ambient path does not hold wheel motion out today. It needs a
   `reactive_controller_last_wheel_ms()` accessor like `servo_last_move_ms()`.
 
-The alarm detector uses the same gates except the wheel one: an alarm pulse is
-narrow-band at 3.1 kHz or 520 Hz and loud, and the robot must hear it while
-driving. Its band-energy test is checked against recorded motor noise on the
-bench.
+The alarm detector uses the same gates except the wheel and head ones: an
+alarm pulse is narrow-band at 3.1 kHz or 520 Hz and loud, and the robot must
+hear it while driving. The head gate would have left it all but deaf, because
+the idle gaze moves the head every 3–8 s and the T3 rhythm needs 4.5 s without
+a gap (changed 2026-12-24, with step 1). Its tone test is checked against
+recorded motor and servo noise on the bench.
 
 The `self` class is the second line behind these gates, for what they miss
 (wheel noise just after the hangover, a servo creak).
@@ -128,7 +130,7 @@ missing an event over inventing one:
 
 Alarm: three pulses of 0.5 s ± 0.15 s at one of the two bands, 1.5 s ± 0.3 s
 pause, then the first pulse of the next cycle (~4.5 s from the first pulse).
-T4 (CO) is four pulses of 0.1 s with a 5 s pause. A steady tone never fires.
+T4 (CO) is four pulses of 0.1 s with a 5 s pause, so ~5.8 s. A steady tone never fires.
 These are Kconfig constants, not flags.
 
 ### 6. Flags
@@ -205,21 +207,41 @@ with the TV on, in shadow mode.
 - The tunables add about 16 rows to `k_int_flags` and flagd; `test_flag_defaults.py`
   holds them in step.
 
+## Found while building step 1 (2026-12-24)
+
+- **A crash during a drive is not heard.** §4 makes every window under wheel
+  motion BLIND, so the crash and scream holds only keep a standing robot
+  standing. US-G2 as first written ("a crash while he drives stops him") does
+  not hold. Drives last at most 3 s (ADR-029 §4), so the gate stays unless the
+  bench shows the model tells a crash from motor noise.
+- **A 520 Hz alarm is in the voice band** and starts a hands-free turn, which
+  takes the microphone from the listener. In the twin the alarm is then
+  recognised 8.5 s after its first pulse instead of 4.6 s; a Live session could
+  hold the microphone for up to 5 min. Step 2 has to feed the detector while a
+  turn or a session has the microphone
+  (`us-g1-low-alarm-is-heard-late.yaml`).
+- **Only T3 and T4 are recognised.** An alarm with another rhythm is not heard.
+  Which rhythm the alarms at home use has not been checked.
+
 ## Implementation
 
 One PR per step, in order:
 
-- [ ] `sound_event_core.c` and `alarm_detect_core.c` with host suites; the
-      twin's `sound_event` and `alarm` world events; scenarios for US-G1 to
-      US-G7; PRD-017 section G.
-- [ ] Firmware wiring with no model: the alarm detector on listener frames,
+- [x] `sound_event_core.c` and `alarm_detect_core.c` with host suites; the
+      twin's `sound_event` and `alarm` world events; scenarios for what the
+      rules ask for in US-G1 to US-G6; PRD-017 section G.
+- [ ] Firmware wiring with no model: the alarm detector on listener frames and
+      on the frames a voice turn or Live session reads,
       the timed sound hold in `apply_wheels()`, `CONTEXT_SOUND`, the wheel
       hangover accessor, the `sound` console line, the flag and its tunables.
+      The US-G scenarios then check the wheels, requests and utterances, and
+      US-G7 gets one.
 - [ ] The classifier task from ADR-044 behind `sound-events`, starting in
       `shadow`.
 - [ ] The laughter/clapping evidence clause in `speech_evidence.c`, with the
       US-B4 change.
 - [ ] After a shadow week: thresholds from the logged scores, then `on`.
-- Bench (robocar bench queue): a real smoke alarm's T3 at 1, 3 and 6 m with
+- Bench (robocar bench queue): the rhythm and pitch of the alarms at home, from
+  their test buttons; a real smoke alarm's T3 at 1, 3 and 6 m with
   the wheels running; false positives per hour with the TV on; core 1 time
   with the classifier running.

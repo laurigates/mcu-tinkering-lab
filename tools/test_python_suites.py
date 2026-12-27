@@ -76,6 +76,7 @@ NOT_IN_CI: dict[str, str] = {
 # Suites with a uv project that CI runs without `--cov`, and why.
 NO_COVERAGE: dict[str, str] = {
     "robocar-twin-physics": "a few scenarios of the harness robocar-twin measures",
+    "balancebot-mount": "tests one design.py, not a package",
 }
 # Suites whose coverage settings are not in their `dir`'s pyproject.toml.
 COVERAGE_CONFIG: dict[str, str] = {
@@ -171,7 +172,7 @@ class Selection(unittest.TestCase):
     def test_shared_input_selects_every_suite_that_reads_it(self):
         self.assertEqual(
             self.selected(["tools/cadstd/fits.py"]),
-            ["enclosure", "mechanism", "cadstd"],
+            ["enclosure", "mechanism", "cadstd", "balancebot-mount"],
         )
 
     def test_double_star_crosses_segments(self):

@@ -15,8 +15,8 @@ page and at the bench.
 
 **Gates** (`output/check.json`): **zero clashes** over pan ±90 × tilt ±45
 between rigid parts, with the eyebrows fitted. What the gate proves about the
-ribbon is narrower: the tilt span is modelled as a taut 14 × 1.2 mm strip, but
-the pan span only as its taut **Ø1.5 centre line**. The 14 mm-wide pan ribbon
+ribbon is narrower: the tilt span is modelled as a taut 16 × 1.2 mm strip, but
+the pan span only as its taut **Ø1.5 centre line**. The 16 mm-wide pan ribbon
 twisting over the cap, gutter and flange at ±90°, and the slack loops
 (40–50 mm of spare ribbon at the short-chord poses, near the tilt-servo lead
 and the brow pods), are **not** modelled. Do the hand sweep with a real 55 mm
@@ -35,11 +35,36 @@ SG90, its horn and the pod.
 
 Every part is a valid solid. The thinnest wall is 1.0 mm (see "Walls").
 
+## Refit to the current head board (2026-12-25)
+
+The first print revision was built on `../common/fixtures.py`'s head, which was
+not the board. Files from before this date do not fit it: **do not order them.**
+The design now uses `../common/head1.py`, and `../tests/test_head1.py` fails if
+that differs from the committed `.kicad_pcb` files.
+
+| | Before | Now |
+|---|---|---|
+| XIAO socket solder tails on the board's back | not modelled; the cradle sat on 5 of the 14, so the board could not seat flat | round-ended pockets 2.4 mm deep in the cradle, and the tails are in the clash gate |
+| M2 holes, from the board's centre line | ±11.25 mm | −10.75 / +11.75 mm |
+| Ribbon header J2 | 2 × 7, centre 6.5 mm to one side | 2 × 8 (ADR-038), centre 0.5 mm from the board's middle |
+| Plug width allowed | 18 mm | 22 mm, for a 21.1 mm FC-16 body |
+| Ribbon, tie slots, shelf and post | 14 mm | 16 mm; shelf and post 23 mm wide, post 0.2 mm further back |
+| Cradle tie block | 3.6 mm thick, strap groove 1.2 mm | 4.8 mm thick, groove 3.3 mm, so the strap passes behind the solder tails |
+| Cable tie on the cradle | not modelled | in the clash gate, with its lock head |
+
+The lens height and the chassis holes are unchanged.
+
+**Which boards it takes.** Both head 1s: the head panel's (2 × 8, 16-way
+ribbon) and the integrated carrier's (2 × 7, 14-way). They have the same holes
+and XIAO position, and the 14-way ribbon and plug lie inside the space of the
+16-way ones, flush at one edge (the test checks this too). Heads 2 and 3 are not
+supported: their headers are elsewhere.
+
 ## Review fixes in this revision
 
 | Finding | Fix |
 |---|---|
-| The cradle's ribbon strap crossed the board's back face, over the +Y insert hole, and the insert-to-slot web was 1.15 mm | The strap now lies in a 1.2 mm groove in a **tie block** that rises behind the board above the insert holes (lens z −4 to −1, where nothing sits between the board and the ribbon). The board seats flush over the recessed strap. Slots and groove are ≥ 4 mm from both insert holes. The lens height is unchanged |
+| The cradle's ribbon strap crossed the board's back face, over the +Y insert hole, and the insert-to-slot web was 1.15 mm | The strap now lies in a groove in a **tie block** that rises behind the board above the insert holes (lens z −4 to −1; the groove became 3.3 mm deep in the refit above). The board seats flush over the recessed strap. Slots and groove are ≥ 4 mm from both insert holes. The lens height is unchanged |
 | Ø7.7 pin "sanded to a slide fit" in an 8.0 bore | Pin printed **Ø8.25** and sanded or reamed **down** to a slide fit. It stays above 8.0 even at MJF −0.3 |
 | 0.4 mm shoulder gap smaller than the axial tolerance stack, with no adjustment | Gap printed at **1.0 mm**. The outrigger's foot holes are **slotted ±1 mm in Y**, and the gap is set to about 0.3 mm with a feeler on assembly. Tab thickness and the single horn's arm height were added to the measure list |
 | Steps 5–6 impossible: the cap screw tips reach the tower top 4.2 mm before the bearing reaches its seat | Steps 4–6 rewritten. The screws now draw the bearing into its seat |
@@ -52,7 +77,7 @@ Every part is a valid solid. The thinnest wall is 1.0 mm (see "Walls").
 | Brow-pod lead slot only 0.9 mm wide | Now 1.5 × 3 |
 | Step 4 cap orientation contradictory | Rewritten for a yoke turned flange-down on the bench |
 | README / code mismatches and stale comments | Fixed: tilt chord, ribbon lengths, flip note, brow sides, SG90 shaft end |
-| "CoM on the pan axis" | Holds in X only. The CoM sits **8.0 mm toward +Y** (the tilt-servo side), and the 6705ZZ carries that moment |
+| "CoM on the pan axis" | Holds in X only. The CoM sits **7.8 mm toward +Y** (the tilt-servo side), and the 6705ZZ carries that moment |
 
 `python design.py` regenerates every STEP and STL in this folder in about
 20 s. The STLs are what you upload.
@@ -67,7 +92,7 @@ Every part is a valid solid. The thinnest wall is 1.0 mm (see "Walls").
 | The 3 mm uprights take the outboard servo's load in their weak direction | Two 2.4 × 6 mm **ribs** beside the tilt servo's case, carried down to an extended flange arm. One rib, foot to plate, on the outrigger |
 | Re-tightening the tilt horn screw means removing the outrigger and the head | It no longer needs re-tightening. A **shoulder** on the outrigger pin's root, set on assembly to about 0.3 mm from the MR128ZZ's inner race (slotted feet, feeler gauge), stops the cradle walking, so the horn cannot leave its spline even with the centre screw loose. The screw's only remaining job is retention |
 | Servicing the pan servo means unbolting the tower | A path now exists with the tower in place (see "Servicing"): remove the head, take the horn screw out down the pan axis through the yoke's Ø6 access hole (probed clear), then drop the servo out through an optional window in the chassis plate |
-| Free ribbon spans sized by chord, not swept | The ribbon is now **tied to the cradle's back**, so the free tilt span starts near the tilt axis: its chord is 14.1–44.1 mm (was 18–70). The **post rises above the shelf**, so the pan span passes over the cap and gutter instead of wrapping round them. Both free spans are in the clash gate taut at every pose: the tilt span as a 14 mm strip, the pan span only as its centre line. The taut tilt chord in the entry's routing went through the cradle and the board when the head looked down. The gate now proves it cannot |
+| Free ribbon spans sized by chord, not swept | The ribbon is now **tied to the cradle's back**, so the free tilt span starts near the tilt axis: its chord is 12.3–43.6 mm (was 18–70). The **post rises above the shelf**, so the pan span passes over the cap and gutter instead of wrapping round them. Both free spans are in the clash gate taut at every pose: the tilt span as a full-width strip, the pan span only as its centre line. The taut tilt chord in the entry's routing went through the cradle and the board when the head looked down. The gate now proves it cannot |
 | No eyebrows, little Teuvo character | Optional **SG90 eyebrows** on the fixed pan-stage forehead (see "Eyebrows") |
 | Inspector minors: firmware flip, placement on the robot, MJF hole practice | See "Firmware notes" and "Mounting on the robot". All M2 holes are tapped, as before |
 
@@ -91,8 +116,8 @@ parts.
 
 | File | Process / material | Colour | Qty | Volume | Est. price | Orientation note for the JLC description |
 |---|---|---|---|---|---|---|
-| `tower.stl` | MJF PA12-HP | dyed black | 1 | 25.4 cm³ | ~$7.1 | "Flange down preferred. Do not fill holes; small holes are tapped after printing." |
-| `yoke.stl` | MJF PA12-HP | dyed black | 1 | 14.6 cm³ | ~$4.1 | "Flange down preferred. Tapped holes, keep as modelled." |
+| `tower.stl` | MJF PA12-HP | dyed black | 1 | 25.8 cm³ | ~$7.2 | "Flange down preferred. Do not fill holes; small holes are tapped after printing." |
+| `yoke.stl` | MJF PA12-HP | dyed black | 1 | 14.7 cm³ | ~$4.1 | "Flange down preferred. Tapped holes, keep as modelled." |
 | `bearing_cap.stl` | MJF PA12-HP | dyed black | 1 | 1.9 cm³ | $1.0 (minimum) | "Flat. Counterbores up." |
 | `keeper.stl` | MJF PA12-HP | dyed black | 1 | 1.2 cm³ | $1.0 (minimum) | "Flat. Slot ribs are functional, do not smooth." |
 | `outrigger.stl` | MJF PA12-HP | dyed black | 1 | 3.4 cm³ | $1.0 (minimum) | "Foot down. Pin is oversize on purpose; it is sanded to fit." |
@@ -104,7 +129,7 @@ Required total: about **$16**, before dyeing and shipping.
 
 | File | Process / material | Colour | Qty | Volume | Est. price | Note |
 |---|---|---|---|---|---|---|
-| `coupon.stl` | MJF PA12-HP | dyed black | 1 | 1.2 cm³ | $1.0 | Bench coupon of the two thinnest webs (see "Print the coupon first"). Order it first, with the keeper and the cap |
+| `coupon.stl` | MJF PA12-HP | dyed black | 1 | 1.1 cm³ | $1.0 | Bench coupon of the two thinnest webs (see "Print the coupon first"). Order it first, with the keeper and the cap |
 | `keeper_9deg.stl` | MJF PA12-HP | dyed black | 1 | 1.2 cm³ | $1.0 | The pan-zero vernier. Order it with the set: it costs $1 and saves a second order |
 | `brow_pod_l.stl`, `brow_pod_r.stl` | MJF PA12-HP | dyed black | 1 each | 2.8 cm³ each | $1.0 each | Each holds one SG90. `_l` bolts to the yoke's upright (+Y, Teuvo's left) and `_r` to the outrigger |
 | `brow_l.stl`, `brow_r.stl` | MJF PA12-HP | dyed black | 1 each | 0.85 / 0.81 cm³ | $1.0 each | Default line. **Upgrade with identical geometry:** SLM AlSi10Mg, polished (about 2.3 g each, fine on an SG90), roughly $5–10 each, unverified |
@@ -130,7 +155,7 @@ The wall gate fails any part under the floor `design.py` declares,
 in `check.json`.
 
 Gate readings (thinnest, mm): tower 1.0, yoke 1.0 (see below), bearing cap 1.1,
-keeper 1.8, outrigger 2.0, cradle 1.3, brow pods 1.2, brows 1.2, coupon 1.0. JLC3DP's MJF
+keeper 1.8, outrigger 2.0, cradle 1.2, brow pods 1.2, brows 1.2, coupon 1.0. JLC3DP's MJF
 guidance is about 1.0 mm minimum, rising with part size
 ([design guideline](https://jlc3dp.com/help/article/212-3D-Printing-Design-Guideline),
 [MJF](https://3d.jlcpcb.com/3d-printing/multi-jet-fusion)). The two 1.0 mm
@@ -151,8 +176,9 @@ The wall gate now checks each of its thinnest readings against a ring of
 nearby points (tools/enclosure `thickness.py`) and reads the yoke at 1.0 mm,
 the tilt-tab web. The
 cradle's former 1.15 mm insert-to-slot web is gone: the slots now sit 4 mm
-from the inserts, and the cradle's thinnest reading is 1.3 mm: the floor
-of the −Y cheek under the MR128ZZ pocket, now Ø12.4 to carry its crush ribs. The repo's 2.0 mm `MIN_WALL` is a resin-case convention and does
+from the inserts, and the cradle's thinnest reading is 1.2 mm: the plate
+behind the solder-tail pockets. Next is 1.3 mm, the web between a pocket and an
+insert hole, and the floor of the −Y cheek under the MR128ZZ pocket. The repo's 2.0 mm `MIN_WALL` is a resin-case convention and does
 not apply to these features.
 
 ## Hardware BOM
@@ -204,8 +230,9 @@ estimates.
 | Single horn arm length; hole radii | 20; 10 and 16 mm | Cradle pocket; pilot positions |
 | 6705ZZ: OD / ID / inner race OD d1 / **outer race inner diameter** | 32 / 25 / 27.6 / ≤ 30.4 | The cap bears on r 15.2–16.0. If the outer race is narrower than 0.8 mm, or the shield stands proud of the race face, raise `CAP_BORE_R` |
 | MR128ZZ inner race OD, and the **shield's ID** | ≥ 9.2 race; shield ID > 9.2 | The pin shoulder, `TB_SHOULDER_R` (Ø8.9, ±0.3 as printed), must bear on the inner race only and clear the shield. If the shield ID is under 9.3, lower `TB_SHOULDER_R` |
-| J2 header + IDC plug keep-out behind the board | 16 × 18 × 8 mm (`J2_KEEPOUT`, estimate) | The yoke's sweep cut and the lens height are built round it. Measure the plug fitted, with the ribbon's first bend |
-| **Head board holes** | M2 (Ø2.2) at 4.0 and 26.5 mm from the left edge, 3.05 below the top | Cradle inserts and driver channels |
+| J2 header + IDC plug keep-out behind the board | 16 × 22 × 8 mm (`J2_KEEPOUT` in `../common/head1.py`, estimate; the plug body is 21.1 mm by Adam Tech's table) | The yoke's sweep cut and the lens height are built round it. Measure the plug fitted, with the ribbon's first bend |
+| **XIAO socket solder tails**, proud of the board's back; fillet Ø | ≤ 2.0 mm; ≤ Ø1.8 (`TAIL_H`, `TAIL_R`, estimates) | The cradle's pockets are 2.4 mm deep and Ø2.6. Snip longer tails to 2 mm before fitting the board: the strap passes 0.3 mm behind them |
+| Ribbon width | 16 mm (16-way, 1.0 mm pitch) | Tie slots stand 0.5 mm (shelf, post) and 0.75 mm (cradle) off its edges |
 | SG90 (brows) B × D × E, F, shaft offset | 23 × 12.2 × 32.3, 15.9, 6 (F and offset are estimates) | Pod window and tab holes |
 | SG90 single horn: arm width, hole radii | 5.5; 8 and 14 mm (estimates) | Brow lips and pilots |
 | Camera entrance pupil | 2 mm behind the stack front (estimate) | The tilt axis is meant to pass through it. Check by turning the head by hand while watching two aligned objects at 0.3 m and 3 m |
@@ -216,14 +243,15 @@ estimates.
 `coupon.stl` is cut from the real parts. It holds the 1.0 mm web between an
 MG90D tab hole and the case window (the tower ledge; the yoke's tilt-tab
 holes are the same geometry), and the cradle plate round an insert hole with
-the ribbon tie slot and strap groove. The keeper has the slot ribs, and the
+a solder-tail pocket, a ribbon tie slot and the strap groove. The keeper has the slot ribs, and the
 cap its counterbores. Check that:
 
 - the Ø1.6 drill and M2 tap go into the coupon's ledge hole cleanly;
 - an MG90D tab screwed down **by feel**, then a quarter turn more, does not
   split the web;
 - an M2 insert set with the iron does not bulge the plate;
-- a 2.5 mm tie passes both slots and lies below the plate face;
+- a 2.5 mm tie passes the slot and lies on the groove's floor, 2.3 mm below the
+  plate face;
 - the keeper ribs grip a cut-down horn arm;
 - the cap sits flat on a 6705ZZ.
 
@@ -311,8 +339,11 @@ gates.
     2. **Before the board goes on**, thread a 2.5 mm cable tie through the
        plate's two tie slots: in at one slot from the back, along the groove in
        the plate's **front** face, and out of the other slot. Leave it open at
-       the back. Check that the tie lies below the front face in its groove.
-    3. Fit the board **upside down** (J2 at the top, USB-C down), flat over the
+       the back. Check that the tie lies on the groove's floor, 2.3 mm below the
+       front face, or the socket tails press on it.
+    3. Check that no XIAO socket tail stands more than 2 mm out of the board's
+       back; snip those that do.
+    4. Fit the board **upside down** (J2 at the top, USB-C down), flat over the
        groove, with 2 × M2 × 5, driven from the front along each screw's axis
        through the Ø3.6 channels (1.3 mm hex key).
 11. **Ribbon**, as below. Then do the **hand sweep**: with the real 55 mm
@@ -333,20 +364,21 @@ gates.
 
 ### Ribbon and leads
 
-The 14-way IDC ribbon (1.0 mm pitch, 14 mm wide) has two free spans. The
+The 16-way IDC ribbon (1.0 mm pitch, 16 mm wide; 14-way and 14 mm on the
+integrated carrier) has two free spans. The
 lengths come from `design.py`'s chord table over the full sweep (pan ±90,
 tilt ±45), plus about 10 mm for bends.
 
 | Free span | From → to | Chord over the sweep | Leave |
 |---|---|---|---|
-| Tilt | where the ribbon leaves the cradle plate's bottom edge → the first tie on the yoke's shelf | 14.1–44.1 mm | **55 mm** |
-| Pan | the shelf's rear edge → over the post's top | 4.4–43.0 mm | **55 mm** |
+| Tilt | where the ribbon leaves the cradle plate's bottom edge → the first tie on the yoke's shelf | 12.3–43.6 mm | **55 mm** |
+| Pan | the shelf's rear edge → over the post's top | 4.5–43.1 mm | **55 mm** |
 
 1. **On the head.** Plug J2. The ribbon leaves the plug backward, turns down
    the back of the head, and lies flat on the cradle plate's back. Close the
    tie threaded in step 10 round it: the tie passes through the plate's two
-   slots, and on the front it lies in the groove under the board, above the
-   insert holes. From here to the plug the ribbon moves with the head and never
+   slots, and on the front it lies in the groove under the board, behind the
+   socket tails and above the insert holes. From here to the plug the ribbon moves with the head and never
    flexes. In the model this stretch is part of what tilts, so the yoke is cut
    clear of it.
 2. **Tilt span.** From under the cradle plate's bottom edge, a loose 55 mm
@@ -363,7 +395,7 @@ tilt ±45), plus about 10 mm for bends.
    carrier. The post now stands above the shelf. At ±90° the taut span's
    **centre line** passes over the cap, gutter and flange (in the gate)
    instead of round them. The ribbon still twists 90° along its length, and
-   the gate does not model its 14 mm width or the twisting edges. Check them
+   the gate does not model its 16 mm width or the twisting edges. Check them
    in the step 11 hand sweep.
 5. **Pan servo lead** is stationary. It leaves through the slot at the bottom
    of the tower's rear wall and is tied to the post's lower tie.
@@ -372,6 +404,10 @@ tilt ±45), plus about 10 mm for bends.
    left (upright side) lead follows the tilt servo's lead into the gutter.
    The right lead runs under the yoke's -Y arm, through the tie slot there,
    and along the flange to the shelf. Neither crosses the tilt joint.
+
+Closest approaches of the taut spans to other parts: 0.25 mm from the tilt
+span to the yoke at tilt +45°, and 0.38 mm from the pan span to the shelf. Both
+are a flexible ribbon pulled tighter than the 55 mm loops allow.
 
 Still not modelled: the slack shapes of the loops (40–50 mm of spare ribbon at
 the short-chord poses), and the pan span's width. Do the step 11 hand sweep
@@ -387,7 +423,7 @@ before closing up the robot.
   and flange (r 21.8), nor the +Y rear one past the gutter. From below, all
   four can be reached at any stage, so the tower can be bolted down or removed
   with the head assembled.
-- **Footprint:** the tower base covers x −35.5 to +20.4, y ±20.5 (the post's
+- **Footprint:** the tower base covers x −35.7 to +20.4, y ±20.5 (the post's
   tongue is at the rear, the M3 bosses Ø9 at the corners). The pan servo hangs 2.0 mm above the plate, so
   nothing passes through it unless you cut the service window below.
 - **Swept envelope:** everything that pans stays within **r 48 mm** of the pan

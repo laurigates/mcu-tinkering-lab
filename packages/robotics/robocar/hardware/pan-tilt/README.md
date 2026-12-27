@@ -18,7 +18,11 @@ runners-up. The five entries stay in `entries/` unchanged, as the record.
   against: MG90D and SG90 (TowerPro's A–F; the rest are marked as estimates),
   stock horns, and head 1 with its XIAO stack and the J2 ribbon keep-out. It
   also fixes the world frame (+X forward, +Z up, mm, chassis plate top at
-  z 0).
+  z 0). Its head is frozen as the entries had it, and is **not the board as
+  built**.
+- `common/head1.py`: the current head 1, which `print/` uses.
+  `tests/test_head1.py` (pre-commit hook `pan-tilt-head`) fails when it differs
+  from the committed head boards.
 - `common/check.py`: the clash sweep over pan ±90 × tilt ±45, by groups, with
   every `allow` excuse reported. It also runs the thinnest-wall gate
   (tools/enclosure's ray gate).
@@ -160,6 +164,10 @@ In short:
 channels, snapfit's `HORN_SLACK` (the keeper's float already does this) and
 per-part PA11, and wildcard's twin-bearing hub and fixed servo base. The
 reasons are in [`print/README.md`](print/README.md#grafts).
+
+**Refitted on 2026-12-25** to the current head board: the holes, the 2 × 8
+ribbon and the XIAO sockets' solder tails, which the cradle had been sitting on
+([what changed](print/README.md#refit-to-the-current-head-board-2026-12-25)).
 
 Result: zero clashes over pan ±90 × tilt ±45, with the eyebrows fitted and
 both ribbon spans modelled taut. There are two reported excuses: the keeper

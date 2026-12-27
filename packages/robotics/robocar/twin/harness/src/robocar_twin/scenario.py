@@ -31,6 +31,8 @@ EVENT_KINDS = (
     "console",
     "link",
     "flag",
+    "sound_event",
+    "alarm",
 )
 # Removed event kinds, with what to write instead (ADR-036 section 1).
 REMOVED_EVENT_KINDS = {
@@ -69,7 +71,24 @@ CONFIG_INT_KEYS = (
 # on unless a scenario turns it off: false boots after a panic, which is no sign
 # of a person and leaves the attended window closed (main/gemini_gate.c).
 CONFIG_BOOL_KEYS = ("head", "cliff", "attended_boot")
-CONFIG_KEYS = CONFIG_INT_KEYS + CONFIG_BOOL_KEYS
+# The `sound-events` flag of ADR-045, off | shadow | on; the twin's default is
+# shadow. A config key and not a `flag` event until the firmware has the flag.
+SOUND_MODES = ("off", "shadow", "on")
+CONFIG_KEYS = (*CONFIG_INT_KEYS, *CONFIG_BOOL_KEYS, "sound_events")
+# sound_class_name() in main/sound_event_core.c.
+SOUND_CLASSES = (
+    "crash",
+    "scream",
+    "crying",
+    "laughter",
+    "clapping",
+    "dog",
+    "thump",
+    "self",
+)
+ALARM_PATTERNS = ("t3", "t4")
+ALARM_BANDS = (3100, 520)
+DEFAULT_ALARM_PEAK_DB = 30
 MOTION_CALLS = ("stop", "drive", "track", "rotate")
 DEFAULT_PLANNER_PERIOD_MS = 15000
 DEFAULT_PROMPT_TOKENS = 1200
@@ -142,7 +161,7 @@ class Scenario:
     stories: list[str]
     seed: int
     duration_ms: int
-    config: dict[str, int | bool]
+    config: dict[str, int | bool | str]
     world: list[WorldEvent]
     planner_binding: str
     responses: list[InlineResponse] = field(default_factory=list)
@@ -282,7 +301,11 @@ def _picture(path: Path, value: object, where: str) -> dict[str, str]:
 
 
 def _event_fields(
-    path: Path, kind: str, spec: object, where: str, config: dict[str, int | bool]
+    path: Path,
+    kind: str,
+    spec: object,
+    where: str,
+    config: dict[str, int | bool | str],
 ) -> dict[str, Any]:
     if kind == "frame":
         d = _require_keys(path, spec, where, {"scene"}, {"pose", "jpeg"})
@@ -339,6 +362,41 @@ def _event_fields(
         d = _require_keys(path, spec, where, {"peak_db", "dur"}, set())
         return {
             "peak_db": _int(path, d["peak_db"], f"{where}.peak_db"),
+            "dur_ms": _ms(path, d["dur"], f"{where}.dur"),
+        }
+    if kind == "sound_event":
+        d = _require_keys(path, spec, where, {"class", "score", "dur"}, set())
+        if d["class"] not in SOUND_CLASSES:
+            raise _fail(
+                path,
+                f"{where}.class: expected one of {SOUND_CLASSES}, got {d['class']!r}",
+            )
+        score = _int(path, d["score"], f"{where}.score")
+        if not 0 <= score <= 1000:
+            raise _fail(path, f"{where}.score: must be in 0..1000 permille")
+        return {
+            "class": d["class"],
+            "score": score,
+            "dur_ms": _ms(path, d["dur"], f"{where}.dur"),
+        }
+    if kind == "alarm":
+        d = _require_keys(path, spec, where, {"pattern", "band", "dur"}, {"peak_db"})
+        if d["pattern"] not in ALARM_PATTERNS:
+            raise _fail(
+                path,
+                f"{where}.pattern: expected one of {ALARM_PATTERNS}, got {d['pattern']!r}",
+            )
+        band = _int(path, d["band"], f"{where}.band")
+        if band not in ALARM_BANDS:
+            raise _fail(
+                path, f"{where}.band: expected one of {ALARM_BANDS} Hz, got {band}"
+            )
+        return {
+            "pattern": d["pattern"],
+            "band": band,
+            "peak_db": _int(
+                path, d.get("peak_db", DEFAULT_ALARM_PEAK_DB), f"{where}.peak_db"
+            ),
             "dur_ms": _ms(path, d["dur"], f"{where}.dur"),
         }
     if kind == "speech":
@@ -459,7 +517,7 @@ def _parse_world(
     path: Path,
     raw: object,
     duration_ms: int,
-    config: dict[str, int | bool],
+    config: dict[str, int | bool | str],
     physics: bool = False,
 ) -> list[WorldEvent]:
     if not isinstance(raw, list) or not raw:
@@ -732,14 +790,20 @@ def load_scenario(path: str | Path) -> Scenario:
 
     config_raw = raw.get("config") or {}
     _require_keys(path, config_raw, "config", set(), set(CONFIG_KEYS))
-    config: dict[str, int | bool] = {
-        k: (
-            _bool(path, v, f"config.{k}")
-            if k in CONFIG_BOOL_KEYS
-            else _int(path, v, f"config.{k}")
-        )
-        for k, v in config_raw.items()
-    }
+    config: dict[str, int | bool | str] = {}
+    for k, v in config_raw.items():
+        if k in CONFIG_BOOL_KEYS:
+            config[k] = _bool(path, v, f"config.{k}")
+        elif k == "sound_events":
+            # Unquoted, YAML reads off and on as false and true.
+            v = {False: "off", True: "on"}.get(v, v) if isinstance(v, bool) else v
+            if v not in SOUND_MODES:
+                raise _fail(
+                    path, f"config.{k}: expected one of {SOUND_MODES}, got {v!r}"
+                )
+            config[k] = v
+        else:
+            config[k] = _int(path, v, f"config.{k}")
 
     plant = _parse_plant(path, raw.get("plant", "scripted"))
     world = _parse_world(

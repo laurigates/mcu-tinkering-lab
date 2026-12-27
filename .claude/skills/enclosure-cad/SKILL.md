@@ -16,7 +16,7 @@ closed **box** with lid. It reads the board, never a second copy of it.
 | Footprint positions, courtyards, mounting holes, board thickness | the committed `.kicad_pcb`, through the stdlib `kicad.sexpr` reader |
 | Part heights and pin depth under the board | a `kicad-cli pcb export step` of that board |
 | Heights of parts with no 3D model | the project's `hardware/enclosure/enclosure.toml` `[heights]`, each with a `source` |
-| Pieces, wall openings, lid windows, chassis tabs | `enclosure.toml` `[[pieces]]` |
+| Pieces, wall openings, lid windows, vents, chassis tabs | `enclosure.toml` `[[pieces]]` |
 
 ```sh
 just enclosure::test                 # pytest: synthetic pieces + the balancebot board (CI: test.yml Python Suites)
@@ -36,7 +36,17 @@ pins the values the cases were built with.
   blind pilot hole (M3 2.5 mm, M2 1.6 mm), `min_standoff` 4 mm of thread.
   Resin takes a thread; it does not take a heat-set insert.
 - The case bolts to the chassis through two floor tabs (M3 clearance), or
-  none: `mount = "none"` (robocar head 1, held by its cradle).
+  none: `mount = "none"` (a piece held some other way). The bolts are the
+  fewest 10 mm grid pitches apart that fit the case (`case.chassis_holes`,
+  ADR-035), and the east hole is slotted ±0.5 mm along the joint, so any grid
+  plate takes them: 110 mm on the balancebot, 120 robocar, 80 integrated.
+- `vents = [...]` on a piece names the parts that run hot. The box lid gets
+  3 mm slots with 2 mm ribs over each one's courtyard and 2 mm round it,
+  clear of the lip, the lid tabs and the lid windows (`case.vents`). `gen`
+  stops when less than 20 % of a named part's courtyard is open (parts
+  named earlier get their slots first, so put small ones first), or when the box has no cable
+  window to let air in, and `report.json` gives both open areas (`airflow`).
+  The areas are geometry, not a thermal result: see "Heat". The tray is open.
 - The box lid hangs four tabs inside the walls, two on each long side, and an
   M3 x 6 self-tapping screw goes through each wall into its tab from outside
   (`case.lid_tabs`, 2026-10-31, #903). Nothing in the base stands over the
@@ -54,6 +64,24 @@ pins the values the cases were built with.
   (`sides = { J22 = "east" }`); two windows less than `MIN_WALL` apart are
   joined; `window_below` under `[heights]` takes one below the board's top, for
   a plug thicker than its receptacle (USB-C).
+
+## Heat
+
+- **The case resin softens at about 50–65 °C.** JLC3DP's blog gives a heat
+  deflection temperature (0.45 MPa) of 50–60 °C for standard resin, 55–65
+  for ABS-like and 58–69 for its Black Resin; MJF PA12 is about 175 °C
+  (`docs/reference/jlc-blog/3dp-enclosure-mechanism.md` B7, C1; 9600's own
+  figure was not read). PLA printed at home is no better: it softens near
+  60 °C.
+- **"Hot but holdable" is already in that range.** The balancebot's DRV8825
+  heatsinks sit 2 mm under the lid (`lid_clearance`).
+- **Vent, then measure.** Name every part that dissipates about 0.4 W or
+  more, and a PTC fuse whose load comes near its hold current, which falls as
+  the case warms (the pack fuses; not robocar's F2 on the charger). With
+  the lid on and the robot at full load for 10 minutes, read the lid over the
+  hottest part. Over 45 °C, order the box in MJF PA12 instead (the fits are
+  the same in `cadstd` until a coupon says otherwise; 45 is a margin chosen
+  here, not a published limit).
 
 ## The gates `gen` enforces (it exits non-zero on any)
 
@@ -144,6 +172,14 @@ test that fails on the pre-fix code.
    contact**, so it accepts a 0 mm fit; a lid tab flush against a wall passed
    (#909 review). Clearances the print needs (`LIP_FIT`) are enforced in the
    geometry, not left to the gate.
+
+14. **The M2 pilot may close up in resin.** `cadstd`'s 1.6 mm is just over
+   JLC3DP's 1.5 mm minimum for a resin hole, and their case notes give about
+   0.3 mm of shrink (C3 in the JLC notes), so it can print near 1.3 mm: an M2
+   screw then splits the boss. A blind hole that small can also hold uncured
+   resin. None of the three cases uses M2 (all their boards have M3 holes).
+   Before one does, print the `sla` coupon (`just cadstd::coupon sla`, #1050),
+   and until then run a 1.6 mm drill through the pilot by hand.
 
 ## Renders (`enclosure.assembly` + `blender/render_assembly.py`)
 

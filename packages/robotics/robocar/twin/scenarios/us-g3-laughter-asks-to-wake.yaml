@@ -1,0 +1,29 @@
+# US-G3: laughter asks for the planner to be woken, once in two minutes, and
+# asks for nothing else.
+#
+# One window is not enough: laughter needs 2 of the last 3 (ADR-045 section 5).
+# That the planner then makes a request carrying the laughter clause, and only
+# inside the attended window, waits for the firmware wiring (ADR-045 step 2).
+id: us-g3-laughter-asks-to-wake
+stories: [US-G3]
+seed: 7
+duration: 200s
+config: {sound_events: "on"}
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: sofa}}
+  - {at: 0s, range: 120}
+  # Inside one 0.96 s window (19.2 s to 20.16 s): never two.
+  - {at: 19.3s, sound_event: {class: laughter, score: 900, dur: 500ms}}
+  - {at: 40s, sound_event: {class: laughter, score: 900, dur: 3s}}
+  - {at: 60s, sound_event: {class: laughter, score: 900, dur: 3s}}
+  - {at: 170s, sound_event: {class: laughter, score: 900, dur: 3s}}
+models:
+  planner: inline
+default: {status: 200, latency: 1s, call: stop}
+expect:
+  - sound_window: {verdict: listening, between: [19s, 21s], count: 1}
+  - sound_event: {class: laughter, acts: wake, between: [40s, 43s], count: 1}
+  - sound_event: {class: laughter, acts: wake, between: [170s, 173s], count: 1}
+  - sound_event: {count: 2}
+  - sound_state: {count: 0}

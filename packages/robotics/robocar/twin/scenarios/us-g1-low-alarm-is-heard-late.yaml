@@ -1,0 +1,29 @@
+# US-G1, where it does not hold yet: a 520 Hz smoke alarm (the low sounder for
+# bedrooms) is in the voice band, so each group can also sound like a person
+# calling him.
+#
+# The listener asks for a hands-free turn on the first pulse. The turn's start
+# cue mutes the microphone and its recording takes it, so the alarm detector
+# gets a gap and starts over. With a voice turn it is heard one or two groups late.
+# A Live session, the robot's default and not in the twin, can hold the
+# microphone for up to LIVE_SESSION_MAX_MS_DEFAULT (5 min), so the wiring in ADR-045
+# step 2 has to feed the detector during a turn too. This scenario then
+# changes to the 5 s of the story.
+id: us-g1-low-alarm-is-heard-late
+stories: [US-G1]
+seed: 7
+duration: 60s
+world:
+  - {at: 0s, link: {wifi: true, key: true}}
+  - {at: 0s, frame: {scene: bedroom}}
+  - {at: 0s, range: 120}
+  - {at: 20s, alarm: {pattern: t3, band: 520, dur: 30s}}
+models:
+  planner: inline
+  voice: inline
+default: {status: 200, latency: 1s, call: stop}
+voice_default: {status: 200, latency: 1s, reply: __IGNORE__}
+expect:
+  - vad: {verdict: triggered, between: [20s, 21s], count: 1}
+  - alarm: {edge: started, between: [20s, 25s], count: 0}
+  - alarm: {edge: started, pattern: t3, band: low, between: [25s, 40s], count: 1}
