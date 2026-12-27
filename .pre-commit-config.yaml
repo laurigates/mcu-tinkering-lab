@@ -204,6 +204,13 @@ repos:
         files: '(^|/)(test_[^/]*\.py|conftest\.py)$|^tools/gitenv\.py$'
         pass_filenames: false
 
+      - id: with-secrets-tests
+        name: with-secrets.sh reads fnox with the personal login and stops on a missing secret
+        entry: python3 -m unittest tools/test_with_secrets.py
+        language: system
+        files: '^tools/(test_)?with[-_]secrets\.(sh|py)$'
+        pass_filenames: false
+
       # Runs the check-credentials entry above against staged names (#1145).
       - id: check-credentials-tests
         name: check-credentials refuses credential files, not their templates
