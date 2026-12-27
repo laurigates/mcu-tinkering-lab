@@ -41,10 +41,10 @@ def test_shipped_cases_name_real_tools_and_notes():
     cases = mp.load_cases(mp.CASES.read_text(encoding="utf-8"))
     assert len({c.clip for c in cases}) == len(cases)
     for case in cases:
-        for call in case.calls:
+        for call in case.calls + (case.or_calls or []):
             name, _, note = call.removesuffix("+").partition(" ")
             assert name in mp.MEMORY_TOOLS
-            if name == "forget":
+            if name == "forget" or note:
                 assert 1 <= int(note) <= len(case.facts)
     assert any(not c.calls for c in cases)  # ordinary talk stores nothing
 
@@ -90,6 +90,19 @@ def test_judge(calls, said, wrong):
 def test_judge_one_or_more(calls, wrong):
     case = mp.Case(clip="c", text="t", calls=["remember+"])
     assert len(mp.judge(case, mp.Run(calls=calls))) == wrong
+
+
+def test_judge_takes_either_way_to_correct():
+    case = mp.Case(
+        clip="c", text="t", calls=["remember 2"], or_calls=["remember", "forget 2"]
+    )
+    for calls, wrong in [
+        (["remember 2"], 0),
+        (["forget 2", "remember"], 0),
+        (["forget 2"], 1),
+        (["remember"], 1),
+    ]:
+        assert len(mp.judge(case, mp.Run(calls=calls))) == wrong
 
 
 def run_against(messages_after_audio, robot, case=CASE):
@@ -148,7 +161,7 @@ def test_a_correction_runs_both_tools_and_waits_for_the_reply():
                         {
                             "id": "a",
                             "name": "remember",
-                            "args": {"about": "thing", "text": "V"},
+                            "args": {"about": "thing", "text": "V", "replaces": 2},
                         },
                         {"id": "b", "name": "forget", "args": {"id": 1}},
                     ]
@@ -161,10 +174,9 @@ def test_a_correction_runs_both_tools_and_waits_for_the_reply():
         robot,
     )
     assert run.error == ""
-    assert run.calls == ["remember", "forget 1"] and run.stored == ["thing: V"]
+    assert run.calls == ["remember 2", "forget 1"] and run.stored == ["thing: V"]
     assert robot.heard == [True, True]
     assert robot.told == CASE.facts
-    assert mp.judge(CASE, run) == []
     answers = received[-1]["tool_response"]["functionResponses"]
     assert [a["id"] for a in answers] == ["a", "b"]
     assert answers[0]["response"] == {"result": "did remember"}

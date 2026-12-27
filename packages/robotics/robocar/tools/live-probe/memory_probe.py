@@ -50,6 +50,7 @@ class Case:
     calls: list[str]
     facts: list[tuple[str, str]] = field(default_factory=list)
     says: list[str] = field(default_factory=list)
+    or_calls: list[str] | None = None  # another set of calls that is as good
 
 
 def load_cases(text: str) -> list[Case]:
@@ -60,6 +61,7 @@ def load_cases(text: str) -> list[Case]:
             calls=c["calls"],
             facts=[(about, fact) for about, fact in c.get("facts", [])],
             says=c.get("says", []),
+            or_calls=c.get("or_calls"),
         )
         for c in json.loads(text)
     ]
@@ -107,7 +109,11 @@ class Robot:
         flag = "1" if heard else "0"
         if name == "remember":
             return self._ask(
-                "remember", flag, str(args.get("about", "")), str(args.get("text", ""))
+                "remember",
+                flag,
+                str(args.get("about", "")),
+                str(args.get("text", "")),
+                str(args.get("replaces", 0)),
             )
         if name == "forget":
             return self._ask("forget", flag, str(args.get("id", 0)))
@@ -119,7 +125,9 @@ class Robot:
 
 @dataclass
 class Run:
-    calls: list[str] = field(default_factory=list)  # memory tools: "forget 2"
+    calls: list[str] = field(
+        default_factory=list
+    )  # memory tools: "forget 2", "remember 2"
     stored: list[str] = field(default_factory=list)
     other_calls: list[str] = field(default_factory=list)
     heard: str = ""
@@ -127,19 +135,25 @@ class Run:
     error: str = ""
 
 
+def calls_match(want: list[str] | None, got: list[str]) -> bool:
+    """In any order. "remember+" is one or more: two facts may be two notes."""
+    if want is None:
+        return False
+    many = {c.removesuffix("+") for c in want if c.endswith("+")}
+    expected = sorted(c.removesuffix("+") for c in want)
+    left = sorted(got)
+    for call in many:
+        while left.count(call) > expected.count(call):
+            left.remove(call)
+    return left == expected
+
+
 def judge(case: Case, run: Run) -> list[str]:
     """What is wrong with the run; empty when it matches its case."""
     if run.error:
         return [run.error]
     wrong = []
-    # "remember+" is one or more: two facts in a sentence may be two notes.
-    many = {c.removesuffix("+") for c in case.calls if c.endswith("+")}
-    want = sorted(c.removesuffix("+") for c in case.calls)
-    got = sorted(run.calls)
-    for call in many:
-        while got.count(call) > want.count(call):
-            got.remove(call)
-    if got != want:
+    if not any(calls_match(want, run.calls) for want in (case.calls, case.or_calls)):
         wrong.append(
             f"called {run.calls or 'nothing'}, expected {case.calls or 'nothing'}"
         )
@@ -174,8 +188,8 @@ async def answer_calls(ws: Any, calls: list[dict], robot: Robot, run: Run) -> No
             run.other_calls.append(c["name"])
             answer["scheduling"] = "SILENT"
         else:
-            suffix = f" {args.get('id')}" if c["name"] == "forget" else ""
-            run.calls.append(c["name"] + suffix)
+            note = args.get("id" if c["name"] == "forget" else "replaces")
+            run.calls.append(f"{c['name']} {note}" if note else c["name"])
             if c["name"] == "remember":
                 run.stored.append(f"{args.get('about')}: {args.get('text')}")
         answer["response"] = {"result": text or "ok"}
@@ -296,6 +310,8 @@ def main(argv: list[str] | None = None) -> int:
                 f"{'FAIL' if wrong else 'ok  '} {case.clip} #{n + 1}: {'; '.join(wrong)}"
             )
             print(f"       heard {run.heard.strip()!r}, said {run.said.strip()!r}")
+            if run.calls:
+                print(f"       called {run.calls}, stored {run.stored}")
             report.append({"case": case.clip, "wrong": wrong, **asdict(run)})
     args.out_dir.mkdir(parents=True, exist_ok=True)
     (args.out_dir / "memory-report.json").write_text(

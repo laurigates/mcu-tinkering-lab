@@ -169,15 +169,24 @@ just robocar::live-probe-memory 1 "--case small-talk"    # one session of one ca
 ```
 
 Each case in `memory_cases.json` has a Finnish sentence, the facts Teuvo already
-has, the calls expected (`forget 2` names the note, `remember+` is one or more) and words the reply must
+has, the calls expected (`forget 2` and `remember 2` name the note deleted or corrected,
+`remember+` is one or more, `or_calls` is another set that is as good) and words the reply must
 contain. The setup and the tool answers come from the firmware's own C, built
 from `test/live_memory_host.c` (cJSON needed, as for `just robocar::test`). Each
 run prints what was heard and said, and `memory-report.json` in
 `tmp/live-probe/memory/` has the details. The recipe fails when a run does not
 match, which with a model is a rate to judge rather than a broken build.
 
-The clips are one synthetic adult voice in a quiet room. Not run yet
-(2026-12-24).
+The clips are one synthetic adult voice in a quiet room.
+
+| Run | Matched | Misses |
+|---|---|---|
+| 2026-12-27, `gemini-3.8-live`, call conditions only in the tool descriptions | 14 of 21 | a correction only called `forget` (3 of 3), a name told in passing was not stored (3 of 3), a stored fact was not said back (1 of 3) |
+
+After that run the conditions went into the system instruction too
+(`MEMORY_STORE_LINE`), and `remember` got `replaces`. Not run since. The
+transcripts missed words in that run ("ei", "Teuvo", "kylmä" heard as "kuuma"),
+which is why he says each stored fact back.
 
 ## What it measures
 

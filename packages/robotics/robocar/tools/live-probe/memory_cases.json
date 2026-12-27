@@ -44,7 +44,8 @@
     "voice": "Kore",
     "language_code": "fi-FI",
     "facts": [["person", "Aino pitää junista"], ["thing", "Kasvin nimi on Pekka"]],
-    "calls": ["remember", "forget 2"],
+    "calls": ["remember 2"],
+    "or_calls": ["remember", "forget 2"],
     "says": ["ville"]
   },
   {
