@@ -166,7 +166,7 @@ typedef struct {
     /** args.direction, args.question or args.text when a string, else "". */
     char arg[LIVE_PROTO_TOOL_ARG_MAX];
     char about[LIVE_PROTO_TOOL_ABOUT_MAX]; /**< args.about, else "" */
-    uint16_t note_id;                      /**< args.id, else 0 */
+    uint16_t note_id;                      /**< args.id or args.replaces, else 0 */
 } live_tool_call_t;
 
 /** What one server message said. Zeroed by the parser before it fills it.

@@ -128,6 +128,40 @@ memory_err_t memory_core_tell(memory_t *m, memory_about_t about, const char *tex
     return MEMORY_OK;
 }
 
+memory_err_t memory_core_correct(memory_t *m, uint16_t id, memory_about_t about, const char *text,
+                                 quest_time_t now, memory_told_t *told)
+{
+    if (m == NULL || (unsigned)about >= MEMORY_ABOUT_COUNT) {
+        return MEMORY_ERR_ARG;
+    }
+    char clean[MEMORY_TEXT_MAX + 1];
+    if (quest_log_clean_text(text, clean, sizeof(clean)) == 0) {
+        return MEMORY_ERR_ARG;
+    }
+    const int at = fact_index(m, id);
+    if (at < 0) {
+        return MEMORY_ERR_NOT_FOUND;
+    }
+    for (size_t i = 0; i < m->fact_count; i++) {
+        if ((int)i != at &&
+            dialogue_style_similarity(m->facts[i].text, clean) >= MEMORY_REPEAT_PCT) {
+            delete_fact_at(m, (size_t)at);
+            return memory_core_tell(m, about, clean, now, told);
+        }
+    }
+    memory_fact_t f = m->facts[at];
+    f.about = about;
+    f.told_at = now;
+    f.last_told_at = now;
+    snprintf(f.text, sizeof(f.text), "%s", clean);
+    remove_fact_at(m, (size_t)at);
+    (void)append_fact(m, &f); /* one was just removed, so there is room */
+    if (told != NULL) {
+        *told = (memory_told_t){.id = id, .refreshed = true};
+    }
+    return MEMORY_OK;
+}
+
 memory_err_t memory_core_forget(memory_t *m, uint16_t id)
 {
     const int i = fact_index(m, id);

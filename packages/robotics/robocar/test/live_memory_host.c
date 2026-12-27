@@ -40,10 +40,18 @@ static void print_setup(void)
     char *text =
         live_proto_build_instruction(p->name, p->text_brief, p->tts_style, p->language_code);
     text = voice_history_append(text, clause);
+    text = voice_history_append(text, MEMORY_STORE_LINE);
     char *setup = live_proto_build_setup(LIVE_PROTO_MODEL, p->voice, text, true, true);
     puts(setup ? setup : "");
     free(setup);
     free(text);
+}
+
+/** As live_proto.c: 0 for anything that is not a note's number. */
+static uint16_t note_number(const char *s)
+{
+    const unsigned long id = strtoul(s, NULL, 10);
+    return id <= UINT16_MAX ? (uint16_t)id : 0;
 }
 
 int main(void)
@@ -53,8 +61,8 @@ int main(void)
     memory_core_init(&s_mem);
     while (fgets(line, sizeof(line), stdin)) {
         line[strcspn(line, "\n")] = '\0';
-        char *f[4] = {line, "", "", ""};
-        for (int i = 1; i < 4; i++) {
+        char *f[5] = {line, "", "", "", ""};
+        for (int i = 1; i < 5; i++) {
             char *tab = strchr(f[i - 1], '\t');
             if (!tab) {
                 break;
@@ -72,13 +80,12 @@ int main(void)
         } else if (strcmp(f[0], "setup") == 0) {
             print_setup();
         } else if (strcmp(f[0], "remember") == 0) {
-            memory_voice_remember(&s_mem, &s_session, f[2], f[3], strcmp(f[1], "1") == 0, now(),
-                                  result, sizeof(result));
+            memory_voice_remember(&s_mem, &s_session, f[2], f[3], note_number(f[4]),
+                                  strcmp(f[1], "1") == 0, now(), result, sizeof(result));
             puts(result);
         } else if (strcmp(f[0], "forget") == 0) {
-            const unsigned long id = strtoul(f[2], NULL, 10);
-            memory_voice_forget(&s_mem, &s_session, id <= UINT16_MAX ? (uint16_t)id : 0,
-                                strcmp(f[1], "1") == 0, result, sizeof(result));
+            memory_voice_forget(&s_mem, &s_session, note_number(f[2]), strcmp(f[1], "1") == 0,
+                                result, sizeof(result));
             puts(result);
         } else {
             fprintf(stderr, "unknown command: %s\n", f[0]);

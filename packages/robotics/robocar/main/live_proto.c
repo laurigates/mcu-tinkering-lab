@@ -43,18 +43,22 @@ static const char k_remember_description[] =
     "it in later conversations: a name, what someone likes, where something is, how they want "
     "you to behave. Use it when someone asks you to remember something, or tells you something "
     "clearly worth knowing another day. Do not use it for small talk, for what you see, guess "
-    "or say yourself, or for anything about health, money, passwords or quarrels. If the fact "
-    "corrects one of your notes, also call 'forget' with that note's number. Afterwards say "
-    "back in a few words what you stored.";
+    "or say yourself, or for anything about health, money, passwords or quarrels. Call it as "
+    "soon as you are told, before you answer. If the fact corrects one of your notes, give that "
+    "note's number as 'replaces'. Afterwards say the stored fact back aloud, with its names.";
 static const char k_remember_about[] =
     "What the fact is about: a person, a thing, a place, or 'self' for how you should behave.";
 static const char k_remember_text[] =
     "The fact as one short sentence in the speaker's own language, at most 20 words, naming "
     "who or what it is about, such as 'Kasvin nimi on Pekka'. Never 'I' or 'you': if you do "
     "not know the speaker's name, ask for it first.";
+static const char k_remember_replaces[] =
+    "Only when the fact corrects one of your notes: that note's number, such as 12 for the "
+    "note marked #12. Leave it out for a new fact.";
 static const char k_forget_description[] =
-    "Delete one of your notes for good. Use it when someone asks you to forget something, or "
-    "when they correct a note. Afterwards say in a few words what you forgot.";
+    "Delete one of your notes for good. Use it only when someone asks you to forget something. "
+    "To correct a note, call 'remember' with 'replaces' instead. Afterwards say aloud which "
+    "fact you forgot.";
 static const char k_forget_id[] = "The note's number: 12 for the note marked #12.";
 /* memory_core.c's names; test_live_proto.c holds them equal. */
 static const char *const k_about_values[] = {"person", "thing", "place", "self"};
@@ -68,9 +72,9 @@ static cJSON *add_decl(cJSON *decls, const char *name, const char *description)
     return d;
 }
 
-/** One required parameter, optionally an enum. */
+/** One parameter, optionally an enum. */
 static void add_param(cJSON *decl, const char *key, const char *type, const char *description,
-                      const char *const *values, int n_values)
+                      const char *const *values, int n_values, bool required)
 {
     cJSON *params = cJSON_GetObjectItemCaseSensitive(decl, "parameters");
     if (params == NULL) {
@@ -86,8 +90,10 @@ static void add_param(cJSON *decl, const char *key, const char *type, const char
         cJSON_AddStringToObject(p, "format", "enum");
         cJSON_AddItemToObject(p, "enum", cJSON_CreateStringArray(values, n_values));
     }
-    cJSON_AddItemToArray(cJSON_GetObjectItemCaseSensitive(params, "required"),
-                         cJSON_CreateString(key));
+    if (required) {
+        cJSON_AddItemToArray(cJSON_GetObjectItemCaseSensitive(params, "required"),
+                             cJSON_CreateString(key));
+    }
 }
 
 /* The persona lines are the probe's (live_probe.py extract_persona()). */
@@ -190,18 +196,19 @@ char *live_proto_build_setup(const char *model, const char *voice, const char *i
     if (body_tools) {
         cJSON *look = add_decl(decls, "look", k_look_description);
         add_param(look, "direction", "STRING", k_look_direction, k_look_values,
-                  (int)(sizeof(k_look_values) / sizeof(k_look_values[0])));
+                  (int)(sizeof(k_look_values) / sizeof(k_look_values[0])), true);
         add_decl(decls, "stop", k_stop_description);
         cJSON *describe = add_decl(decls, "describe_view", k_describe_description);
-        add_param(describe, "question", "STRING", k_describe_question, NULL, 0);
+        add_param(describe, "question", "STRING", k_describe_question, NULL, 0, true);
     }
     if (memory_tools) {
         cJSON *remember = add_decl(decls, "remember", k_remember_description);
         add_param(remember, "about", "STRING", k_remember_about, k_about_values,
-                  (int)(sizeof(k_about_values) / sizeof(k_about_values[0])));
-        add_param(remember, "text", "STRING", k_remember_text, NULL, 0);
+                  (int)(sizeof(k_about_values) / sizeof(k_about_values[0])), true);
+        add_param(remember, "text", "STRING", k_remember_text, NULL, 0, true);
+        add_param(remember, "replaces", "INTEGER", k_remember_replaces, NULL, 0, false);
         cJSON *forget = add_decl(decls, "forget", k_forget_description);
-        add_param(forget, "id", "INTEGER", k_forget_id, NULL, 0);
+        add_param(forget, "id", "INTEGER", k_forget_id, NULL, 0, true);
     }
     cJSON_AddItemToArray(tools, tool);
 
@@ -395,7 +402,8 @@ static void parse_tool_call(const cJSON *fc, live_tool_call_t *out)
     }
     copy_text(out->arg, sizeof(out->arg), arg);
     copy_text(out->about, sizeof(out->about), string_field(args, "about"));
-    const uint32_t note_id = uint_field(args, "id");
+    const cJSON *id = cJSON_GetObjectItemCaseSensitive(args, "id");
+    const uint32_t note_id = uint_field(args, id ? "id" : "replaces");
     out->note_id = note_id <= UINT16_MAX ? (uint16_t)note_id : 0;
 }
 

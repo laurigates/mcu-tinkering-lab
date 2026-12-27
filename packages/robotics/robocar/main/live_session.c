@@ -538,8 +538,8 @@ static bool run_tool(const live_tool_call_t *call, char *result, size_t cap)
     } else if (LIVE_BODY_TOOLS && strcmp(call->name, LIVE_TOOL_DESCRIBE) == 0) {
         tool_describe(call->arg, result, cap);
     } else if (s_memory_tools && strcmp(call->name, LIVE_TOOL_REMEMBER) == 0) {
-        memory_store_voice_remember(&s_memory, call->about, call->arg, wait_for_transcript(),
-                                    result, cap);
+        memory_store_voice_remember(&s_memory, call->about, call->arg, call->note_id,
+                                    wait_for_transcript(), result, cap);
     } else if (s_memory_tools && strcmp(call->name, LIVE_TOOL_FORGET) == 0) {
         memory_store_voice_forget(&s_memory, call->note_id, wait_for_transcript(), result, cap);
     } else {
@@ -612,7 +612,9 @@ static char *build_setup(void)
     static EXT_RAM_BSS_ATTR char memory[MEMORY_CLAUSE_MAX]; /* voice-turn task only */
     memset(&s_memory, 0, sizeof(s_memory));
     s_memory_tools = memory_store_voice_clause(&s_memory, memory, sizeof(memory));
-    instruction = voice_history_append(instruction, s_memory_tools ? memory : MEMORY_NO_STORE_LINE);
+    instruction = voice_history_append(instruction, memory);
+    instruction = voice_history_append(instruction,
+                                       s_memory_tools ? MEMORY_STORE_LINE : MEMORY_NO_STORE_LINE);
     ESP_LOGI(TAG, "setup carries %u told fact(s), %u B%s", (unsigned)s_memory.known_count,
              (unsigned)strlen(memory), s_memory_tools ? "" : " (memory off or not mounted)");
     /* CONFIG_ROBOCAR_MODEL_LIVE, or the `model-live` flag (model_select.h). */

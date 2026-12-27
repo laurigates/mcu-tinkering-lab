@@ -126,7 +126,13 @@ static void the_last_note_may_use_the_whole_buffer(void)
 
 static memory_voice_did_t remember(const char *about, const char *text)
 {
-    return memory_voice_remember(&s_mem, &s_session, about, text, true, at(10), s_out,
+    return memory_voice_remember(&s_mem, &s_session, about, text, 0, true, at(10), s_out,
+                                 sizeof(s_out));
+}
+
+static memory_voice_did_t correct(uint16_t id, const char *about, const char *text)
+{
+    return memory_voice_remember(&s_mem, &s_session, about, text, id, true, at(20), s_out,
                                  sizeof(s_out));
 }
 
@@ -141,7 +147,7 @@ static void a_fact_is_stored_and_the_answer_quotes_it(void)
     ASSERT(did.changed && did.id == 1 && did.evicted_id == 0);
     ASSERT(memory_core_find(&s_mem, 1)->about == MEMORY_ABOUT_THING);
     ASSERT(strstr(s_out, "note #1: \"Kasvin nimi on Pekka\"") != NULL);
-    ASSERT(strstr(s_out, "Say it back") != NULL);
+    ASSERT(strstr(s_out, "say this fact back") != NULL);
 }
 
 static void the_fourth_fact_of_a_session_is_refused(void)
@@ -160,7 +166,7 @@ static void a_session_that_heard_nothing_changes_nothing(void)
 {
     tell(MEMORY_ABOUT_THING, "one");
     memory_voice_clause(&s_mem, &s_session, s_out, sizeof(s_out));
-    ASSERT(!memory_voice_remember(&s_mem, &s_session, "thing", "two", false, at(0), s_out,
+    ASSERT(!memory_voice_remember(&s_mem, &s_session, "thing", "two", 0, false, at(0), s_out,
                                   sizeof(s_out))
                 .changed);
     ASSERT(!memory_voice_forget(&s_mem, &s_session, 1, false, s_out, sizeof(s_out)).changed);
@@ -177,8 +183,9 @@ static void bad_arguments_store_nothing(void)
 
 static void memory_switched_off_mid_session_is_said(void)
 {
-    ASSERT(!memory_voice_remember(NULL, &s_session, "thing", "x", true, at(0), s_out, sizeof(s_out))
-                .changed);
+    ASSERT(
+        !memory_voice_remember(NULL, &s_session, "thing", "x", 0, true, at(0), s_out, sizeof(s_out))
+             .changed);
     ASSERT(strstr(s_out, "not available") != NULL);
     ASSERT(!memory_voice_forget(NULL, &s_session, 1, true, s_out, sizeof(s_out)).changed);
 }
@@ -259,6 +266,40 @@ static void a_correction_may_forget_first_at_the_cap(void)
     ASSERT(!remember("thing", "four").changed);
 }
 
+static void replaces_rewrites_the_note_in_one_call(void)
+{
+    tell(MEMORY_ABOUT_THING, "Kasvin nimi on Pekka");
+    memory_voice_clause(&s_mem, &s_session, s_out, sizeof(s_out));
+    const memory_voice_did_t did = correct(1, "thing", "Kasvin nimi on Ville");
+    ASSERT(did.changed && did.id == 1 && did.evicted_id == 0);
+    ASSERT(strstr(s_out, "Corrected note #1: \"Kasvin nimi on Ville\"") != NULL);
+    ASSERT(s_mem.fact_count == 1 && s_session.stored == 0);
+    ASSERT(!forget(1).changed); /* a model that forgets the old one as well */
+    ASSERT(s_mem.fact_count == 1);
+}
+
+static void a_correction_works_at_the_cap_and_a_bad_one_changes_nothing(void)
+{
+    tell(MEMORY_ABOUT_THING, "Kasvin nimi on Pekka");
+    memory_voice_clause(&s_mem, &s_session, s_out, sizeof(s_out));
+    remember("thing", "one");
+    remember("thing", "two");
+    remember("thing", "three");
+    ASSERT(!correct(1, "thing", " ").changed);
+    ASSERT(strstr(memory_core_find(&s_mem, 1)->text, "Pekka") != NULL);
+    ASSERT(correct(1, "thing", "Kasvin nimi on Ville").changed);
+    ASSERT(s_mem.fact_count == 4);
+}
+
+/* A number the session was not shown is a guess: that note stays. */
+static void replaces_of_an_unknown_note_stores_a_new_fact(void)
+{
+    tell(MEMORY_ABOUT_THING, "Kasvin nimi on Pekka");
+    ASSERT(correct(1, "thing", "Auton nimi on Ville").id == 2);
+    ASSERT(correct(9, "thing", "Kissan nimi on Miisu").id == 3);
+    ASSERT(s_mem.fact_count == 3 && s_session.stored == 2);
+}
+
 /* The clause left a note out, so its number is unknown to the session. */
 static void a_note_left_out_of_the_clause_cannot_be_forgotten(void)
 {
@@ -307,6 +348,9 @@ int main(void)
     RUN(memory_switched_off_mid_session_is_said);
     RUN(forget_takes_only_a_note_the_model_was_shown);
     RUN(a_correction_stores_the_new_and_forgets_the_old);
+    RUN(replaces_rewrites_the_note_in_one_call);
+    RUN(a_correction_works_at_the_cap_and_a_bad_one_changes_nothing);
+    RUN(replaces_of_an_unknown_note_stores_a_new_fact);
     RUN(a_correction_of_the_spelling_survives_its_forget);
     RUN(a_correction_that_was_not_stored_keeps_the_old_note);
     RUN(a_retry_that_is_stored_lets_the_old_note_go);

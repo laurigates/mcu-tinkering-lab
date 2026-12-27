@@ -111,15 +111,17 @@ static bool refused(const memory_t *m, bool heard, char *result, size_t cap)
 }
 
 memory_voice_did_t memory_voice_remember(memory_t *m, memory_session_t *session, const char *about,
-                                         const char *text, bool heard, quest_time_t now,
-                                         char *result, size_t cap)
+                                         const char *text, uint16_t replaces, bool heard,
+                                         quest_time_t now, char *result, size_t cap)
 {
     memory_voice_did_t did = {0};
     session->store_refused = true; /* until it is stored, below */
     if (refused(m, heard, result, cap)) {
         return did;
     }
-    if (session->stored >= MEMORY_STORES_PER_SESSION) {
+    const bool corrects =
+        known_index(session, replaces) < KNOWN_MAX && memory_core_find(m, replaces) != NULL;
+    if (!corrects && session->stored >= MEMORY_STORES_PER_SESSION) {
         snprintf(result, cap,
                  "Not stored: you have already stored %d facts in this conversation, which is the "
                  "most you can. Ask them to tell you another time.",
@@ -127,9 +129,10 @@ memory_voice_did_t memory_voice_remember(memory_t *m, memory_session_t *session,
         return did;
     }
     memory_about_t kind;
-    memory_told_t told;
+    memory_told_t told = {0};
     if (!memory_about_from_name(about, &kind) ||
-        memory_core_tell(m, kind, text, now, &told) != MEMORY_OK) {
+        (corrects ? memory_core_correct(m, replaces, kind, text, now, &told)
+                  : memory_core_tell(m, kind, text, now, &told)) != MEMORY_OK) {
         snprintf(result, cap,
                  "Not stored: 'about' must be person, thing, place or self, and 'text' a "
                  "sentence.");
@@ -141,9 +144,13 @@ memory_voice_did_t memory_voice_remember(memory_t *m, memory_session_t *session,
     session->stored += told.refreshed ? 0u : 1u;
     session->store_refused = false;
     note_known(session, told.id, true);
-    snprintf(result, cap, "%s note #%u: \"%s\". Say it back in a few words.",
-             told.refreshed ? "You already had this as" : "Stored as", (unsigned)told.id,
-             memory_core_find(m, told.id)->text);
+    const char *what = corrects         ? "Corrected"
+                       : told.refreshed ? "You already had this as"
+                                        : "Stored as";
+    snprintf(result, cap,
+             "%s note #%u: \"%s\". Now say this fact back aloud, with its names, so that they "
+             "hear whether you got it right.",
+             what, (unsigned)told.id, memory_core_find(m, told.id)->text);
     return did;
 }
 
@@ -176,7 +183,9 @@ memory_voice_did_t memory_voice_forget(memory_t *m, memory_session_t *session, u
         return did;
     }
     /* Before the deletion, which clears the text. */
-    snprintf(result, cap, "Forgot note #%u: \"%s\". Say in a few words what you forgot.",
+    snprintf(result, cap,
+             "Forgot note #%u: \"%s\". If they also told you what is right instead, store that "
+             "now with 'remember'. Then say aloud which fact you forgot, with its names.",
              (unsigned)id, f->text);
     did.changed = memory_core_forget(m, id) == MEMORY_OK;
     did.id = id;

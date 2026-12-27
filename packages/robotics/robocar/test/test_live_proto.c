@@ -286,6 +286,8 @@ static void test_setup_with_memory_tools_declares_remember_and_forget(void)
     }
     ASSERT(PATH(remember, "parameters", "properties", "text") != NULL);
     ASSERT(cJSON_GetArraySize(PATH(remember, "parameters", "required")) == 2);
+    /* Declared, and not required: a new fact replaces nothing. */
+    ASSERT(PATH(remember, "parameters", "properties", "replaces") != NULL);
     ASSERT(strcmp(cJSON_GetStringValue(PATH(forget, "parameters", "properties", "id", "type")),
                   "INTEGER") == 0);
     cJSON_Delete(root);
@@ -299,9 +301,12 @@ static void test_parse_several_calls_with_memory_arguments(void)
                  "{\"id\":\"a\",\"name\":\"remember\",\"args\":{\"about\":\"thing\","
                  "\"text\":\"Kasvin nimi on Ville\"}},"
                  "{\"id\":\"b\",\"name\":\"forget\",\"args\":{\"id\":12}},"
-                 "{\"id\":\"c\",\"name\":\"forget\",\"args\":{\"id\":65537}}]}}",
+                 "{\"id\":\"c\",\"name\":\"forget\",\"args\":{\"id\":65537}},"
+                 "{\"id\":\"d\",\"name\":\"remember\",\"args\":{\"about\":\"thing\","
+                 "\"text\":\"V\",\"replaces\":7}}]}}",
                  &m, NULL) == 0);
-    ASSERT(m.tool_count == 3 && m.tools_dropped == 0);
+    ASSERT(m.tool_count == 4 && m.tools_dropped == 0);
+    ASSERT(m.tools[3].note_id == 7);
     ASSERT(strcmp(m.tools[0].about, "thing") == 0);
     ASSERT(strcmp(m.tools[0].arg, "Kasvin nimi on Ville") == 0);
     ASSERT(m.tools[0].note_id == 0);

@@ -158,7 +158,7 @@ None of this survives a reboot: the rings are `.bss`. Persisting them is worth d
 
 Look and stop goals are written through `goal_state_write()` with a 20 s TTL, and for those 20 s the planner does not write its own (`attention_planner_may_steer()`), so the next cycle does not undo what the person asked for. The planner's own STOP on a failure still goes through, and the reflexes outrank both. `voice` shows `planner goals written|held by a Live goal` on the attention line. Pinned by `test_live_tools_core.c`, cases in `test_attention_core.c`, `test_live_proto.c`, `test_live_session_core.c`, `test_gemini_request.c` and `test_gemini_parse.c`.
 
-**Memory tools in a Live session** ([memory.md](memory.md#in-a-conversation), ADR-047 step 3). `remember` and `forget` edit what people told Teuvo, and the setup carries those facts. The model can make several calls in one message (a correction is one of each), so `live_proto.c` reads up to 8 and `live_session.c` answers them in one `tool_response`; a blocking call without an answer leaves the model waiting.
+**Memory tools in a Live session** ([memory.md](memory.md#in-a-conversation), ADR-047 step 3). `remember` and `forget` edit what people told Teuvo, and the setup carries those facts. The model can make several calls in one message, so `live_proto.c` reads up to 8 and `live_session.c` answers them in one `tool_response`; a blocking call without an answer leaves the model waiting.
 
 ### Sound clips
 

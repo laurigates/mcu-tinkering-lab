@@ -151,11 +151,11 @@ bool memory_store_voice_clause(memory_session_t *session, char *out, size_t cap)
 }
 
 void memory_store_voice_remember(memory_session_t *session, const char *about, const char *text,
-                                 bool heard, char *result, size_t cap)
+                                 uint16_t replaces, bool heard, char *result, size_t cap)
 {
     memory_t *m = lock_if_enabled();
-    const memory_voice_did_t did =
-        memory_voice_remember(m, session, about, text, heard, wall_clock_now(), result, cap);
+    const memory_voice_did_t did = memory_voice_remember(m, session, about, text, replaces, heard,
+                                                         wall_clock_now(), result, cap);
     if (m != NULL) {
         memory_store_unlock(did.changed);
     }

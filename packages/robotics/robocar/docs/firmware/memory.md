@@ -14,15 +14,19 @@ broker yet (step 4).
 - **The clause** (`memory_voice_clause()`) is part of the Live setup: `self` facts first, then the rest, most
   recently told first, whole lines up to 1 kB, then how many were left out. It
   labels them as notes that may be wrong and that do not say who is present.
-- **`remember(about, text)`** and **`forget(id)`** are declared in the Live setup
+- **`remember(about, text, replaces)`** and **`forget(id)`** are declared in the Live setup
   when memory is on and its file is mounted. Both block, and the answer carries
   the text so that Teuvo says it back and a mishearing is heard at once.
 - **Refused:** a call in a session with no input transcript (it waits 1.5 s for
   one), a 4th new fact in one session, and `forget` for a note that session was
   not shown. Use `memory forget <id>` for those.
-- **A correction** is a `remember` and a `forget`. Until the person speaks again,
-  `forget` keeps a note that `remember` just wrote, and every note after a
+- **A correction** is a `remember` with the wrong note's number in `replaces`: the
+  note is rewritten under that number. If the model calls `forget` as well, then
+  until the person speaks again it keeps a note that `remember` just wrote, and every note after a
   `remember` that stored nothing. A forgotten note makes room for a new fact.
+- **When to call** is said in the system instruction (`MEMORY_STORE_LINE`) as well
+  as in the tool descriptions. The descriptions alone were not enough in a live
+  run (2026-12-27).
 - **Without the tools** (the old voice turn, or memory off) the instruction says
   that he cannot store anything, so he does not promise it.
 - The rules are in `memory_voice_core.c`; `memory_store_voice_*()` adds the lock

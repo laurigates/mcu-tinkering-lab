@@ -4,7 +4,7 @@
 remembered about people, 2026-12-22)
 **Date**: 2026-12-22
 **Confidence**: 5/10 (design only. The caps and expiry times are guesses, and
-`remember` has not been tried with a live model yet)
+the first live run of `remember` matched 14 of 21 cases)
 **Extends**: [ADR-039](ADR-039-teuvo-quest-log.md) (moves §6's `remember` out
 of the quest log), [ADR-043](ADR-043-robocar-attention-state.md) (the Live
 setup snapshot)
@@ -312,14 +312,21 @@ What the text above left open or had differently:
 - **A conversation that cannot store says so.** The old voice turn, and a Live
   session with memory off, are told to refuse a "remember this" instead of
   promising it.
-- **A correction is two calls**, `remember` and `forget`, often in one message.
-  The firmware used to read only the first call of a message and would have left
-  the model waiting for the other. Up to 8 calls are now answered together.
-- **A correction cannot lose both versions.** Until the person speaks again,
-  `forget` is refused for a note that `remember` just wrote (a changed capital
-  is the same words, so the note is rewritten under its old number) and after a
-  `remember` that stored nothing. Forgetting a note makes room for one more, so
-  a correction that forgets first also works after 3 facts.
+- **A correction is one call** (changed 2026-12-27): `remember` has an optional
+  `replaces`, the number of the wrong note, and rewrites that note. It was a
+  `remember` and a `forget`, and in the first live run the model only called
+  `forget`, 3 times in 3, which lost the fact. A correction does not count
+  toward the 3 facts of a session.
+- **A model that still uses both tools cannot lose both versions.** Until the
+  person speaks again, `forget` is refused for a note that `remember` just wrote
+  and after a `remember` that stored nothing. Forgetting a note makes room for
+  one more, so forgetting first also works after 3 facts.
+- **Several calls in one message** are answered together, up to 8. The firmware
+  used to read only the first and would have left the model waiting.
+- **When to call is in the system instruction**, not only in the tool
+  descriptions. With the descriptions alone the model stored no name it was told
+  in passing (0 of 3). Google's Live API guidance also says to state the
+  conditions. Not run live since the change.
 - **`forget` takes only a note this session was shown** in the clause or stored
   itself. Another id is a guess, and a deletion cannot be undone. The answer
   quotes the deleted text, so the person can tell it again.
@@ -339,6 +346,8 @@ What the text above left open or had differently:
 1. Do 48 facts, 180 days and 1 KB suit a real household? Set them from a month
    of use.
 2. Does the Live model call `remember` only when told something worth keeping?
-   `just robocar::live-probe-memory` answers it; it has not been run. If it does not, offer the tool only after an
+   In the first run of `just robocar::live-probe-memory` (2026-12-27) it stored
+   nothing in ordinary talk (6 of 6) and what it was asked to (3 of 3), but not a
+   name told in passing (0 of 3). If it does not, offer the tool only after an
    explicit "remember this".
 3. Is persistence on in the home broker?

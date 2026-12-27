@@ -33,6 +33,19 @@ extern "C" {
     "\nYou cannot store anything for later conversations. If someone asks you to " \
     "remember or forget something, say that you cannot do it now; never promise it."
 
+/** For a Live session with the tools. The conditions for a call are here as well
+ *  as in the declarations: with the declarations alone the model stored no name
+ *  it was told, and answered a correction with `forget` only (3 of 3 each,
+ *  just robocar::live-probe-memory, 2026-12-27). */
+#define MEMORY_STORE_LINE                                                                      \
+    "\nYou know nothing of this conversation tomorrow except what you store with 'remember'. " \
+    "When someone tells you their name, what a person likes, what something is called or "     \
+    "where it is kept, call 'remember' before you answer, without being asked; two facts are " \
+    "two calls. Do not store small talk, or anything about health, money, passwords or "       \
+    "quarrels. When someone says that one of your notes is wrong and tells you what is "       \
+    "right, call 'remember' with the right fact and that note's number as 'replaces', not "    \
+    "'forget'. After storing or forgetting, always say the fact itself aloud, with its names."
+
 /** Facts one Live session may add. A forgotten note makes room for one. */
 #define MEMORY_STORES_PER_SESSION 3
 
@@ -68,19 +81,22 @@ typedef struct {
 } memory_voice_did_t;
 
 /**
- * @brief `remember(about, text)`: store a fact, or refresh the one it repeats.
+ * @brief `remember(about, text, replaces)`: store a fact, refresh the one it
+ *        repeats, or rewrite the note it corrects.
  *
  * Refused with a reason for the model when @p m is NULL (memory off or not
  * mounted), when the session has heard no words, or when it has already stored
  * MEMORY_STORES_PER_SESSION facts. A repeat is not counted, and it takes the
- * new spelling under the old number.
+ * new spelling under the old number. Nor is a correction counted.
  *
+ * @param replaces The note the fact corrects, or 0. A number this session was
+ *                 not shown is a guess: the fact is then stored as a new one.
  * @param heard  The session has an input transcript.
  * @param result The tool's answer: the text as stored, to be said back.
  */
 memory_voice_did_t memory_voice_remember(memory_t *m, memory_session_t *session, const char *about,
-                                         const char *text, bool heard, quest_time_t now,
-                                         char *result, size_t cap);
+                                         const char *text, uint16_t replaces, bool heard,
+                                         quest_time_t now, char *result, size_t cap);
 
 /**
  * @brief `forget(id)`: delete a note this session has been shown.
@@ -88,9 +104,9 @@ memory_voice_did_t memory_voice_remember(memory_t *m, memory_session_t *session,
  * Any other id is refused, even one in the store: the model has not seen that
  * note, so the number is a guess, and a deletion cannot be undone.
  *
- * A correction is a `remember` and a `forget` for one ask, so until the next it
- * is also refused for the note that `remember` just wrote (the correction only
- * changed the spelling) and after a `remember` that stored nothing.
+ * The model may also correct with a `remember` and a `forget`. So until the next
+ * ask it is refused for the note that `remember` just wrote, and after a
+ * `remember` that stored nothing.
  */
 memory_voice_did_t memory_voice_forget(memory_t *m, memory_session_t *session, uint16_t id,
                                        bool heard, char *result, size_t cap);

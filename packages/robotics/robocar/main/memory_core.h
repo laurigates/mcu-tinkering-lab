@@ -113,6 +113,12 @@ void memory_core_init(memory_t *m);
 memory_err_t memory_core_tell(memory_t *m, memory_about_t about, const char *text, quest_time_t now,
                               memory_told_t *told);
 
+/** Rewrite fact @p id: it keeps its number, so a correction adds and evicts
+ *  nothing. When another fact already says @p text, that one is refreshed and
+ *  @p id is deleted. On an error nothing changes. @p told may be NULL. */
+memory_err_t memory_core_correct(memory_t *m, uint16_t id, memory_about_t about, const char *text,
+                                 quest_time_t now, memory_told_t *told);
+
 /** Delete one fact, leaving a tombstone if it was archived. */
 memory_err_t memory_core_forget(memory_t *m, uint16_t id);
 
