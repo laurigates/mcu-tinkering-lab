@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.44](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.43...robocar-v0.2.44) (2026-12-27)
+
+
+### Features
+
+* **robocar:** use and store told facts in conversations ([#1470](https://github.com/laurigates/mcu-tinkering-lab/issues/1470)) ([f143f0f](https://github.com/laurigates/mcu-tinkering-lab/commit/f143f0fea32c0cb976a504fe97d6b1537dc41d63))
+
 ## [0.2.43](https://github.com/laurigates/mcu-tinkering-lab/compare/robocar-v0.2.42...robocar-v0.2.43) (2026-12-24)
 
 
