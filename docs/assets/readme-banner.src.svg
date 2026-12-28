@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360">
+  <defs>
+    <radialGradient id="mask" gradientUnits="userSpaceOnUse" cx="980" cy="170" r="820">
+      <stop offset="0" stop-color="#1F5540"/>
+      <stop offset="0.55" stop-color="#123528"/>
+      <stop offset="1" stop-color="#0B2119"/>
+    </radialGradient>
+    <clipPath id="card"><rect width="1280" height="360" rx="16"/></clipPath>
+  </defs>
+  <g clip-path="url(#card)">
+    <rect width="1280" height="360" fill="url(#mask)"/>
+    <!-- Copper: parallel traces from a pad row, ducking under the board. -->
+    <g fill="none" stroke="#D9A441" stroke-width="4" stroke-linejoin="round">
+      <path d="M66 268H640L740 168H960"/>
+      <path d="M66 285H647L747 185H960"/>
+      <path d="M66 302H654L754 202H960"/>
+      <path d="M66 319H661L761 219H960"/>
+    </g>
+    <g fill="#0B2119" stroke="#D9A441" stroke-width="4">
+      <circle cx="62" cy="268" r="5.5"/><circle cx="62" cy="285" r="5.5"/>
+      <circle cx="62" cy="302" r="5.5"/><circle cx="62" cy="319" r="5.5"/>
+    </g>
+    <image href="board.png" x="680" y="-60" width="660" height="495"/>
+    <text x="54" y="134" font-family="Bricolage Grotesque" font-weight="800" font-size="82" letter-spacing="-1.5" fill="#F4F8F5">MCU Tinkering Lab</text>
+    <text x="58" y="198" font-family="Bricolage Grotesque" font-weight="500" font-size="31" fill="#C4D6CB">Robots, synths and smart toys</text>
+  </g>
+</svg>

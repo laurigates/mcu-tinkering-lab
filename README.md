@@ -1,31 +1,31 @@
+<p align="center">
+  <img src="docs/assets/readme-banner.webp" alt="MCU Tinkering Lab: robots, synths and smart toys. The robot car's carrier board, with copper traces running into it." width="100%">
+</p>
+
 # MCU Tinkering Lab
+
+[![Build](https://github.com/laurigates/mcu-tinkering-lab/actions/workflows/build.yml/badge.svg)](https://github.com/laurigates/mcu-tinkering-lab/actions/workflows/build.yml)
+[![Tests](https://github.com/laurigates/mcu-tinkering-lab/actions/workflows/test.yml/badge.svg)](https://github.com/laurigates/mcu-tinkering-lab/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A monorepo of microcontroller projects, mostly ESP32. The largest is a robot car
 that drives on camera input and an LLM's plan. Others cover audio toys, game
 controller bridges, an ESP-NOW mesh of companion boxes, and a self-balancing
 robot on the RP2350.
 
-[![Build](https://github.com/laurigates/mcu-tinkering-lab/actions/workflows/build.yml/badge.svg)](https://github.com/laurigates/mcu-tinkering-lab/actions/workflows/build.yml)
-[![Tests](https://github.com/laurigates/mcu-tinkering-lab/actions/workflows/test.yml/badge.svg)](https://github.com/laurigates/mcu-tinkering-lab/actions/workflows/test.yml)
+## Project stories
+
+| [Robocar](https://laurigates.github.io/mcu-tinkering-lab/robocar/) | [Balancebot](https://laurigates.github.io/mcu-tinkering-lab/balancebot/) | [Radio hacking](https://laurigates.github.io/mcu-tinkering-lab/radio/) |
+|---|---|---|
+| [![The robot car on its hand-wired perfboard](docs/site/robocar/img/teuvo-perfboard.jpg)](https://laurigates.github.io/mcu-tinkering-lab/robocar/) | [![Render of the balancebot carrier board](docs/site/balancebot/img/rev3-top.jpg)](https://laurigates.github.io/mcu-tinkering-lab/balancebot/) | [![The Hama internet radio opened on the bench](docs/site/radio/img/radio-open-bench.jpg)](https://laurigates.github.io/mcu-tinkering-lab/radio/) |
+| From a 2018 kit to a generated, factory-made carrier board | From first firmware to standing in place | From an apparent decryption wall to keyless remote firmware control of a Hama internet radio ([its own repo](https://github.com/laurigates/radio-hacking)) |
 
 ## Flash from the browser
 
 Released firmware can be flashed with the
 [web flasher](https://laurigates.github.io/mcu-tinkering-lab/) in Chrome or
 Edge, with no toolchain installed. Board-specific boot-mode notes are on the
-page itself ([source](docs/flasher/index.html)).
-
-The [robocar board story](https://laurigates.github.io/mcu-tinkering-lab/robocar/)
-follows the robot car from a 2018 kit to a generated, factory-made carrier
-board ([source](docs/site/robocar/index.html)). The
-[balancebot story](https://laurigates.github.io/mcu-tinkering-lab/balancebot/)
-follows the self-balancing robot from its first firmware to standing in place
-([source](docs/site/balancebot/index.html)). The
-[radio hacking story](https://laurigates.github.io/mcu-tinkering-lab/radio/)
-follows a Hama internet radio from an apparent decryption wall to keyless
-remote firmware control, at five levels of technical depth
-([source](docs/site/radio/index.html)); the project itself lives in
-[laurigates/radio-hacking](https://github.com/laurigates/radio-hacking).
+page itself.
 
 ## Build from source
 
@@ -44,20 +44,22 @@ Build, test and CI details are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Projects
 
+Everything lives under [`packages/`](packages/), grouped by domain.
+
 | Domain | Projects |
 |---|---|
-| `robotics/` | [AI robot car](packages/robotics/robocar/README.md): single-board firmware (XIAO ESP32-S3 Sense), its [integrated carrier](packages/robotics/robocar/integrated/README.md), [bring-up self-test](packages/robotics/robocar/bringup/README.md), a [Pymunk plant model](packages/robotics/robocar/simulation/README.md) a [behaviour twin](packages/robotics/robocar/twin/README.md) and the [upgrade-desk service](packages/robotics/robocar/concierge/README.md). [Self-balancing robot](packages/robotics/balancebot/README.md) (XIAO RP2350, Pico SDK) |
-| `thinkpack/` | ESP-NOW mesh of companion boxes: brainbox (LLM coordinator), boombox, chatterbox, finderbox, glowbug, mesh-demo |
-| `camera-vision/` | MJPEG webserver, camera + I2S audio, LLM Telegram bot, Gemini object detection |
-| `audio/` | BLE gamepad synth, kids' audio toy, melody detector, RFID audiobook player (ESPHome) |
-| `input-gaming/` | Xbox → Switch bridge, Switch USB proxy, LEGO Boost with an Xbox controller |
-| `networking/` | IT troubleshooter, WiFi AP test, WireGuard + Home Assistant (ESPHome) |
-| `sensors/` | 24 GHz mmWave presence sensor (ESPHome) |
-| `usb-tools/` | ESP32-S3 raw USB relay for facedancer |
-| `games/` | NFC scavenger hunt |
-| `components/` | Shared ESP-IDF components: Improv WiFi provisioning, GitHub Releases OTA, ThinkPack libraries |
-
-Most projects have a README in their directory.
+| [`robotics/`](packages/robotics/) | [AI robot car](packages/robotics/robocar/README.md) (XIAO ESP32-S3 Sense), with its [integrated carrier](packages/robotics/robocar/integrated/README.md), [head panel](packages/robotics/robocar/head/README.md), [bring-up self-test](packages/robotics/robocar/bringup/README.md), [Pymunk plant model](packages/robotics/robocar/simulation/README.md), [behaviour twin](packages/robotics/robocar/twin/README.md) and [upgrade-desk service](packages/robotics/robocar/concierge/README.md). [Self-balancing robot](packages/robotics/balancebot/README.md) (XIAO RP2350, Pico SDK) |
+| [`thinkpack/`](packages/thinkpack/) | ESP-NOW mesh of companion boxes: [brainbox](packages/thinkpack/brainbox/README.md) (LLM coordinator), [boombox](packages/thinkpack/boombox/README.md), [chatterbox](packages/thinkpack/chatterbox/README.md), [finderbox](packages/thinkpack/finderbox/README.md), [glowbug](packages/thinkpack/glowbug/README.md), [mesh-demo](packages/thinkpack/mesh-demo/README.md) |
+| [`camera-vision/`](packages/camera-vision/) | [MJPEG webserver](packages/camera-vision/cam-webserver/README.md), [camera + I2S audio](packages/camera-vision/cam-i2s-audio/README.md), [LLM Telegram bot](packages/camera-vision/llm-telegram/README.md), [Gemini object detection](packages/camera-vision/gemini-vision/README.md) |
+| [`audio/`](packages/audio/) | [BLE gamepad synth](packages/audio/gamepad-synth/README.md), [kids' audio toy](packages/audio/kids-audio-toy/README.md), [melody detector](packages/audio/melody-detector/README.md), [RFID audiobook player](packages/audio/audiobook-player/README.md) (ESPHome) |
+| [`input-gaming/`](packages/input-gaming/) | [Xbox → Switch bridge](packages/input-gaming/xbox-switch-bridge/README.md), [Switch USB proxy](packages/input-gaming/switch-usb-proxy/README.md), LEGO Boost with an Xbox controller, [through a browser](packages/input-gaming/lego-boost-xbox/README.md) or [paired directly to the hub](packages/input-gaming/lego-boost-xbox-fw/README.md) (experimental) |
+| [`networking/`](packages/networking/) | [IT troubleshooter](packages/networking/it-troubleshooter/README.md), [WiFi AP test](packages/networking/wifitest/README.md), [WireGuard + Home Assistant](packages/networking/wireguard-ha/README.md) (ESPHome) |
+| [`home/`](packages/home/) | [IR ceiling-fan controller](packages/home/ceiling-fan-ir/README.md) (ESPHome) |
+| [`sensors/`](packages/sensors/) | [24 GHz mmWave presence sensor](packages/sensors/presence-detector/README.md) (ESPHome) |
+| [`usb-tools/`](packages/usb-tools/) | [ESP32-S3 raw USB relay for facedancer](packages/usb-tools/facedancer-espdancer-fw/README.md) |
+| [`bench/`](packages/bench/) | [Phone microscope stand](packages/bench/phone-microscope/README.md) (3D-printed) |
+| [`games/`](packages/games/) | [NFC scavenger hunt](packages/games/nfc-scavenger-hunt/README.md) |
+| [`components/`](packages/components/) | Shared ESP-IDF components: Improv WiFi provisioning, GitHub Releases OTA, ThinkPack libraries |
 
 ## Documentation
 
