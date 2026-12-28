@@ -378,6 +378,15 @@ notebooks-refresh:
     tools/notebooks-refresh.sh
 
 ##########
+# Brand images
+##########
+
+# Render the README banner and social preview from docs/assets/*.src.svg (needs KiCad)
+[group: "docs"]
+brand-assets:
+    tools/brand/render.sh
+
+##########
 # Git
 ##########
 
