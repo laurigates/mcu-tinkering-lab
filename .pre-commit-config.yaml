@@ -311,6 +311,15 @@ repos:
         files: '^(\.github/workflows/.*\.ya?ml|\.github/actions/.+/action\.ya?ml|\.github/project-matrix\.json|tools/test_workflows\.py|\.pre-commit-config\.yaml|scripts/install_pkgs\.sh)$'
         pass_filenames: false
 
+      # The files a docs deploy carries over from the published site: a missing
+      # or mixed one would take the flasher or robots' OTA down.
+      - id: pages-release-files-tests
+        name: pages-release-files tests
+        entry: python3 -m unittest tools/test_pages_release_files.py
+        language: system
+        files: '^tools/(pages-release-files|test_pages_release_files)\.py$'
+        pass_filenames: false
+
       # actionlint over every workflow (#1103): expression types, contexts,
       # job needs, runner labels, permission scopes and the inputs of local
       # reusable workflows and actions. A remote action's inputs are checked

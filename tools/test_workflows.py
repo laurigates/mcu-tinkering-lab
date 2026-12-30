@@ -62,8 +62,15 @@ What the tests hold:
   and copies the same btstack directories and files as the script.
   ``_ci-build-esp32.yml`` and the xbox-switch-bridge justfile run the script
   and name neither the tag nor the repository themselves (issue #1082).
-- In auto-fix.yml, auto-resolve-conflicts.yml, claude.yml and
-  build-firmware.yml, every job carries the concierge guard or needs a job
+- Every job that deploys Pages (build-firmware.yml's and deploy-docs.yml's)
+  waits in one concurrency group with ``queue: max``, so none deploys over
+  another's files and none is cancelled while it waits; it takes the project
+  pages from ``main`` and keeps its artifact, which the next docs deploy
+  starts from. docs/site/ holds only page directories, none named
+  ``firmware``, and docs/flasher/ only index.html, which is how
+  tools/pages-release-files.py tells the two halves of the site apart.
+- In auto-fix.yml, auto-resolve-conflicts.yml, claude.yml,
+  build-firmware.yml and deploy-docs.yml, every job carries the concierge guard or needs a job
   that does, and each guarded ``if:``, evaluated for every event the workflow
   declares with ``teuvo-concierge[bot]`` as the actor and every other context
   value unknown, is false. A guard ANDed with one alternative of an ``||``
@@ -389,7 +396,7 @@ class BuildFirmwareTest(unittest.TestCase):
             tree = Path(scratch)
             files = {
                 "docs/flasher/index.html": "flasher",
-                "workflow-tools/docs/site/robocar/index.html": "page",
+                "pages-source/docs/site/robocar/index.html": "page",
                 "firmware/projects.json": "[]",
             }
             for project in projects:
@@ -1005,6 +1012,7 @@ CONCIERGE_GUARDED = (
     "auto-resolve-conflicts.yml",
     "claude.yml",
     "build-firmware.yml",
+    "deploy-docs.yml",
 )
 
 CONCIERGE_RUN_GUARD = (
@@ -1280,6 +1288,10 @@ class ConciergeGuardTest(unittest.TestCase):
                 "github.event.comment.body": "@Claude please look",
             },
             "build-firmware.yml": {"github.event_name": "release"},
+            "deploy-docs.yml": {
+                "github.event_name": "push",
+                "github.ref": "refs/heads/main",
+            },
         }
         self.assertEqual(set(admitting), set(CONCIERGE_GUARDED))
         for name, context in admitting.items():
@@ -1335,6 +1347,59 @@ class ConciergeGuardTest(unittest.TestCase):
         for expression, expected in cases.items():
             with self.subTest(expression=expression):
                 self.assertIs(evaluate_if(expression, ctx), expected)
+
+
+class PagesDeployTest(unittest.TestCase):
+    """A Pages deploy replaces the whole site, and two workflows make one."""
+
+    def setUp(self):
+        self.jobs = {
+            (path.name, job_id): job
+            for path in workflow_files()
+            for job_id, job in load(path.name)["jobs"].items()
+            if any(
+                str(s.get("uses", "")).startswith("actions/deploy-pages@")
+                for s in job.get("steps", [])
+            )
+        }
+
+    def test_the_deploying_jobs_queue_behind_each_other(self):
+        self.assertEqual(
+            {name for name, _ in self.jobs}, {"build-firmware.yml", "deploy-docs.yml"}
+        )
+        for key, job in self.jobs.items():
+            with self.subTest(job=key):
+                self.assertEqual(
+                    job.get("concurrency"), {"group": "pages-deploy", "queue": "max"}
+                )
+
+    def test_the_deploying_jobs_take_the_pages_from_main(self):
+        for key, job in self.jobs.items():
+            with self.subTest(job=key):
+                refs = [
+                    s["with"].get("ref")
+                    for s in job["steps"]
+                    if "docs/site" in s.get("with", {}).get("sparse-checkout", "")
+                ]
+                self.assertEqual(refs, ["main"])
+
+    def test_the_deployed_artifact_is_kept(self):
+        for key, job in self.jobs.items():
+            with self.subTest(job=key):
+                (upload,) = [
+                    s
+                    for s in job["steps"]
+                    if s.get("uses", "").startswith("actions/upload-pages-artifact@")
+                ]
+                self.assertEqual(upload.get("with", {}).get("retention-days"), 90)
+
+    def test_the_two_halves_of_the_site_do_not_overlap(self):
+        pages = list((ROOT / "docs" / "site").iterdir())
+        self.assertTrue(pages)
+        self.assertEqual([p.name for p in pages if not p.is_dir()], [])
+        self.assertNotIn("firmware", [p.name for p in pages])
+        flasher = sorted(p.name for p in (ROOT / "docs" / "flasher").iterdir())
+        self.assertEqual(flasher, ["index.html"])
 
 
 class ClaudeCallersTest(unittest.TestCase):

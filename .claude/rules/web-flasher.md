@@ -2,6 +2,8 @@
 reviewed: 2026-11-13
 paths:
   - '.github/workflows/build-firmware.yml'
+  - '.github/workflows/deploy-docs.yml'
+  - 'tools/pages-release-files.py'
   - 'docs/flasher/**'
   - '**/flasher.json'
   - '**/partitions.csv'
@@ -15,7 +17,7 @@ wrong-claims: []
 
 ## Overview
 
-The web flasher (`docs/flasher/index.html`) enables browser-based firmware flashing via ESP Web Tools. It is deployed to GitHub Pages on every firmware release.
+The web flasher (`docs/flasher/index.html`) enables browser-based firmware flashing via ESP Web Tools. It is deployed to GitHub Pages on every firmware release. `deploy-docs.yml` redeploys the site when `docs/site/` changes, carrying the published flasher and `firmware/` over unchanged.
 
 **`flasher.json` scopes the RELEASE / web-flasher set, not CI.** Only
 flasher-enabled projects carry a `flasher.json`, and `build-firmware.yml`
@@ -140,8 +142,15 @@ robocar sets it.
 2. `discover-projects` finds every `packages/*/*/flasher.json`, and the `build-firmware` matrix builds each of those projects and uploads its binaries
 3. `assemble-and-deploy` runs `tools/generate-flasher-manifests.sh` to write each project's manifest and `projects.json`, deploys `docs/flasher/*` plus the firmware as the Pages site, and attaches the release assets, with the gates in [`release-publish-verification.md`](release-publish-verification.md)
 
+A Pages deploy replaces the whole site, so `deploy-docs.yml` starts from the
+release-owned files as published (`tools/pages-release-files.py`: the last
+deployment's `github-pages` artifact, or the live site once that has expired).
+Both deploying jobs share the `pages-deploy` concurrency group with
+`queue: max`. Without `queue: max`, a batch of releases would cancel each
+other's waiting job, which also attaches the release assets.
+
 ## When Modifying
 
 - **Changing partition layout**: Edit the partition table or `sdkconfig.defaults`; the manifests follow on the next release. Run `python3 tools/check-flash-recipes.py` so the flash recipes follow too
 - **Adding a new firmware target**: Add a `flasher.json` to the project (`packages/audio/kids-audio-toy/flasher.json` shows the fields), and a release-please package so it gets releases of its own; every release rebuilds every `flasher.json` project. Its manifest, its `projects.json` entry and its card are generated: `index.html` renders one card per `projects.json` entry from its `tmpl-card` template, so it needs no edit
-- **Changing the flasher page**: Edit `docs/flasher/index.html`; it deploys on next release
+- **Changing the flasher page**: Edit `docs/flasher/index.html`; it deploys on next release. A second file in `docs/flasher/` needs a line in `mirror()` in `tools/pages-release-files.py`
