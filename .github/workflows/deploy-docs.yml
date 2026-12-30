@@ -1,0 +1,83 @@
+name: Deploy Project Pages
+
+# Publishes docs/site/ when it changes on main, without a firmware build. A
+# Pages deploy replaces the whole site, so the flasher and the firmware/ tree
+# that robots poll for OTA are carried over from the site as published
+# (tools/pages-release-files.py). build-firmware.yml publishes those.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/site/**'
+      - '.github/workflows/deploy-docs.yml'
+      - 'tools/pages-release-files.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy the project pages
+    # teuvo-concierge[bot] holds Actions: write (PRD-014 FR-026) and must not
+    # redeploy the OTA manifests. main only: the pages come from main whatever
+    # ref a manual run names.
+    if: github.triggering_actor != 'teuvo-concierge[bot]' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Shared with build-firmware.yml's assemble-and-deploy, so no release
+    # deploys between this job reading the published firmware and deploying it
+    # again. queue: max keeps every waiting job; the default cancels all but
+    # the newest, which would drop a release's assets.
+    concurrency:
+      group: pages-deploy
+      queue: max
+    permissions:
+      contents: read
+      actions: read
+      deployments: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # main, not the pushed commit: this job can wait behind another deploy,
+      # and must not put older pages back.
+      - name: Checkout main
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            docs/site
+            tools
+          sparse-checkout-cone-mode: false
+
+      - name: Configure Pages
+        id: pages
+        uses: actions/configure-pages@v6.0.0
+
+      - name: Fetch the published flasher and firmware
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SITE: ${{ steps.pages.outputs.base_url }}
+        run: python3 tools/pages-release-files.py fetch "$SITE" _site
+
+      - name: Add the project pages
+        run: cp -r docs/site/. _site/
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          retention-days: 90
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5.0.1
+
+      - name: Verify the published flasher and firmware
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
+        run: python3 tools/pages-release-files.py verify "$SITE" _site

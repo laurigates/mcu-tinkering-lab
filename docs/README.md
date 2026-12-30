@@ -58,13 +58,14 @@ the balancebot story: each one self-contained `index.html` with its images in
 separate [laurigates/radio-hacking](https://github.com/laurigates/radio-hacking)
 project); it is a self-contained `index.html` with inline SVG and teardown
 photos in `img/`. Never add a top-level `site/index.html`; it would replace the
-flasher page.
+flasher page. For the same reason keep `site/` to folders, none of them named
+`firmware`.
 
-Pages are published by the `assemble-and-deploy` job of
-`.github/workflows/build-firmware.yml`, which runs on every release. To
-publish an edit without waiting for one, run that workflow from `main` with
-`workflow_dispatch` and the latest release tag; it rebuilds that tag's
-firmware and takes the pages from `main`.
+`.github/workflows/deploy-docs.yml` publishes these pages when a change under
+`site/` reaches `main`, or on a manual run. It builds no firmware: the flasher
+and the firmware beside the pages are redeployed as they were last published.
+A firmware release (`build-firmware.yml`) publishes the pages from `main` too.
+An edit to `flasher/` waits for the next release.
 
 To continue a story, add a chapter `<section>` with five
 `<div class="t" data-l="1..5">` depth variants, keep photos under 500 KB (the

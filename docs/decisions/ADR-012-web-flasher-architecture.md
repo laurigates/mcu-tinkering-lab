@@ -39,6 +39,11 @@ Rather than a separate workflow, the web flasher deployment is a job (`deploy-we
 - No extra workflow to maintain or coordinate
 - Firmware binaries flow directly from the build job to the Pages deployment via artifacts
 
+**Update 2026-12-30:** the project pages under `docs/site/` share the site and
+no longer wait for a release. `deploy-docs.yml` publishes them on merge and
+redeploys the flasher and firmware exactly as last published. Firmware and
+flasher changes still go out only with a release.
+
 ### Full flash (not OTA-only)
 
 The web flasher performs a complete flash including bootloader, partition table, OTA data, and application binary. This is necessary because:

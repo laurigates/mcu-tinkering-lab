@@ -3,3 +3,9 @@ self-hosted-runner:
     # A GitHub-hosted image that actionlint 1.7.12's built-in list predates.
     # Remove it once the pinned actionlint knows the label.
     - ubuntu-26.04
+paths:
+  .github/workflows/{build-firmware,deploy-docs}.yml:
+    ignore:
+      # concurrency.queue (GitHub, May 2026) is newer than actionlint 1.7.12.
+      # Remove it once the pinned actionlint knows the key.
+      - 'unexpected key "queue" for "concurrency" section'

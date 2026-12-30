@@ -219,6 +219,13 @@ jobs:
     # 16 manifests as of 2026-09), and a black-holed one up to ~3.5 min per
     # URL, against the 360-minute default job timeout (issue #542).
     timeout-minutes: 30
+    # Shared with deploy-docs.yml, which redeploys the firmware this job last
+    # published: neither may deploy while the other is between reading and
+    # deploying. queue: max keeps every waiting job, where the default would
+    # cancel all but the newest and leave those releases without assets.
+    concurrency:
+      group: pages-deploy
+      queue: max
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -252,9 +259,21 @@ jobs:
             tools/lib
             tools/check-embedded-build-sha.py
             tools/verify-release-assets.sh
-            docs/site
           sparse-checkout-cone-mode: false
           path: workflow-tools
+
+      # main as it is now, not the workflow's revision: deploy-docs.yml may
+      # have published newer pages while this release was building, and this
+      # deploy replaces the whole site.
+      - name: Checkout the project pages from main
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            docs/site
+          sparse-checkout-cone-mode: false
+          path: pages-source
 
       - name: Download all firmware artifacts
         uses: actions/download-artifact@v8.0.2
@@ -432,10 +451,9 @@ jobs:
           if [ -d _site/firmware/robocar ] && [ ! -e _site/firmware/unified ]; then
             cp -r _site/firmware/robocar _site/firmware/unified
           fi
-          # Project pages (docs/site/<page>/ -> /<page>/), from the workflow's
-          # own revision like tools/lib above: a workflow_dispatch from main
-          # republishes the current pages alongside the given tag's firmware.
-          cp -r workflow-tools/docs/site/. _site/
+          # Project pages (docs/site/<page>/ -> /<page>/), from main whatever
+          # tag is being built.
+          cp -r pages-source/docs/site/. _site/
           # Expose projects.json at the root so index.html can fetch it
           cp firmware/projects.json _site/projects.json
 
@@ -446,6 +464,10 @@ jobs:
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          # deploy-docs.yml carries this artifact's flasher and firmware over
+          # to its own deploy.
+          retention-days: 90
 
       - name: Deploy to GitHub Pages
         id: deployment
