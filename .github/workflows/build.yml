@@ -59,7 +59,8 @@ permissions:
 jobs:
   discover:
     name: Discover changed projects
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
     outputs:
       esp32: ${{ steps.f.outputs.esp32 }}
       esp32_any: ${{ steps.f.outputs.esp32_any }}

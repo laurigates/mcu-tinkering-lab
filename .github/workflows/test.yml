@@ -38,7 +38,8 @@ permissions:
 jobs:
   detect-changes:
     name: Detect Changes
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
     outputs:
       python: ${{ steps.filter.outputs.python }}
       c-code: ${{ steps.filter.outputs.c-code }}
@@ -105,7 +106,8 @@ jobs:
   # job runs only the stdlib drift test, on every event, in a few seconds.
   issue-labels-taxonomy:
     name: Label Taxonomy Drift Test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Run tools/test_issue_labels_taxonomy.py
@@ -127,6 +129,7 @@ jobs:
   config-hooks:
     name: CI Config Hooks
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       HOOKS: >-
         workflow-structure
@@ -214,6 +217,7 @@ jobs:
       needs.detect-changes.outputs.any-code == 'true' ||
       github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
@@ -274,6 +278,7 @@ jobs:
       needs.detect-changes.outputs.python == 'true' ||
       github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
@@ -405,7 +410,8 @@ jobs:
   # workflow that went back to `uv sync --frozen`.
   python-suites-drift:
     name: Python Suites Drift Test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Run tools/test_python_suites.py
@@ -452,6 +458,7 @@ jobs:
       needs.detect-changes.outputs.c-code == 'true' ||
       github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
@@ -483,7 +490,8 @@ jobs:
   test-summary:
     name: Test Summary
     needs: [detect-changes, config-hooks, code-quality, issue-labels-taxonomy, test-python-simulation, python-suites, python-suites-drift, lint-c, format-check]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
     if: always()
     steps:
       - name: Check test results

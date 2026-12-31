@@ -38,7 +38,8 @@ jobs:
   notice:
     name: Flag non-default PR base
     if: github.event.action != 'edited' || github.event.changes.base != null
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
     steps:
       # No continue-on-error here: neither ruleset on this repo
       # (default-branch-protection, main) declares a required_status_checks

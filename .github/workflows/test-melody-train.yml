@@ -26,6 +26,7 @@ jobs:
   test:
     name: Test melody-train
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: packages/audio/melody-detector/training

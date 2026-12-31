@@ -59,6 +59,7 @@ jobs:
   carrier-up-to-date:
     name: Verify generated carrier files match the hardware join
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       PYTHONPATH: tools
     steps:
