@@ -5,6 +5,9 @@ Reference index for all hardware components used in this project.
 Choosing between servos (frame rate, analog vs digital, size compatibility):
 see [servo selection](../servo-selection.md).
 
+Choosing a charger and protection board for a 2S or 3S pack:
+see [battery charging and BMS modules](../battery-charging-and-bms.md).
+
 ## Naming Scheme
 
 Files use a flat `category--component-name.md` convention:

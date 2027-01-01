@@ -168,6 +168,8 @@ The steps, files and gates are in
   and charger are written as
 - [ADR-037](ADR-037-balancebot-untethered-run-log.md): a firmware FAULT saves
   the run log; a BMS cutoff does not
+- [Battery charging and BMS modules](../reference/battery-charging-and-bms.md):
+  which bought charger and BMS boards suit these packs
 - [PRD-012](../requirements/PRD-012-balancebot.md),
   [PRD-015](../requirements/PRD-015-teuvo-for-other-owners.md)
 - #970 (shared carrier design standard), #1252 (USB and pack order), #991
