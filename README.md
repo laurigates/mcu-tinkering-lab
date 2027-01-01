@@ -18,7 +18,7 @@ robot on the RP2350.
 | [Robocar](https://laurigates.github.io/mcu-tinkering-lab/robocar/) | [Balancebot](https://laurigates.github.io/mcu-tinkering-lab/balancebot/) | [Radio hacking](https://laurigates.github.io/mcu-tinkering-lab/radio/) |
 |---|---|---|
 | [![The robot car on its hand-wired perfboard](docs/site/robocar/img/teuvo-perfboard.jpg)](https://laurigates.github.io/mcu-tinkering-lab/robocar/) | [![Render of the balancebot carrier board](docs/site/balancebot/img/rev3-top.jpg)](https://laurigates.github.io/mcu-tinkering-lab/balancebot/) | [![The Hama internet radio opened on the bench](docs/site/radio/img/radio-open-bench.jpg)](https://laurigates.github.io/mcu-tinkering-lab/radio/) |
-| From a 2018 kit to a generated, factory-made carrier board | From first firmware to standing in place | From an apparent decryption wall to keyless remote firmware control of a Hama internet radio ([its own repo](https://github.com/laurigates/radio-hacking)) |
+| From a 2018 kit to a generated, factory-made carrier board | From first firmware to standing in place | From an apparent decryption wall to keyless remote firmware control of a Hama internet radio |
 
 ## Flash from the browser
 
