@@ -25,7 +25,8 @@ jobs:
   # and re-dispatch this workflow once per PR
   fan-out:
     name: Dispatch auto-fix for all failing PRs
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
     if: >
       github.event_name == 'workflow_dispatch' && inputs.pr_number == 'all' &&
       github.triggering_actor != 'teuvo-concierge[bot]'
@@ -72,7 +73,8 @@ jobs:
   # run it triggered elsewhere (workflow_run.triggering_actor) starts Claude.
   gather-context:
     name: Gather failure context
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
     if: >
       github.triggering_actor != 'teuvo-concierge[bot]' &&
       github.event.workflow_run.triggering_actor.login != 'teuvo-concierge[bot]' &&

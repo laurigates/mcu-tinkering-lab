@@ -38,7 +38,8 @@ jobs:
   resolve-tag:
     name: Check the release tag
     if: github.triggering_actor != 'teuvo-concierge[bot]'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
     permissions: {}
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
@@ -63,7 +64,8 @@ jobs:
   discover-projects:
     name: Discover flasher-enabled projects
     needs: resolve-tag
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
     outputs:
       matrix: ${{ steps.discover.outputs.matrix }}
       project_count: ${{ steps.discover.outputs.project_count }}
@@ -122,6 +124,7 @@ jobs:
     needs: [resolve-tag, discover-projects]
     if: needs.discover-projects.outputs.project_count != '0'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.discover-projects.outputs.matrix) }}
@@ -746,7 +749,8 @@ jobs:
   discover-pico-release:
     name: Select the released Pico SDK project
     needs: resolve-tag
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
     permissions:
       contents: read
     outputs:
@@ -811,6 +815,7 @@ jobs:
     needs: [resolve-tag, discover-pico-release, build-pico]
     if: needs.discover-pico-release.outputs.count != '0'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     env:
@@ -894,7 +899,8 @@ jobs:
       - build-pico
       - attach-pico-release
     if: failure() || contains(needs.*.result, 'cancelled')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
     permissions:
       actions: read
       issues: write
