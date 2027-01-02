@@ -46,5 +46,5 @@ runs:
       if: inputs.just == 'true'
       uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
       with:
-        tool: just@1.59.0
+        tool: just@1.60.0
         fallback: none
